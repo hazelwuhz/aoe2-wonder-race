@@ -1816,8 +1816,12 @@ int main(int argc, char** argv) {
             if (!phase_lines[c].empty()) g_phase_micro[cands[c].data()] = phase_lines[c];
         std::vector<Task> tasks = parse_tasks(tasks_spec);
         double horizon = seconds_set ? seconds : 3600;
-        auto res = eval_batch(cands, tasks, horizon);
         std::ofstream o(events_path);
+        if (!o) {
+            std::cerr << "evalvecs: cannot open output file " << events_path << "\n";
+            return 1;
+        }
+        auto res = eval_batch(cands, tasks, horizon);
         o << std::setprecision(10);
         for (size_t c = 0; c < cands.size(); ++c)
             for (size_t t = 0; t < tasks.size(); ++t) {
@@ -1825,6 +1829,11 @@ int main(int argc, char** argv) {
                 json_game(o, tasks[t], res[c][t]);
                 o << "}\n";
             }
+        o.close();
+        if (!o) {
+            std::cerr << "evalvecs: failed to write output file " << events_path << "\n";
+            return 1;
+        }
         return 0;
     }
     if (cmd == "dumpstate") {

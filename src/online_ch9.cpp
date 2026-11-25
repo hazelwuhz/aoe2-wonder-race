@@ -68,25 +68,6 @@ int forward_search(MacroEnv& env) {
     return best;
 }
 
-int branch_and_bound(MacroEnv& env) {
-    auto legal = env.legal_indices();
-    if (legal.empty()) return env.prior_index();
-    int best_a = legal.front();
-    double best_s = -1e300;
-    for (int action : legal) {
-        MacroEnv copy = env;
-        copy.step(action);
-        double upper = score_state(copy) + 3.0;
-        if (upper < best_s) continue;
-        double s = forward_value(copy, 1);
-        if (s > best_s) {
-            best_s = s;
-            best_a = action;
-        }
-    }
-    return best_a;
-}
-
 int sparse_sampling(MacroEnv& env) {
     // Algorithm 9.4 samples next states. This simulator's macro step is
     // deterministic, so the sample is over actions: 4 randomly drawn legal ones.
@@ -169,8 +150,8 @@ int open_loop(MacroEnv& env) {
 
 int choose(const std::string& method, MacroEnv& env) {
     if (method == "receding_horizon" || method == "rollout_lookahead") return rollout_lookahead(env, 3);
-    if (method == "forward_search") return forward_search(env);
-    if (method == "branch_and_bound") return branch_and_bound(env);
+    // Exhaustive fallback until the evaluator has an admissible upper bound.
+    if (method == "forward_search" || method == "branch_and_bound") return forward_search(env);
     if (method == "sparse_sampling") return sparse_sampling(env);
     if (method == "heuristic_search") return heuristic_search(env);
     if (method == "labeled_heuristic") return labeled_heuristic(env);

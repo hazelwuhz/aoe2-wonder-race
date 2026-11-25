@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.16)
 project(aoe2sim LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(AOE2_REVISED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../aoe2_revised" CACHE PATH "aoe2_revised package with simulator data")
+get_filename_component(AOE2_REVISED_DIR "${AOE2_REVISED_DIR}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+add_compile_definitions(AOE2_REVISED_DIR="${AOE2_REVISED_DIR}")
 add_executable(aoe2sim
   src/main.cpp
   src/world.cpp

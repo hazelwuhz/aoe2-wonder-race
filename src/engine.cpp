@@ -200,6 +200,7 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
     if (const char* kd = std::getenv("AOE_V13_KEEP_DROPOFF")) v13_keep_dropoffs = std::atoi(kd) != 0;
     if (const char* wd = std::getenv("AOE_V13_WIDEN")) v13_widen = std::atoi(wd) != 0;
     if (const char* fd = std::getenv("AOE_V13_FARM_DELETE")) v13_farm_delete = std::atoi(fd) != 0;
+    if (legacy) v14_collide = false;
     if (const char* cl = std::getenv("AOE_V14_COLLIDE")) v14_collide = std::atoi(cl) != 0;
     if (const char* pr = std::getenv("AOE_V15_PROMISORY")) v15_promisory = std::atoi(pr) != 0;
     if (const char* ab = std::getenv("AOE_V15_ALLBUILD")) v15_allbuild = std::atoi(ab) != 0;

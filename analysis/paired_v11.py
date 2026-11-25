@@ -23,15 +23,23 @@ ROOT = os.path.dirname(HERE)
 R = os.path.join(ROOT, "results_v11")
 
 
+EXPECTED_TEST_GAMES = 30
+
+
 def games(name, tag):
     out = {}
     p = os.path.join(R, "search", name, "games.jsonl")
     if not os.path.exists(p):
         return out
-    for line in open(p):
-        d = json.loads(line)
-        if d["tag"] == tag:
-            out[(d["map"], d["seed"])] = d
+    with open(p) as stream:
+        for line in stream:
+            d = json.loads(line)
+            if d["tag"] != tag:
+                continue
+            key = (d["map"], d["seed"])
+            if key in out:
+                raise ValueError(f"{p} repeats {tag} game {key}")
+            out[key] = d
     return out
 
 
@@ -43,11 +51,15 @@ def sign_test(k, n):
 
 
 def paired(new, ref):
-    keys = sorted(set(new) & set(ref))
+    if len(new) != EXPECTED_TEST_GAMES or len(ref) != EXPECTED_TEST_GAMES or new.keys() != ref.keys():
+        raise ValueError(
+            f"Expected the same {EXPECTED_TEST_GAMES} held-out games in both runs. "
+            f"Comparison has {len(new)}, reference has {len(ref)}, "
+            f"and {len(new.keys() & ref.keys())} overlap."
+        )
+    keys = sorted(new)
     d = [new[k]["fitness"] - ref[k]["fitness"] for k in keys]
     n = len(d)
-    if n < 2:
-        return None
     mean = sum(d) / n
     se = math.sqrt(sum((x - mean) ** 2 for x in d) / (n - 1)) / math.sqrt(n)
     wb = [(ref[k]["wonder"] is not None, new[k]["wonder"] is not None) for k in keys]
