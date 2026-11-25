@@ -1,0 +1,12 @@
+base {'huns': 1.064, 'khmer': 1.017, 'britons': 1.207}
+  house_margin           huns +0.000  khmer -0.089  britons -0.009
+  house_lead             huns +0.000  khmer -0.210  britons -0.062
+  max_houses             huns +0.000  khmer -0.054  britons -0.308
+  tc_farm_radius         huns +0.064  khmer -0.056  britons -0.050
+  mill_farm_radius       huns +0.064  khmer -0.056  britons -0.050
+  farm_max_distance      huns -0.154  khmer +0.062  britons -0.398
+  age_farm_cap           huns +0.131  khmer -0.156  britons -0.069
+  farm_at                huns +0.085  khmer -0.059  britons -0.129
+  farm_count             huns +0.074  khmer -0.132  britons -0.058
+  age_food_fraction      huns +0.102  khmer -0.290  britons -0.333
+  feudal_villager_count  huns +0.148  khmer -0.215  britons -0.123

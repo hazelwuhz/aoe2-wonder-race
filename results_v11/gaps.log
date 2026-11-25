@@ -1,0 +1,190 @@
+start spsa_arabia_s3 Tue Nov 24 20:27:43 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map arabia --tag spsa_arabia_s3 --out results_v11/search/real_spsa_arabia_s3.json
+FAIL spsa_arabia_s3 rc=2 Tue Nov 24 20:27:47 PST 2026
+start spsa_megarandom_s3 Tue Nov 24 20:27:47 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map megarandom --tag spsa_megarandom_s3 --out results_v11/search/real_spsa_megarandom_s3.json
+FAIL spsa_megarandom_s3 rc=2 Tue Nov 24 20:27:51 PST 2026
+start spsa_islands_s3 Tue Nov 24 20:27:51 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map islands --tag spsa_islands_s3 --out results_v11/search/real_spsa_islands_s3.json
+FAIL spsa_islands_s3 rc=2 Tue Nov 24 20:27:56 PST 2026
+start spsa_steppe_nomad_s3 Tue Nov 24 20:27:56 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map steppe_nomad --tag spsa_steppe_nomad_s3 --out results_v11/search/real_spsa_steppe_nomad_s3.json
+FAIL spsa_steppe_nomad_s3 rc=2 Tue Nov 24 20:28:00 PST 2026
+start random_highlands_s1 Tue Nov 24 20:28:00 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map highlands --tag random_highlands_s1 --out results_v11/search/real_random_highlands_s1.json
+FAIL random_highlands_s1 rc=2 Tue Nov 24 20:28:04 PST 2026
+start random_fortress_s1 Tue Nov 24 20:28:04 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map fortress --tag random_fortress_s1 --out results_v11/search/real_random_fortress_s1.json
+FAIL random_fortress_s1 rc=2 Tue Nov 24 20:28:08 PST 2026
+start random_rivers_s1 Tue Nov 24 20:28:08 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map rivers --tag random_rivers_s1 --out results_v11/search/real_random_rivers_s1.json
+FAIL random_rivers_s1 rc=2 Tue Nov 24 20:28:12 PST 2026
+start random_valleys_s1 Tue Nov 24 20:28:12 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map valleys --tag random_valleys_s1 --out results_v11/search/real_random_valleys_s1.json
+FAIL random_valleys_s1 rc=2 Tue Nov 24 20:28:15 PST 2026
+start random_coastal_s1 Tue Nov 24 20:28:15 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map coastal --tag random_coastal_s1 --out results_v11/search/real_random_coastal_s1.json
+FAIL random_coastal_s1 rc=2 Tue Nov 24 20:28:19 PST 2026
+start sgd_islands_s0 Tue Nov 24 20:28:19 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map islands --tag sgd_islands_s0 --out results_v11/search/real_sgd_islands_s0.json
+FAIL sgd_islands_s0 rc=2 Tue Nov 24 20:28:23 PST 2026
+start sgd_nomad_s0 Tue Nov 24 20:28:24 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map nomad --tag sgd_nomad_s0 --out results_v11/search/real_sgd_nomad_s0.json
+FAIL sgd_nomad_s0 rc=2 Tue Nov 24 20:28:28 PST 2026
+start sgd_coastal_s0 Tue Nov 24 20:28:28 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map coastal --tag sgd_coastal_s0 --out results_v11/search/real_sgd_coastal_s0.json
+FAIL sgd_coastal_s0 rc=2 Tue Nov 24 20:28:32 PST 2026
+start sgd_arena_s0 Tue Nov 24 20:28:32 PST 2026
+usage: search_v11.py [-h] [--phase-sets {1,4}] [--threads THREADS]
+                     [--delta DELTA] [--chunk CHUNK] [--select SELECT]
+                     [--block BLOCK] [--lam LAM] [--minibatch MINIBATCH]
+                     [--step STEP] [--lr LR] [--budget BUDGET]
+                     [--random-start RANDOM_START] [--pool POOL]
+                     [--accept-margin ACCEPT_MARGIN] [--val VAL]
+                     [--ts-prior TS_PRIOR] [--cem-elitist]
+                     [--start-from {start,fixes}] [--reward REWARD]
+                     [--seed SEED] [--name NAME]
+                     {split,bench,rank,hill,random,cem,spsa,sgd,phase}
+search_v11.py: error: unrecognized arguments: --map arena --tag sgd_arena_s0 --out results_v11/search/real_sgd_arena_s0.json
+FAIL sgd_arena_s0 rc=2 Tue Nov 24 20:28:36 PST 2026
+start phase arabia Tue Nov 24 20:28:36 PST 2026
+usage: aoe2sim prior|boom|mcts|hill|cem|ac|draws|wonder|wondersearch|mapcheck --seed N --seconds S --tick T --legacy 0|1
+       mcts also takes --sims N --interval S --lookahead S --depth N
+       prior, boom, hill, cem, mcts, and ac take --wonder: wonder_race, 3600 s unless --seconds is set, do not stop at Imperial
+       wonder, prior, boom, mcts, ac, hill, cem, and wondersearch take --map name
+       wonder writes one start-vector wonder_race game; --out path.json
+       wondersearch --method hill|cem|fd|regression|restricted|all
+         scores (horizon - wonder_time) / horizon on the build-order box, including extra Town Centers
+       hill --wonder --eval, cem --wonder --eval, and wondersearch --method NAME --eval
+         score the start sheet once on --map. They do not run the search iterations
+       ac --episodes N plays that many games (default 4)
+       mapcheck --map name prints the named-map fingerprint
+       transfer --method random|hill|cem|spsa|reinforce --split A|B|all [--train m@s,..] [--test m@s,..]
+                --coords all|micro|macro --budget N --threads T --out FILE.json  (fit on train, play test)
+       playtasks --split A|B|all [--vector FILE] [--civ NAME] --out FILE.json  (one vector on tasks)
+       rl --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q
+       pg --method full_return|reward_to_go|baseline|natural|trpo|ppo|restricted_actor
+         plays one wonder_race macro game and applies that update. TRPO is a KL trust region; PPO is a clipped ratio.
+gaps start Tue Nov 24 20:52:39 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[72 games] games 72 train 0.330 test 0.335 W 0/48

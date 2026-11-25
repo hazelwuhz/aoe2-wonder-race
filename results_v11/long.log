@@ -1,0 +1,6 @@
+[start] games 0 train 0.820 test 0.766 W 10/30
+[150 games] games 150 train 0.994 test 0.826 W 14/30
+[300 games] games 300 train 1.034 test 0.892 W 17/30
+[450 games] games 450 train 1.062 test 0.878 W 17/30
+[final] games 600 train 1.004 test 0.853 W 14/30
+ALL_DONE

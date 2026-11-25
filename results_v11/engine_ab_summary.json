@@ -1,0 +1,398 @@
+[
+ {
+  "label": "v10 engine, old maps",
+  "maps": "old",
+  "start": {
+   "fitness": 0.583111801228,
+   "wonders": 12,
+   "imperial": 16,
+   "castle": 21,
+   "refused": 0.10197847306746854,
+   "games": 50,
+   "cpu_s": 755.927931904
+  },
+  "all_fixes": {
+   "fitness": 0.73807581388,
+   "wonders": 16,
+   "imperial": 26,
+   "castle": 33,
+   "refused": 0.11952736168520506,
+   "games": 50,
+   "cpu_s": 603.759250967
+  }
+ },
+ {
+  "label": "+ building sites need a builder's region",
+  "maps": "old",
+  "start": {
+   "fitness": 0.592341647096,
+   "wonders": 12,
+   "imperial": 16,
+   "castle": 22,
+   "refused": 0.13524474281605714,
+   "games": 50,
+   "cpu_s": 744.175822265
+  },
+  "all_fixes": {
+   "fitness": 0.738565413332,
+   "wonders": 17,
+   "imperial": 26,
+   "castle": 33,
+   "refused": 0.15658398751536928,
+   "games": 50,
+   "cpu_s": 611.267238405
+  }
+ },
+ {
+  "label": "+ sites + move/sheep redirect (any distance)",
+  "maps": "old",
+  "start": {
+   "fitness": 0.531250596824,
+   "wonders": 10,
+   "imperial": 13,
+   "castle": 19,
+   "refused": 0.03044396221660617,
+   "games": 50,
+   "cpu_s": 480.25059039399997
+  },
+  "all_fixes": {
+   "fitness": 0.7124643945420001,
+   "wonders": 18,
+   "imperial": 26,
+   "castle": 30,
+   "refused": 0.04153963774339997,
+   "games": 50,
+   "cpu_s": 671.674848341
+  }
+ },
+ {
+  "label": "+ sites + reachability check before gather orders",
+  "maps": "old",
+  "start": {
+   "fitness": 0.595163037574,
+   "wonders": 12,
+   "imperial": 17,
+   "castle": 22,
+   "refused": 0.13403959950259425,
+   "games": 50,
+   "cpu_s": 568.195258676
+  },
+  "all_fixes": {
+   "fitness": 0.739570575714,
+   "wonders": 17,
+   "imperial": 26,
+   "castle": 33,
+   "refused": 0.15262392301667227,
+   "games": 50,
+   "cpu_s": 700.28468967
+  }
+ },
+ {
+  "label": "+ sites + stand on a carcass/sheep tile",
+  "maps": "old",
+  "start": {
+   "fitness": 0.6092377752579999,
+   "wonders": 13,
+   "imperial": 18,
+   "castle": 24,
+   "refused": 0.12902481825018797,
+   "games": 50,
+   "cpu_s": 568.930195632
+  },
+  "all_fixes": {
+   "fitness": 0.758128341654,
+   "wonders": 20,
+   "imperial": 28,
+   "castle": 35,
+   "refused": 0.14205793709497572,
+   "games": 50,
+   "cpu_s": 720.19493778
+  }
+ },
+ {
+  "label": "+ sites + boarding/stuck-ship fixes",
+  "maps": "old",
+  "start": {
+   "fitness": 0.592341647096,
+   "wonders": 12,
+   "imperial": 16,
+   "castle": 22,
+   "refused": 0.13524474281605714,
+   "games": 50,
+   "cpu_s": 598.394606677
+  },
+  "all_fixes": {
+   "fitness": 0.738565413332,
+   "wonders": 17,
+   "imperial": 26,
+   "castle": 33,
+   "refused": 0.15658398751536928,
+   "games": 50,
+   "cpu_s": 749.132605109
+  }
+ },
+ {
+  "label": "+ sites + all move changes",
+  "maps": "old",
+  "start": {
+   "fitness": 0.531582513366,
+   "wonders": 11,
+   "imperial": 13,
+   "castle": 18,
+   "refused": 0.029416866050023693,
+   "games": 50,
+   "cpu_s": 444.695989535
+  },
+  "all_fixes": {
+   "fitness": 0.708664323376,
+   "wonders": 17,
+   "imperial": 26,
+   "castle": 31,
+   "refused": 0.039705476703947085,
+   "games": 50,
+   "cpu_s": 643.181682932
+  }
+ },
+ {
+  "label": "+ sites + move + ferry rules",
+  "maps": "old",
+  "start": {
+   "fitness": 0.485976769824,
+   "wonders": 10,
+   "imperial": 11,
+   "castle": 17,
+   "refused": 0.0652454368316766,
+   "games": 50,
+   "cpu_s": 427.719646447
+  },
+  "all_fixes": {
+   "fitness": 0.681225275348,
+   "wonders": 14,
+   "imperial": 25,
+   "castle": 32,
+   "refused": 0.07318494979922396,
+   "games": 50,
+   "cpu_s": 485.002159392
+  }
+ },
+ {
+  "label": "v10 engine, corrected maps",
+  "maps": "new",
+  "start": {
+   "fitness": 0.643789571124,
+   "wonders": 17,
+   "imperial": 23,
+   "castle": 26,
+   "refused": 0.20885428318889165,
+   "games": 50,
+   "cpu_s": 717.359862323
+  },
+  "all_fixes": {
+   "fitness": 0.83296573775,
+   "wonders": 20,
+   "imperial": 34,
+   "castle": 43,
+   "refused": 0.2563792210635333,
+   "games": 50,
+   "cpu_s": 829.697134882
+  }
+ },
+ {
+  "label": "+ sites",
+  "maps": "new",
+  "start": {
+   "fitness": 0.66795608051,
+   "wonders": 17,
+   "imperial": 25,
+   "castle": 28,
+   "refused": 0.25650312462180935,
+   "games": 50,
+   "cpu_s": 819.778615883
+  },
+  "all_fixes": {
+   "fitness": 0.84044834082,
+   "wonders": 21,
+   "imperial": 36,
+   "castle": 43,
+   "refused": 0.3231390876027155,
+   "games": 50,
+   "cpu_s": 869.247755109
+  }
+ },
+ {
+  "label": "+ sites, gather check, own-tile, ship fixes (v11 base)",
+  "maps": "new",
+  "start": {
+   "fitness": 0.64638147759,
+   "wonders": 17,
+   "imperial": 21,
+   "castle": 26,
+   "refused": 0.21315609451025486,
+   "games": 50,
+   "cpu_s": 828.276117369
+  },
+  "all_fixes": {
+   "fitness": 0.833500550518,
+   "wonders": 20,
+   "imperial": 33,
+   "castle": 43,
+   "refused": 0.32104010261895477,
+   "games": 50,
+   "cpu_s": 1160.536621361
+  }
+ },
+ {
+  "label": "+ standing spots (room around a node)",
+  "maps": "new",
+  "start": {
+   "fitness": 0.74660332255,
+   "wonders": 18,
+   "imperial": 25,
+   "castle": 32,
+   "refused": 0.309492838598433,
+   "games": 50,
+   "cpu_s": 927.191104455
+  },
+  "all_fixes": {
+   "fitness": 0.897608165078,
+   "wonders": 24,
+   "imperial": 40,
+   "castle": 43,
+   "refused": 0.3050155430798497,
+   "games": 50,
+   "cpu_s": 1237.505869736
+  }
+ },
+ {
+  "label": "+ spots + reachable boarding / herding",
+  "maps": "new",
+  "start": {
+   "fitness": 0.746743553222,
+   "wonders": 19,
+   "imperial": 24,
+   "castle": 32,
+   "refused": 0.18669276580873706,
+   "games": 50,
+   "cpu_s": 705.2692528379999
+  },
+  "all_fixes": {
+   "fitness": 0.897469611552,
+   "wonders": 24,
+   "imperial": 41,
+   "castle": 43,
+   "refused": 0.14744803988608468,
+   "games": 50,
+   "cpu_s": 950.651700764
+  }
+ },
+ {
+  "label": "v11 final (+ spot room checked before ordering)",
+  "maps": "new",
+  "start": {
+   "fitness": 0.753012070768,
+   "wonders": 18,
+   "imperial": 25,
+   "castle": 34,
+   "refused": 0.04778137780302916,
+   "games": 50,
+   "cpu_s": 586.1300022
+  },
+  "all_fixes": {
+   "fitness": 0.903371292184,
+   "wonders": 26,
+   "imperial": 42,
+   "castle": 43,
+   "refused": 0.06217283631839632,
+   "games": 50,
+   "cpu_s": 734.13005291
+  }
+ },
+ {
+  "label": "v12 (v12 maps, spawn fix, villager scout, reachability for builders/helpers, forget depleted nodes)",
+  "maps": "new",
+  "start": {
+   "fitness": 0.763727112198,
+   "wonders": 17,
+   "imperial": 29,
+   "castle": 34,
+   "refused": 0.004831828294725837,
+   "games": 50,
+   "cpu_s": 813.044372619
+  },
+  "all_fixes": {
+   "fitness": 0.9259836645380001,
+   "wonders": 24,
+   "imperial": 44,
+   "castle": 44,
+   "refused": 0.002374353477858304,
+   "games": 50,
+   "cpu_s": 1367.854914035
+  }
+ },
+ {
+  "label": "v13 (Wonder site search, keep drop-offs, widen before deleting on the Town Center's land, deleted farms lose their food)",
+  "maps": "new",
+  "start": {
+   "fitness": 0.800533791522,
+   "wonders": 25,
+   "imperial": 30,
+   "castle": 33,
+   "refused": 0.0026370860199479576,
+   "games": 50,
+   "cpu_s": 671.186062382
+  },
+  "all_fixes": {
+   "fitness": 0.9313291911100001,
+   "wonders": 25,
+   "imperial": 42,
+   "castle": 44,
+   "refused": 0.0031809481765486714,
+   "games": 50,
+   "cpu_s": 703.230802466
+  }
+ },
+ {
+  "label": "v14 (v13 + walking villagers detour around standing villagers)",
+  "maps": "new",
+  "start": {
+   "fitness": 0.7979791305439999,
+   "wonders": 22,
+   "imperial": 31,
+   "castle": 35,
+   "refused": 0.002702702702702703,
+   "games": 50,
+   "cpu_s": 688.715174889
+  },
+  "all_fixes": {
+   "fitness": 0.927065433034,
+   "wonders": 25,
+   "imperial": 43,
+   "castle": 44,
+   "refused": 0.005779629260744423,
+   "games": 50,
+   "cpu_s": 639.697584596
+  }
+ },
+ {
+  "label": "v15 (v14 + the game AI's Wonder Race rules: no farming while saving in Imperial, every villager builds the Wonder)",
+  "maps": "new",
+  "start": {
+   "fitness": 0.855533125622,
+   "wonders": 29,
+   "imperial": 31,
+   "castle": 35,
+   "refused": 0.0028863254497754807,
+   "games": 50,
+   "cpu_s": 685.766221983
+  },
+  "all_fixes": {
+   "fitness": 0.998790056748,
+   "wonders": 35,
+   "imperial": 42,
+   "castle": 44,
+   "refused": 0.004968721349594953,
+   "games": 50,
+   "cpu_s": 515.834968422
+  }
+ }
+]

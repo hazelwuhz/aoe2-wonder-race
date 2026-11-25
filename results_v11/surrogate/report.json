@@ -1,0 +1,183 @@
+{
+ "games": 1728,
+ "vectors": 144,
+ "one_step_moves": 65,
+ "tasks": [
+  "alpine_lakes@7100:mongols",
+  "city_of_lakes@7100:aztecs",
+  "crater@7100:franks",
+  "enclosed@7100:chinese",
+  "gen@7100:khmer",
+  "gen@7101:britons",
+  "gen@7102:goths",
+  "gen@7103:chinese",
+  "migration@7100:khmer",
+  "nomad@7100:khmer",
+  "pacific_islands@7100:britons",
+  "pilgrims@7100:britons"
+ ],
+ "by_T": {
+  "600": {
+   "rows": 1728,
+   "finished_before_T": 0,
+   "no_model_partial_credit": {
+    "spearman_within_game_mean": -0.14479411198099992,
+    "spearman_candidate_mean": -0.2820738838154461,
+    "agreement": 0.565843621399177,
+    "pairs": 3888,
+    "agreement_gap_002": 0.5909937888198757,
+    "pairs_gap_002": 3220
+   },
+   "gbr": {
+    "mae": 0.16590950505264088,
+    "r2": 0.614569705702168,
+    "spearman_within_game_mean": 0.49678315920787147,
+    "spearman_candidate_mean": 0.6081822164654663,
+    "agreement": 0.5532407407407407,
+    "pairs": 3888,
+    "agreement_gap_002": 0.5652173913043478,
+    "pairs_gap_002": 3220
+   },
+   "random_forest": {
+    "mae": 0.155670371344131,
+    "r2": 0.6372899198726099,
+    "spearman_within_game_mean": 0.528060714036186,
+    "spearman_candidate_mean": 0.6267824560027657,
+    "agreement": 0.5761316872427984,
+    "pairs": 3888,
+    "agreement_gap_002": 0.6052795031055901,
+    "pairs_gap_002": 3220
+   }
+  },
+  "1200": {
+   "rows": 1728,
+   "finished_before_T": 0,
+   "no_model_partial_credit": {
+    "spearman_within_game_mean": 0.22583277670081212,
+    "spearman_candidate_mean": 0.3241485190893691,
+    "agreement": 0.4933127572016461,
+    "pairs": 3888,
+    "agreement_gap_002": 0.4993788819875776,
+    "pairs_gap_002": 3220
+   },
+   "gbr": {
+    "mae": 0.1303659503110463,
+    "r2": 0.7454940038144533,
+    "spearman_within_game_mean": 0.695111721659336,
+    "spearman_candidate_mean": 0.7914479659975503,
+    "agreement": 0.7481995884773662,
+    "pairs": 3888,
+    "agreement_gap_002": 0.7913043478260869,
+    "pairs_gap_002": 3220
+   },
+   "random_forest": {
+    "mae": 0.12366961548821927,
+    "r2": 0.7537814078080077,
+    "spearman_within_game_mean": 0.717566943562586,
+    "spearman_candidate_mean": 0.7978341599225431,
+    "agreement": 0.7752057613168725,
+    "pairs": 3888,
+    "agreement_gap_002": 0.8214285714285714,
+    "pairs_gap_002": 3220
+   }
+  },
+  "1800": {
+   "rows": 1728,
+   "finished_before_T": 0,
+   "no_model_partial_credit": {
+    "spearman_within_game_mean": 0.6808834710267488,
+    "spearman_candidate_mean": 0.8282268257933055,
+    "agreement": 0.6813271604938271,
+    "pairs": 3888,
+    "agreement_gap_002": 0.7133540372670808,
+    "pairs_gap_002": 3220
+   },
+   "gbr": {
+    "mae": 0.0986781624726187,
+    "r2": 0.8444939799306713,
+    "spearman_within_game_mean": 0.819970006111317,
+    "spearman_candidate_mean": 0.8892885563103186,
+    "agreement": 0.8096707818930041,
+    "pairs": 3888,
+    "agreement_gap_002": 0.8593167701863355,
+    "pairs_gap_002": 3220
+   },
+   "random_forest": {
+    "mae": 0.09420222650776411,
+    "r2": 0.8432245399665523,
+    "spearman_within_game_mean": 0.8139671147233374,
+    "spearman_candidate_mean": 0.8953793536000142,
+    "agreement": 0.8248456790123457,
+    "pairs": 3888,
+    "agreement_gap_002": 0.8835403726708074,
+    "pairs_gap_002": 3220
+   }
+  },
+  "2400": {
+   "rows": 1728,
+   "finished_before_T": 0,
+   "no_model_partial_credit": {
+    "spearman_within_game_mean": 0.7857627260317597,
+    "spearman_candidate_mean": 0.9031655858835731,
+    "agreement": 0.7368827160493827,
+    "pairs": 3888,
+    "agreement_gap_002": 0.7763975155279503,
+    "pairs_gap_002": 3220
+   },
+   "gbr": {
+    "mae": 0.06712956890353931,
+    "r2": 0.9246686205390827,
+    "spearman_within_game_mean": 0.8960989361144353,
+    "spearman_candidate_mean": 0.9476886720586326,
+    "agreement": 0.8618827160493827,
+    "pairs": 3888,
+    "agreement_gap_002": 0.9173913043478261,
+    "pairs_gap_002": 3220
+   },
+   "random_forest": {
+    "mae": 0.05765332848250724,
+    "r2": 0.9284494951122207,
+    "spearman_within_game_mean": 0.910207856151378,
+    "spearman_candidate_mean": 0.952917393453482,
+    "agreement": 0.8814300411522634,
+    "pairs": 3888,
+    "agreement_gap_002": 0.9391304347826087,
+    "pairs_gap_002": 3220
+   }
+  },
+  "3000": {
+   "rows": 1259,
+   "finished_before_T": 469,
+   "no_model_partial_credit": {
+    "spearman_within_game_mean": 0.9496485847197401,
+    "spearman_candidate_mean": 0.9708510965421305,
+    "agreement": 0.8281893004115226,
+    "pairs": 3888,
+    "agreement_gap_002": 0.8683229813664596,
+    "pairs_gap_002": 3220
+   },
+   "gbr": {
+    "mae": 0.03572908740143612,
+    "r2": 0.9576044160672565,
+    "spearman_within_game_mean": 0.9512098697623644,
+    "spearman_candidate_mean": 0.9882042296154943,
+    "agreement": 0.9459876543209876,
+    "pairs": 3888,
+    "agreement_gap_002": 0.987888198757764,
+    "pairs_gap_002": 3220
+   },
+   "random_forest": {
+    "mae": 0.029223307178091035,
+    "r2": 0.9620810688774897,
+    "spearman_within_game_mean": 0.960246615589914,
+    "spearman_candidate_mean": 0.9895927947514823,
+    "agreement": 0.9549897119341564,
+    "pairs": 3888,
+    "agreement_gap_002": 0.9916149068322981,
+    "pairs_gap_002": 3220
+   }
+  }
+ },
+ "T_star": 1800,
+ "rule": "earliest T with candidate-mean Spearman >= 0.8 (cross-validated by vector)"
+}

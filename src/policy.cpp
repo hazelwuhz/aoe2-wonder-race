@@ -4911,9 +4911,12 @@ double MacroEnv::step(int action) {
         if (play_to_wonder && wonder) break;
     }
     double reward = 0;
+    // Actor for a research event is "town_center:<tc_id>"; build player-1's prefix once.
+    std::string p1_tc = "town_center:" + std::to_string(sim.players[1].tc_id);
     for (int i = event_cursor; i < static_cast<int>(sim.events.size()); ++i) {
         const Event& e = sim.events[i];
-        if (e.kind == "research_completed" &&
+        // Only credit player 1's own age-up milestones.
+        if (e.kind == "research_completed" && e.actor == p1_tc &&
             (e.research == "feudal_age" || e.research == "castle_age" || e.research == "imperial_age") &&
             !seen_ages.count(e.research)) {
             seen_ages.insert(e.research);
@@ -4922,16 +4925,17 @@ double MacroEnv::step(int action) {
     }
     event_cursor = static_cast<int>(sim.events.size());
     if (play_to_wonder) {
-        double wonder_at = sim.players[1].wonder_done_at;
-        for (int pid = 1; pid <= sim.n_players; ++pid) {
-            double t = sim.players[pid].wonder_done_at;
-            if (t >= 0 && (wonder_at < 0 || t < wonder_at)) wonder_at = t;
-        }
-        if (wonder_at >= 0 && !seen_ages.count("wonder")) {
+        // Check if either player finished a Wonder (determines game-over).
+        bool any_wonder = false;
+        for (int pid = 1; pid <= sim.n_players; ++pid)
+            if (sim.players[pid].wonder_done_at >= 0) any_wonder = true;
+        // Reward only player 1's Wonder completion; losing is worth 0.
+        double p1_wonder = sim.players[1].wonder_done_at;
+        if (p1_wonder >= 0 && !seen_ages.count("wonder")) {
             seen_ages.insert("wonder");
-            reward += std::max(0.0, (horizon - wonder_at) / horizon);
+            reward += std::max(0.0, (horizon - p1_wonder) / horizon);
         }
-        if (wonder_at >= 0 || sim.time + 1e-9 >= horizon) done = true;
+        if (any_wonder || sim.time + 1e-9 >= horizon) done = true;
     } else if (sim.time + 1e-9 >= horizon || sim.players[1].techs.count("imperial_age")) {
         done = true;
     }
@@ -5038,14 +5042,15 @@ static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root)
     }
     double tail = 0;
     if (!env.done) tail = env.run_prior(t_root + search.lookahead);
-    // Same credit as mcts.py: each child receives the return from its action onward.
+    // Each edge is updated once: credit the child node reached by that edge.
+    // The parent's visit count is NOT incremented here; only the traversed child is.
+    // Root visit count stays at sum of its children's visits (implicit).
     double running = tail;
     for (auto it = path.rbegin(); it != path.rend(); ++it) {
         running += it->reward;
         MctsNode* child = it->node->child(it->action);
         child->n += 1;
         child->total += running;
-        it->node->n += 1;
     }
     (void)ret;
 }

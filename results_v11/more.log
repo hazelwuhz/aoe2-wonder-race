@@ -1,0 +1,185 @@
+start Tue Nov 17 09:48:46 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.931 test 0.796 W 12/30
+[150 games] games 150 train 0.948 test 0.783 W 12/30
+[240 games] games 240 train 0.973 test 0.892 W 16/30
+[final] games 300 train 0.954 test 0.871 W 14/30
+weighted B=4 seed 6 done Tue Nov 17 10:02:09 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.844 test 0.713 W 8/30
+[150 games] games 150 train 0.840 test 0.790 W 12/30
+[240 games] games 240 train 0.895 test 0.783 W 11/30
+[final] games 300 train 0.930 test 0.746 W 10/30
+weighted B=4 seed 7 done Tue Nov 17 10:19:49 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.935 test 0.781 W 11/30
+[150 games] games 150 train 0.883 test 0.750 W 9/30
+[240 games] games 240 train 0.868 test 0.759 W 10/30
+[final] games 300 train 0.913 test 0.773 W 11/30
+weighted B=1 done Tue Nov 17 10:37:54 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.890 test 0.806 W 12/30
+[150 games] games 150 train 0.890 test 0.806 W 12/30
+[240 games] games 240 train 0.941 test 0.757 W 11/30
+[final] games 300 train 0.950 test 0.809 W 12/30
+weighted B=2 done Tue Nov 17 11:00:14 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.957 test 0.868 W 15/30
+[150 games] games 150 train 1.015 test 0.773 W 13/30
+[240 games] games 240 train 1.016 test 0.813 W 12/30
+[final] games 300 train 1.024 test 0.778 W 10/30
+weighted B=3 done Tue Nov 17 11:24:28 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.953 test 0.797 W 11/30
+[150 games] games 150 train 0.986 test 0.822 W 13/30
+[240 games] games 240 train 0.957 test 0.874 W 14/30
+[final] games 300 train 1.027 test 0.918 W 16/30
+weighted B=8 done Tue Nov 17 11:41:53 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.743 test 0.659 W 0/30
+[150 games] games 150 train 0.731 test 0.694 W 1/30
+[240 games] games 240 train 0.978 test 0.816 W 10/30
+[final] games 300 train 0.983 test 0.863 W 15/30
+weighted B=16 done Tue Nov 17 12:00:44 PST 2026
+ALL_DONE Tue Nov 17 12:00:44 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.962 test 0.783 W 11/30
+[150 games] games 150 train 1.006 test 0.840 W 13/30
+[240 games] games 240 train 1.107 test 0.901 W 16/30
+[final] games 300 train 1.107 test 0.901 W 16/30
+pool top 8 done Tue Nov 17 12:22:52 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.849 test 0.784 W 11/30
+[150 games] games 150 train 0.833 test 0.776 W 11/30
+[240 games] games 240 train 0.865 test 0.801 W 13/30
+[final] games 300 train 0.895 test 0.778 W 11/30
+pool top 32 done Tue Nov 17 12:40:39 PST 2026
+ALL_DONE2 Tue Nov 17 12:40:39 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[150 games] games 150 train 1.028 test 0.900 W 16/30
+[300 games] games 300 train 0.988 test 0.854 W 16/30
+[450 games] games 450 train 0.988 test 0.854 W 16/30
+[final] games 600 train 0.986 test 0.859 W 15/30
+margin 0.02 done Tue Nov 17 13:04:36 PST 2026
+[start] games 4 train 0.820 test 0.766 W 10/30
+[166 games] games 166 train 1.056 test 0.835 W 15/30
+[324 games] games 324 train 1.056 test 0.835 W 15/30
+[478 games] games 478 train 1.056 test 0.835 W 15/30
+[final] games 602 train 1.056 test 0.835 W 15/30
+val4 done Tue Nov 17 13:45:50 PST 2026
+ALL_DONE3 Tue Nov 17 13:45:50 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.902 test 0.713 W 8/30
+[150 games] games 150 train 0.902 test 0.713 W 8/30
+[240 games] games 240 train 0.893 test 0.735 W 10/30
+[final] games 300 train 0.898 test 0.719 W 7/30
+thompson prior 2 done Tue Nov 17 14:01:25 PST 2026
+ALL_DONE4 Tue Nov 17 14:01:25 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.824 test 0.740 W 8/30
+[150 games] games 150 train 0.795 test 0.749 W 11/30
+[240 games] games 240 train 0.884 test 0.780 W 11/30
+[final] games 300 train 0.966 test 0.842 W 16/30
+random uniform B=8 done Tue Nov 17 14:19:43 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 1.067 test 0.894 W 14/30
+[150 games] games 150 train 1.009 test 0.880 W 14/30
+[240 games] games 240 train 1.012 test 0.914 W 16/30
+[final] games 300 train 1.039 test 0.925 W 17/30
+random weighted B=8 done Tue Nov 17 14:35:43 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[72 games] games 72 train 0.849 test 0.714 W 9/30
+[144 games] games 144 train 0.879 test 0.784 W 12/30
+[216 games] games 216 train 0.930 test 0.809 W 12/30
+[final] games 288 train 0.856 test 0.806 W 12/30
+cem uniform B=8 done Tue Nov 17 14:57:18 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[72 games] games 72 train 0.260 test 0.205 W 0/30
+[144 games] games 144 train 0.245 test 0.208 W 0/30
+[216 games] games 216 train 0.244 test 0.200 W 0/30
+[final] games 288 train 0.242 test 0.230 W 0/30
+cem weighted B=8 done Tue Nov 17 15:10:23 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[72 games] games 72 train 0.826 test 0.751 W 9/30
+[144 games] games 144 train 0.826 test 0.749 W 9/30
+[216 games] games 216 train 0.814 test 0.741 W 10/30
+[final] games 288 train 0.752 test 0.730 W 9/30
+spsa uniform B=8 done Tue Nov 17 15:27:11 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[72 games] games 72 train 0.874 test 0.773 W 11/30
+[144 games] games 144 train 0.783 test 0.753 W 11/30
+[216 games] games 216 train 0.790 test 0.764 W 10/30
+[final] games 288 train 0.822 test 0.745 W 8/30
+spsa weighted B=8 done Tue Nov 17 15:52:16 PST 2026
+ALL_DONE5 Tue Nov 17 15:52:16 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.698 test 0.662 W 0/30
+[150 games] games 150 train 0.716 test 0.651 W 0/30
+[240 games] games 240 train 0.768 test 0.691 W 0/30
+[final] games 300 train 0.768 test 0.691 W 0/30
+cem elitist weighted B=8 done Tue Nov 17 16:19:01 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.849 test 0.714 W 9/30
+[150 games] games 150 train 0.849 test 0.714 W 9/30
+[240 games] games 240 train 0.834 test 0.715 W 8/30
+[final] games 300 train 0.843 test 0.824 W 13/30
+cem elitist uniform B=8 done Tue Nov 17 16:47:36 PST 2026
+ALL_DONE6 Tue Nov 17 16:47:36 PST 2026
+[start] games 0 train 0.854 test 0.829 W 16/30
+[90 games] games 90 train 1.086 test 1.022 W 21/30
+[150 games] games 150 train 1.097 test 1.008 W 22/30
+[240 games] games 240 train 1.103 test 1.001 W 23/30
+[final] games 300 train 1.069 test 0.959 W 22/30
+v15 random weighted B=8 done Tue Nov 17 17:35:44 PST 2026
+[start] games 0 train 0.854 test 0.829 W 16/30
+[90 games] games 90 train 0.874 test 0.833 W 17/30
+[150 games] games 150 train 0.943 test 0.855 W 17/30
+[240 games] games 240 train 0.983 test 0.870 W 17/30
+[final] games 300 train 0.994 test 0.956 W 20/30
+v15 hill weighted B=8 done Tue Nov 17 17:49:03 PST 2026
+[start] games 0 train 0.854 test 0.829 W 16/30
+[90 games] games 90 train 0.944 test 0.877 W 18/30
+[150 games] games 150 train 1.054 test 1.004 W 20/30
+[240 games] games 240 train 1.061 test 1.023 W 21/30
+[final] games 300 train 1.079 test 1.014 W 21/30
+v15 hill pool8 done Tue Nov 17 18:03:12 PST 2026
+ALL_DONE_V15S Tue Nov 17 18:03:12 PST 2026
+[start] games 0 train 0.854 test 0.829 W 16/30
+[90 games] games 90 train 1.029 test 0.938 W 19/30
+[150 games] games 150 train 1.034 test 0.911 W 19/30
+[240 games] games 240 train 1.117 test 1.031 W 21/30
+[final] games 300 train 1.117 test 1.031 W 21/30
+v15 pool8 seed 6 done Tue Nov 17 18:19:02 PST 2026
+[start] games 0 train 0.854 test 0.829 W 16/30
+[90 games] games 90 train 0.923 test 0.852 W 18/30
+[150 games] games 150 train 0.967 test 0.861 W 18/30
+[240 games] games 240 train 1.063 test 1.035 W 22/30
+[final] games 300 train 1.130 test 1.052 W 21/30
+v15 pool8 seed 7 done Tue Nov 17 18:32:09 PST 2026
+ALL_DONE_V15SEEDS Tue Nov 17 18:32:09 PST 2026
+[start] games 0 train 1.059 test 0.958 W 19/30
+[90 games] games 90 train 1.096 test 1.024 W 22/30
+[150 games] games 150 train 1.129 test 1.088 W 23/30
+[240 games] games 240 train 1.118 test 1.046 W 23/30
+[final] games 300 train 1.138 test 1.064 W 23/30
+v15 pool8 from fixes seed 5 done Tue Nov 17 20:43:44 PST 2026
+[start] games 0 train 1.059 test 0.958 W 19/30
+[90 games] games 90 train 1.117 test 1.066 W 23/30
+[150 games] games 150 train 1.137 test 1.042 W 21/30
+[240 games] games 240 train 1.151 test 1.087 W 22/30
+[final] games 300 train 1.151 test 1.087 W 22/30
+v15 pool8 from fixes seed 6 done Tue Nov 17 20:55:42 PST 2026
+ALL_DONE_V15FIX Tue Nov 17 20:55:42 PST 2026
+[start] games 0 train 1.060 test 1.053 W 24/30
+[90 games] games 90 train 1.099 test 1.099 W 24/30
+[150 games] games 150 train 1.167 test 1.188 W 27/30
+[240 games] games 240 train 1.167 test 1.188 W 27/30
+[final] games 300 train 1.167 test 1.188 W 27/30
+v16b pool8 from fixes seed 5 done Wed Nov 18 03:41:19 PST 2026
+[start] games 0 train 1.060 test 1.053 W 24/30
+[90 games] games 90 train 1.068 test 1.070 W 24/30
+[150 games] games 150 train 1.042 test 1.087 W 26/30
+[240 games] games 240 train 1.236 test 1.206 W 28/30
+[final] games 300 train 1.236 test 1.206 W 28/30
+v16b pool8 from fixes seed 6 done Wed Nov 18 07:55:09 PST 2026
+ALL_DONE_V16S Wed Nov 18 07:55:10 PST 2026

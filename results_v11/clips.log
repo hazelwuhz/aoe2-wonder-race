@@ -1,0 +1,17 @@
+wrote aoe2_cpp/results_v11/clips/hill_importance-weighted__gen7203.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/start_vector__gen7203.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/all_fixes__gen7203.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/hill_importance-weighted__bog_islands.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/all_fixes__bog_islands.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/hill_importance-weighted__crater_lake.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/start_vector__bog_islands.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/all_fixes__crater_lake.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/start_vector__crater_lake.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/checklist_planner__gen7203.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/hill_top-ranked__gen7203.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/MCTS_planner__gen7203.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/checklist_planner__bog_islands.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/hill_top-ranked__bog_islands.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/checklist_planner__crater_lake.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+wrote aoe2_cpp/results_v11/clips/hill_top-ranked__crater_lake.mp4  frames=360  video=30.0s  game=7200s from t=0  speed=240x  fps=12
+CLIPS_DONE

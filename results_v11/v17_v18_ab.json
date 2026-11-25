@@ -1,0 +1,1485 @@
+{
+ "collisions": {
+  "bench50": {
+   "start": {
+    "games": 50,
+    "F_before": 0.8845559622979999,
+    "F_after": 0.8285585319640001,
+    "dF": -0.055997430334,
+    "se": 0.021383544529929566,
+    "W_before": 31,
+    "W_after": 26,
+    "gained": [
+     "salt_marsh 7001"
+    ],
+    "lost": [
+     "alpine_lakes 7000",
+     "enclosed 7000",
+     "socotra 7000",
+     "city_of_lakes 7000",
+     "water_nomad 7000",
+     "city_of_lakes 7001"
+    ],
+    "sign_p": 0.125,
+    "wonder_dt": 78.2,
+    "wonder_n": 25,
+    "better": 9,
+    "worse": 40,
+    "mech_before": {
+     "games": 50,
+     "walked": 692.9416208,
+     "idle": 77.682936898,
+     "crowd": 8.569896046,
+     "stuck": 0.249388336242,
+     "jiggles": 0,
+     "wonder_min": 49.25
+    },
+    "mech_after": {
+     "games": 50,
+     "walked": 702.902287,
+     "idle": 97.25044204,
+     "crowd": 0,
+     "stuck": 58.535859404,
+     "jiggles": 0,
+     "wonder_min": 49.34166666666667
+    }
+   },
+   "fixes": {
+    "games": 50,
+    "F_before": 1.028626816468,
+    "F_after": 0.998469992006,
+    "dF": -0.030156824462000006,
+    "se": 0.024760483240869657,
+    "W_before": 38,
+    "W_after": 33,
+    "gained": [
+     "chaos_pit 7000",
+     "pacific_islands 7000",
+     "chaos_pit 7001"
+    ],
+    "lost": [
+     "salt_marsh 7000",
+     "socotra 7000",
+     "dorothea_quarry 7000",
+     "water_nomad 7000",
+     "crater 7001",
+     "city_of_lakes 7001",
+     "mired 7001",
+     "crater_lake 7001"
+    ],
+    "sign_p": 0.2265625,
+    "wonder_dt": 83.58333333333333,
+    "wonder_n": 30,
+    "better": 15,
+    "worse": 34,
+    "mech_before": {
+     "games": 50,
+     "walked": 690.9261402,
+     "idle": 76.11782818,
+     "crowd": 8.256844794,
+     "stuck": 0.249831466118,
+     "jiggles": 0,
+     "wonder_min": 50.920833333333334
+    },
+    "mech_after": {
+     "games": 50,
+     "walked": 663.6713102,
+     "idle": 94.83376252000001,
+     "crowd": 0,
+     "stuck": 49.613419276,
+     "jiggles": 0,
+     "wonder_min": 49.90833333333333
+    }
+   }
+  },
+  "bench50_identical": 2,
+  "best42_test": {
+   "s5": {
+    "games": 30,
+    "F_before": 1.11838956402,
+    "F_after": 1.1192945471366669,
+    "dF": 0.0009049831166666559,
+    "se": 0.03095735434151127,
+    "W_before": 25,
+    "W_after": 24,
+    "gained": [
+     "chaos_pit 7200",
+     "chaos_pit 7201"
+    ],
+    "lost": [
+     "crater_lake 7200",
+     "crater_lake 7201",
+     "mired 7201"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": 64.0909090909091,
+    "wonder_n": 22,
+    "better": 8,
+    "worse": 22,
+    "mech_before": {
+     "games": 30,
+     "walked": 517.8804113333333,
+     "idle": 38.55731372666666,
+     "crowd": 5.686018456666667,
+     "stuck": 0.21970133096666666,
+     "jiggles": 0,
+     "wonder_min": 46.65
+    },
+    "mech_after": {
+     "games": 30,
+     "walked": 503.37431000000004,
+     "idle": 31.658454776666666,
+     "crowd": 0,
+     "stuck": 31.734931200000002,
+     "jiggles": 0,
+     "wonder_min": 46.30416666666667
+    }
+   },
+   "s6": {
+    "games": 30,
+    "F_before": 1.2125085082233333,
+    "F_after": 1.1780896157333334,
+    "dF": -0.034418892489999964,
+    "se": 0.009361842104443754,
+    "W_before": 28,
+    "W_after": 27,
+    "gained": [],
+    "lost": [
+     "mired 7201"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": 104.70370370370371,
+    "wonder_n": 27,
+    "better": 4,
+    "worse": 26,
+    "mech_before": {
+     "games": 30,
+     "walked": 411.2776906666667,
+     "idle": 24.27736634,
+     "crowd": 5.0692138233333335,
+     "stuck": 0.13679572215666666,
+     "jiggles": 0,
+     "wonder_min": 44.8625
+    },
+    "mech_after": {
+     "games": 30,
+     "walked": 439.268429,
+     "idle": 24.697114653333333,
+     "crowd": 0,
+     "stuck": 5.839708266666666,
+     "jiggles": 0,
+     "wonder_min": 46.825
+    }
+   }
+  },
+  "best42_all": {
+   "s5": {
+    "games": 42,
+    "F_before": 1.1297827934142857,
+    "F_after": 1.1121882139761905,
+    "dF": -0.017594579438095243,
+    "se": 0.02312477759000297,
+    "W_before": 35,
+    "W_after": 34,
+    "gained": [
+     "chaos_pit 7200",
+     "chaos_pit 7201"
+    ],
+    "lost": [
+     "crater_lake 7200",
+     "crater_lake 7201",
+     "mired 7201"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": 91.21875,
+    "wonder_n": 32,
+    "better": 9,
+    "worse": 33,
+    "mech_before": {
+     "games": 42,
+     "walked": 511.3355657142857,
+     "idle": 44.296864521428574,
+     "crowd": 5.639110145238095,
+     "stuck": 0.21027328018571428,
+     "jiggles": 0,
+     "wonder_min": 43.208333333333336
+    },
+    "mech_after": {
+     "games": 42,
+     "walked": 509.5795254761905,
+     "idle": 54.47267142380952,
+     "crowd": 0,
+     "stuck": 25.95539575238095,
+     "jiggles": 0,
+     "wonder_min": 44.725
+    }
+   },
+   "s6": {
+    "games": 42,
+    "F_before": 1.1946342533095238,
+    "F_after": 1.15683917875,
+    "dF": -0.037795074559523786,
+    "se": 0.011919822595298514,
+    "W_before": 38,
+    "W_after": 36,
+    "gained": [],
+    "lost": [
+     "mired 7201",
+     "pacific_islands 7100"
+    ],
+    "sign_p": 0.5,
+    "wonder_dt": 108.59722222222223,
+    "wonder_n": 36,
+    "better": 6,
+    "worse": 36,
+    "mech_before": {
+     "games": 42,
+     "walked": 426.79743904761904,
+     "idle": 51.523013288095235,
+     "crowd": 6.090610333333333,
+     "stuck": 0.12495367800238096,
+     "jiggles": 0,
+     "wonder_min": 42.579166666666666
+    },
+    "mech_after": {
+     "games": 42,
+     "walked": 444.37455214285717,
+     "idle": 33.99807695714286,
+     "crowd": 0,
+     "stuck": 5.990318423809524,
+     "jiggles": 0,
+     "wonder_min": 44.079166666666666
+    }
+   }
+  },
+  "parity_identical": 100
+ },
+ "jiggle_vs_collisions": {
+  "bench50": {
+   "start": {
+    "games": 50,
+    "F_before": 0.8285585319640001,
+    "F_after": 0.817573304342,
+    "dF": -0.010985227622,
+    "se": 0.015180141827141088,
+    "W_before": 26,
+    "W_after": 26,
+    "gained": [
+     "alpine_lakes 7000"
+    ],
+    "lost": [
+     "dorothea_quarry 7000"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": 92.04,
+    "wonder_n": 25,
+    "better": 21,
+    "worse": 29,
+    "mech_before": {
+     "games": 50,
+     "walked": 702.902287,
+     "idle": 97.25044204,
+     "crowd": 0,
+     "stuck": 58.535859404,
+     "jiggles": 0,
+     "wonder_min": 49.34166666666667
+    },
+    "mech_after": {
+     "games": 50,
+     "walked": 721.1461338,
+     "idle": 128.55640716,
+     "crowd": 0,
+     "stuck": 23.418947126,
+     "jiggles": 4832.82,
+     "wonder_min": 50.16666666666667
+    }
+   },
+   "fixes": {
+    "games": 50,
+    "F_before": 0.998469992006,
+    "F_after": 0.9819926782439999,
+    "dF": -0.016477313762000016,
+    "se": 0.01663085358137798,
+    "W_before": 33,
+    "W_after": 29,
+    "gained": [
+     "city_of_lakes 7000",
+     "crater 7001"
+    ],
+    "lost": [
+     "enclosed 7000",
+     "chaos_pit 7000",
+     "border_dispute 7001",
+     "enclosed 7001",
+     "chaos_pit 7001",
+     "socotra 7001"
+    ],
+    "sign_p": 0.2890625,
+    "wonder_dt": 24.62962962962963,
+    "wonder_n": 27,
+    "better": 22,
+    "worse": 27,
+    "mech_before": {
+     "games": 50,
+     "walked": 663.6713102,
+     "idle": 94.83376252000001,
+     "crowd": 0,
+     "stuck": 49.613419276,
+     "jiggles": 0,
+     "wonder_min": 49.90833333333333
+    },
+    "mech_after": {
+     "games": 50,
+     "walked": 692.446848,
+     "idle": 124.334260058,
+     "crowd": 0,
+     "stuck": 14.644759086,
+     "jiggles": 3361.74,
+     "wonder_min": 48.99166666666667
+    }
+   }
+  },
+  "bench50_identical": 1,
+  "best42_test": {
+   "s5": {
+    "games": 30,
+    "F_before": 1.1192945471366669,
+    "F_after": 1.0886193477033332,
+    "dF": -0.03067519943333333,
+    "se": 0.016350851270796146,
+    "W_before": 24,
+    "W_after": 24,
+    "gained": [
+     "water_nomad 7200"
+    ],
+    "lost": [
+     "chaos_pit 7200"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": 112.56521739130434,
+    "wonder_n": 23,
+    "better": 6,
+    "worse": 24,
+    "mech_before": {
+     "games": 30,
+     "walked": 503.37431000000004,
+     "idle": 31.658454776666666,
+     "crowd": 0,
+     "stuck": 31.734931200000002,
+     "jiggles": 0,
+     "wonder_min": 46.30416666666667
+    },
+    "mech_after": {
+     "games": 30,
+     "walked": 567.871306,
+     "idle": 36.22229529,
+     "crowd": 0,
+     "stuck": 11.526196803333333,
+     "jiggles": 2600.9666666666667,
+     "wonder_min": 50.75416666666666
+    }
+   },
+   "s6": {
+    "games": 30,
+    "F_before": 1.1780896157333334,
+    "F_after": 1.1688451611700001,
+    "dF": -0.009244454563333367,
+    "se": 0.012126035703772199,
+    "W_before": 27,
+    "W_after": 28,
+    "gained": [
+     "chaos_pit 7200"
+    ],
+    "lost": [],
+    "sign_p": 1.0,
+    "wonder_dt": 68.0925925925926,
+    "wonder_n": 27,
+    "better": 11,
+    "worse": 19,
+    "mech_before": {
+     "games": 30,
+     "walked": 439.268429,
+     "idle": 24.697114653333333,
+     "crowd": 0,
+     "stuck": 5.839708266666666,
+     "jiggles": 0,
+     "wonder_min": 46.825
+    },
+    "mech_after": {
+     "games": 30,
+     "walked": 445.64303,
+     "idle": 23.080068533333332,
+     "crowd": 0,
+     "stuck": 3.797367496666667,
+     "jiggles": 1617.5666666666666,
+     "wonder_min": 47.87916666666666
+    }
+   }
+  },
+  "best42_all": {
+   "s5": {
+    "games": 42,
+    "F_before": 1.1121882139761905,
+    "F_after": 1.0849833076142856,
+    "dF": -0.027204906361904764,
+    "se": 0.01304202879438115,
+    "W_before": 34,
+    "W_after": 33,
+    "gained": [
+     "water_nomad 7200"
+    ],
+    "lost": [
+     "chaos_pit 7200",
+     "pacific_islands 7100"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": 83.5,
+    "wonder_n": 32,
+    "better": 11,
+    "worse": 31,
+    "mech_before": {
+     "games": 42,
+     "walked": 509.5795254761905,
+     "idle": 54.47267142380952,
+     "crowd": 0,
+     "stuck": 25.95539575238095,
+     "jiggles": 0,
+     "wonder_min": 44.725
+    },
+    "mech_after": {
+     "games": 42,
+     "walked": 573.2119078571428,
+     "idle": 52.469142764285714,
+     "crowd": 0,
+     "stuck": 10.316889828571428,
+     "jiggles": 2480.5238095238096,
+     "wonder_min": 44.583333333333336
+    }
+   },
+   "s6": {
+    "games": 42,
+    "F_before": 1.15683917875,
+    "F_after": 1.1625699150642856,
+    "dF": 0.005730736314285688,
+    "se": 0.019448835474250473,
+    "W_before": 36,
+    "W_after": 38,
+    "gained": [
+     "chaos_pit 7200",
+     "crater 7100"
+    ],
+    "lost": [],
+    "sign_p": 0.5,
+    "wonder_dt": 55.736111111111114,
+    "wonder_n": 36,
+    "better": 15,
+    "worse": 27,
+    "mech_before": {
+     "games": 42,
+     "walked": 444.37455214285717,
+     "idle": 33.99807695714286,
+     "crowd": 0,
+     "stuck": 5.990318423809524,
+     "jiggles": 0,
+     "wonder_min": 44.079166666666666
+    },
+    "mech_after": {
+     "games": 42,
+     "walked": 443.35521095238096,
+     "idle": 26.732607826190478,
+     "crowd": 0,
+     "stuck": 3.8488840333333334,
+     "jiggles": 1692.904761904762,
+     "wonder_min": 45.22916666666667
+    }
+   }
+  }
+ },
+ "jiggle_vs_none": {
+  "bench50": {
+   "start": {
+    "games": 50,
+    "F_before": 0.8845559622979999,
+    "F_after": 0.817573304342,
+    "dF": -0.066982657956,
+    "se": 0.02500580247048788,
+    "W_before": 31,
+    "W_after": 26,
+    "gained": [
+     "salt_marsh 7001"
+    ],
+    "lost": [
+     "enclosed 7000",
+     "socotra 7000",
+     "city_of_lakes 7000",
+     "dorothea_quarry 7000",
+     "water_nomad 7000",
+     "city_of_lakes 7001"
+    ],
+    "sign_p": 0.125,
+    "wonder_dt": 154.8,
+    "wonder_n": 25,
+    "better": 9,
+    "worse": 41,
+    "mech_before": {
+     "games": 50,
+     "walked": 692.9416208,
+     "idle": 77.682936898,
+     "crowd": 8.569896046,
+     "stuck": 0.249388336242,
+     "jiggles": 0,
+     "wonder_min": 49.25
+    },
+    "mech_after": {
+     "games": 50,
+     "walked": 721.1461338,
+     "idle": 128.55640716,
+     "crowd": 0,
+     "stuck": 23.418947126,
+     "jiggles": 4832.82,
+     "wonder_min": 50.16666666666667
+    }
+   },
+   "fixes": {
+    "games": 50,
+    "F_before": 1.028626816468,
+    "F_after": 0.9819926782439999,
+    "dF": -0.04663413822400002,
+    "se": 0.02230758161914815,
+    "W_before": 38,
+    "W_after": 29,
+    "gained": [
+     "city_of_lakes 7000",
+     "pacific_islands 7000"
+    ],
+    "lost": [
+     "salt_marsh 7000",
+     "enclosed 7000",
+     "socotra 7000",
+     "dorothea_quarry 7000",
+     "water_nomad 7000",
+     "border_dispute 7001",
+     "enclosed 7001",
+     "socotra 7001",
+     "city_of_lakes 7001",
+     "mired 7001",
+     "crater_lake 7001"
+    ],
+    "sign_p": 0.0224609375,
+    "wonder_dt": 81.07407407407408,
+    "wonder_n": 27,
+    "better": 17,
+    "worse": 33,
+    "mech_before": {
+     "games": 50,
+     "walked": 690.9261402,
+     "idle": 76.11782818,
+     "crowd": 8.256844794,
+     "stuck": 0.249831466118,
+     "jiggles": 0,
+     "wonder_min": 50.920833333333334
+    },
+    "mech_after": {
+     "games": 50,
+     "walked": 692.446848,
+     "idle": 124.334260058,
+     "crowd": 0,
+     "stuck": 14.644759086,
+     "jiggles": 3361.74,
+     "wonder_min": 48.99166666666667
+    }
+   }
+  },
+  "bench50_identical": 0,
+  "best42_test": {
+   "s5": {
+    "games": 30,
+    "F_before": 1.11838956402,
+    "F_after": 1.0886193477033332,
+    "dF": -0.029770216316666674,
+    "se": 0.02793655385418591,
+    "W_before": 25,
+    "W_after": 24,
+    "gained": [
+     "chaos_pit 7201",
+     "water_nomad 7200"
+    ],
+    "lost": [
+     "crater_lake 7200",
+     "crater_lake 7201",
+     "mired 7201"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": 154.29545454545453,
+    "wonder_n": 22,
+    "better": 4,
+    "worse": 26,
+    "mech_before": {
+     "games": 30,
+     "walked": 517.8804113333333,
+     "idle": 38.55731372666666,
+     "crowd": 5.686018456666667,
+     "stuck": 0.21970133096666666,
+     "jiggles": 0,
+     "wonder_min": 46.65
+    },
+    "mech_after": {
+     "games": 30,
+     "walked": 567.871306,
+     "idle": 36.22229529,
+     "crowd": 0,
+     "stuck": 11.526196803333333,
+     "jiggles": 2600.9666666666667,
+     "wonder_min": 50.75416666666666
+    }
+   },
+   "s6": {
+    "games": 30,
+    "F_before": 1.2125085082233333,
+    "F_after": 1.1688451611700001,
+    "dF": -0.04366334705333332,
+    "se": 0.017041356223315294,
+    "W_before": 28,
+    "W_after": 28,
+    "gained": [
+     "chaos_pit 7200"
+    ],
+    "lost": [
+     "mired 7201"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": 172.7962962962963,
+    "wonder_n": 27,
+    "better": 2,
+    "worse": 28,
+    "mech_before": {
+     "games": 30,
+     "walked": 411.2776906666667,
+     "idle": 24.27736634,
+     "crowd": 5.0692138233333335,
+     "stuck": 0.13679572215666666,
+     "jiggles": 0,
+     "wonder_min": 44.8625
+    },
+    "mech_after": {
+     "games": 30,
+     "walked": 445.64303,
+     "idle": 23.080068533333332,
+     "crowd": 0,
+     "stuck": 3.797367496666667,
+     "jiggles": 1617.5666666666666,
+     "wonder_min": 47.87916666666666
+    }
+   }
+  },
+  "best42_all": {
+   "s5": {
+    "games": 42,
+    "F_before": 1.1297827934142857,
+    "F_after": 1.0849833076142856,
+    "dF": -0.044799485800000004,
+    "se": 0.021674598415589302,
+    "W_before": 35,
+    "W_after": 33,
+    "gained": [
+     "chaos_pit 7201",
+     "water_nomad 7200"
+    ],
+    "lost": [
+     "crater_lake 7200",
+     "crater_lake 7201",
+     "mired 7201",
+     "pacific_islands 7100"
+    ],
+    "sign_p": 0.6875,
+    "wonder_dt": 145.7741935483871,
+    "wonder_n": 31,
+    "better": 4,
+    "worse": 38,
+    "mech_before": {
+     "games": 42,
+     "walked": 511.3355657142857,
+     "idle": 44.296864521428574,
+     "crowd": 5.639110145238095,
+     "stuck": 0.21027328018571428,
+     "jiggles": 0,
+     "wonder_min": 43.208333333333336
+    },
+    "mech_after": {
+     "games": 42,
+     "walked": 573.2119078571428,
+     "idle": 52.469142764285714,
+     "crowd": 0,
+     "stuck": 10.316889828571428,
+     "jiggles": 2480.5238095238096,
+     "wonder_min": 44.583333333333336
+    }
+   },
+   "s6": {
+    "games": 42,
+    "F_before": 1.1946342533095238,
+    "F_after": 1.1625699150642856,
+    "dF": -0.0320643382452381,
+    "se": 0.019606293378868683,
+    "W_before": 38,
+    "W_after": 38,
+    "gained": [
+     "chaos_pit 7200",
+     "crater 7100"
+    ],
+    "lost": [
+     "mired 7201",
+     "pacific_islands 7100"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": 164.33333333333334,
+    "wonder_n": 36,
+    "better": 5,
+    "worse": 37,
+    "mech_before": {
+     "games": 42,
+     "walked": 426.79743904761904,
+     "idle": 51.523013288095235,
+     "crowd": 6.090610333333333,
+     "stuck": 0.12495367800238096,
+     "jiggles": 0,
+     "wonder_min": 42.579166666666666
+    },
+    "mech_after": {
+     "games": 42,
+     "walked": 443.35521095238096,
+     "idle": 26.732607826190478,
+     "crowd": 0,
+     "stuck": 3.8488840333333334,
+     "jiggles": 1692.904761904762,
+     "wonder_min": 45.22916666666667
+    }
+   }
+  }
+ },
+ "shallows": {
+  "bench50": {
+   "start": {
+    "games": 50,
+    "F_before": 0.8845559622979999,
+    "F_after": 0.89642239785,
+    "dF": 0.011866435551999987,
+    "se": 0.013182821313886175,
+    "W_before": 31,
+    "W_after": 31,
+    "gained": [
+     "salt_marsh 7001"
+    ],
+    "lost": [
+     "water_nomad 7000"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": 14.683333333333334,
+    "wonder_n": 30,
+    "better": 6,
+    "worse": 8,
+    "mech_before": {
+     "games": 50,
+     "walked": 692.9416208,
+     "idle": 77.682936898,
+     "crowd": 8.569896046,
+     "stuck": 0.249388336242,
+     "jiggles": 0,
+     "wonder_min": 49.25
+    },
+    "mech_after": {
+     "games": 50,
+     "walked": 692.597722,
+     "idle": 77.619580058,
+     "crowd": 9.153861874,
+     "stuck": 0.685145005822,
+     "jiggles": 0,
+     "wonder_min": 48.95
+    }
+   },
+   "fixes": {
+    "games": 50,
+    "F_before": 1.028626816468,
+    "F_after": 1.0367072466560001,
+    "dF": 0.008080430188,
+    "se": 0.005441304547302269,
+    "W_before": 38,
+    "W_after": 39,
+    "gained": [
+     "mired 7000"
+    ],
+    "lost": [],
+    "sign_p": 1.0,
+    "wonder_dt": -15.56578947368421,
+    "wonder_n": 38,
+    "better": 9,
+    "worse": 5,
+    "mech_before": {
+     "games": 50,
+     "walked": 690.9261402,
+     "idle": 76.11782818,
+     "crowd": 8.256844794,
+     "stuck": 0.249831466118,
+     "jiggles": 0,
+     "wonder_min": 50.920833333333334
+    },
+    "mech_after": {
+     "games": 50,
+     "walked": 681.5735724,
+     "idle": 75.2284848,
+     "crowd": 8.345106302,
+     "stuck": 0.252233783498,
+     "jiggles": 0,
+     "wonder_min": 51.275
+    }
+   }
+  },
+  "bench50_identical": 72,
+  "best42_test": {
+   "s5": {
+    "games": 30,
+    "F_before": 1.11838956402,
+    "F_after": 1.1259128742333333,
+    "dF": 0.007523310213333323,
+    "se": 0.009179008851479233,
+    "W_before": 25,
+    "W_after": 26,
+    "gained": [
+     "water_nomad 7200"
+    ],
+    "lost": [],
+    "sign_p": 1.0,
+    "wonder_dt": -1.2,
+    "wonder_n": 25,
+    "better": 8,
+    "worse": 6,
+    "mech_before": {
+     "games": 30,
+     "walked": 517.8804113333333,
+     "idle": 38.55731372666666,
+     "crowd": 5.686018456666667,
+     "stuck": 0.21970133096666666,
+     "jiggles": 0,
+     "wonder_min": 46.65
+    },
+    "mech_after": {
+     "games": 30,
+     "walked": 528.1673873333333,
+     "idle": 36.98225344,
+     "crowd": 5.523361263333333,
+     "stuck": 0.11392025639666667,
+     "jiggles": 0,
+     "wonder_min": 45.920833333333334
+    }
+   },
+   "s6": {
+    "games": 30,
+    "F_before": 1.2125085082233333,
+    "F_after": 1.20684184159,
+    "dF": -0.005666666633333321,
+    "se": 0.005583897227302446,
+    "W_before": 28,
+    "W_after": 28,
+    "gained": [],
+    "lost": [],
+    "sign_p": null,
+    "wonder_dt": 21.857142857142858,
+    "wonder_n": 28,
+    "better": 7,
+    "worse": 7,
+    "mech_before": {
+     "games": 30,
+     "walked": 411.2776906666667,
+     "idle": 24.27736634,
+     "crowd": 5.0692138233333335,
+     "stuck": 0.13679572215666666,
+     "jiggles": 0,
+     "wonder_min": 44.8625
+    },
+    "mech_after": {
+     "games": 30,
+     "walked": 407.62633466666665,
+     "idle": 24.419179133333333,
+     "crowd": 5.00510586,
+     "stuck": 0.17161669515,
+     "jiggles": 0,
+     "wonder_min": 44.8625
+    }
+   }
+  },
+  "best42_all": {
+   "s5": {
+    "games": 42,
+    "F_before": 1.1297827934142857,
+    "F_after": 1.1351565864238096,
+    "dF": 0.005373793009523802,
+    "se": 0.006545929109852422,
+    "W_before": 35,
+    "W_after": 36,
+    "gained": [
+     "water_nomad 7200"
+    ],
+    "lost": [],
+    "sign_p": 1.0,
+    "wonder_dt": -0.8571428571428571,
+    "wonder_n": 35,
+    "better": 8,
+    "worse": 6,
+    "mech_before": {
+     "games": 42,
+     "walked": 511.3355657142857,
+     "idle": 44.296864521428574,
+     "crowd": 5.639110145238095,
+     "stuck": 0.21027328018571428,
+     "jiggles": 0,
+     "wonder_min": 43.208333333333336
+    },
+    "mech_after": {
+     "games": 42,
+     "walked": 518.6834057142858,
+     "idle": 43.17182145952381,
+     "crowd": 5.522926435714286,
+     "stuck": 0.13471536977857143,
+     "jiggles": 0,
+     "wonder_min": 43.575
+    }
+   },
+   "s6": {
+    "games": 42,
+    "F_before": 1.1946342533095238,
+    "F_after": 1.1905866342857143,
+    "dF": -0.004047619023809515,
+    "se": 0.003989079042312465,
+    "W_before": 38,
+    "W_after": 38,
+    "gained": [],
+    "lost": [],
+    "sign_p": null,
+    "wonder_dt": 16.105263157894736,
+    "wonder_n": 38,
+    "better": 7,
+    "worse": 7,
+    "mech_before": {
+     "games": 42,
+     "walked": 426.79743904761904,
+     "idle": 51.523013288095235,
+     "crowd": 6.090610333333333,
+     "stuck": 0.12495367800238096,
+     "jiggles": 0,
+     "wonder_min": 42.579166666666666
+    },
+    "mech_after": {
+     "games": 42,
+     "walked": 424.1893276190476,
+     "idle": 51.62430814047619,
+     "crowd": 6.044818930952381,
+     "stuck": 0.14982580156904762,
+     "jiggles": 0,
+     "wonder_min": 42.625
+    }
+   }
+  }
+ },
+ "twohour": {
+  "build_v11x": [
+   {
+    "vector": "start",
+    "games": 30,
+    "W60": 10,
+    "W120": 11,
+    "median_min_120": 47.21666666666667,
+    "second_hour": [
+     "socotra 7200 (86 min)"
+    ],
+    "never": [
+     "socotra 7201 (imperial)",
+     "salt_marsh 7200 (imperial)",
+     "salt_marsh 7201 (imperial)",
+     "chaos_pit 7200 (feudal)",
+     "chaos_pit 7201 (feudal)",
+     "border_dispute 7200 (feudal)",
+     "border_dispute 7201 (castle)",
+     "shipwreck 7200 (feudal)",
+     "shipwreck 7201 (imperial)",
+     "bog_islands 7200 (imperial)",
+     "bog_islands 7201 (imperial)",
+     "crater_lake 7200 (imperial)",
+     "crater_lake 7201 (imperial)",
+     "graupel 7200 (dark)",
+     "graupel 7201 (dark)",
+     "water_nomad 7200 (imperial)",
+     "water_nomad 7201 (imperial)",
+     "mired 7200 (imperial)",
+     "mired 7201 (imperial)"
+    ]
+   },
+   {
+    "vector": "all fixes",
+    "games": 30,
+    "W60": 13,
+    "W120": 26,
+    "median_min_120": 60.44583333333333,
+    "second_hour": [
+     "socotra 7200 (74 min)",
+     "salt_marsh 7200 (70 min)",
+     "chaos_pit 7200 (61 min)",
+     "chaos_pit 7201 (61 min)",
+     "border_dispute 7201 (109 min)",
+     "shipwreck 7201 (71 min)",
+     "bog_islands 7200 (79 min)",
+     "bog_islands 7201 (83 min)",
+     "crater_lake 7200 (90 min)",
+     "crater_lake 7201 (78 min)",
+     "water_nomad 7200 (69 min)",
+     "mired 7200 (81 min)",
+     "mired 7201 (108 min)"
+    ],
+    "never": [
+     "border_dispute 7200 (feudal)",
+     "shipwreck 7200 (feudal)",
+     "graupel 7200 (dark)",
+     "graupel 7201 (dark)"
+    ]
+   },
+   {
+    "vector": "hill_all_rs1",
+    "games": 30,
+    "W60": 0,
+    "W120": 3,
+    "median_min_120": 80.20833333333333,
+    "second_hour": [
+     "salt_marsh 7201 (77 min)",
+     "bog_islands 7200 (80 min)",
+     "bog_islands 7201 (104 min)"
+    ],
+    "never": [
+     "socotra 7200 (imperial)",
+     "socotra 7201 (imperial)",
+     "salt_marsh 7200 (imperial)",
+     "chaos_pit 7200 (imperial)",
+     "chaos_pit 7201 (imperial)",
+     "border_dispute 7200 (imperial)",
+     "border_dispute 7201 (imperial)",
+     "shipwreck 7200 (feudal)",
+     "shipwreck 7201 (imperial)",
+     "crater_lake 7200 (imperial)",
+     "crater_lake 7201 (imperial)",
+     "graupel 7200 (dark)",
+     "graupel 7201 (dark)",
+     "water_nomad 7200 (imperial)",
+     "water_nomad 7201 (imperial)",
+     "mired 7200 (imperial)",
+     "mired 7201 (imperial)",
+     "volcanic_island 7200 (imperial)",
+     "volcanic_island 7201 (imperial)",
+     "dorothea_quarry 7200 (imperial)",
+     "dorothea_quarry 7201 (imperial)",
+     "gen 7200 (imperial)",
+     "gen 7201 (imperial)",
+     "gen 7202 (imperial)",
+     "gen 7203 (imperial)",
+     "gen 7204 (imperial)",
+     "gen 7205 (imperial)"
+    ]
+   },
+   {
+    "vector": "random_all_rs1",
+    "games": 30,
+    "W60": 1,
+    "W120": 17,
+    "median_min_120": 80.44166666666666,
+    "second_hour": [
+     "socotra 7200 (71 min)",
+     "socotra 7201 (105 min)",
+     "salt_marsh 7200 (68 min)",
+     "salt_marsh 7201 (113 min)",
+     "chaos_pit 7200 (86 min)",
+     "chaos_pit 7201 (80 min)",
+     "border_dispute 7200 (76 min)",
+     "shipwreck 7201 (98 min)",
+     "water_nomad 7200 (73 min)",
+     "volcanic_island 7201 (83 min)",
+     "gen 7200 (94 min)",
+     "gen 7201 (63 min)",
+     "gen 7202 (109 min)",
+     "gen 7203 (77 min)",
+     "gen 7204 (96 min)",
+     "gen 7205 (76 min)"
+    ],
+    "never": [
+     "border_dispute 7201 (imperial)",
+     "shipwreck 7200 (dark)",
+     "bog_islands 7200 (imperial)",
+     "bog_islands 7201 (imperial)",
+     "crater_lake 7200 (imperial)",
+     "crater_lake 7201 (imperial)",
+     "graupel 7200 (dark)",
+     "graupel 7201 (dark)",
+     "mired 7200 (imperial)",
+     "mired 7201 (imperial)",
+     "volcanic_island 7200 (imperial)",
+     "dorothea_quarry 7200 (imperial)",
+     "dorothea_quarry 7201 (imperial)"
+    ]
+   },
+   {
+    "vector": "cem_all_rs1",
+    "games": 30,
+    "W60": 0,
+    "W120": 3,
+    "median_min_120": 84.39166666666667,
+    "second_hour": [
+     "bog_islands 7201 (113 min)",
+     "water_nomad 7201 (66 min)",
+     "gen 7205 (84 min)"
+    ],
+    "never": [
+     "socotra 7200 (imperial)",
+     "socotra 7201 (imperial)",
+     "salt_marsh 7200 (imperial)",
+     "salt_marsh 7201 (imperial)",
+     "chaos_pit 7200 (imperial)",
+     "chaos_pit 7201 (imperial)",
+     "border_dispute 7200 (imperial)",
+     "border_dispute 7201 (imperial)",
+     "shipwreck 7200 (feudal)",
+     "shipwreck 7201 (dark)",
+     "bog_islands 7200 (imperial)",
+     "crater_lake 7200 (imperial)",
+     "crater_lake 7201 (imperial)",
+     "graupel 7200 (dark)",
+     "graupel 7201 (dark)",
+     "water_nomad 7200 (imperial)",
+     "mired 7200 (imperial)",
+     "mired 7201 (imperial)",
+     "volcanic_island 7200 (imperial)",
+     "volcanic_island 7201 (imperial)",
+     "dorothea_quarry 7200 (imperial)",
+     "dorothea_quarry 7201 (imperial)",
+     "gen 7200 (imperial)",
+     "gen 7201 (imperial)",
+     "gen 7202 (imperial)",
+     "gen 7203 (imperial)",
+     "gen 7204 (imperial)"
+    ]
+   },
+   {
+    "vector": "spsa_all_rs1",
+    "games": 30,
+    "W60": 0,
+    "W120": 5,
+    "median_min_120": 89.15,
+    "second_hour": [
+     "socotra 7201 (89 min)",
+     "bog_islands 7200 (89 min)",
+     "bog_islands 7201 (93 min)",
+     "water_nomad 7201 (81 min)",
+     "gen 7205 (77 min)"
+    ],
+    "never": [
+     "socotra 7200 (imperial)",
+     "salt_marsh 7200 (imperial)",
+     "salt_marsh 7201 (imperial)",
+     "chaos_pit 7200 (imperial)",
+     "chaos_pit 7201 (imperial)",
+     "border_dispute 7200 (imperial)",
+     "border_dispute 7201 (imperial)",
+     "shipwreck 7200 (feudal)",
+     "shipwreck 7201 (imperial)",
+     "crater_lake 7200 (imperial)",
+     "crater_lake 7201 (imperial)",
+     "graupel 7200 (dark)",
+     "graupel 7201 (dark)",
+     "water_nomad 7200 (imperial)",
+     "mired 7200 (imperial)",
+     "mired 7201 (imperial)",
+     "volcanic_island 7200 (imperial)",
+     "volcanic_island 7201 (imperial)",
+     "dorothea_quarry 7200 (imperial)",
+     "dorothea_quarry 7201 (imperial)",
+     "gen 7200 (imperial)",
+     "gen 7201 (imperial)",
+     "gen 7202 (imperial)",
+     "gen 7203 (imperial)",
+     "gen 7204 (imperial)"
+    ]
+   },
+   {
+    "vector": "hill_weighted_b4",
+    "games": 30,
+    "W60": 17,
+    "W120": 22,
+    "median_min_120": 52.775000000000006,
+    "second_hour": [
+     "shipwreck 7201 (71 min)",
+     "crater_lake 7201 (112 min)",
+     "water_nomad 7200 (75 min)",
+     "mired 7200 (95 min)",
+     "volcanic_island 7200 (61 min)"
+    ],
+    "never": [
+     "chaos_pit 7200 (feudal)",
+     "chaos_pit 7201 (feudal)",
+     "border_dispute 7200 (feudal)",
+     "shipwreck 7200 (feudal)",
+     "crater_lake 7200 (imperial)",
+     "graupel 7200 (dark)",
+     "graupel 7201 (dark)",
+     "mired 7201 (imperial)"
+    ]
+   },
+   {
+    "vector": "random_weighted_b8",
+    "games": 30,
+    "W60": 17,
+    "W120": 17,
+    "median_min_120": 46.25833333333333,
+    "second_hour": [],
+    "never": [
+     "chaos_pit 7200 (feudal)",
+     "chaos_pit 7201 (feudal)",
+     "border_dispute 7200 (feudal)",
+     "shipwreck 7200 (dark)",
+     "shipwreck 7201 (imperial)",
+     "bog_islands 7200 (imperial)",
+     "bog_islands 7201 (imperial)",
+     "crater_lake 7200 (imperial)",
+     "crater_lake 7201 (castle)",
+     "graupel 7200 (dark)",
+     "graupel 7201 (dark)",
+     "mired 7200 (imperial)",
+     "mired 7201 (imperial)"
+    ]
+   }
+  ],
+  "build_v16": [
+   {
+    "vector": "start",
+    "games": 30,
+    "W60": 16,
+    "W120": 24,
+    "median_min_120": 50.725,
+    "second_hour": [
+     "socotra 7200 (78 min)",
+     "socotra 7201 (62 min)",
+     "salt_marsh 7201 (75 min)",
+     "shipwreck 7201 (68 min)",
+     "graupel 7201 (117 min)",
+     "water_nomad 7200 (61 min)",
+     "water_nomad 7201 (61 min)",
+     "mired 7201 (104 min)"
+    ],
+    "never": [
+     "chaos_pit 7200 (feudal)",
+     "chaos_pit 7201 (feudal)",
+     "crater_lake 7200 (castle)",
+     "crater_lake 7201 (feudal)",
+     "graupel 7200 (feudal)",
+     "mired 7200 (feudal)"
+    ]
+   },
+   {
+    "vector": "all fixes",
+    "games": 30,
+    "W60": 22,
+    "W120": 30,
+    "median_min_120": 53.65416666666667,
+    "second_hour": [
+     "socotra 7200 (70 min)",
+     "chaos_pit 7200 (95 min)",
+     "shipwreck 7200 (62 min)",
+     "shipwreck 7201 (118 min)",
+     "graupel 7200 (97 min)",
+     "graupel 7201 (77 min)",
+     "mired 7200 (70 min)",
+     "mired 7201 (82 min)"
+    ],
+    "never": []
+   },
+   {
+    "vector": "hill_all_rs1",
+    "games": 30,
+    "W60": 0,
+    "W120": 10,
+    "median_min_120": 79.52083333333333,
+    "second_hour": [
+     "socotra 7201 (73 min)",
+     "salt_marsh 7201 (72 min)",
+     "bog_islands 7200 (84 min)",
+     "bog_islands 7201 (75 min)",
+     "volcanic_island 7200 (65 min)",
+     "volcanic_island 7201 (70 min)",
+     "gen 7201 (116 min)",
+     "gen 7202 (103 min)",
+     "gen 7203 (97 min)",
+     "gen 7205 (97 min)"
+    ],
+    "never": [
+     "socotra 7200 (imperial)",
+     "salt_marsh 7200 (imperial)",
+     "chaos_pit 7200 (castle)",
+     "chaos_pit 7201 (castle)",
+     "border_dispute 7200 (imperial)",
+     "border_dispute 7201 (imperial)",
+     "shipwreck 7200 (imperial)",
+     "shipwreck 7201 (imperial)",
+     "crater_lake 7200 (imperial)",
+     "crater_lake 7201 (imperial)",
+     "graupel 7200 (dark)",
+     "graupel 7201 (dark)",
+     "water_nomad 7200 (imperial)",
+     "water_nomad 7201 (imperial)",
+     "mired 7200 (imperial)",
+     "mired 7201 (imperial)",
+     "dorothea_quarry 7200 (imperial)",
+     "dorothea_quarry 7201 (imperial)",
+     "gen 7200 (imperial)",
+     "gen 7204 (imperial)"
+    ]
+   },
+   {
+    "vector": "random_all_rs1",
+    "games": 30,
+    "W60": 14,
+    "W120": 28,
+    "median_min_120": 60.50416666666666,
+    "second_hour": [
+     "socotra 7200 (68 min)",
+     "salt_marsh 7200 (72 min)",
+     "chaos_pit 7200 (80 min)",
+     "chaos_pit 7201 (104 min)",
+     "border_dispute 7200 (73 min)",
+     "border_dispute 7201 (66 min)",
+     "bog_islands 7200 (76 min)",
+     "bog_islands 7201 (70 min)",
+     "mired 7200 (77 min)",
+     "mired 7201 (70 min)",
+     "volcanic_island 7201 (63 min)",
+     "dorothea_quarry 7200 (64 min)",
+     "gen 7200 (95 min)",
+     "gen 7204 (69 min)"
+    ],
+    "never": [
+     "graupel 7200 (dark)",
+     "graupel 7201 (dark)"
+    ]
+   },
+   {
+    "vector": "cem_all_rs1",
+    "games": 30,
+    "W60": 1,
+    "W120": 7,
+    "median_min_120": 110.38333333333334,
+    "second_hour": [
+     "salt_marsh 7201 (93 min)",
+     "shipwreck 7201 (111 min)",
+     "graupel 7200 (110 min)",
+     "gen 7201 (119 min)",
+     "gen 7203 (118 min)",
+     "gen 7205 (82 min)"
+    ],
+    "never": [
+     "socotra 7200 (imperial)",
+     "socotra 7201 (imperial)",
+     "salt_marsh 7200 (imperial)",
+     "chaos_pit 7200 (castle)",
+     "chaos_pit 7201 (castle)",
+     "border_dispute 7200 (imperial)",
+     "border_dispute 7201 (imperial)",
+     "shipwreck 7200 (imperial)",
+     "bog_islands 7200 (imperial)",
+     "bog_islands 7201 (imperial)",
+     "crater_lake 7200 (imperial)",
+     "crater_lake 7201 (imperial)",
+     "graupel 7201 (imperial)",
+     "water_nomad 7200 (imperial)",
+     "mired 7200 (imperial)",
+     "mired 7201 (imperial)",
+     "volcanic_island 7200 (imperial)",
+     "volcanic_island 7201 (imperial)",
+     "dorothea_quarry 7200 (imperial)",
+     "dorothea_quarry 7201 (imperial)",
+     "gen 7200 (imperial)",
+     "gen 7202 (imperial)",
+     "gen 7204 (imperial)"
+    ]
+   },
+   {
+    "vector": "spsa_all_rs1",
+    "games": 30,
+    "W60": 0,
+    "W120": 6,
+    "median_min_120": 104.73750000000001,
+    "second_hour": [
+     "shipwreck 7201 (118 min)",
+     "mired 7200 (95 min)",
+     "mired 7201 (115 min)",
+     "volcanic_island 7200 (98 min)",
+     "gen 7202 (112 min)",
+     "gen 7205 (85 min)"
+    ],
+    "never": [
+     "socotra 7200 (imperial)",
+     "socotra 7201 (imperial)",
+     "salt_marsh 7200 (imperial)",
+     "salt_marsh 7201 (imperial)",
+     "chaos_pit 7200 (imperial)",
+     "chaos_pit 7201 (imperial)",
+     "border_dispute 7200 (imperial)",
+     "border_dispute 7201 (imperial)",
+     "shipwreck 7200 (imperial)",
+     "bog_islands 7200 (imperial)",
+     "bog_islands 7201 (imperial)",
+     "crater_lake 7200 (imperial)",
+     "crater_lake 7201 (imperial)",
+     "graupel 7200 (dark)",
+     "graupel 7201 (dark)",
+     "water_nomad 7200 (imperial)",
+     "water_nomad 7201 (imperial)",
+     "volcanic_island 7201 (imperial)",
+     "dorothea_quarry 7200 (imperial)",
+     "dorothea_quarry 7201 (imperial)",
+     "gen 7200 (imperial)",
+     "gen 7201 (imperial)",
+     "gen 7203 (imperial)",
+     "gen 7204 (imperial)"
+    ]
+   },
+   {
+    "vector": "hill_weighted_b4",
+    "games": 30,
+    "W60": 22,
+    "W120": 28,
+    "median_min_120": 48.9875,
+    "second_hour": [
+     "shipwreck 7201 (71 min)",
+     "graupel 7200 (87 min)",
+     "graupel 7201 (77 min)",
+     "water_nomad 7200 (62 min)",
+     "mired 7200 (74 min)",
+     "mired 7201 (86 min)"
+    ],
+    "never": [
+     "chaos_pit 7200 (castle)",
+     "chaos_pit 7201 (imperial)"
+    ]
+   },
+   {
+    "vector": "random_weighted_b8",
+    "games": 30,
+    "W60": 25,
+    "W120": 28,
+    "median_min_120": 44.85416666666667,
+    "second_hour": [
+     "graupel 7200 (62 min)",
+     "mired 7200 (90 min)",
+     "mired 7201 (95 min)"
+    ],
+    "never": [
+     "chaos_pit 7200 (feudal)",
+     "chaos_pit 7201 (feudal)"
+    ]
+   }
+  ]
+ }
+}

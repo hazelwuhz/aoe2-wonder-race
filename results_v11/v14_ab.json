@@ -1,0 +1,50 @@
+{
+ "start": {
+  "F13": 0.800533791522,
+  "F14": 0.7979791305439999,
+  "dF": -0.002554660977999995,
+  "se": 0.02264309870466448,
+  "W13": 25,
+  "W14": 22,
+  "gained": [
+   "enclosed 7000",
+   "dorothea_quarry 7000"
+  ],
+  "lost": [
+   "salt_marsh 7000",
+   "alpine_lakes 7000",
+   "alpine_lakes 7001",
+   "dorothea_quarry 7001",
+   "bog_islands 7001"
+  ],
+  "crowd_s": 9.221018672,
+  "walk13": 736.0929378000001,
+  "walk14": 723.5228498,
+  "wonder_dt": 55.925,
+  "wonder_n": 20
+ },
+ "fixes": {
+  "F13": 0.9313291911100001,
+  "F14": 0.927065433034,
+  "dF": -0.004263758076000026,
+  "se": 0.011292125848830662,
+  "W13": 25,
+  "W14": 25,
+  "gained": [
+   "enclosed 7000",
+   "water_nomad 7000",
+   "city_of_lakes 7001"
+  ],
+  "lost": [
+   "salt_marsh 7000",
+   "dorothea_quarry 7000",
+   "bog_islands 7001"
+  ],
+  "crowd_s": 8.718615268,
+  "walk13": 683.2465802,
+  "walk14": 688.0908808,
+  "wonder_dt": 31.477272727272727,
+  "wonder_n": 22
+ },
+ "parity_identical": 100
+}

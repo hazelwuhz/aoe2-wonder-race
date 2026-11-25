@@ -111,6 +111,7 @@ int heuristic_search(MacroEnv& env) {
     if (legal.empty()) return env.prior_index();
     int prior = env.prior_index();
     std::sort(legal.begin(), legal.end(), [&](int a, int b) {
+        if (a == b) return false;         // irreflexivity: comparator(x,x) must be false
         if (a == prior) return true;
         if (b == prior) return false;
         return a < b;

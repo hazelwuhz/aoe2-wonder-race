@@ -1,0 +1,579 @@
+{
+ "algo": "ac",
+ "episodes": 96,
+ "wall_s": 600.3664991855621,
+ "evals": [
+  {
+   "fitness": 0.7587669958982295,
+   "wonder_rate": 0.13333333333333333,
+   "wonder_time": 3150.125,
+   "castle_rate": 0.7666666666666667,
+   "imperial_rate": 0.7333333333333333,
+   "games": [
+    {
+     "map": "socotra",
+     "seed": 7200,
+     "civ": "khmer",
+     "fitness": 0.6897567750000287,
+     "wonder": null,
+     "age": 2
+    },
+    {
+     "map": "socotra",
+     "seed": 7201,
+     "civ": "aztecs",
+     "fitness": 0.8375485297500015,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "salt_marsh",
+     "seed": 7200,
+     "civ": "khmer",
+     "fitness": 0.8362993218750044,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "salt_marsh",
+     "seed": 7201,
+     "civ": "britons",
+     "fitness": 1.1576388888888889,
+     "wonder": 3032.5,
+     "age": 3
+    },
+    {
+     "map": "chaos_pit",
+     "seed": 7200,
+     "civ": "generic",
+     "fitness": 0.46203750000000005,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "chaos_pit",
+     "seed": 7201,
+     "civ": "celts",
+     "fitness": 0.46203750000000005,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "border_dispute",
+     "seed": 7200,
+     "civ": "britons",
+     "fitness": 0.4995,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "border_dispute",
+     "seed": 7201,
+     "civ": "celts",
+     "fitness": 0.4995,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "shipwreck",
+     "seed": 7200,
+     "civ": "aztecs",
+     "fitness": 0.32838878249999937,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "shipwreck",
+     "seed": 7201,
+     "civ": "celts",
+     "fitness": 0.837506313675001,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "bog_islands",
+     "seed": 7200,
+     "civ": "mongols",
+     "fitness": 0.874125,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "bog_islands",
+     "seed": 7201,
+     "civ": "goths",
+     "fitness": 0.8713254690000023,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "crater_lake",
+     "seed": 7200,
+     "civ": "mongols",
+     "fitness": 0.8626323375000023,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "crater_lake",
+     "seed": 7201,
+     "civ": "aztecs",
+     "fitness": 0.8548486498125026,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "graupel",
+     "seed": 7200,
+     "civ": "britons",
+     "fitness": 0.008179312500000709,
+     "wonder": null,
+     "age": 0
+    },
+    {
+     "map": "graupel",
+     "seed": 7201,
+     "civ": "generic",
+     "fitness": 0.005986507499999606,
+     "wonder": null,
+     "age": 0
+    },
+    {
+     "map": "water_nomad",
+     "seed": 7200,
+     "civ": "celts",
+     "fitness": 0.8396130881250011,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "water_nomad",
+     "seed": 7201,
+     "civ": "huns",
+     "fitness": 0.8371289081250017,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "mired",
+     "seed": 7200,
+     "civ": "chinese",
+     "fitness": 0.8682845962500025,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "mired",
+     "seed": 7201,
+     "civ": "celts",
+     "fitness": 0.8430199486874973,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "volcanic_island",
+     "seed": 7200,
+     "civ": "celts",
+     "fitness": 1.2206944444444445,
+     "wonder": 2805.5,
+     "age": 3
+    },
+    {
+     "map": "volcanic_island",
+     "seed": 7201,
+     "civ": "britons",
+     "fitness": 0.9096727737857164,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "dorothea_quarry",
+     "seed": 7200,
+     "civ": "goths",
+     "fitness": 1.1070833333333334,
+     "wonder": 3214.5,
+     "age": 3
+    },
+    {
+     "map": "dorothea_quarry",
+     "seed": 7201,
+     "civ": "chinese",
+     "fitness": 1.0144444444444445,
+     "wonder": 3548.0,
+     "age": 3
+    },
+    {
+     "map": "gen",
+     "seed": 7200,
+     "civ": "khmer",
+     "fitness": 0.8419105800000013,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "gen",
+     "seed": 7201,
+     "civ": "aztecs",
+     "fitness": 0.8395777068750018,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "gen",
+     "seed": 7202,
+     "civ": "goths",
+     "fitness": 0.8402619802500015,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "gen",
+     "seed": 7203,
+     "civ": "aztecs",
+     "fitness": 0.8383593015000016,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "gen",
+     "seed": 7204,
+     "civ": "khmer",
+     "fitness": 0.8358549750000039,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "gen",
+     "seed": 7205,
+     "civ": "chinese",
+     "fitness": 0.8397929081250014,
+     "wonder": null,
+     "age": 3
+    }
+   ],
+   "episodes": 48,
+   "train_wall_s": 234.90323495864868
+  },
+  {
+   "fitness": 0.5979564530435973,
+   "wonder_rate": 0.06666666666666667,
+   "wonder_time": 2862.25,
+   "castle_rate": 0.5,
+   "imperial_rate": 0.4666666666666667,
+   "games": [
+    {
+     "map": "socotra",
+     "seed": 7200,
+     "civ": "khmer",
+     "fitness": 0.6898411350000287,
+     "wonder": null,
+     "age": 2
+    },
+    {
+     "map": "socotra",
+     "seed": 7201,
+     "civ": "aztecs",
+     "fitness": 0.3233010003750184,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "salt_marsh",
+     "seed": 7200,
+     "civ": "khmer",
+     "fitness": 0.8353392412500046,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "salt_marsh",
+     "seed": 7201,
+     "civ": "britons",
+     "fitness": 1.200972222222222,
+     "wonder": 2876.5,
+     "age": 3
+    },
+    {
+     "map": "chaos_pit",
+     "seed": 7200,
+     "civ": "generic",
+     "fitness": 0.312398538750024,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "chaos_pit",
+     "seed": 7201,
+     "civ": "celts",
+     "fitness": 0.35542546875002134,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "border_dispute",
+     "seed": 7200,
+     "civ": "britons",
+     "fitness": 0.31571896500000285,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "border_dispute",
+     "seed": 7201,
+     "civ": "celts",
+     "fitness": 0.4995,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "shipwreck",
+     "seed": 7200,
+     "civ": "aztecs",
+     "fitness": 0.32838878249999937,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "shipwreck",
+     "seed": 7201,
+     "civ": "celts",
+     "fitness": 0.3256646343750156,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "bog_islands",
+     "seed": 7200,
+     "civ": "mongols",
+     "fitness": 0.874125,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "bog_islands",
+     "seed": 7201,
+     "civ": "goths",
+     "fitness": 0.8542719562500019,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "crater_lake",
+     "seed": 7200,
+     "civ": "mongols",
+     "fitness": 0.8429536192500017,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "crater_lake",
+     "seed": 7201,
+     "civ": "aztecs",
+     "fitness": 0.8725677046875031,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "graupel",
+     "seed": 7200,
+     "civ": "britons",
+     "fitness": 0.008179312500000709,
+     "wonder": null,
+     "age": 0
+    },
+    {
+     "map": "graupel",
+     "seed": 7201,
+     "civ": "generic",
+     "fitness": 0.005986507499999606,
+     "wonder": null,
+     "age": 0
+    },
+    {
+     "map": "water_nomad",
+     "seed": 7200,
+     "civ": "celts",
+     "fitness": 0.838092735000001,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "water_nomad",
+     "seed": 7201,
+     "civ": "huns",
+     "fitness": 0.8385046143750019,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "mired",
+     "seed": 7200,
+     "civ": "chinese",
+     "fitness": 0.8679939705000023,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "mired",
+     "seed": 7201,
+     "civ": "celts",
+     "fitness": 0.34401189375002333,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "volcanic_island",
+     "seed": 7200,
+     "civ": "celts",
+     "fitness": 1.208888888888889,
+     "wonder": 2848.0,
+     "age": 3
+    },
+    {
+     "map": "volcanic_island",
+     "seed": 7201,
+     "civ": "britons",
+     "fitness": 0.3480622143750416,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "dorothea_quarry",
+     "seed": 7200,
+     "civ": "goths",
+     "fitness": 0.9452664183214321,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "dorothea_quarry",
+     "seed": 7201,
+     "civ": "chinese",
+     "fitness": 0.9216862899107169,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "gen",
+     "seed": 7200,
+     "civ": "khmer",
+     "fitness": 0.8353966837500018,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "gen",
+     "seed": 7201,
+     "civ": "aztecs",
+     "fitness": 0.32428788750001813,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "gen",
+     "seed": 7202,
+     "civ": "goths",
+     "fitness": 0.3404659164018991,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "gen",
+     "seed": 7203,
+     "civ": "aztecs",
+     "fitness": 0.3190186620000237,
+     "wonder": null,
+     "age": 1
+    },
+    {
+     "map": "gen",
+     "seed": 7204,
+     "civ": "khmer",
+     "fitness": 0.8364077550000034,
+     "wonder": null,
+     "age": 3
+    },
+    {
+     "map": "gen",
+     "seed": 7205,
+     "civ": "chinese",
+     "fitness": 0.3259755731250258,
+     "wonder": null,
+     "age": 1
+    }
+   ],
+   "episodes": 96,
+   "train_wall_s": 600.2682149410248
+  }
+ ],
+ "train_curve": [
+  {
+   "episodes": 8,
+   "mean_return": 0.88015625,
+   "mean_fitness": 0.6431638292788924
+  },
+  {
+   "episodes": 16,
+   "mean_return": 0.9148611111111111,
+   "mean_fitness": 0.6667834848281271
+  },
+  {
+   "episodes": 24,
+   "mean_return": 1.1235416666666667,
+   "mean_fitness": 0.7306637269128204
+  },
+  {
+   "episodes": 32,
+   "mean_return": 0.7330208333333333,
+   "mean_fitness": 0.5042736655044616
+  },
+  {
+   "episodes": 40,
+   "mean_return": 1.2037847222222222,
+   "mean_fitness": 0.7292236423861586
+  },
+  {
+   "episodes": 48,
+   "mean_return": 1.0290625,
+   "mean_fitness": 0.707068335123886
+  },
+  {
+   "episodes": 56,
+   "mean_return": 0.9511458333333334,
+   "mean_fitness": 0.7142479272352449
+  },
+  {
+   "episodes": 64,
+   "mean_return": 1.1747222222222222,
+   "mean_fitness": 0.7627997977500038
+  },
+  {
+   "episodes": 72,
+   "mean_return": 0.9820486111111111,
+   "mean_fitness": 0.6940209884496527
+  },
+  {
+   "episodes": 80,
+   "mean_return": 0.9446701388888888,
+   "mean_fitness": 0.60390110852431
+  },
+  {
+   "episodes": 88,
+   "mean_return": 1.1746180555555554,
+   "mean_fitness": 0.759934220263397
+  },
+  {
+   "episodes": 96,
+   "mean_return": 1.0611458333333332,
+   "mean_fitness": 0.7814819638663226
+  }
+ ],
+ "init": "zero",
+ "beta0": 2.0,
+ "beta_end": 2.002543300917878,
+ "w_norm": 3.371279778325599,
+ "grad_mean_sq_norm": 0.0005481060640310146,
+ "grad_var_trace": 0.05742046086483318,
+ "episodes_for_snr1": 104.76158654866487,
+ "lr": 1.5
+}

@@ -1,0 +1,498 @@
+{
+ "alpine_lakes": {
+  "start": {
+   "trees": 1304,
+   "food": 23,
+   "gold": 17,
+   "stone": 10
+  },
+  "start_region_tiles": 12113,
+  "landings": [],
+  "ferry_checks": 23,
+  "fitness": 1.05,
+  "wonder": 3420
+ },
+ "bog_islands": {
+  "start": {
+   "trees": 1397,
+   "food": 153,
+   "gold": 44,
+   "stone": 25
+  },
+  "start_region_tiles": 7937,
+  "landings": [],
+  "ferry_checks": 25,
+  "fitness": 1.014861111,
+  "wonder": 3546.5
+ },
+ "border_dispute": {
+  "start": {
+   "trees": 299,
+   "food": 66,
+   "gold": 38,
+   "stone": 38
+  },
+  "start_region_tiles": 13807,
+  "landings": [],
+  "ferry_checks": 24,
+  "fitness": 0.4995,
+  "wonder": null
+ },
+ "chaos_pit": {
+  "start": {
+   "trees": 599,
+   "food": 12,
+   "stone": 9,
+   "gold": 8
+  },
+  "start_region_tiles": 3886,
+  "landings": [],
+  "ferry_checks": 0,
+  "fitness": 0.8774875091,
+  "wonder": null
+ },
+ "city_of_lakes": {
+  "start": {
+   "trees": 117,
+   "food": 13,
+   "gold": 11,
+   "stone": 5
+  },
+  "start_region_tiles": 475,
+  "landings": [],
+  "ferry_checks": 7,
+  "fitness": 1.065138889,
+  "wonder": 3365.5
+ },
+ "crater": {
+  "start": {
+   "trees": 530,
+   "gold": 92,
+   "stone": 79,
+   "food": 14
+  },
+  "start_region_tiles": 13171,
+  "landings": [],
+  "ferry_checks": 0,
+  "fitness": 0.8164340404,
+  "wonder": null
+ },
+ "crater_lake": {
+  "start": {
+   "trees": 355,
+   "food": 80,
+   "gold": 4,
+   "stone": 5
+  },
+  "start_region_tiles": 3125,
+  "landings": [
+   {
+    "kind": 2,
+    "t": 1156,
+    "candidates": 688,
+    "sampled": 64,
+    "passed": 17,
+    "trees": 11,
+    "gold": 33,
+    "stone": 0,
+    "food": 0,
+    "site": true,
+    "dist": 20.880613
+   },
+   {
+    "kind": 0,
+    "t": 2814,
+    "candidates": 688,
+    "sampled": 64,
+    "passed": 0,
+    "trees": 11,
+    "gold": 33,
+    "stone": 0,
+    "food": 0,
+    "site": true,
+    "dist": 26.248809
+   }
+  ],
+  "ferry_checks": 21,
+  "fitness": 0.8371982137,
+  "wonder": null
+ },
+ "dorothea_quarry": {
+  "start": {
+   "trees": 1060,
+   "food": 91,
+   "gold": 76,
+   "stone": 79
+  },
+  "start_region_tiles": 10337,
+  "landings": [],
+  "ferry_checks": 21,
+  "fitness": 1.145694444,
+  "wonder": 3075.5
+ },
+ "enclosed": {
+  "start": {
+   "trees": 585,
+   "food": 124,
+   "gold": 52,
+   "stone": 42
+  },
+  "start_region_tiles": 11172,
+  "landings": [],
+  "ferry_checks": 0,
+  "fitness": 0.874125,
+  "wonder": null
+ },
+ "gen": {
+  "start": {
+   "food": 43,
+   "gold": 27,
+   "stone": 17,
+   "trees": 165
+  },
+  "start_region_tiles": 14156,
+  "landings": [],
+  "ferry_checks": 0,
+  "fitness": 1.224166667,
+  "wonder": 2793
+ },
+ "graupel": {
+  "start": {
+   "gold": 6,
+   "stone": 4,
+   "food": 7,
+   "trees": 1
+  },
+  "start_region_tiles": 338,
+  "landings": [
+   {
+    "kind": 2,
+    "t": 156,
+    "candidates": 1178,
+    "sampled": 64,
+    "passed": 18,
+    "trees": 876,
+    "gold": 101,
+    "stone": 52,
+    "food": 57,
+    "site": true,
+    "dist": 19.723083
+   },
+   {
+    "kind": 0,
+    "t": 174,
+    "candidates": 885,
+    "sampled": 64,
+    "passed": 0,
+    "trees": 0,
+    "gold": 3,
+    "stone": 0,
+    "food": 0,
+    "site": false,
+    "dist": 51.722863
+   },
+   {
+    "kind": 0,
+    "t": 224,
+    "candidates": 881,
+    "sampled": 64,
+    "passed": 0,
+    "trees": 0,
+    "gold": 0,
+    "stone": 3,
+    "food": 0,
+    "site": false,
+    "dist": 5.2218593
+   },
+   {
+    "kind": 0,
+    "t": 230,
+    "candidates": 883,
+    "sampled": 64,
+    "passed": 0,
+    "trees": 0,
+    "gold": 3,
+    "stone": 0,
+    "food": 0,
+    "site": false,
+    "dist": 6.4634066
+   },
+   {
+    "kind": 0,
+    "t": 236,
+    "candidates": 881,
+    "sampled": 64,
+    "passed": 0,
+    "trees": 0,
+    "gold": 0,
+    "stone": 4,
+    "food": 0,
+    "site": false,
+    "dist": 46.045946
+   },
+   {
+    "kind": 0,
+    "t": 282,
+    "candidates": 1176,
+    "sampled": 64,
+    "passed": 17,
+    "trees": 876,
+    "gold": 101,
+    "stone": 52,
+    "food": 57,
+    "site": true,
+    "dist": 6.0667609
+   }
+  ],
+  "ferry_checks": 27,
+  "fitness": 0.0065559375,
+  "wonder": null
+ },
+ "migration": {
+  "start": {
+   "trees": 171,
+   "food": 51,
+   "gold": 30,
+   "stone": 23
+  },
+  "start_region_tiles": 1317,
+  "landings": [
+   {
+    "kind": 2,
+    "t": 762,
+    "candidates": 427,
+    "sampled": 64,
+    "passed": 52,
+    "trees": 0,
+    "gold": 4,
+    "stone": 0,
+    "food": 0,
+    "site": true,
+    "dist": 25.455844
+   }
+  ],
+  "ferry_checks": 21,
+  "fitness": 1.112916667,
+  "wonder": 3193.5
+ },
+ "mired": {
+  "start": {
+   "trees": 1138,
+   "gold": 18,
+   "stone": 16,
+   "food": 40
+  },
+  "start_region_tiles": 2911,
+  "landings": [],
+  "ferry_checks": 23,
+  "fitness": 0.57066765,
+  "wonder": null
+ },
+ "nomad": {
+  "start": {
+   "trees": 706,
+   "food": 310,
+   "gold": 90,
+   "stone": 104
+  },
+  "start_region_tiles": 9694,
+  "landings": [],
+  "ferry_checks": 20,
+  "fitness": 1.148055556,
+  "wonder": 3067
+ },
+ "pacific_islands": {
+  "start": {
+   "trees": 87,
+   "food": 12,
+   "gold": 4,
+   "stone": 4
+  },
+  "start_region_tiles": 1041,
+  "landings": [
+   {
+    "kind": 2,
+    "t": 16,
+    "candidates": 2285,
+    "sampled": 64,
+    "passed": 57,
+    "trees": 92,
+    "gold": 0,
+    "stone": 0,
+    "food": 0,
+    "site": true,
+    "dist": 15.231546
+   }
+  ],
+  "ferry_checks": 26,
+  "fitness": 1.091944444,
+  "wonder": 3269
+ },
+ "pilgrims": {
+  "start": {
+   "trees": 51,
+   "food": 6
+  },
+  "start_region_tiles": 236,
+  "landings": [
+   {
+    "kind": 0,
+    "t": 12,
+    "candidates": 0,
+    "sampled": 0,
+    "passed": 0,
+    "trees": 0,
+    "gold": 0,
+    "stone": 0,
+    "food": 0,
+    "site": false,
+    "dist": 0
+   },
+   {
+    "kind": 0,
+    "t": 34,
+    "candidates": 107,
+    "sampled": 64,
+    "passed": 0,
+    "trees": 51,
+    "gold": 0,
+    "stone": 0,
+    "food": 4,
+    "site": true,
+    "dist": 22.71354
+   },
+   {
+    "kind": 2,
+    "t": 228,
+    "candidates": 236,
+    "sampled": 64,
+    "passed": 63,
+    "trees": 655,
+    "gold": 32,
+    "stone": 28,
+    "food": 60,
+    "site": true,
+    "dist": 22.803509
+   }
+  ],
+  "ferry_checks": 24,
+  "fitness": 0.24975,
+  "wonder": null
+ },
+ "salt_marsh": {
+  "start": {
+   "trees": 786,
+   "food": 41,
+   "gold": 21,
+   "stone": 13
+  },
+  "start_region_tiles": 7344,
+  "landings": [],
+  "ferry_checks": 22,
+  "fitness": 1.087222222,
+  "wonder": 3286
+ },
+ "shipwreck": {
+  "start": {
+   "food": 1
+  },
+  "start_region_tiles": 2,
+  "landings": [
+   {
+    "kind": 0,
+    "t": 0,
+    "candidates": 653,
+    "sampled": 64,
+    "passed": 40,
+    "trees": 662,
+    "gold": 89,
+    "stone": 73,
+    "food": 136,
+    "site": true,
+    "dist": 19.104973
+   },
+   {
+    "kind": 2,
+    "t": 3478,
+    "candidates": 289,
+    "sampled": 64,
+    "passed": 0,
+    "trees": 0,
+    "gold": 0,
+    "stone": 3,
+    "food": 0,
+    "site": false,
+    "dist": 32.388269
+   },
+   {
+    "kind": 2,
+    "t": 3598,
+    "candidates": 653,
+    "sampled": 64,
+    "passed": 33,
+    "trees": 662,
+    "gold": 89,
+    "stone": 73,
+    "food": 135,
+    "site": true,
+    "dist": 18.027756
+   }
+  ],
+  "ferry_checks": 1,
+  "fitness": 0.8367508699,
+  "wonder": null
+ },
+ "socotra": {
+  "start": {
+   "trees": 1314,
+   "food": 18,
+   "gold": 13,
+   "stone": 4
+  },
+  "start_region_tiles": 11720,
+  "landings": [],
+  "ferry_checks": 24,
+  "fitness": 0.8708852192,
+  "wonder": null
+ },
+ "volcanic_island": {
+  "start": {
+   "trees": 159,
+   "food": 67,
+   "gold": 16,
+   "stone": 37
+  },
+  "start_region_tiles": 10300,
+  "landings": [],
+  "ferry_checks": 18,
+  "fitness": 1.176805556,
+  "wonder": 2963.5
+ },
+ "water_nomad": {
+  "start": {
+   "trees": 1005,
+   "food": 1251,
+   "gold": 111,
+   "stone": 48
+  },
+  "start_region_tiles": 11769,
+  "landings": [
+   {
+    "kind": 2,
+    "t": 1262,
+    "candidates": 5,
+    "sampled": 5,
+    "passed": 3,
+    "trees": 3,
+    "gold": 4,
+    "stone": 0,
+    "food": 0,
+    "site": true,
+    "dist": 36.359318
+   }
+  ],
+  "ferry_checks": 4,
+  "fitness": 0.8060921842,
+  "wonder": null
+ }
+}

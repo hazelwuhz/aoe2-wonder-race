@@ -1,0 +1,452 @@
+master start Thu Nov 19 03:26:09 PST 2026
+finals on real test done Thu Nov 19 12:28:04 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 1.020 test 0.958 W 32/48
+[150 games] games 150 train 1.020 test 0.958 W 32/48
+[240 games] games 240 train 1.194 test 1.037 W 37/48
+[final] games 300 train 1.194 test 1.037 W 37/48
+real_hill_pool8_b4_fixes_s6 done Thu Nov 19 13:21:00 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 0.973 test 0.906 W 30/48
+[150 games] games 150 train 0.973 test 0.906 W 30/48
+[240 games] games 240 train 0.973 test 0.906 W 30/48
+[final] games 300 train 0.973 test 0.906 W 30/48
+real_random_all_fixes_s6 done Thu Nov 19 14:09:03 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[96 games] games 96 train 0.202 test 0.251 W 0/48
+[144 games] games 144 train 0.207 test 0.250 W 0/48
+[240 games] games 240 train 0.240 test 0.313 W 0/48
+[final] games 288 train 0.256 test 0.320 W 0/48
+real_cem_pool8_fixes_s6 done Thu Nov 19 15:46:20 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[72 games] games 72 train 0.248 test 0.261 W 0/48
+[144 games] games 144 train 0.490 test 0.533 W 0/48
+[216 games] games 216 train 0.346 test 0.366 W 0/48
+[final] games 288 train 0.290 test 0.333 W 0/48
+real_spsa_all_fixes_s6 done Thu Nov 19 16:30:25 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 0.990 test 0.976 W 34/48
+[150 games] games 150 train 0.992 test 0.984 W 35/48
+[240 games] games 240 train 1.172 test 1.035 W 38/48
+[final] games 300 train 1.157 test 1.054 W 40/48
+real_hill_pool8_b4_fixes_s7 done Thu Nov 19 17:19:01 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 0.973 test 0.906 W 30/48
+[150 games] games 150 train 0.973 test 0.906 W 30/48
+[240 games] games 240 train 0.973 test 0.906 W 30/48
+[final] games 300 train 0.973 test 0.906 W 30/48
+real_random_all_fixes_s7 done Thu Nov 19 18:05:55 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[96 games] games 96 train 0.989 test 0.935 W 33/48
+[144 games] games 144 train 0.984 test 0.921 W 31/48
+[240 games] games 240 train 0.980 test 0.922 W 31/48
+[final] games 288 train 1.001 test 0.945 W 33/48
+real_cem_pool8_fixes_s7 done Thu Nov 19 18:55:40 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[72 games] games 72 train 0.315 test 0.331 W 0/48
+[144 games] games 144 train 0.298 test 0.324 W 0/48
+[216 games] games 216 train 0.297 test 0.296 W 0/48
+[final] games 288 train 0.795 test 0.773 W 14/48
+real_spsa_all_fixes_s7 done Thu Nov 19 19:54:37 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 0.979 test 0.901 W 29/48
+[150 games] games 150 train 0.979 test 0.901 W 29/48
+[240 games] games 240 train 0.979 test 0.901 W 29/48
+[final] games 300 train 0.979 test 0.901 W 29/48
+real_hill_uniform_b1_fixes done Thu Nov 19 20:42:37 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 0.921 test 0.889 W 28/48
+[150 games] games 150 train 0.941 test 0.909 W 30/48
+[240 games] games 240 train 0.985 test 0.912 W 29/48
+[final] games 300 train 1.025 test 0.913 W 29/48
+real_hill_uniform_b2_fixes done Thu Nov 19 21:29:47 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 0.960 test 0.900 W 25/48
+[150 games] games 150 train 0.963 test 0.901 W 27/48
+[240 games] games 240 train 0.935 test 0.900 W 27/48
+[final] games 300 train 0.916 test 0.917 W 32/48
+real_hill_uniform_b8_fixes done Thu Nov 19 22:26:26 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 0.911 test 0.947 W 31/48
+[150 games] games 150 train 0.969 test 0.927 W 29/48
+[240 games] games 240 train 0.973 test 0.956 W 32/48
+[final] games 300 train 0.968 test 0.919 W 29/48
+real_hill_uniform_b16_fixes done Thu Nov 19 23:09:25 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 1.093 test 0.969 W 33/48
+[150 games] games 150 train 1.093 test 0.969 W 33/48
+[240 games] games 240 train 1.093 test 0.969 W 33/48
+[final] games 300 train 1.101 test 0.961 W 33/48
+real_hill_uniform_b32_fixes done Fri Nov 20 00:26:20 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 1.094 test 0.972 W 33/48
+[150 games] games 150 train 1.095 test 0.985 W 35/48
+[240 games] games 240 train 1.116 test 0.925 W 30/48
+[final] games 300 train 1.124 test 0.938 W 31/48
+real_hill_topk_b4_fixes done Fri Nov 20 01:15:43 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 0.965 test 0.914 W 30/48
+[150 games] games 150 train 0.965 test 0.914 W 30/48
+[240 games] games 240 train 0.974 test 0.907 W 29/48
+[final] games 300 train 0.966 test 0.897 W 28/48
+real_hill_thompson_b4_fixes done Fri Nov 20 02:15:31 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 0.973 test 0.906 W 30/48
+[150 games] games 150 train 0.973 test 0.906 W 30/48
+[240 games] games 240 train 0.973 test 0.906 W 30/48
+[final] games 300 train 0.973 test 0.906 W 30/48
+real_hill_all_b119_fixes done Fri Nov 20 03:02:16 PST 2026
+[start] games 4 train 0.973 test 0.906 W 30/48
+[98 games] games 98 train 1.004 test 0.983 W 35/48
+[166 games] games 166 train 1.147 test 1.032 W 39/48
+[230 games] games 230 train 1.162 test 1.031 W 38/48
+[final] games 298 train 1.193 test 1.048 W 39/48
+real_hill_val4_fixes done Fri Nov 20 03:48:36 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[72 games] games 72 train 0.153 test 0.180 W 0/48
+[144 games] games 144 train 0.154 test 0.180 W 0/48
+[216 games] games 216 train 0.155 test 0.182 W 0/48
+[final] games 288 train 0.195 test 0.221 W 0/48
+real_cem_weighted_b8_fixes done Fri Nov 20 04:47:41 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[120 games] games 120 train 0.973 test 0.906 W 30/48
+[180 games] games 180 train 0.978 test 0.944 W 31/48
+[240 games] games 240 train 0.977 test 0.943 W 30/48
+[final] games 300 train 0.977 test 0.943 W 30/48
+real_cem_elitist_pool8_fixes done Fri Nov 20 05:34:11 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[72 games] games 72 train 0.990 test 0.979 W 36/48
+[144 games] games 144 train 0.682 test 0.660 W 3/48
+[216 games] games 216 train 0.962 test 0.949 W 29/48
+[final] games 288 train 0.923 test 0.909 W 28/48
+real_spsa_weighted_b8_fixes done Fri Nov 20 06:37:11 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[90 games] games 90 train 0.963 test 0.870 W 23/48
+[150 games] games 150 train 0.944 test 0.753 W 18/48
+[240 games] games 240 train 0.944 test 0.753 W 18/48
+[final] games 300 train 0.944 test 0.753 W 18/48
+real_random_uniform_b8_fixes done Fri Nov 20 07:38:55 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[96 games] games 96 train 1.001 test 0.978 W 34/48
+[144 games] games 144 train 1.046 test 0.998 W 36/48
+[240 games] games 240 train 1.157 test 1.019 W 37/48
+[final] games 288 train 1.144 test 1.006 W 34/48
+real_sgd_pool8_fixes done Fri Nov 20 08:24:51 PST 2026
+[start] games 0 train 0.766 test 0.745 W 19/48
+[150 games] games 150 train 0.816 test 0.760 W 21/48
+[final] games 300 train 0.822 test 0.718 W 18/48
+real_phase1_weighted_b4_fixes done Fri Nov 20 09:04:06 PST 2026
+[start] games 0 train 0.766 test 0.745 W 19/48
+[150 games] games 150 train 0.787 test 0.734 W 19/48
+[final] games 300 train 0.788 test 0.734 W 19/48
+real_phase4_weighted_b4_fixes done Fri Nov 20 09:42:41 PST 2026
+[start] games 0 train 0.512 test 0.477 W 0/48
+[90 games] games 90 train 0.536 test 0.490 W 0/48
+[150 games] games 150 train 0.734 test 0.608 W 0/48
+[240 games] games 240 train 0.734 test 0.608 W 0/48
+[final] games 300 train 0.620 test 0.599 W 0/48
+real_hill_all_rs1 done Fri Nov 20 12:51:52 PST 2026
+[start] games 0 train 0.512 test 0.477 W 0/48
+[90 games] games 90 train 0.632 test 0.502 W 4/48
+[150 games] games 150 train 0.733 test 0.508 W 0/48
+[240 games] games 240 train 0.638 test 0.376 W 0/48
+[final] games 300 train 0.629 test 0.520 W 0/48
+real_random_all_rs1 done Fri Nov 20 14:40:39 PST 2026
+[start] games 0 train 0.512 test 0.477 W 0/48
+[72 games] games 72 train 0.500 test 0.525 W 0/48
+[144 games] games 144 train 0.643 test 0.552 W 0/48
+[216 games] games 216 train 0.600 test 0.564 W 0/48
+[final] games 288 train 0.625 test 0.574 W 0/48
+real_cem_all_rs1 done Fri Nov 20 16:12:22 PST 2026
+[start] games 0 train 0.512 test 0.477 W 0/48
+[72 games] games 72 train 0.475 test 0.500 W 0/48
+[144 games] games 144 train 0.509 test 0.506 W 0/48
+[216 games] games 216 train 0.591 test 0.597 W 0/48
+[final] games 288 train 0.556 test 0.599 W 0/48
+real_spsa_all_rs1 done Fri Nov 20 17:44:55 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[120 games] games 120 train 0.890 test 0.868 W 23/48
+[240 games] games 240 train 0.898 test 0.904 W 27/48
+[330 games] games 330 train 0.920 test 0.937 W 32/48
+[final] games 450 train 1.057 test 1.003 W 37/48
+real_hill_pool8_sur2400_fixes done Fri Nov 20 18:31:55 PST 2026
+searches done Fri Nov 20 18:31:55 PST 2026
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v6/rl_prior_real_prior.json
+rl prior done Fri Nov 20 18:40:17 PST 2026
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v6/rl_random_real_random.json
+rl random done Fri Nov 20 19:30:49 PST 2026
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v6/rl_batch_real_batch.json
+rl batch done Sat Nov 21 18:04:41 PST 2026
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v6/rl_fit_potential_real_fit_potential.json
+rl fit_potential done Sat Nov 21 18:06:17 PST 2026
+q_tab round 1 episodes 8 return 0.935 fitness 0.899 (346s)
+q_tab round 2 episodes 16 return 0.906 fitness 0.746 (693s)
+q_tab round 3 episodes 24 return 0.523 fitness 0.565 (1061s)
+q_tab round 4 episodes 32 return 0.679 fitness 0.659 (1286s)
+q_tab round 5 episodes 40 return 0.429 fitness 0.493 (1641s)
+q_tab round 6 episodes 48 return 0.513 fitness 0.369 (2041s)
+q_tab round 7 episodes 56 return 0.831 fitness 0.726 (2336s)
+q_tab round 8 episodes 64 return 0.292 fitness 0.247 (2632s)
+  eval at 64: test fitness 0.451 wonders 0.06
+q_tab round 9 episodes 72 return 0.724 fitness 0.681 (4322s)
+q_tab round 10 episodes 80 return 0.458 fitness 0.371 (4561s)
+q_tab round 11 episodes 88 return 0.377 fitness 0.302 (4984s)
+q_tab round 12 episodes 96 return 0.766 fitness 0.567 (5250s)
+q_tab round 13 episodes 104 return 0.200 fitness 0.226 (5602s)
+q_tab round 14 episodes 112 return 0.533 fitness 0.448 (5962s)
+q_tab round 15 episodes 120 return 0.549 fitness 0.493 (6333s)
+q_tab round 16 episodes 128 return 0.333 fitness 0.380 (6746s)
+  eval at 128: test fitness 0.456 wonders 0.06
+q_tab round 17 episodes 136 return 0.709 fitness 0.566 (8905s)
+q_tab round 18 episodes 144 return 0.377 fitness 0.341 (9373s)
+q_tab round 19 episodes 152 return 0.489 fitness 0.464 (9716s)
+q_tab round 20 episodes 160 return 0.624 fitness 0.469 (10029s)
+q_tab round 21 episodes 168 return 0.219 fitness 0.254 (10421s)
+q_tab round 22 episodes 176 return 0.546 fitness 0.524 (10699s)
+q_tab round 23 episodes 184 return 0.452 fitness 0.421 (11066s)
+q_tab round 24 episodes 192 return 0.318 fitness 0.254 (11388s)
+  eval at 192: test fitness 0.383 wonders 0.02
+q_tab round 25 episodes 200 return 0.800 fitness 0.591 (12767s)
+q_tab round 26 episodes 208 return 0.253 fitness 0.251 (13194s)
+q_tab round 27 episodes 216 return 0.575 fitness 0.480 (13591s)
+q_tab round 28 episodes 224 return 0.425 fitness 0.325 (14123s)
+q_tab round 29 episodes 232 return 0.377 fitness 0.349 (14659s)
+q_tab round 30 episodes 240 return 0.621 fitness 0.403 (14872s)
+q_tab round 31 episodes 248 return 0.320 fitness 0.296 (15308s)
+q_tab round 32 episodes 256 return 0.442 fitness 0.396 (15640s)
+  eval at 256: test fitness 0.426 wonders 0.02
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v6/rl_q_tab_real_q_tab.json
+rl q_tab done Sat Nov 21 22:55:07 PST 2026
+sarsa_lin round 1 episodes 8 return 0.935 fitness 0.899 (322s)
+sarsa_lin round 2 episodes 16 return 0.387 fitness 0.389 (780s)
+sarsa_lin round 3 episodes 24 return 0.355 fitness 0.361 (1139s)
+sarsa_lin round 4 episodes 32 return 0.481 fitness 0.535 (1402s)
+sarsa_lin round 5 episodes 40 return 0.270 fitness 0.296 (1817s)
+sarsa_lin round 6 episodes 48 return 0.156 fitness 0.142 (2036s)
+sarsa_lin round 7 episodes 56 return 0.405 fitness 0.376 (2285s)
+sarsa_lin round 8 episodes 64 return 0.321 fitness 0.198 (2659s)
+  eval at 64: test fitness 0.269 wonders 0.00
+sarsa_lin round 9 episodes 72 return 0.149 fitness 0.285 (4000s)
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:341: RuntimeWarning: overflow encountered in matmul
+  q = W[act] @ phi
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:344: RuntimeWarning: overflow encountered in matmul
+  nxt = W[act2] @ phi2 if a.algo == "sarsa_lin" else max(W[b] @ phi2 for b in legal2)
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:347: RuntimeWarning: invalid value encountered in scalar subtract
+  delta = r + nxt - q
+sarsa_lin round 10 episodes 80 return 0.313 fitness 0.278 (4356s)
+sarsa_lin round 11 episodes 88 return 0.423 fitness 0.443 (4708s)
+sarsa_lin round 12 episodes 96 return 0.864 fitness 0.662 (5007s)
+sarsa_lin round 13 episodes 104 return 0.152 fitness 0.283 (5543s)
+sarsa_lin round 14 episodes 112 return 0.606 fitness 0.541 (5964s)
+sarsa_lin round 15 episodes 120 return 0.521 fitness 0.524 (6348s)
+sarsa_lin round 16 episodes 128 return 0.306 fitness 0.349 (6784s)
+  eval at 128: test fitness 0.460 wonders 0.08
+sarsa_lin round 17 episodes 136 return 0.633 fitness 0.543 (8817s)
+sarsa_lin round 18 episodes 144 return 0.297 fitness 0.333 (9310s)
+sarsa_lin round 19 episodes 152 return 0.479 fitness 0.470 (9720s)
+sarsa_lin round 20 episodes 160 return 0.553 fitness 0.533 (10004s)
+sarsa_lin round 21 episodes 168 return 0.402 fitness 0.372 (10458s)
+sarsa_lin round 22 episodes 176 return 0.593 fitness 0.518 (10746s)
+sarsa_lin round 23 episodes 184 return 0.446 fitness 0.420 (11099s)
+sarsa_lin round 24 episodes 192 return 0.447 fitness 0.411 (11483s)
+  eval at 192: test fitness 0.460 wonders 0.08
+sarsa_lin round 25 episodes 200 return 0.875 fitness 0.754 (13727s)
+sarsa_lin round 26 episodes 208 return 0.284 fitness 0.298 (14243s)
+sarsa_lin round 27 episodes 216 return 0.625 fitness 0.632 (14637s)
+sarsa_lin round 28 episodes 224 return 0.431 fitness 0.420 (15151s)
+sarsa_lin round 29 episodes 232 return 0.503 fitness 0.418 (15625s)
+sarsa_lin round 30 episodes 240 return 0.652 fitness 0.487 (15941s)
+sarsa_lin round 31 episodes 248 return 0.372 fitness 0.318 (16442s)
+sarsa_lin round 32 episodes 256 return 0.499 fitness 0.496 (16916s)
+  eval at 256: test fitness 0.460 wonders 0.08
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v6/rl_sarsa_lin_real_sarsa_lin.json
+rl sarsa_lin done Sun Nov 22 04:12:55 PST 2026
+q_lin round 1 episodes 8 return 0.935 fitness 0.899 (565s)
+q_lin round 2 episodes 16 return 0.833 fitness 0.678 (5547s)
+q_lin round 3 episodes 24 return 0.669 fitness 0.693 (6151s)
+q_lin round 4 episodes 32 return 0.724 fitness 0.644 (6575s)
+q_lin round 5 episodes 40 return 0.593 fitness 0.551 (7079s)
+q_lin round 6 episodes 48 return 0.501 fitness 0.441 (7649s)
+q_lin round 7 episodes 56 return 0.727 fitness 0.604 (8172s)
+q_lin round 8 episodes 64 return 0.301 fitness 0.236 (13664s)
+  eval at 64: test fitness 0.441 wonders 0.06
+q_lin round 9 episodes 72 return 0.493 fitness 0.508 (33051s)
+q_lin round 10 episodes 80 return 0.334 fitness 0.324 (33437s)
+q_lin round 11 episodes 88 return 0.345 fitness 0.296 (33798s)
+q_lin round 12 episodes 96 return 0.584 fitness 0.459 (34096s)
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:341: RuntimeWarning: overflow encountered in matmul
+  q = W[act] @ phi
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:344: RuntimeWarning: overflow encountered in matmul
+  nxt = W[act2] @ phi2 if a.algo == "sarsa_lin" else max(W[b] @ phi2 for b in legal2)
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:347: RuntimeWarning: invalid value encountered in scalar subtract
+  delta = r + nxt - q
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:353: RuntimeWarning: invalid value encountered in multiply
+  W[act] += alpha * delta * phi
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:344: RuntimeWarning: invalid value encountered in matmul
+  nxt = W[act2] @ phi2 if a.algo == "sarsa_lin" else max(W[b] @ phi2 for b in legal2)
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:341: RuntimeWarning: invalid value encountered in matmul
+  q = W[act] @ phi
+q_lin round 13 episodes 104 return 0.064 fitness 0.128 (34404s)
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:160: RuntimeWarning: invalid value encountered in matmul
+  q = {a: float(W[a] @ phi) for a in legal}
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:160: RuntimeWarning: invalid value encountered in matmul
+  q = {a: float(W[a] @ phi) for a in legal}
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:160: RuntimeWarning: overflow encountered in matmul
+  q = {a: float(W[a] @ phi) for a in legal}
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:160: RuntimeWarning: invalid value encountered in matmul
+  q = {a: float(W[a] @ phi) for a in legal}
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:160: RuntimeWarning: invalid value encountered in matmul
+  q = {a: float(W[a] @ phi) for a in legal}
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:160: RuntimeWarning: invalid value encountered in matmul
+  q = {a: float(W[a] @ phi) for a in legal}
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:160: RuntimeWarning: invalid value encountered in matmul
+  q = {a: float(W[a] @ phi) for a in legal}
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:160: RuntimeWarning: invalid value encountered in matmul
+  q = {a: float(W[a] @ phi) for a in legal}
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:160: RuntimeWarning: invalid value encountered in matmul
+  q = {a: float(W[a] @ phi) for a in legal}
+q_lin round 14 episodes 112 return 0.606 fitness 0.541 (34773s)
+q_lin round 15 episodes 120 return 0.521 fitness 0.524 (35132s)
+q_lin round 16 episodes 128 return 0.306 fitness 0.349 (35651s)
+  eval at 128: test fitness 0.460 wonders 0.08
+q_lin round 17 episodes 136 return 0.633 fitness 0.543 (37759s)
+q_lin round 18 episodes 144 return 0.297 fitness 0.333 (38249s)
+q_lin round 19 episodes 152 return 0.479 fitness 0.470 (38582s)
+q_lin round 20 episodes 160 return 0.553 fitness 0.533 (38918s)
+q_lin round 21 episodes 168 return 0.402 fitness 0.372 (39329s)
+q_lin round 22 episodes 176 return 0.593 fitness 0.518 (39789s)
+q_lin round 23 episodes 184 return 0.446 fitness 0.420 (40333s)
+q_lin round 24 episodes 192 return 0.447 fitness 0.411 (40772s)
+  eval at 192: test fitness 0.460 wonders 0.08
+q_lin round 25 episodes 200 return 0.875 fitness 0.754 (42620s)
+q_lin round 26 episodes 208 return 0.284 fitness 0.298 (43068s)
+q_lin round 27 episodes 216 return 0.625 fitness 0.632 (43334s)
+q_lin round 28 episodes 224 return 0.431 fitness 0.420 (43746s)
+q_lin round 29 episodes 232 return 0.503 fitness 0.418 (44293s)
+q_lin round 30 episodes 240 return 0.652 fitness 0.487 (44592s)
+q_lin round 31 episodes 248 return 0.372 fitness 0.318 (45129s)
+q_lin round 32 episodes 256 return 0.499 fitness 0.496 (45512s)
+  eval at 256: test fitness 0.460 wonders 0.08
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v6/rl_q_lin_real_q_lin.json
+rl q_lin done Sun Nov 22 17:21:44 PST 2026
+mc_lin round 1 episodes 8 return 0.935 fitness 0.899 (188s)
+mc_lin round 2 episodes 16 return 0.748 fitness 0.668 (376s)
+mc_lin round 3 episodes 24 return 0.415 fitness 0.472 (647s)
+mc_lin round 4 episodes 32 return 0.837 fitness 0.717 (742s)
+mc_lin round 5 episodes 40 return 0.534 fitness 0.606 (971s)
+mc_lin round 6 episodes 48 return 0.745 fitness 0.689 (1170s)
+mc_lin round 7 episodes 56 return 0.914 fitness 0.778 (1287s)
+mc_lin round 8 episodes 64 return 0.307 fitness 0.367 (1500s)
+  eval at 64: test fitness 0.559 wonders 0.06
+mc_lin round 9 episodes 72 return 0.640 fitness 0.660 (2220s)
+mc_lin round 10 episodes 80 return 0.497 fitness 0.518 (2404s)
+mc_lin round 11 episodes 88 return 0.366 fitness 0.394 (2631s)
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:337: RuntimeWarning: overflow encountered in matmul
+  W[act] += alpha * (G - W[act] @ phi) * phi
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:337: RuntimeWarning: invalid value encountered in multiply
+  W[act] += alpha * (G - W[act] @ phi) * phi
+mc_lin round 12 episodes 96 return 0.916 fitness 0.834 (2751s)
+mc_lin round 13 episodes 104 return 0.213 fitness 0.286 (2927s)
+mc_lin round 14 episodes 112 return 0.624 fitness 0.574 (3095s)
+mc_lin round 15 episodes 120 return 0.836 fitness 0.703 (3251s)
+mc_lin round 16 episodes 128 return 0.483 fitness 0.547 (3458s)
+  eval at 128: test fitness 0.183 wonders 0.06
+mc_lin round 17 episodes 136 return 0.302 fitness 0.310 (4042s)
+mc_lin round 18 episodes 144 return 0.242 fitness 0.251 (4197s)
+mc_lin round 19 episodes 152 return 0.254 fitness 0.239 (4377s)
+mc_lin round 20 episodes 160 return 0.628 fitness 0.554 (4496s)
+mc_lin round 21 episodes 168 return 0.269 fitness 0.328 (4706s)
+mc_lin round 22 episodes 176 return 0.709 fitness 0.609 (4791s)
+mc_lin round 23 episodes 184 return 0.574 fitness 0.493 (4963s)
+mc_lin round 24 episodes 192 return 0.393 fitness 0.370 (5204s)
+  eval at 192: test fitness 0.651 wonders 0.19
+mc_lin round 25 episodes 200 return 0.919 fitness 0.817 (5796s)
+mc_lin round 26 episodes 208 return 0.252 fitness 0.261 (5978s)
+mc_lin round 27 episodes 216 return 0.469 fitness 0.485 (6148s)
+mc_lin round 28 episodes 224 return 0.537 fitness 0.456 (6315s)
+mc_lin round 29 episodes 232 return 0.324 fitness 0.332 (6543s)
+/Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/analysis/rl_suite.py:160: RuntimeWarning: overflow encountered in matmul
+  q = {a: float(W[a] @ phi) for a in legal}
+mc_lin round 30 episodes 240 return 0.674 fitness 0.610 (6635s)
+mc_lin round 31 episodes 248 return 0.372 fitness 0.318 (6829s)
+mc_lin round 32 episodes 256 return 0.499 fitness 0.496 (7022s)
+  eval at 256: test fitness 0.460 wonders 0.08
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v6/rl_mc_lin_real_mc_lin.json
+rl mc_lin done Sun Nov 22 22:29:05 PST 2026
+fqi iteration 0 fitted (13s)
+fqi iteration 1 fitted (4792s)
+fqi iteration 2 fitted (9296s)
+fqi iteration 3 fitted (14073s)
+fqi iteration 4 fitted (52860s)
+fqi iteration 5 fitted (58696s)
+fqi iteration 6 fitted (63715s)
+fqi iteration 7 fitted (90710s)
+fqi iteration 8 fitted (153782s)
+fqi iteration 9 fitted (158205s)
+fqi iteration 10 fitted (162545s)
+rl fqi_trees done Tue Nov 24 20:27:13 PST 2026
+/opt/anaconda3/lib/python3.12/multiprocessing/resource_tracker.py:254: UserWarning: resource_tracker: There appear to be 8 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+lspi iteration 0 (12s)
+lspi iteration 1 (23s)
+lspi iteration 2 (34s)
+lspi iteration 3 (45s)
+lspi iteration 4 (56s)
+lspi iteration 5 (68s)
+lspi iteration 6 (79s)
+lspi iteration 7 (90s)
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v6/rl_lspi_real_lspi.json
+rl lspi done Tue Nov 24 20:42:09 PST 2026
+ac round 1 episodes 8 return 0.498 fitness 0.430 (280s)
+ac round 2 episodes 16 return 0.591 fitness 0.524 (575s)
+ac round 3 episodes 24 return 0.516 fitness 0.503 (806s)
+ac round 4 episodes 32 return 0.689 fitness 0.604 (991s)
+ac round 5 episodes 40 return 0.389 fitness 0.419 (1243s)
+ac round 6 episodes 48 return 0.348 fitness 0.277 (1492s)
+ac round 7 episodes 56 return 0.656 fitness 0.640 (1725s)
+ac round 8 episodes 64 return 0.133 fitness 0.078 (2115s)
+  eval at 64: test fitness 0.234 wonders 0.00
+ac round 9 episodes 72 return 0.235 fitness 0.316 (3000s)
+ac round 10 episodes 80 return 0.110 fitness 0.183 (3234s)
+ac round 11 episodes 88 return 0.182 fitness 0.180 (3553s)
+ac round 12 episodes 96 return 0.292 fitness 0.347 (3732s)
+ac round 13 episodes 104 return 0.057 fitness 0.054 (3979s)
+ac round 14 episodes 112 return 0.235 fitness 0.311 (4186s)
+ac round 15 episodes 120 return 0.128 fitness 0.236 (4375s)
+ac round 16 episodes 128 return 0.221 fitness 0.157 (4654s)
+  eval at 128: test fitness 0.234 wonders 0.00
+ac round 17 episodes 136 return 0.235 fitness 0.317 (5500s)
+ac round 18 episodes 144 return 0.103 fitness 0.143 (5776s)
+ac round 19 episodes 152 return 0.189 fitness 0.222 (6011s)
+ac round 20 episodes 160 return 0.216 fitness 0.314 (6150s)
+ac round 21 episodes 168 return 0.133 fitness 0.078 (6486s)
+ac round 22 episodes 176 return 0.235 fitness 0.316 (6671s)
+ac round 23 episodes 184 return 0.110 fitness 0.183 (6886s)
+ac round 24 episodes 192 return 0.182 fitness 0.180 (7105s)
+  eval at 192: test fitness 0.234 wonders 0.00
+ac round 25 episodes 200 return 0.292 fitness 0.347 (7794s)
+ac round 26 episodes 208 return 0.057 fitness 0.054 (8004s)
+ac round 27 episodes 216 return 0.235 fitness 0.311 (8163s)
+ac round 28 episodes 224 return 0.128 fitness 0.236 (8306s)
+ac round 29 episodes 232 return 0.221 fitness 0.157 (8521s)
+ac round 30 episodes 240 return 0.235 fitness 0.317 (8598s)
+ac round 31 episodes 248 return 0.103 fitness 0.143 (8815s)
+ac round 32 episodes 256 return 0.189 fitness 0.222 (9004s)
+  eval at 256: test fitness 0.234 wonders 0.00
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v6/rl_ac_real_ac.json
+rl ac done Tue Nov 24 23:21:09 PST 2026
+ac_shaped round 1 episodes 8 return 0.498 fitness 0.430 (215s)
+ac_shaped round 2 episodes 16 return 0.613 fitness 0.523 (456s)
+ac_shaped round 3 episodes 24 return 0.514 fitness 0.502 (694s)
+ac_shaped round 4 episodes 32 return 0.551 fitness 0.522 (871s)
+ac_shaped round 5 episodes 40 return 0.370 fitness 0.445 (1095s)
+ac_shaped round 6 episodes 48 return 0.367 fitness 0.417 (1297s)
+ac_shaped round 7 episodes 56 return 0.101 fitness 0.137 (1505s)
+ac_shaped round 8 episodes 64 return 0.085 fitness 0.045 (1741s)
+  eval at 64: test fitness 0.178 wonders 0.00
+ac_shaped round 9 episodes 72 return 0.166 fitness 0.095 (2830s)
+ac_shaped round 10 episodes 80 return 0.057 fitness 0.053 (3074s)
+ac_shaped round 11 episodes 88 return 0.166 fitness 0.085 (3363s)
+ac_shaped round 12 episodes 96 return 0.223 fitness 0.133 (3632s)
+ac_shaped round 13 episodes 104 return 0.057 fitness 0.048 (4001s)
+ac_shaped round 14 episodes 112 return 0.166 fitness 0.092 (4232s)

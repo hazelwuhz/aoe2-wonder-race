@@ -1,0 +1,75 @@
+games 1728, vectors 144, one-step moves 65
+T=600: no_model_partial_credit cand-rho -0.282 within -0.145 decision 0.566 (0.591 gap>=0.02); gbr cand-rho 0.608 within 0.497 decision 0.553 (0.565 gap>=0.02); random_forest cand-rho 0.627 within 0.528 decision 0.576 (0.605 gap>=0.02)
+T=1200: no_model_partial_credit cand-rho 0.324 within 0.226 decision 0.493 (0.499 gap>=0.02); gbr cand-rho 0.791 within 0.695 decision 0.748 (0.791 gap>=0.02); random_forest cand-rho 0.798 within 0.718 decision 0.775 (0.821 gap>=0.02)
+T=1800: no_model_partial_credit cand-rho 0.828 within 0.681 decision 0.681 (0.713 gap>=0.02); gbr cand-rho 0.889 within 0.820 decision 0.810 (0.859 gap>=0.02); random_forest cand-rho 0.895 within 0.814 decision 0.825 (0.884 gap>=0.02)
+T=2400: no_model_partial_credit cand-rho 0.903 within 0.786 decision 0.737 (0.776 gap>=0.02); gbr cand-rho 0.948 within 0.896 decision 0.862 (0.917 gap>=0.02); random_forest cand-rho 0.953 within 0.910 decision 0.881 (0.939 gap>=0.02)
+T=3000: no_model_partial_credit cand-rho 0.971 within 0.950 decision 0.828 (0.868 gap>=0.02); gbr cand-rho 0.988 within 0.951 decision 0.946 (0.988 gap>=0.02); random_forest cand-rho 0.990 within 0.960 decision 0.955 (0.992 gap>=0.02)
+T* = 1800
+surrogate T=1800 Tue Nov 17 22:51:28 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[150 games] games 150 train 0.850 test 0.717 W 9/30
+[300 games] games 300 train 0.753 test 0.714 W 9/30
+[450 games] games 450 train 0.869 test 0.721 W 9/30
+[final] games 600 train 1.002 test 0.835 W 12/30
+hill uniform B=8 surrogate:1800 done Tue Nov 17 23:11:28 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[150 games] games 150 train 0.950 test 0.809 W 13/30
+[300 games] games 300 train 0.985 test 0.925 W 15/30
+[450 games] games 450 train 0.998 test 0.876 W 14/30
+[final] games 600 train 0.856 test 0.675 W 7/30
+hill weighted B=8 surrogate:1800 done Tue Nov 17 23:39:29 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[150 games] games 150 train 0.798 test 0.540 W 1/30
+[300 games] games 300 train 0.687 test 0.547 W 0/30
+[450 games] games 450 train 0.698 test 0.556 W 0/30
+[final] games 600 train 0.765 test 0.626 W 0/30
+random uniform B=8 surrogate:1800 done Tue Nov 17 23:59:42 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[150 games] games 150 train 1.077 test 0.970 W 16/30
+[300 games] games 300 train 1.037 test 0.900 W 16/30
+[450 games] games 450 train 1.094 test 0.991 W 21/30
+[final] games 600 train 1.094 test 0.991 W 21/30
+random weighted B=8 surrogate:1800 done Wed Nov 18 00:13:21 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[144 games] games 144 train 0.877 test 0.785 W 13/30
+[288 games] games 288 train 0.884 test 0.775 W 13/30
+[432 games] games 432 train 0.255 test 0.205 W 0/30
+[final] games 576 train 0.254 test 0.205 W 0/30
+cem uniform B=8 surrogate:1800 done Wed Nov 18 00:28:05 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[144 games] games 144 train 0.253 test 0.204 W 0/30
+[288 games] games 288 train 0.262 test 0.228 W 0/30
+[432 games] games 432 train 0.332 test 0.290 W 0/30
+[final] games 576 train 0.338 test 0.291 W 0/30
+cem weighted B=8 surrogate:1800 done Wed Nov 18 00:37:21 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[144 games] games 144 train 0.619 test 0.660 W 5/30
+[288 games] games 288 train 0.613 test 0.632 W 2/30
+[432 games] games 432 train 0.691 test 0.789 W 11/30
+[final] games 576 train 0.676 test 0.686 W 7/30
+spsa uniform B=8 surrogate:1800 done Wed Nov 18 00:56:46 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[144 games] games 144 train 0.733 test 0.766 W 8/30
+[288 games] games 288 train 0.824 test 0.813 W 12/30
+[432 games] games 432 train 0.791 test 0.785 W 10/30
+[final] games 576 train 0.690 test 0.640 W 1/30
+spsa weighted B=8 surrogate:1800 done Wed Nov 18 01:13:15 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.820 test 0.766 W 10/30
+[150 games] games 150 train 0.820 test 0.766 W 10/30
+[240 games] games 240 train 0.820 test 0.766 W 10/30
+[final] games 300 train 0.820 test 0.766 W 10/30
+random all coordinates done Wed Nov 18 01:28:26 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[72 games] games 72 train 0.561 test 0.514 W 0/30
+[144 games] games 144 train 0.601 test 0.567 W 0/30
+[216 games] games 216 train 0.711 test 0.627 W 0/30
+[final] games 288 train 0.719 test 0.653 W 0/30
+cem all coordinates done Wed Nov 18 01:41:09 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[72 games] games 72 train 0.283 test 0.247 W 0/30
+[144 games] games 144 train 0.278 test 0.206 W 0/30
+[216 games] games 216 train 0.271 test 0.210 W 0/30
+[final] games 288 train 0.298 test 0.270 W 0/30
+spsa all coordinates done Wed Nov 18 02:22:10 PST 2026
+ALL_DONE_Q6 Wed Nov 18 02:22:10 PST 2026

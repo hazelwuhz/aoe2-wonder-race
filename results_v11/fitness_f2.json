@@ -1,0 +1,121 @@
+{
+ "games": 322,
+ "finish_in_second_hour": 107,
+ "models": {
+  "A: age only": {
+   "auc": 0.5127580960660725,
+   "brier": 0.21852530231662162,
+   "base_rate": 0.33229813664596275,
+   "within_game": 0.6012269938650306,
+   "within_pairs": 326
+  },
+  "B: log resources + explored + techs": {
+   "auc": 0.5627037600521626,
+   "brier": 0.2194657373232651,
+   "base_rate": 0.33229813664596275,
+   "within_game": 0.6503067484662577,
+   "within_pairs": 326
+  },
+  "C: log resources + explored + techs + age + Wonder progress": {
+   "auc": 0.5889589219734841,
+   "brier": 0.20773230208603644,
+   "base_rate": 0.33229813664596275,
+   "within_game": 0.6901840490797546,
+   "within_pairs": 326
+  },
+  "D: villagers only": {
+   "auc": 0.6909802216909366,
+   "brier": 0.2129369178934766,
+   "base_rate": 0.33229813664596275,
+   "within_game": 0.7484662576687117,
+   "within_pairs": 326
+  },
+  "E: log resources + explored + techs + villagers": {
+   "auc": 0.6262551619213215,
+   "brier": 0.21625971509853023,
+   "base_rate": 0.33229813664596275,
+   "within_game": 0.7055214723926381,
+   "within_pairs": 326
+  },
+  "F: villagers + log resources + techs": {
+   "auc": 0.655813953488372,
+   "brier": 0.210462357713081,
+   "base_rate": 0.33229813664596275,
+   "within_game": 0.7085889570552147,
+   "within_pairs": 326
+  },
+  "G: villagers + techs": {
+   "auc": 0.6590523799174092,
+   "brier": 0.2095876625808174,
+   "base_rate": 0.33229813664596275,
+   "within_game": 0.7239263803680982,
+   "within_pairs": 326
+  }
+ },
+ "F2_model": {
+  "model": "B: log resources + explored + techs",
+  "features": [
+   "log_res",
+   "explored",
+   "techs"
+  ],
+  "mean": [
+   9.015127745879807,
+   0.560262249838509,
+   4.763975155279503
+  ],
+  "scale": [
+   1.5845175731882635,
+   0.35109104659254914,
+   1.8416018140789203
+  ],
+  "coef": [
+   0.8231069237389066,
+   -0.028530507965880105,
+   0.3010152864701854
+  ],
+  "intercept": -0.8744005966832737
+ },
+ "F2_villagers_model": {
+  "model": "D: villagers only",
+  "features": [
+   "villagers"
+  ],
+  "mean": [
+   46.506211180124225
+  ],
+  "scale": [
+   22.71320569567485
+  ],
+  "coef": [
+   0.6206239512671599
+  ],
+  "intercept": -0.747329172894832
+ },
+ "feature_means": {
+  "log_res": {
+   "finish": 9.515863372324722,
+   "never": 8.765924434114194
+  },
+  "explored": {
+   "finish": 0.6126466772616821,
+   "never": 0.5341918603767442
+  },
+  "techs": {
+   "finish": 5.4392523364485985,
+   "never": 4.427906976744186
+  },
+  "age": {
+   "finish": 2.607476635514019,
+   "never": 2.172093023255814
+  },
+  "villagers": {
+   "finish": 55.654205607476634,
+   "never": 41.95348837209303
+  },
+  "wonder_prog": {
+   "finish": 0.04971918112149533,
+   "never": 0.0
+  }
+ }
+}

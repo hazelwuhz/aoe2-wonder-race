@@ -1,0 +1,470 @@
+{
+ "variants": [
+  {
+   "file": "v13_parity_50.jsonl",
+   "label": "all four rules off (parity check)",
+   "identical": 100,
+   "start": {
+    "F": 0.7637271121979999,
+    "dF": 0.0,
+    "se": 0.0,
+    "W": 17,
+    "W_v12": 17,
+    "imperial": 29,
+    "gained": [],
+    "lost": [],
+    "refused": 0.004831828294725821,
+    "deleted": {
+     "farm->farm": 1594,
+     "farm->house": 149,
+     "house->house": 91,
+     "lumber_camp->house": 16,
+     "mining_camp->house": 12,
+     "barracks->house": 11,
+     "blacksmith->house": 9,
+     "market->house": 8
+    },
+    "deleted_total": 1926,
+    "wall_mean": 10.818666648599999
+   },
+   "fixes": {
+    "F": 0.925983664538,
+    "dF": 0.0,
+    "se": 0.0,
+    "W": 24,
+    "W_v12": 24,
+    "imperial": 44,
+    "gained": [],
+    "lost": [],
+    "refused": 0.0023743534778583506,
+    "deleted": {
+     "farm->farm": 747,
+     "farm->house": 126,
+     "house->house": 40,
+     "lumber_camp->house": 11,
+     "mill->house": 7,
+     "mining_camp->house": 5,
+     "farm->mining_camp": 4,
+     "market->university": 4
+    },
+    "deleted_total": 966,
+    "wall_mean": 15.04652638758
+   }
+  },
+  {
+   "file": "v13a_site_50.jsonl",
+   "label": "Wonder site only",
+   "identical": 93,
+   "start": {
+    "F": 0.769084417798,
+    "dF": 0.0053573056,
+    "se": 0.0053573056,
+    "W": 18,
+    "W_v12": 17,
+    "imperial": 29,
+    "gained": [
+     "bog_islands 7001"
+    ],
+    "lost": [],
+    "refused": 0.004835967442360036,
+    "deleted": {},
+    "deleted_total": 0,
+    "wall_mean": 10.56338632434
+   },
+   "fixes": {
+    "F": 0.9338893856520001,
+    "dF": 0.007905721113999994,
+    "se": 0.006259161050273102,
+    "W": 26,
+    "W_v12": 24,
+    "imperial": 44,
+    "gained": [
+     "bog_islands 7000",
+     "bog_islands 7001"
+    ],
+    "lost": [],
+    "refused": 0.0024895878024790807,
+    "deleted": {},
+    "deleted_total": 0,
+    "wall_mean": 11.975188386760001
+   }
+  },
+  {
+   "file": "v13_dropoff_only_50.jsonl",
+   "label": "keep drop-offs only",
+   "identical": 79,
+   "start": {
+    "F": 0.751716603212,
+    "dF": -0.012010508986000002,
+    "se": 0.006230010155079104,
+    "W": 17,
+    "W_v12": 17,
+    "imperial": 27,
+    "gained": [],
+    "lost": [],
+    "refused": 0.0048125290331143405,
+    "deleted": {
+     "farm": 1738,
+     "house": 270,
+     "blacksmith": 16,
+     "barracks": 12,
+     "stable": 4,
+     "archery_range": 1
+    },
+    "deleted_total": 2041,
+    "wall_mean": 8.94961904444
+   },
+   "fixes": {
+    "F": 0.927931554478,
+    "dF": 0.0019478899399999984,
+    "se": 0.0033792142379843724,
+    "W": 24,
+    "W_v12": 24,
+    "imperial": 44,
+    "gained": [
+     "salt_marsh 7001"
+    ],
+    "lost": [
+     "city_of_lakes 7001"
+    ],
+    "refused": 0.0026220421460316345,
+    "deleted": {
+     "farm": 1005,
+     "house": 95,
+     "barracks": 9,
+     "blacksmith": 8,
+     "stable": 3,
+     "university": 3,
+     "monastery": 2
+    },
+    "deleted_total": 1125,
+    "wall_mean": 12.63848030164
+   }
+  },
+  {
+   "file": "v13b_site_dropoff_50.jsonl",
+   "label": "Wonder site + keep drop-offs",
+   "identical": 73,
+   "start": {
+    "F": 0.757073908812,
+    "dF": -0.006653203386000002,
+    "se": 0.008374964727898823,
+    "W": 18,
+    "W_v12": 17,
+    "imperial": 27,
+    "gained": [
+     "bog_islands 7001"
+    ],
+    "lost": [],
+    "refused": 0.004816709971891455,
+    "deleted": {
+     "farm": 1653,
+     "house": 270,
+     "blacksmith": 16,
+     "barracks": 12,
+     "stable": 4,
+     "archery_range": 1
+    },
+    "deleted_total": 1956,
+    "wall_mean": 11.021730942479998
+   },
+   "fixes": {
+    "F": 0.932926632422,
+    "dF": 0.006942967883999995,
+    "se": 0.0073603587147592275,
+    "W": 26,
+    "W_v12": 24,
+    "imperial": 44,
+    "gained": [
+     "bog_islands 7000",
+     "salt_marsh 7001",
+     "bog_islands 7001"
+    ],
+    "lost": [
+     "city_of_lakes 7001"
+    ],
+    "refused": 0.0026380681403662364,
+    "deleted": {
+     "farm": 958,
+     "house": 93,
+     "barracks": 9,
+     "blacksmith": 8,
+     "university": 4,
+     "stable": 3,
+     "monastery": 2
+    },
+    "deleted_total": 1077,
+    "wall_mean": 12.24671967472
+   }
+  },
+  {
+   "file": "v13_farmdel_only_50.jsonl",
+   "label": "deleted farms lose their food, only",
+   "identical": 51,
+   "start": {
+    "F": 0.75335784863,
+    "dF": -0.010369263568000005,
+    "se": 0.016531146945161602,
+    "W": 18,
+    "W_v12": 17,
+    "imperial": 27,
+    "gained": [
+     "alpine_lakes 7000"
+    ],
+    "lost": [],
+    "refused": 0.004215450967969883,
+    "deleted": {
+     "farm->farm": 1034,
+     "farm->house": 132,
+     "house->house": 122,
+     "lumber_camp->house": 14,
+     "blacksmith->house": 11,
+     "barracks->house": 9,
+     "mining_camp->house": 9,
+     "market->house": 8
+    },
+    "deleted_total": 1371,
+    "wall_mean": 11.4605938326
+   },
+   "fixes": {
+    "F": 0.907141641658,
+    "dF": -0.01884202288,
+    "se": 0.013082887174618068,
+    "W": 22,
+    "W_v12": 24,
+    "imperial": 41,
+    "gained": [
+     "enclosed 7001"
+    ],
+    "lost": [
+     "salt_marsh 7000",
+     "city_of_lakes 7001",
+     "pacific_islands 7001"
+    ],
+    "refused": 0.0028814436802011684,
+    "deleted": {
+     "farm->farm": 558,
+     "farm->house": 117,
+     "house->house": 40,
+     "lumber_camp->house": 11,
+     "blacksmith->house": 5,
+     "mill->house": 5,
+     "farm->mining_camp": 4,
+     "mining_camp->house": 4
+    },
+    "deleted_total": 763,
+    "wall_mean": 13.441719319999999
+   }
+  },
+  {
+   "file": "v13c_crosswater_50.jsonl",
+   "label": "all four rules, first version (wider sites could be on another island)",
+   "identical": 47,
+   "start": {
+    "F": 0.7892003085720001,
+    "dF": 0.025473196373999998,
+    "se": 0.018850821919929952,
+    "W": 25,
+    "W_v12": 17,
+    "imperial": 30,
+    "gained": [
+     "salt_marsh 7000",
+     "alpine_lakes 7000",
+     "border_dispute 7000",
+     "bog_islands 7000",
+     "alpine_lakes 7001",
+     "border_dispute 7001",
+     "city_of_lakes 7001",
+     "bog_islands 7001"
+    ],
+    "lost": [],
+    "refused": 0.0019317113918763706,
+    "deleted": {
+     "house->house": 28,
+     "farm->house": 8,
+     "farm->mining_camp": 5,
+     "farm->lumber_camp": 4,
+     "house->lumber_camp": 3,
+     "blacksmith->house": 2,
+     "barracks->lumber_camp": 1,
+     "house->monastery": 1
+    },
+    "deleted_total": 54,
+    "wall_mean": 15.75896186344
+   },
+   "fixes": {
+    "F": 0.918053854022,
+    "dF": -0.007929810516000007,
+    "se": 0.012041084062665295,
+    "W": 25,
+    "W_v12": 24,
+    "imperial": 42,
+    "gained": [
+     "bog_islands 7000",
+     "enclosed 7001",
+     "bog_islands 7001"
+    ],
+    "lost": [
+     "city_of_lakes 7001",
+     "pacific_islands 7001"
+    ],
+    "refused": 0.003574819696333801,
+    "deleted": {
+     "house->lumber_camp": 4,
+     "farm->mining_camp": 4,
+     "house->university": 2,
+     "farm->lumber_camp": 2,
+     "archery_range->lumber_camp": 1,
+     "house->wonder": 1,
+     "house->mining_camp": 1
+    },
+    "deleted_total": 15,
+    "wall_mean": 15.07436563282
+   }
+  },
+  {
+   "file": "v13_nokeep_50.jsonl",
+   "label": "all but keep drop-offs",
+   "identical": 47,
+   "start": {
+    "F": 0.80091972987,
+    "dF": 0.037192617672,
+    "se": 0.017914455870359124,
+    "W": 25,
+    "W_v12": 17,
+    "imperial": 30,
+    "gained": [
+     "salt_marsh 7000",
+     "alpine_lakes 7000",
+     "border_dispute 7000",
+     "bog_islands 7000",
+     "alpine_lakes 7001",
+     "border_dispute 7001",
+     "city_of_lakes 7001",
+     "bog_islands 7001"
+    ],
+    "lost": [],
+    "refused": 0.0016812997374065389,
+    "deleted": {
+     "house->house": 45,
+     "farm->house": 13,
+     "house->lumber_camp": 8,
+     "mining_camp->house": 8,
+     "lumber_camp->house": 6,
+     "house->mining_camp": 6,
+     "farm->mining_camp": 5,
+     "farm->lumber_camp": 3
+    },
+    "deleted_total": 118,
+    "wall_mean": 12.92871158468
+   },
+   "fixes": {
+    "F": 0.930541948846,
+    "dF": 0.004558284307999997,
+    "se": 0.009832833826532382,
+    "W": 25,
+    "W_v12": 24,
+    "imperial": 42,
+    "gained": [
+     "bog_islands 7000",
+     "enclosed 7001",
+     "bog_islands 7001"
+    ],
+    "lost": [
+     "city_of_lakes 7001",
+     "pacific_islands 7001"
+    ],
+    "refused": 0.0031235062635469684,
+    "deleted": {
+     "house->house": 9,
+     "farm->mining_camp": 4,
+     "market->university": 3,
+     "farm->house": 3,
+     "farm->market": 2,
+     "house->lumber_camp": 2,
+     "farm->lumber_camp": 2,
+     "dock->lumber_camp": 1
+    },
+    "deleted_total": 30,
+    "wall_mean": 12.723975994740002
+   }
+  },
+  {
+   "file": "v13_50.jsonl",
+   "label": "all four rules (v13)",
+   "identical": 47,
+   "start": {
+    "F": 0.800533791522,
+    "dF": 0.036806679323999995,
+    "se": 0.01805069013084115,
+    "W": 25,
+    "W_v12": 17,
+    "imperial": 30,
+    "gained": [
+     "salt_marsh 7000",
+     "alpine_lakes 7000",
+     "border_dispute 7000",
+     "bog_islands 7000",
+     "alpine_lakes 7001",
+     "border_dispute 7001",
+     "city_of_lakes 7001",
+     "bog_islands 7001"
+    ],
+    "lost": [],
+    "refused": 0.0026370860199479576,
+    "deleted": {
+     "house->house": 61,
+     "farm->house": 18,
+     "farm->mining_camp": 5,
+     "blacksmith->house": 3,
+     "house->lumber_camp": 3,
+     "farm->lumber_camp": 3,
+     "farm->market": 2,
+     "house->monastery": 2
+    },
+    "deleted_total": 105,
+    "wall_mean": 13.423721247640001
+   },
+   "fixes": {
+    "F": 0.9313291911100001,
+    "dF": 0.005345526571999993,
+    "se": 0.009804823007846722,
+    "W": 25,
+    "W_v12": 24,
+    "imperial": 42,
+    "gained": [
+     "bog_islands 7000",
+     "enclosed 7001",
+     "bog_islands 7001"
+    ],
+    "lost": [
+     "city_of_lakes 7001",
+     "pacific_islands 7001"
+    ],
+    "refused": 0.0031809481765486714,
+    "deleted": {
+     "house->house": 12,
+     "farm->mining_camp": 4,
+     "farm->house": 4,
+     "farm->market": 2,
+     "house->university": 2,
+     "house->lumber_camp": 2,
+     "farm->lumber_camp": 2,
+     "archery_range->lumber_camp": 1
+    },
+    "deleted_total": 33,
+    "wall_mean": 14.06461604932
+   }
+  }
+ ],
+ "v12": {
+  "start": {
+   "F": 0.7637271121979999,
+   "W": 17
+  },
+  "fixes": {
+   "F": 0.925983664538,
+   "W": 24
+  }
+ }
+}

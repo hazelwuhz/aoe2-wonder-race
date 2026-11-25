@@ -1,0 +1,466 @@
+<section id="answers"><h2>Answers to the 17 Nov questions</h2>
+<p>Grouped by topic. Each answer says which runs or code it comes from. Status: <span class="status st-done">done</span> answered or fixed,
+<span class="status st-part">partly</span> started or fixed in part, <span class="status st-todo">not yet</span> not done tonight.</p>
+
+<h3>Terms and setup</h3>
+<div class="qa">
+<div class="q"><div class="ask">What objective is random search's "+0.093"? What are "stages"? <span class="status st-done">done</span></div>
+<p>The objective is fitness F of one 1-hour game: a finished Wonder scores 1 + (3,600 − finish time)/3,600, between 1 and 2; an unfinished game scores
+0.999 × (stage + frac)/4, below 1. <b>Stages</b> are the four steps Dark → Feudal → Castle → Imperial plus the Wonder; stage counts ages reached
+(0–3) and frac is the share of the next step's cost already in stock. "+0.093" was the held-out test F of random search's best vector minus the
+start vector's, averaged over the 12 test games of that split.</p></div>
+<div class="q"><div class="ask">How was the parameter subset chosen for each learner? Hill climbing on what, how many at a time? <span class="status st-done">done</span></div>
+<p>Before tonight the subsets were fixed by hand, by role. <b>micro</b> = the 31 villager-behaviour parameters (hunting, luring, herding, scouting,
+builder choice, fleeing); <b>macro</b> = the 72 build-order and economy parameters; <b>all</b> = 103. "Hill climbing on all 31 micro parameters" moved all 31
+together each step (Gaussian, sd 0.04 of each range, 8 candidates per step), in no particular order; nearly every joint move was worse, so it
+stalled. <b>Block SGD</b> was the only learner that chose coordinates by importance: the top 16 of a one-at-a-time ranking, cut into 4 blocks of 4 in
+rank order and cycled, each block's gradient estimated by central differences on 3 training games. Tonight's block-size and selection runs replace
+the hand-made subsets with B coordinates per step chosen four ways (see "How many parameters to move at a time").</p></div>
+<div class="q"><div class="ask">The learning curve was still improving at 400 games, so why stop? <span class="status st-done">done</span></div>
+<p>Every learner had the same fixed budget (about 400 full-game equivalents) so they could be compared at equal cost. Tonight's runs use 288
+training games on the new 12-game training set, and the importance-weighted run was still improving at the end. So we ran it on to 600 games,
+same seed and settings (see "Longer run" in the block-size section).</p>
+<ul class="tight">
+<li><b>Test fitness peaked at 300 games</b> (0.892, 17 of 30 Wonders) and drifted down after: 0.878 at 450 and 0.853 with 14 Wonders at 600.</li>
+<li><b>Training fitness rose to 1.062</b> over the same span.</li>
+<li><b>The 600-game vector is still better than the start vector</b> (+0.087 ± 0.035) and within noise of the 300-game one (−0.039 ± 0.031).</li>
+</ul>
+<p>So for this search, more games stop helping on new maps after about 300. I tried two remedies over the same 600 games. Keeping a move only if it
+wins by 0.02 ended at +0.094; early stopping on 4 held-out training games ended at +0.069. Both are within noise of the plain run (+0.087). The
+decline after 300 games is itself within noise (−0.039 ± 0.031), so this is a plateau rather than clear overfitting. More, or more varied, training
+games are the likely lever.</p></div>
+<div class="q"><div class="ask">What is REINFORCE? <span class="status st-done">done</span></div>
+<p>Williams' (1992) policy-gradient method: play episodes with a stochastic policy, then move the parameters along ∇ log π(action | state) ×
+(return − baseline), averaged over the episodes of a batch ("batch REINFORCE"). Our actor-critic is REINFORCE with a learned linear baseline (the
+critic). The vector search called "reinforce" applies the same idea in parameter space (the PGPE/NES family): a Gaussian distribution over
+parameter vectors whose mean and log-sd move along the score-function gradient, with the mean fitness as baseline.</p></div>
+<div class="q"><div class="ask">Why only 6 training games (rand:1), and why drop the 7 slowest test maps? <span class="status st-done">done</span></div>
+<p>Cost: every candidate is played on every training game, so 6 kept a search affordable, and the "fast" test set cut evaluation time. Both
+weakened the conclusions. The new split (<code>split_v11.json</code>) holds out whole maps: 12 training games (8 named maps + 4 generator seeds)
+and 30 test games (the other 12 maps × 2 seeds + 6 generator seeds). Every test game is kept, slow maps included, and civilizations are drawn
+from all 10, Huns and Khmer in both halves.</p></div>
+<div class="q"><div class="ask">Give each map, seed and type a difficulty rating based on how each algorithm performed. <span class="status st-done">done</span></div>
+<p>See "How hard is each map?": 9 methods on all 42 games of the new split. Hardest: Graupel (0.98), Chaos Pit (0.65), Pilgrims (0.57); easiest:
+Dorothea Quarry, Nomad, Volcanic Island, Migration and the generator (0.01–0.04).</p></div>
+<div class="q"><div class="ask">Why is gen 7003 everywhere? What about seeds 124 or 9801? <span class="status st-done">done</span></div>
+<p>It was only the seed of the clips. Every benchmark result tonight uses 25 maps × 2 seeds (engine tests) or the 30-game test set with 6
+generator seeds (7200–7205), and none of the tuning looks at those.</p></div>
+<div class="q"><div class="ask">How long did the one-at-a-time ranking take, and why only 6 games? <span class="status st-done">done</span></div>
+<p>The 15 Nov ranking played 164 vectors × 6 games = 984 one-hour games: 32,042 CPU seconds, 70 minutes of wall time on 8 threads. Tonight's ranking
+on v11 played 185 vectors × the 6-game screen subset of the new training set and records every metric (fitness, age times, Wonder, resources,
+exploration, idle time, refusals) for each move. It is the importance prior for the selection runs and the metric table in the parameter guide.</p></div>
+<div class="q"><div class="ask">Is "share-based villager allocation" the macro–micro split? <span class="status st-done">done</span></div>
+<p>No. The macro–micro split is about which parameters are searched: build order versus villager behaviour. Share-based allocation is a
+different policy design: the decision sets target shares (for example 45% food, 30% wood, 25% gold), and a separate executor moves villagers to
+meet them. Not built yet.</p></div>
+<div class="q"><div class="ask">Are the common-sense habits hard-coded or in the search space? <span class="status st-done">done</span></div>
+<p>In the search space: coordinates 103–107 (wonder_reserve, age_bank, market_gold_floor, prospect_needed, farm_when_no_food), all 0 in the start
+vector. "All fixes" is the start vector with them on. A search can switch each one off or on.</p></div>
+<div class="q"><div class="ask">Tuning macro then micro versus one pool: better or worse? <span class="status st-done">done</span></div>
+<p>Better in the v4 runs: "hill macro → micro" gave the best held-out result, while hill climbing on all 103 at once stayed flat. Tonight's runs
+agree: moving all 119 at once was the worst run (test F 0.717, 0 of 30 Wonders). The gain comes from moving few coordinates at a time and choosing
+them by importance. Searching the micro parameters alone, with the same rule, gave no gain on test (see "Per-age villager behaviour").</p></div>
+</div>
+
+<h3>Search methods</h3>
+<div class="qa">
+<div class="q"><div class="ask">"Micro parameters stay fixed" for the action learners: why? Can't we combine them with a search on the micro parameters? <span class="status st-done">done</span></div>
+<p>The action learners (MCTS, actor-critic, Q-learning, SARSA, Monte Carlo control, fitted Q, LSPI) choose the next build-order action every
+20 s. Villager behaviour still comes from the micro parameters of the vector they run with, which by default is the start vector's. That kept
+each comparison about the action learner alone.</p>
+<ul class="tight">
+<li><b>They can be combined, and were in v5.</b> The main page's matrix has the checklist, the actor-critic, MCTS and actor-critic + MCTS, each
+with the micro parameters from the micro search.</li>
+<li><b>The checklist with searched micro</b> finished 3 Wonders within the hour on 12 test games, against 4 without; both finished 7 within 2 hours.</li>
+<li><b>Tonight's results explain why this adds little.</b> Searching micro parameters alone gave nothing on test (see "Per-age villager
+behaviour"), and the 3 micro changes of the best vector carry none of its gain.</li>
+</ul>
+<p>The part that matters is the macro rules. For the action learners those are their own choices.</p></div>
+<div class="q"><div class="ask">Top 8 or 32 parameters? Is there an optimal number? Compare with weighting by importance. Plot parameters per batch against improvement. <span class="status st-done">done</span></div>
+<p>See "How many parameters to move at a time" above. Each setting had one run of 288 training games, scored on the same 30 held-out
+games and compared game by game with the start vector (test F 0.766, 10 of 30 Wonders).</p>
+<ul class="tight">
+<li><b>Parameters drawn uniformly at random: no block size helps on test.</b> B = 1, 2, 4, 8, 16 and 32 change test F by −0.061 to +0.014, and
+B = 8 is worse beyond noise. B = 119 (all) loses every Wonder. Training F rises to 0.92–0.99 at B = 4, 8 and 32, so those runs fit their
+training games and do not carry over.</li>
+<li><b>Choosing the 4 parameters by importance is what helps.</b> Importance-weighted: +0.126 ± 0.040, 17 Wonders. Top-ranked: +0.085 ± 0.037,
+13 Wonders. Weighted beats uniform at the same B by +0.131 ± 0.037. Weighted vs top-ranked is within noise.</li>
+<li><b>The gain depends on the search seed.</b> Two more seeds of the importance-weighted run gained +0.105 and −0.020 (mean of the three
++0.071). It helps on average, but a single run is not a reliable estimate.</li>
+<li><b>Thompson sampling (test 0.741) acted like uniform drawing.</b> Its prior was too weak against 119 parameters: in 10 steps it moved 34
+different ones, 4 of them with no measured effect.</li>
+<li><b>An informative prior did not rescue it.</b> With a Beta prior centred on each parameter's importance, Thompson changed test F by
+−0.047 ± 0.028. Its updates credit each noisy step to all 4 moved parameters, which adds noise to a good prior. The same prior as fixed weights
+(importance weighting) does better.</li>
+</ul>
+<p><b>Is there an optimal number?</b> With importance weighting, B = 1, 2, 3 changed test F by +0.007, +0.043, +0.012, while B = 4, 8, 16 changed
+it by +0.126 (seed 5), +0.152 and +0.097. B = 8 was the best single run, better than the start vector on 26 of 30 test games. The evidence
+favours 4 to 16 parameters per step, chosen by importance, but only suggestively: with 8 runs, one seed per setting except B = 4, and about 0.08
+of variation between seeds, the gap is p = 0.07 (Welch's t), and 4, 8 and 16 cannot be ranked against each other.</p>
+<p><b>Top 8 or top 32, literally.</b> Searching only the 8 most important parameters, 4 per step, gained +0.135 ± 0.041 on test (16 Wonders,
+better on 22 of 30 games). Searching the top 32 the same way gained +0.012 ± 0.026, nothing. So it's the top 8, about as good as importance
+weighting: concentrate the budget on the few parameters that matter.</p></div>
+<div class="q"><div class="ask">Do MCTS, CEM, actor-critic use block SGD or surrogate rewards? How much does each one help? <span class="status st-part">partly</span></div>
+<p>Honest answer: only block SGD used blocks, and only block SGD and hill climbing were tried with the surrogate reward. MCTS and CEM used neither;
+the actor-critic used a surrogate in one form, potential-based shaping, which changed nothing because its greedy policy never left the checklist.
+Measured gains (v5 engine, equal simulated budget about 400 games, 12 test games): block SGD with full games took test F 0.675 → 0.837; with the
+surrogate stopping games at 2,400 s, 0.675 → 0.745 (−29% CPU); hill climbing on micro with full games 0.675 → 0.673, with the surrogate 0.675 → 0.639.
+So the surrogate hurt both methods at equal budget.</p>
+<p><b>Blocks and importance weighting, per method (added 17 Nov afternoon).</b> Each method ran with 8 parameters per step, drawn uniformly or by
+importance, 288 training games (see "Does importance weighting help other search methods?"):</p>
+<ul class="tight">
+<li><b>Hill climbing:</b> −0.061 → +0.152.</li>
+<li><b>Random search:</b> +0.076 → +0.159.</li>
+<li><b>SPSA:</b> −0.036 → −0.021, nothing either way.</li>
+<li><b>CEM:</b> +0.041 → −0.535 (+0.058 → −0.075 elitist, all Wonders lost).</li>
+</ul>
+<p>Weighting helps the methods that keep their current vector unless a candidate beats it, and hurts CEM, which samples the highest-impact
+parameters with a wide spread.</p>
+<p><b>Surrogate rewards per method (17 Nov night).</b> The surrogate was refitted on engine v11 from 144 vectors × 12 training games played for
+the full hour. Its cut-off is T = 1,800 s, the earliest with a 12-game-mean rank correlation of at least 0.8, where it makes the same keep/reject
+call as full games about 4 times in 5. Each method × drawing was rerun with it at the same simulated budget: 576 games stopped at 1,800 s
+instead of 288 full ones. Change in test F against the same search with full games:</p>
+<ul class="tight">
+<li><b>Hill climbing:</b> uniform +0.130 ± 0.042, weighted −0.243 ± 0.056.</li>
+<li><b>Random search:</b> uniform −0.216 ± 0.059, weighted +0.066 ± 0.051.</li>
+<li><b>CEM:</b> uniform −0.601 ± 0.063, weighted +0.060 ± 0.019 (both of those runs had collapsed).</li>
+<li><b>SPSA:</b> uniform −0.044 ± 0.032, weighted −0.105 ± 0.046.</li>
+</ul>
+<p>Mean −0.119. So the surrogate helps only uniform hill climbing, whose many small steps gain from the doubled step count. It hurts the searches
+that make large or high-impact moves, and CEM, because they find the moves the model overrates: ones that look good at 30 minutes and lose the
+Wonder later. See "Surrogate rewards".</p>
+<p><b>Blocks per method</b> (8 coordinates per step vs all 119, full games): hill climbing +0.012 ± 0.038 in F but all 7 Wonders lost with all
+119. The random-search, CEM and SPSA runs on all coordinates are running.</p></div>
+<div class="q"><div class="ask">One parameter at a time, then two, then three. <span class="status st-done">done</span></div>
+<p>Both ways of choosing parameters were tried, each over 288 training games, compared with the start vector on the same 30 test games.</p>
+<ul class="tight">
+<li><b>Drawn uniformly:</b> B = 1 +0.008 ± 0.027, B = 2 −0.047 ± 0.027, B = 4 −0.005 ± 0.027.</li>
+<li><b>Drawn by importance:</b> B = 1 +0.007 ± 0.029, B = 2 +0.043 ± 0.034, B = 3 +0.012 ± 0.035.</li>
+</ul>
+<p>One, two or three at a time gave little either way, likely because 10 steps of so few parameters cover too few directions. With importance
+weighting, 4 to 16 at a time did better on average (by +0.071 over 8 runs; suggestive, p = 0.07; see "Block size with importance weighting"). These were separate runs per block size; a single run that moves
+one parameter at a time, then two, then three was not tried.</p></div>
+<div class="q"><div class="ask">Use the importance ranking as a prior for sampling parameters, and show it working. <span class="status st-done">done</span></div>
+<p>That is the "weighted" run: each step draws 4 coordinates with probability proportional to their sensitivity in tonight's ranking (training
+screen games only, no test games). It was the best search tonight. The ranking itself is in the parameter guide.</p></div>
+<div class="q"><div class="ask">How have we used evolutionary algorithms? A GA for subset selection or for the policy? How effective? <span class="status st-done">done</span></div>
+<p>v7 ran three EAs on the 36 micro + stall-fix coordinates, population 8, about 400 training games each: selection + crossover only, mutation only,
+and both. Training F rose 0.836 → 0.846–0.850, held-out F moved 0.675 → 0.689 (select), 0.655 (mutate), 0.685 (both), with the same 4 of 12 Wonders:
+no real gain, and mutation-only overfitted. A GA over <i>which</i> coordinates to search would need a whole search run per fitness evaluation, far
+beyond our budget. Importance-weighted selection does the same job for the cost of one ranking run, and worked. A GA on the policy itself needs larger
+populations than about 17 CPU-seconds per game allows. Our verdict: EAs are not effective at this budget; importance-guided local search is.</p></div>
+<div class="q"><div class="ask">Random starting points for every algorithm; does it get better? Could we try 100 test games, and how long would that take? <span class="status st-done">done</span></div>
+<p>See "Random starting points" above. Each vector method started from the same uniform random point (test F 0.577, 0 Wonders) and searched
+all 119 parameters for 288 training games.</p>
+<ul class="tight">
+<li><b>Every method gets better:</b> +0.12 to +0.18 test F, beyond noise, better on 23–25 of 30 games.</li>
+<li><b>None reaches the hand-made start vector:</b> hill climbing 0.748, random search 0.756, CEM 0.702, SPSA 0.716, with 0–1 Wonders against its 10.
+They reach Imperial in most test games, but late (mean 2,730–3,110 s), with too little of the hour left for a Wonder. The v6 runs from a random
+start showed the same.</li>
+<li><b>The actor-critic and MCTS have no starting vector in this sense.</b> For the actor-critic, a random start means W = 0 and no checklist bonus,
+which is the uniform random policy. That policy never finished a Wonder on the 12 test games, and training from it was not run.</li>
+</ul>
+<p>100 test games cost about 1,700 CPU-seconds (about 17 s per game on the corrected maps), 3–4 minutes on 8 threads per vector.</p></div>
+<div class="q"><div class="ask">Why were there only 3 games for "MCTS + searched micro"? <span class="status st-done">done</span></div>
+<p>It was a check on the 3 games that MCTS had not finished within 1 hour, replayed for 2 hours. MCTS plans at every decision: those 3 games took
+7,746 s of wall time, about 43 minutes each, against about 15 s for a 1-hour game of the vector policy.</p></div>
+<div class="q"><div class="ask">HRL-lite: options per phase with their own micro vectors, a matched comparison, value-model subgoal rewards. <span class="status st-done">done</span></div>
+<p>See "Per-age villager behaviour" above. Engine v12 switches the 31 villager-behaviour (micro) parameters at each age-up. Both arms used
+importance-weighted hill climbing on those parameters only, B = 4, 288 training games, same seed.</p>
+<ul class="tight">
+<li><b>One set per age was no better than one set for the whole game:</b> −0.011 ± 0.024 game by game, 9 Wonders each.</li>
+<li><b>Neither arm beat the start vector on test</b> (−0.021 ± 0.015 and −0.033 ± 0.021), though both rose on training.</li>
+<li><b>The search that did work changed mostly macro parameters:</b> 8 of its 11 changes. They include a Mining Camp rule for distant gold, a cap
+of 8 houses, one more Dark-Age wood gatherer, fewer villagers on food while saving for an age, 6 instead of 8 Wonder gold miners, and room for
+farms around the Town Center. On the test games, the start vector with only those 8 macro changes gains +0.098 ± 0.032
+(14 Wonders), about four fifths of the full gain. With only the 3 micro changes it gains −0.013 ± 0.014 (10 Wonders), nothing.</li>
+<li><b>Value-model subgoal rewards were not tried.</b> Before 30 minutes those models order similar vectors on the same map no better than knowing
+the current age, so as a reward they would mostly add noise.</li>
+</ul>
+<p>As built here, options per age add parameters without adding skill at this budget. Several macro rules already differ by age through their
+own parameters (wood gatherers per stage, villager counts per age).</p></div>
+</div>
+
+<h3>Actor-critic</h3>
+<div class="qa">
+<div class="q"><div class="ask">Which weights were 0.005? What unit is "+2"? Why did nothing happen? <span class="status st-done">done</span></div>
+<p>The actor scores each legal macro action a with W<sub>a</sub>·φ(s) + β·[a is the checklist's action], where φ(s) is 27 state features and W
+starts at 0. β = 2 is in logits: at the start the checklist's action is e² ≈ 7.4 times as likely as any other. The learned W·φ differences stayed
+around 0.005 logits, far below the 2 needed to change the greedy choice, so the greedy policy was always the checklist. That is why the held-out
+curve was flat.</p></div>
+<div class="q"><div class="ask">Start with a large learning rate and decay it; try 100×, 50×, 20×. <span class="status st-done">done</span></div>
+<p>See "Actor-critic" above. Each run trained for 96 episodes on the 12 training games, and its greedy policy was scored on the 30 test games.
+The checklist alone scores 0.821 with 12 Wonders.</p>
+<ul class="tight">
+<li>20× (0.6): 0.826, 14 Wonders, within noise of the checklist.</li>
+<li>50× (1.5): 0.598, 2 Wonders.</li>
+<li>100× (3.0): 0.715, 4 Wonders.</li>
+<li>100×, multiplied by 0.9 after every 8 episodes (ending near 30×): 0.716, 6 Wonders.</li>
+</ul>
+<p>The decay held the weights back (‖W‖ 2.70 against 7.88 at constant 100×). But the early large steps had already moved the policy off the
+checklist in the wrong direction. No rate or schedule beats the checklist by more than noise, and earlier runs at 333× and more collapsed (test
+F 0.04–0.59, 0 Wonders). With 96 episodes and about 4 rewarded events per game, the gradient estimate is too noisy for any step size.</p></div>
+<div class="q"><div class="ask">Is the gradient still sparse with surrogate rewards? <span class="status st-done">done</span></div>
+<p>Shaping makes the reward dense (Φ changes every decision), but it did not help here: the shaped actor-critic also stayed on the checklist (β ended at
+2.01, ‖W‖ 0.19). The estimated episodes needed for one reliable gradient step went from 133 to 158, so the shaped signal was just as noisy.</p></div>
+<div class="q"><div class="ask">Partial credit counts stockpiles: isn't that what the critic is for? How does it interact with surrogate rewards? <span class="status st-done">done</span></div>
+<p>A critic trained on outcomes would learn that hoarding without investing does not lead to a Wonder, if it sees such games. But the stockpile
+term is part of the final score F, so any learner maximising F, critic or not, is paid for hoarding at the horizon. Potential-based shaping with the
+value model (r + Φ(s′) − Φ(s)) leaves optimal policies unchanged (Ng, Harada and Russell 1999); a stockpile bonus in the terminal score does not.
+The fix is to score unfinished games by predicted time to finish, for example from the survival model, rather than by stock.</p></div>
+<div class="q"><div class="ask">Why does the random legal-action baseline get stuck so often? <span class="status st-done">done</span></div>
+<p>It does not freeze: it wastes. Uniform choice over 67 macro actions mostly picks buildings, techs and market trades that do not move the
+next age. On the 12 test games it reached Imperial twice, Castle 5 times, Feudal 4 times and stayed in Dark once (Socotra), with no Wonder.</p></div>
+</div>
+
+<h3>Value models and surrogate rewards</h3>
+<div class="qa">
+<div class="q"><div class="ask">What is the value-model pipeline, and how does it differ from the regression models? <span class="status st-done">done</span></div>
+<p>A value model maps a game snapshot (villagers, resources, buildings, techs, exploration, age) to the expected outcome: will the Wonder finish
+(classification) and when (regression). The regression models <i>are</i> value models; "pipeline" meant fitting them, then using them as a
+surrogate reward (stop training games early and predict) and as a critic or shaping potential for RL.</p></div>
+<div class="q"><div class="ask">Forest near-perfect at 10 minutes: overfitting or data snooping? Why do training and holdout overlap? <span class="status st-done">done</span></div>
+<p>Leakage. Folds were grouped by game, so the same maps sat in training and test, and the forest learned which map it was on. With whole maps
+held out, AUC drops from 0.996 to 0.834 (random forest) and from 0.977 to 0.877 (logistic). Tables in the value-model section.</p></div>
+<div class="q"><div class="ask">Why is Spearman so bad when R² looks good? What does "candidate mean" mean? Explain "T = 2,400 s". <span class="status st-done">done</span></div>
+<p>R² and AUC measure how well the model separates very different games (maps, strategies); the surrogate must order similar vectors on one map,
+whose differences are small and appear late. "Spearman per task" correlates predicted and true fitness across candidate vectors within one task.
+"Candidate mean" first averages each candidate over the 6 tasks, then correlates; that is what the search compares. We stopped training games at
+T = 600, 1,200, 1,800 and 2,400 s and predicted the final fitness; 2,400 s was the first T where the candidate-mean correlation reached 0.8, so the
+surrogate learners stopped each training game there.</p></div>
+<div class="q"><div class="ask">Was the 6-game test set big enough? <span class="status st-done">done</span></div>
+<p>No. It had many vectors (164 × 6 = 984 games) but only 6 maps, so it could not show map generalisation. Tonight's leakage test uses 5,409 games
+on 21 maps with folds by map.</p></div>
+<div class="q"><div class="ask">One model per age, or a model with a time interaction. <span class="status st-done">done</span></div>
+<p>Tried: one gradient-boosting model per current age vs one pooled model. Within-task Spearman at T = 600 / 1,200 / 1,800 / 2,400 s was
+0.07 / 0.16 / −0.05 / 0.40 (per age) vs 0.02 / 0.23 / 0.01 / 0.38 (pooled). Before 30 minutes neither beats knowing the current age alone (0.20 at
+1,200 s, 0.35 at 1,800 s). Splitting by age does not fix early ranking.</p></div>
+<div class="q"><div class="ask">The 0.5 threshold may not be optimal; choose it by cross-validation. Is "positive" a completed Wonder? <span class="status st-done">done</span></div>
+<p>Yes, positive = the Wonder is finished within 3,600 s. Thresholds chosen by cross-validation (maximum balanced accuracy) are far below 0.5: 0.27–0.37
+with folds by game, 0.05–0.12 with folds by map, because Wonders are the minority class. With folds by map, balanced accuracy rises from 0.62–0.68
+at 0.5 to 0.72–0.80 at the chosen threshold.</p></div>
+<div class="q"><div class="ask">Try a survival model and explain it. <span class="status st-done">done</span></div>
+<p>A survival model treats "not finished by 3,600 s" as censored, not as failure or a made-up time. Ours is a discrete-time hazard model: for each
+snapshot and each later 5-minute window, a logistic regression gives the chance the Wonder finishes in that window, given it has not yet. The product
+of (1 − hazard) is the survival curve S(t), and the expected finish time follows from it. Held out by map: concordance 0.82, mean absolute error on
+finished games 590 s.</p></div>
+<div class="q"><div class="ask">Add LASSO, PCA, ANOVA, random forest, gradient boosting and kNN importance, and the average rank. Which features could improve the value function? <span class="status st-done">done</span></div>
+<p>Table in the value-model section. Town Center idle time, population, houses, farms, idle time per villager and time at the population cap rank
+highest overall. Features worth adding: gather rate over the last 5 minutes, the deficit to the next requirement (cost minus stock), known reachable
+gold/stone/wood left and the distance to it, villagers per task, refused-order rate, time spent in the current age, and map features such as land
+share and forest density.</p></div>
+<div class="q"><div class="ask">What do bld_farm and bld_dock mean? Does bld_dock depend on water maps? <span class="status st-done">done</span></div>
+<p>log(1 + number of farms) and log(1 + number of docks) the player owns at the snapshot. Docks appear mostly on water maps (and lake maps such as
+Alpine Lakes), so bld_dock partly encodes the map type.</p></div>
+<div class="q"><div class="ask">How should the classification and regression diagnostics be read? <span class="status st-done">done</span></div>
+<p><b>McFadden R²</b> = 1 − log-likelihood(model)/log-likelihood(intercept only); 0.2–0.4 is already a good fit for logistic models, so 0.55–0.85 is
+high. <b>AUC</b>: the chance a random finished game scores above a random unfinished one; equal in-sample and held-out-game values mean no overfitting
+<i>across games</i>, but map leakage remains. <b>Brier</b>: mean squared error of the probabilities (0 perfect, 0.25 a coin flip). <b>Hosmer–Lemeshow</b>:
+tests calibration across deciles; p < 0.05 (Castle, Imperial, Wonder) means predicted probabilities are off in some range, so use them for ranking,
+not as exact odds. <b>Max VIF</b> &gt; 10: strongly collinear predictors (resources gathered move together), so coefficients are unstable while
+predictions are fine. Regression: <b>R²</b> about 0.5–0.55 of the variance in Wonder time explained; <b>F</b> the joint significance; <b>MAE</b> 78 s (finished
+games only) vs 200 s (unfinished imputed); <b>Breusch–Pagan</b> rejects constant error variance (use robust standard errors); <b>Jarque–Bera</b> rejects
+normal residuals (model A is skewed with heavy tails); <b>Durbin–Watson</b> 0.68–0.83, well below 2, means residuals are correlated, because snapshots of
+one game are not independent, so plain standard errors are too small; <b>condition number</b> and VIF flag collinearity; <b>Cook's D</b> &gt; 4/n marks
+447 and 891 influential rows.</p></div>
+<div class="q"><div class="ask">Partial credit weights each age a quarter, but rates and times are not uniform. <span class="status st-done">done</span></div>
+<p>Right. In the 44 v11 games that finished the Wonder, the median time per step was Dark → Feudal 714 s (23% of the total), Feudal → Castle
+1,168 s (38%), Castle → Imperial 490 s (16%) and Imperial → Wonder 678 s (22%). Equal quarters overpay Castle → Imperial and underpay Feudal → Castle.
+Better: weight each step by its typical share of time, or score unfinished games by survival-model expected finish time. Does it matter for
+the search? On the 185 ranking vectors × 6 games, a time-weighted score with no stockpile term ranks the vectors almost the same as F (Spearman 0.97,
+9 of the top 10 shared), because most differences come from whether and when the Wonder finishes. So the fitness function is kept for now, and tonight's
+results stay comparable.</p></div>
+</div>
+
+<h3>Engine mechanics</h3>
+<div class="qa">
+<div class="q"><div class="ask">Worker limit per node: where did the numbers come from, is 1 right, is 2 the right maximum, why was 3 worse than 2? <span class="status st-done">done</span></div>
+<p>The numbers (1 per tree, gold tile, stone tile, berry bush, farm and fish; sheep 6, boar 8, deer 4) were inherited from the first Python model's data
+file, with no source. The real game has no per-node number: villagers crowd around a resource until there is no room, so the limit depends on the
+surrounding cells, as you said. v11 does that. Each open side of a tree, mine tile or bush gives 2 standing spots 0.05 tile from the edge, a free
+diagonal gives a corner spot when both sides next to it are closed, and reserved spots stay 0.4 tile apart (a villager's width). A lone tree takes up to
+8, a forest-edge tree with one open side 2. The per-type numbers remain for carcasses, sheep, farms and fish. On the 50-game test this raised all-fixes
+fitness 0.834 → 0.898. On why 3 was worse than 2: with 3 per node, idle time per villager doubled (204 s vs 111 s) and Wonders fell from 8 to 7; we did
+not trace the cause further, since the room-based rule replaces both.</p></div>
+<div class="q"><div class="ask">Villagers don't collide, and route-finding ignores other units: fix it. <span class="status st-done">done</span></div>
+<p>Two steps.</p>
+<ul class="tight">
+<li><b>Standing villagers take space (v11).</b> Reserved gathering spots stay 0.4 tile apart, and a node with no free spot refuses new
+gatherers.</li>
+<li><b>Walkers detour around standing villagers (v14).</b> A walker whose step enters a standing villager's 0.4-tile disc loses the length of a
+smooth detour (0.09–0.33 tile per pass).</li>
+</ul>
+<p>Effect on the 50 benchmark games: about 9 s of detours per villager per hour, and Wonders finish 30–60 s later. Fitness is within noise, and the
+running time is unchanged. A first model, sidestepping or waiting, made villagers zig-zag (40–60% more walking) and was rejected (see "Engine
+v14"). Still simplified: walking villagers pass each other, and route-finding does not plan around crowds.</p></div>
+<div class="q"><div class="ask">Gather reach: can it be smaller, and what is the limit before reachable nodes become unreachable? <span class="status st-done">done</span></div>
+<p>Since v9 a villager gathers only within 0.1 tile of the resource tile's edge (it stands 0.05 out). Any value above 0 works; the walk always ends on
+a walkable neighbouring tile, so nothing becomes unreachable. Drop-off uses the same 0.1-tile rule since 17 Nov.</p></div>
+<div class="q"><div class="ask">Are you sure sheep, deer and boar don't block movement? How close is the kill? <span class="status st-done">done</span></div>
+<p>In our engine no unit blocks movement. In the game animals are solid but get pushed or walked around, so they rarely block a path. A villager
+attacks an animal from within 1.0 tile (plus 0.2 slack) of its centre, then gathers the carcass within 1.8 tiles; since v11 it may also stand on the
+carcass's own tile.</p></div>
+<div class="q"><div class="ask">Do civilization and technology bonuses stack, and how? <span class="status st-done">done</span></div>
+<p>Read from the game's data file. Work-rate bonuses are multiplicative effects, so Celts' ×1.15 lumberjacks and Double-Bit Axe's ×1.2 give ×1.38, as
+our engine already did. Carry differs: a civilization's +3 (Aztecs) is added at game start and Wheelbarrow then multiplies by 1.2695, giving 16.5. Our
+engine did 10 × 1.25 + 3 = 15.5. Fixed in v10.</p></div>
+<div class="q"><div class="ask">How do farms work? <span class="status st-done">done</span></div>
+<p>A 3×3 walkable building (60 wood) holding 175 food (192.5 for the Chinese since v10). One farmer works it at 0.32 food/s standing on it, carrying 10
+to the nearest Mill or Town Center (Khmer drop food in place at ×0.95). Empty farms must be reseeded for 60 wood. Not modelled: Horse Collar, Heavy
+Plow and Crop Rotation (+75/+125/+175 food).</p></div>
+<div class="q"><div class="ask">What is a fishing "radius limit"? Thompson sampling over nodes: which distribution, does it update? What does the walking-distance search cost? <span class="status st-done">done</span></div>
+<p><b>fish_radius</b>: fishing ships only take fish within this many tiles of one of the player's docks; 0 (default) means no limit. <b>Thompson
+sampling</b> (node_choice = 1): for the 6 nearest reachable nodes with room, draw θ<sub>n</sub> ~ Beta(1 + deposits from n, 1 + refused orders to n) and
+score θ<sub>n</sub> × exp(−walking distance/τ), τ = 8 tiles; try the best first. It updates on every deposit (+1 success) and every refusal (+1 failure),
+per player, for the whole game. Deposits count trips while refusals count orders, so θ is a heuristic credit score, not a calibrated probability. The
+<b>walking distance</b> is one breadth-first search over the 120×120 map per gather order: CPU per game went from 11.6 s to 11.8–12.9 s (+1–11%),
+partly from different play.</p></div>
+<div class="q"><div class="ask">The Chinese, Huns and Khmer, and what their Wonder rates show. <span class="status st-done">done</span></div>
+<p>The Chinese penalty (−200 food, −50 wood) was missing, along with five other Chinese effects; Goths, Aztecs, Khmer, Britons and Huns were each
+missing one or two. All now come from the game's data file (Engine section). With the start vector, Huns finish 4 of 6 generator test seeds and Khmer
+3 of 6, against 5–6 for the others: the start vector still builds houses and age buildings these two do not need. With the stall fixes all ten finish
+6 of 6. The per-civilization check (parameters that a civilization makes irrelevant) is in the Civilizations section: house parameters change
+nothing for the Huns, and farm distance to a drop site barely matters for the Khmer.</p></div>
+</div>
+
+<h3>Refused orders and stalls</h3>
+<div class="qa">
+<div class="q"><div class="ask">"Stall fixes: Castle −217 s, Imperial −205 s" and "Wonders 4 → 8 of 19": which algorithm, and what happened in the other 11? <span class="status st-done">done</span></div>
+<p>No learning algorithm. These are the start vector against the same vector with the five stall-fix parameters switched on by hand. They were played
+on engine v6, on the old maps, on the 19 held-out games of split 1 (results_v6/fixes.jsonl).</p>
+<ul class="tight">
+<li><b>The time savings are means over the games that reached the stage with both vectors:</b> 7 games for Castle, 6 for Imperial. Salt Marsh
+dominates them (Castle −976 s, Imperial −823 s). The typical game saved about 100 s.</li>
+<li><b>Of the 11 games with no Wonder in the hour</b>, 3 reached Imperial too late (City of Lakes 3,414 s, Mired 3,134 s, Bog Islands 3,084 s).
+2 stopped in Castle (Border Dispute, Pacific Islands), 5 in Feudal (Enclosed, Chaos Pit, Dorothea Quarry, Graupel, Shipwreck) and 1 in Dark
+(Water Nomad).</li>
+<li><b>The same 11 games on engine v12 with the corrected maps</b> (same seed and civilization): the all-fixes vector finishes Border Dispute
+(3,276 s) and Dorothea Quarry (3,478 s), reaches Imperial in 7, and stays in Feudal on Chaos Pit and Graupel. Chaos Pit's start region is cut
+off from most of the map; Graupel is the hardest map for every method.</li>
+</ul></div>
+<div class="q"><div class="ask">"No node of that kind known yet": for which orders, what happens to the villager, which nodes? <span class="status st-done">done</span></div>
+<p>All were "gather the nearest X" orders: berries 39%, wood 31%, gold 30% of these refusals (v7, 25 games, 27% of all orders). The refused villager
+keeps its current task, or stays idle and is re-tasked next decision; one idle villager at a time goes prospecting. v8's pre-check removed them
+(0 since).</p></div>
+<div class="q"><div class="ask">Investigate the remaining 9.8% and get it under 1%. <span class="status st-done">done</span></div>
+<p><b>Under 1% with v12: 0.48% (start vector) and 0.24% (all fixes)</b> on the 50 benchmark games, at the same fitness as before the last fixes.
+v11 had brought it to 4.8% and 6.2%; v12 adds builders and helpers that must be able to reach the site, a scout step that must be walkable, and
+forgetting a node once an order finds it empty (Graupel retried one empty sheep thousands of times). Causes found and fixed: building sites no villager could
+reach (2.8%); sheep moves to unreachable spots, including "sheep to the Town Center" aimed at the TC's centre tile, which is inside the building
+(4.8%); boarding a ship no villager could reach (up to 18% on the
+corrected maps); gather orders with no free standing spot (up to 7%). What remains is spread thin, each under 1%: helping build a Town Center or dock
+that cannot be reached, unit moves during hunting, farms in another region, houses. Getting under 1% needs those fixed one by one.</p></div>
+<div class="q"><div class="ask">Main causes of stalls, what we've tried, and the rest. <span class="status st-part">partly</span></div>
+<p>Tried before tonight (the five stall fixes): spending the Wonder's resources, spending the next age's food or gold, market buys draining gold, no
+gold or stone known, no natural food. Tonight: trapped starting villagers (Shipwreck pocket), settling on a resource-less start (Graupel ice cap),
+ships waiting forever for a villager that cannot board (Migration), sites no villager can reach, the decorative wreck read as a usable ship.</p>
+<p><b>Today (engine v13)</b>, from the 20 v12 games that reached Imperial without a Wonder:</p>
+<ul class="tight">
+<li>The Wonder site search gave up silently (Bog Islands ×2, Crater Lake ×2, Enclosed).</li>
+<li>Making room deleted about 29 of the player's own buildings per game, including the Mill, which left farmers idle.</li>
+<li>Deleted farms kept their food.</li>
+</ul>
+<p>With the fixes, the start vector finishes 25 of 50 Wonders instead of 17 (see "Engine v13"). The other 15 of those 20 games still run out of
+time in Imperial: the Wonder is placed late or not affordable by 3,600 s.</p>
+<p><b>17 Nov night (engine v16, tried):</b> Shipwreck, which fails on every seed, has three stalls of its own:</p>
+<ul class="tight">
+<li>Stone is only across water.</li>
+<li>The first Town Center seals 3 of the 7 starting villagers on a strip of shore until Feudal.</li>
+<li>Ferried villagers land where no building takes their resources.</li>
+</ul>
+<p>Three rules went in, each behind a switch: a need-based market, an unstick rule (the first form of the stuck detector: villagers sealed in a
+pocket beside the Town Center garrison and leave on the open side), and satellite camps. The market and unstick are adopted as engine v16.
+With them, Shipwreck reaches Feudal 200–400 s sooner, Chaos Pit no longer stalls in Feudal, Graupel finishes, and the best v15 vector finishes 25 of
+30 held-out games (22 on v15). The camps almost never trigger and are left off. See "Engine v16". Not yet tried: a general stuck detector (no
+progress for 10 minutes → change plan) and a planned forward base.</p></div>
+<div class="q"><div class="ask">Water Nomad stuck in Dark with idle villagers; Graupel; Shipwreck. <span class="status st-part">partly</span></div>
+<p><b>Water Nomad</b>: with v11 it reaches Castle or Imperial in 3 of 4 benchmark games and Feudal in the fourth (F 0.47–0.84). <b>Graupel</b>: our interpreter put gold on the
+starting ice cap; the AI settled there, mined gold and stalled. Fixed in the v12 maps: one seed now reaches Feudal (F 0.007 → 0.26–0.29), the other is
+still stuck. <b>Shipwreck</b>: trees 59 → 1,930 with the corrected maps. The wreck had been read as a working ship and 2 of 3 villagers spawned in a
+2-tile pocket. With both fixed (v12), the all-fixes vector reaches Castle or Imperial on 3 of 3 seeds (F 0.56–0.84). The start vector still mines gold
+instead of farming there, which is the "farm when no food" stall fix.</p></div>
+<div class="q"><div class="ask">Bog Islands keeps chopping and selling wood; Volcanic Island stone. <span class="status st-done">done</span></div>
+<p>The start vector sells wood whenever it holds 600 or more and another resource is short (sell_wood_above = 600), and nothing protects the Wonder's
+1,000 wood. With all fixes, wonder_reserve blocks any sale below the Wonder's cost in Imperial; in v11 Bog Islands then finishes on one of two seeds.
+<b>Volcanic Island</b>: the start vector never buys stone (buy_stone_below = 0). I did not recheck the old clip's map; with v11 and the corrected
+maps, all four benchmark games there gather 1,007–1,050 stone and finish the Wonder (2,900–3,060 s).</p></div>
+</div>
+
+<h3>Maps</h3>
+<div class="qa">
+<div class="q"><div class="ask">Why was Pilgrims' mainland treeless? Are trees placed after the terrain? Show before/after; how did the metrics change? <span class="status st-done">done</span></div>
+<p>Trees are placed after the terrain: every forest-terrain tile becomes a tree. The forests were missing because forest-edge terrain was not
+recognised as forest and visual mask blocks repainted forests. Images are in the Maps section. The engine never read the fixed maps until tonight.
+Measured now on 50 games (v10 engine): start vector F 0.583 → 0.644 and 12 → 17 Wonders; all fixes 0.738 → 0.833 and 16 → 20. Biggest gains: Dorothea
+Quarry, Migration, Crater, Enclosed, Nomad, Volcanic Island. Worse: Crater Lake, City of Lakes, Graupel.</p></div>
+<div class="q"><div class="ask">What else do masks wipe? Check all resources. <span class="status st-done">done</span></div>
+<p>Mask blocks are skipped entirely since 16 Nov (they are visual), so they remove nothing now. I checked every map's gold, stone, wood, berries,
+hunt and fish counts between caches: the remaining gaps had other causes (land origins, mine shapes, DE berry ids, distance from players), all fixed.</p></div>
+<div class="q"><div class="ask">Fix Pacific Islands and Socotra. <span class="status st-done">done</span></div>
+<p>Pacific Islands: 5 gold and 3 stone tiles → 72 and 25 (one player), from the land-origin bug. Socotra: gold 10 → 13 tiles; stone stays 4, which is
+right (the wiki lists two 2-tile stone mines); berries 0 → 6, matching the wiki.</p></div>
+<div class="q"><div class="ask">Exploration: out of what area, which algorithm? Take the max over algorithms per map and find the minimax maps; fix. <span class="status st-part">partly</span></div>
+<p>"Explored" is the share of all 14,400 map tiles, water and unreachable land included. Best over 9 methods (v7 matrix): Graupel 0.07, Shipwreck 0.09,
+Pacific Islands 0.10, Nomad 0.15, Crater Lake 0.21, Chaos Pit 0.30 are the lowest. Measured as a share of the land the player can reach, the picture
+changes: Chaos Pit explores 95% of its reachable region (about 73% of that map is cut off from it), Border Dispute reaches 100% in v12. Genuinely low: Nomad (19% of its
+reachable land, because Nomad starts have no scout). v12 adds a villager scout for the first 8 minutes on scoutless starts: Nomad exploration
+13% → 30%, Water Nomad 11% → 21%; Wonders unchanged on Nomad, better on Water Nomad, worse on Pilgrims.</p></div>
+<div class="q"><div class="ask">Landings per map, and what each landing can reach. <span class="status st-done">done</span></div>
+<p>See the "Landings per map" table: the start (landing 0) and the first three unloads per map, with trees, gold, stone and food reachable on foot from
+each. Ship starts usually land once; the later landings often go to nearly empty spots, the fallback when no drop point passes the check.</p></div>
+<div class="q"><div class="ask">Boarding: how is "better" defined, and what if resources are split across islands? Does the landing check bypass fog of war? <span class="status st-done">done</span></div>
+<p>A landing passes if, from that point on foot, the player can reach at least 25 forest-edge trees, 4 gold tiles, 4 stone tiles and a Town Center site;
+the nearest passing point is chosen. Yes, it counts with whole-map knowledge, so it bypasses fog of war (v7's explore-then-settle option is the
+fog-honest version). If resources are split so no island passes, the best-scoring one is chosen and everyone settles there. The policy never runs
+mining camps on several islands at once; that is the missing piece.</p></div>
+<div class="q"><div class="ask">Water Nomad's first Town Center? <span class="status st-done">done</span></div>
+<p>Allowed at any time and anywhere on land, as on Nomad: the start is 7 villagers and 6 fishing ships, no Town Center and no scout.</p></div>
+</div>
+
+<h3>The real game, clips, and the to-do list</h3>
+<div class="qa">
+<div class="q"><div class="ask">What is each .per script, and could we have one per algorithm? <span class="status st-part">partly</span></div>
+<p>wonder_start = the start vector; wonder_fixes = the start vector with the five stall fixes; wonder_macro_micro = the best transferred v4 vector.
+All three are written by <code>tools/make_per.py</code> from a parameter vector, so any vector-search result can become a script (tonight's
+importance-weighted vector is the next one). MCTS and the actor-critic choose actions online with no fixed vector, so they cannot be exported this way.
+Instructions: <a href="https://claude.ai/artifact/PVWD72Bm2T96NcBDZ3a5k2">Real-Game Test Checklist</a>.</p></div>
+<div class="q"><div class="ask">Clips: one per algorithm, framed on the base. <span class="status st-done">done</span></div>
+<p>See "Clips": start vector, all fixes, both hill-climbing results, the checklist planner (and MCTS on the generator map) on a generator map, Bog Islands
+and Crater Lake, engine v12, camera on the player's base. In 2-hour games the importance-weighted vector finishes the Wonder on all three (49:20,
+53:40, 65:00); the start vector and the top-ranked vector stall in Imperial on both named maps; the checklist planner finishes Bog Islands only at
+1:50:20.</p></div>
+<div class="q"><div class="ask">The to-do list. <span class="status st-part">partly</span></div>
+<p><b>Done:</b></p>
+<ul class="tight">
+<li>Pacific Islands/Socotra mines.</li>
+<li>Unit collisions: standing spots (v11) and walking detours (v14).</li>
+<li>Other actor-critic priors (v6).</li>
+<li>Union-find reachability: the engine's walkable-region labelling does that job.</li>
+<li>The tool review (above).</li>
+<li><b>The Promisory prior (v15).</b> The game AI's Wonder Race rules, ported: no farming while saving for the Wonder in Imperial, and every
+villager builds the placed Wonder. That took the all-fixes vector from 25 to 35 Wonders in 50 games, none lost (see "Engine v15").</li>
+</ul>
+<p><b>Market policy (v16, tried 17 Nov night).</b> A need-based rule: buy what the next goal needs when no villager can reach it, sell surplus
+for gold when gold is what is missing. Found on Shipwreck, where stone is only across water and the vectors never buy stone. On the fixed build:
+about +0.02 to +0.04 for vectors that reach the Wonder stage (all fixes +0.019 ± 0.011; best v15 vectors +0.031 and +0.038 on test, Shipwreck 7200
+finishes its Wonder), nothing for the start vector, and never a game made worse on the 42 split games. Adopted in engine v16. See "Engine v16".</p>
+<p><b>Not started:</b> share-based allocation, boar luring with Town Center fire, relics and monks, new build-order algorithms,
+landing backoff vs never re-boarding.</p></div>
+<div class="q"><div class="ask">Review AoE2Control, PyAge2, forums and SoTL. <span class="status st-part">partly</span></div>
+<p><b><a href="https://aoe2control.github.io">AoE2Control</a></b> is a Lua engine that runs inside AoE2: DE and reads game state and issues commands
+directly (no screen scraping); external agents connect over named pipes with JSON, fog of war applies by default, and matches can be started from a
+script. It requires 64-bit Windows; nothing says it supports the Mac (Feral) version you have, and the download is password-protected with no stated
+licence. It is the most promising way to run our policy in the real game instead of translating it to a .per script, on a Windows machine.
+<b><a href="https://github.com/kachayev/pyage2">PyAge2</a></b> is a Gym-style environment for the original Conquerors (not DE), Win32 and 32-bit
+Python, last active around 2021, so not usable here. Related: a student REINFORCE project on crossbow micro
+(<a href="https://knutp.github.io/projects/3_project.html">Policy Gradients for AoE2 Unit Micro</a>), and parsers such as
+<a href="https://github.com/AoEInsights/aoc-mgz">aoc-mgz</a> for recorded games. <b>Human benchmark</b>: forum reports put a Wonder Race at about
+25–28 game minutes (28 min as Byzantines; 25:12 as Spanish on Arena with standard resources,
+<a href="https://steamcommunity.com/app/221380/discussions/0/490121928348888055">Steam discussion</a>); our best policies finish in about 46–50 minutes on
+generator maps, so roughly twice as slow. No Spirit of the Law video on Wonder timing turned up. Forums on Wonder build orders: not reviewed yet.</p></div>
+<div class="q"><div class="ask">Map samples online. <span class="status st-done">done</span></div>
+<p>Minimaps and full-map views for all 11 maps were saved locally from the Age of Empires wiki (not published), with each page's description of
+starting resources. They exposed the Pacific Islands, Socotra, Graupel and Shipwreck bugs above. Recorded games (.aoe2record) were not downloaded:
+replay sites offer them only for recent ranked matches, and most of these maps are rarely played ranked.</p></div>
+</div>
+</section>

@@ -1,0 +1,174 @@
+start Tue Nov 17 03:22:15 PST 2026
+train {'start': (0.82, 4, 12), 'all_fixes': (0.99, 8, 12)}
+test {'start': (0.766, 10, 30), 'all_fixes': (0.877, 13, 30)}
+civ generic {'start': (1.145, 5), 'all_fixes': (1.182, 6)}
+civ britons {'start': (1.207, 6), 'all_fixes': (1.188, 6)}
+civ franks {'start': (1.146, 5), 'all_fixes': (1.181, 6)}
+civ mongols {'start': (1.145, 5), 'all_fixes': (1.189, 6)}
+civ chinese {'start': (1.127, 5), 'all_fixes': (1.176, 6)}
+civ celts {'start': (1.202, 6), 'all_fixes': (1.154, 6)}
+civ goths {'start': (1.209, 6), 'all_fixes': (1.169, 6)}
+civ aztecs {'start': (1.086, 4), 'all_fixes': (1.186, 6)}
+civ huns {'start': (1.064, 4), 'all_fixes': (1.185, 6)}
+civ khmer {'start': (1.017, 3), 'all_fixes': (1.19, 6)}
+bench done Tue Nov 17 03:27:57 PST 2026
+rank: 185 vectors x 6 games
+  24/185 cpu 3074s
+  48/185 cpu 5848s
+  72/185 cpu 8260s
+  96/185 cpu 10699s
+  120/185 cpu 12729s
+  144/185 cpu 14767s
+  168/185 cpu 16776s
+  185/185 cpu 18348s
+wrote rank_v11.json cpu 18348s
+rank done Tue Nov 17 04:08:44 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.822 test 0.752 W 9/30
+[150 games] games 150 train 0.852 test 0.774 W 10/30
+[240 games] games 240 train 0.852 test 0.774 W 10/30
+[final] games 300 train 0.852 test 0.774 W 10/30
+hill uniform B=1 done Tue Nov 17 04:23:42 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.929 test 0.754 W 10/30
+[150 games] games 150 train 0.929 test 0.754 W 10/30
+[240 games] games 240 train 0.987 test 0.761 W 9/30
+[final] games 300 train 0.987 test 0.761 W 9/30
+hill uniform B=4 done Tue Nov 17 04:40:50 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.819 test 0.712 W 8/30
+[150 games] games 150 train 0.826 test 0.783 W 10/30
+[240 games] games 240 train 0.808 test 0.779 W 11/30
+[final] games 300 train 0.808 test 0.779 W 11/30
+hill uniform B=16 done Tue Nov 17 04:55:48 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.820 test 0.766 W 10/30
+[150 games] games 150 train 0.820 test 0.766 W 10/30
+[240 games] games 240 train 0.728 test 0.639 W 0/30
+[final] games 300 train 0.837 test 0.717 W 0/30
+hill uniform B=119 done Tue Nov 17 05:08:05 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.966 test 0.833 W 13/30
+[150 games] games 150 train 0.966 test 0.839 W 13/30
+[240 games] games 240 train 0.977 test 0.855 W 13/30
+[final] games 300 train 1.059 test 0.851 W 13/30
+hill topk B=4 done Tue Nov 17 05:27:42 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.994 test 0.826 W 14/30
+[150 games] games 150 train 0.994 test 0.826 W 14/30
+[240 games] games 240 train 1.028 test 0.857 W 15/30
+[final] games 300 train 1.034 test 0.892 W 17/30
+hill weighted B=4 done Tue Nov 17 05:42:54 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.814 test 0.723 W 8/30
+[150 games] games 150 train 0.814 test 0.723 W 8/30
+[240 games] games 240 train 0.863 test 0.741 W 10/30
+[final] games 300 train 0.863 test 0.741 W 10/30
+hill thompson B=4 done Tue Nov 17 05:57:50 PST 2026
+ac round 1 episodes 8 return 0.880 fitness 0.643 (33s)
+ac round 2 episodes 16 return 1.120 fitness 0.779 (50s)
+ac round 3 episodes 24 return 0.925 fitness 0.712 (78s)
+ac round 4 episodes 32 return 0.658 fitness 0.434 (103s)
+ac round 5 episodes 40 return 0.909 fitness 0.684 (119s)
+ac round 6 episodes 48 return 0.945 fitness 0.700 (139s)
+  eval at 48: test fitness 0.819 wonders 0.40
+ac round 7 episodes 56 return 0.933 fitness 0.611 (215s)
+ac round 8 episodes 64 return 1.179 fitness 0.802 (236s)
+ac round 9 episodes 72 return 1.033 fitness 0.699 (261s)
+ac round 10 episodes 80 return 0.844 fitness 0.607 (291s)
+ac round 11 episodes 88 return 1.069 fitness 0.716 (312s)
+ac round 12 episodes 96 return 0.914 fitness 0.670 (343s)
+  eval at 96: test fitness 0.826 wonders 0.47
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v11/rl/rl_ac_lr0.6.json
+ac lr 0.6 done Tue Nov 17 06:04:56 PST 2026
+ac round 1 episodes 8 return 0.880 fitness 0.643 (51s)
+ac round 2 episodes 16 return 0.915 fitness 0.667 (71s)
+ac round 3 episodes 24 return 1.124 fitness 0.731 (97s)
+ac round 4 episodes 32 return 0.733 fitness 0.504 (124s)
+ac round 5 episodes 40 return 1.204 fitness 0.729 (142s)
+ac round 6 episodes 48 return 1.029 fitness 0.707 (167s)
+  eval at 48: test fitness 0.759 wonders 0.13
+ac round 7 episodes 56 return 0.951 fitness 0.714 (264s)
+ac round 8 episodes 64 return 1.175 fitness 0.763 (293s)
+ac round 9 episodes 72 return 0.982 fitness 0.694 (319s)
+ac round 10 episodes 80 return 0.945 fitness 0.604 (357s)
+ac round 11 episodes 88 return 1.175 fitness 0.760 (385s)
+ac round 12 episodes 96 return 1.061 fitness 0.781 (433s)
+  eval at 96: test fitness 0.598 wonders 0.07
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v11/rl/rl_ac_lr1.5.json
+ac lr 1.5 done Tue Nov 17 06:14:57 PST 2026
+ac round 1 episodes 8 return 0.880 fitness 0.643 (94s)
+ac round 2 episodes 16 return 1.133 fitness 0.661 (138s)
+ac round 3 episodes 24 return 1.086 fitness 0.746 (182s)
+ac round 4 episodes 32 return 0.832 fitness 0.550 (263s)
+ac round 5 episodes 40 return 1.175 fitness 0.769 (304s)
+ac round 6 episodes 48 return 0.966 fitness 0.693 (338s)
+  eval at 48: test fitness 0.719 wonders 0.03
+ac round 7 episodes 56 return 0.861 fitness 0.659 (533s)
+ac round 8 episodes 64 return 0.972 fitness 0.693 (574s)
+ac round 9 episodes 72 return 0.976 fitness 0.713 (617s)
+ac round 10 episodes 80 return 0.721 fitness 0.506 (657s)
+ac round 11 episodes 88 return 1.166 fitness 0.752 (688s)
+ac round 12 episodes 96 return 0.928 fitness 0.747 (720s)
+  eval at 96: test fitness 0.715 wonders 0.13
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v11/rl/rl_ac_lr3.0.json
+ac lr 3.0 done Tue Nov 17 06:28:47 PST 2026
+ac round 1 episodes 8 return 0.880 fitness 0.643 (62s)
+ac round 2 episodes 16 return 1.139 fitness 0.671 (91s)
+ac round 3 episodes 24 return 0.987 fitness 0.691 (148s)
+ac round 4 episodes 32 return 0.944 fitness 0.589 (210s)
+ac round 5 episodes 40 return 1.124 fitness 0.775 (273s)
+ac round 6 episodes 48 return 0.839 fitness 0.628 (327s)
+  eval at 48: test fitness 0.748 wonders 0.20
+ac round 7 episodes 56 return 0.973 fitness 0.580 (530s)
+ac round 8 episodes 64 return 1.075 fitness 0.743 (590s)
+ac round 9 episodes 72 return 0.945 fitness 0.618 (649s)
+ac round 10 episodes 80 return 0.823 fitness 0.718 (693s)
+ac round 11 episodes 88 return 1.261 fitness 0.915 (719s)
+ac round 12 episodes 96 return 0.956 fitness 0.741 (755s)
+  eval at 96: test fitness 0.716 wonders 0.20
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v11/rl/rl_ac_lr3.0_decay0.9.json
+ac decay done Tue Nov 17 06:42:34 PST 2026
+[start] games 0 train 0.565 test 0.577 W 0/30
+[90 games] games 90 train 0.760 test 0.720 W 0/30
+[150 games] games 150 train 0.747 test 0.700 W 0/30
+[240 games] games 240 train 0.782 test 0.733 W 1/30
+[final] games 300 train 0.800 test 0.748 W 0/30
+hill random start done Tue Nov 17 07:07:41 PST 2026
+[start] games 0 train 0.565 test 0.577 W 0/30
+[90 games] games 90 train 0.798 test 0.713 W 0/30
+[150 games] games 150 train 0.798 test 0.713 W 0/30
+[240 games] games 240 train 0.835 test 0.756 W 1/30
+[final] games 300 train 0.835 test 0.756 W 1/30
+random random start done Tue Nov 17 07:28:33 PST 2026
+[start] games 0 train 0.565 test 0.577 W 0/30
+[72 games] games 72 train 0.697 test 0.673 W 0/30
+[144 games] games 144 train 0.725 test 0.725 W 0/30
+[216 games] games 216 train 0.757 test 0.713 W 0/30
+[final] games 288 train 0.794 test 0.702 W 0/30
+cem random start done Tue Nov 17 07:47:35 PST 2026
+[start] games 0 train 0.565 test 0.577 W 0/30
+[72 games] games 72 train 0.567 test 0.621 W 0/30
+[144 games] games 144 train 0.587 test 0.589 W 0/30
+[216 games] games 216 train 0.752 test 0.675 W 0/30
+[final] games 288 train 0.769 test 0.716 W 0/30
+spsa random start done Tue Nov 17 08:12:57 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.820 test 0.766 W 10/30
+[150 games] games 150 train 0.859 test 0.704 W 6/30
+[240 games] games 240 train 0.849 test 0.718 W 7/30
+[final] games 300 train 0.849 test 0.718 W 7/30
+hill uniform B=2 done Tue Nov 17 08:26:55 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.820 test 0.766 W 10/30
+[150 games] games 150 train 0.820 test 0.766 W 10/30
+[240 games] games 240 train 0.942 test 0.726 W 9/30
+[final] games 300 train 0.917 test 0.705 W 7/30
+hill uniform B=8 done Tue Nov 17 08:41:42 PST 2026
+[start] games 0 train 0.820 test 0.766 W 10/30
+[90 games] games 90 train 0.975 test 0.765 W 10/30
+[150 games] games 150 train 0.975 test 0.765 W 10/30
+[240 games] games 240 train 0.975 test 0.765 W 10/30
+[final] games 300 train 0.975 test 0.765 W 10/30
+hill uniform B=32 done Tue Nov 17 08:58:15 PST 2026
+ALL_DONE Tue Nov 17 08:58:15 PST 2026

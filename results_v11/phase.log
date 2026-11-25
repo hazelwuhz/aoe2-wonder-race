@@ -1,0 +1,10 @@
+start Tue Nov 17 08:58:45 PST 2026
+[start] games 0 train 0.743 test 0.767 W 11/30
+[150 games] games 150 train 0.791 test 0.753 W 9/30
+[final] games 300 train 0.881 test 0.746 W 9/30
+phase1 done Tue Nov 17 09:10:11 PST 2026
+[start] games 0 train 0.743 test 0.767 W 11/30
+[150 games] games 150 train 0.842 test 0.723 W 8/30
+[final] games 300 train 0.811 test 0.735 W 9/30
+phase4 done Tue Nov 17 09:20:15 PST 2026
+ALL_DONE

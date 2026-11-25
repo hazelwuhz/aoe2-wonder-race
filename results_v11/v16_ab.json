@@ -1,0 +1,728 @@
+{
+ "bench50": {
+  "v16d_M_50.jsonl": {
+   "label": "M: need-based market",
+   "file": "v16d_M_50.jsonl",
+   "identical": 91,
+   "start": {
+    "games": 50,
+    "F_before": 0.855533125622,
+    "F_after": 0.8554787638019999,
+    "dF": -5.436182000000178e-05,
+    "se": 0.0005387873212404526,
+    "W_before": 29,
+    "W_after": 29,
+    "gained": [],
+    "lost": [],
+    "sign_p": null,
+    "wonder_dt": -2.586206896551724,
+    "wonder_n": 29,
+    "better": 1,
+    "worse": 2
+   },
+   "fixes": {
+    "games": 50,
+    "F_before": 1.00405969056,
+    "F_after": 1.02257189271,
+    "dF": 0.01851220215,
+    "se": 0.010873898313522343,
+    "W_before": 35,
+    "W_after": 36,
+    "gained": [
+     "mired 7001"
+    ],
+    "lost": [],
+    "sign_p": 1.0,
+    "wonder_dt": -2.1857142857142855,
+    "wonder_n": 35,
+    "better": 5,
+    "worse": 1
+   },
+   "market_buys": 295,
+   "unstuck": 0,
+   "camps": 0
+  },
+  "v16d_U_50.jsonl": {
+   "label": "U: unstick",
+   "file": "v16d_U_50.jsonl",
+   "identical": 82,
+   "start": {
+    "games": 50,
+    "F_before": 0.855533125622,
+    "F_after": 0.871773879678,
+    "dF": 0.016240754056000003,
+    "se": 0.01667422068291467,
+    "W_before": 29,
+    "W_after": 29,
+    "gained": [],
+    "lost": [],
+    "sign_p": null,
+    "wonder_dt": -0.4482758620689655,
+    "wonder_n": 29,
+    "better": 6,
+    "worse": 3
+   },
+   "fixes": {
+    "games": 50,
+    "F_before": 1.00405969056,
+    "F_after": 0.997825281546,
+    "dF": -0.006234409013999999,
+    "se": 0.009981853507094613,
+    "W_before": 35,
+    "W_after": 35,
+    "gained": [
+     "crater_lake 7001"
+    ],
+    "lost": [
+     "crater_lake 7000"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": -0.5441176470588235,
+    "wonder_n": 34,
+    "better": 7,
+    "worse": 2
+   },
+   "market_buys": 293,
+   "unstuck": 122,
+   "camps": 0
+  },
+  "v16d_C_50.jsonl": {
+   "label": "C: satellite camps",
+   "file": "v16d_C_50.jsonl",
+   "identical": 97,
+   "start": {
+    "games": 50,
+    "F_before": 0.855533125622,
+    "F_after": 0.854899792282,
+    "dF": -0.0006333333400000018,
+    "se": 0.0006333333400000019,
+    "W_before": 29,
+    "W_after": 29,
+    "gained": [],
+    "lost": [],
+    "sign_p": null,
+    "wonder_dt": 3.9310344827586206,
+    "wonder_n": 29,
+    "better": 0,
+    "worse": 1
+   },
+   "fixes": {
+    "games": 50,
+    "F_before": 1.00405969056,
+    "F_after": 1.0037763572,
+    "dF": -0.0002833333600000065,
+    "se": 0.00026951896436649774,
+    "W_before": 35,
+    "W_after": 35,
+    "gained": [],
+    "lost": [],
+    "sign_p": null,
+    "wonder_dt": 1.457142857142857,
+    "wonder_n": 35,
+    "better": 0,
+    "worse": 2
+   },
+   "market_buys": 290,
+   "unstuck": 0,
+   "camps": 7
+  },
+  "v16d_UM_50.jsonl": {
+   "label": "U + M",
+   "file": "v16d_UM_50.jsonl",
+   "identical": 75,
+   "start": {
+    "games": 50,
+    "F_before": 0.855533125622,
+    "F_after": 0.877797295638,
+    "dF": 0.022264170015999996,
+    "se": 0.02101678165506808,
+    "W_before": 29,
+    "W_after": 30,
+    "gained": [
+     "shipwreck 7001"
+    ],
+    "lost": [],
+    "sign_p": 1.0,
+    "wonder_dt": -3.0344827586206895,
+    "wonder_n": 29,
+    "better": 7,
+    "worse": 5
+   },
+   "fixes": {
+    "games": 50,
+    "F_before": 1.00405969056,
+    "F_after": 1.0167653720479999,
+    "dF": 0.012705681488000003,
+    "se": 0.014902900140942704,
+    "W_before": 35,
+    "W_after": 36,
+    "gained": [
+     "mired 7001",
+     "crater_lake 7001"
+    ],
+    "lost": [
+     "crater_lake 7000"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": -2.7941176470588234,
+    "wonder_n": 34,
+    "better": 11,
+    "worse": 2
+   },
+   "market_buys": 308,
+   "unstuck": 120,
+   "camps": 0
+  },
+  "v16d_UMC_50.jsonl": {
+   "label": "U + M + C",
+   "file": "v16d_UMC_50.jsonl",
+   "identical": 73,
+   "start": {
+    "games": 50,
+    "F_before": 0.855533125622,
+    "F_after": 0.8829504067380001,
+    "dF": 0.027417281115999996,
+    "se": 0.02450492329299013,
+    "W_before": 29,
+    "W_after": 31,
+    "gained": [
+     "shipwreck 7000",
+     "shipwreck 7001"
+    ],
+    "lost": [],
+    "sign_p": 0.5,
+    "wonder_dt": 0.896551724137931,
+    "wonder_n": 29,
+    "better": 7,
+    "worse": 6
+   },
+   "fixes": {
+    "games": 50,
+    "F_before": 1.00405969056,
+    "F_after": 1.016495483588,
+    "dF": 0.012435793027999997,
+    "se": 0.014910129940111651,
+    "W_before": 35,
+    "W_after": 36,
+    "gained": [
+     "mired 7001",
+     "crater_lake 7001"
+    ],
+    "lost": [
+     "crater_lake 7000"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": -1.3676470588235294,
+    "wonder_n": 34,
+    "better": 11,
+    "worse": 3
+   },
+   "market_buys": 317,
+   "unstuck": 120,
+   "camps": 12
+  }
+ },
+ "best42": {
+  "v16d_best_M_42.jsonl": {
+   "label": "M",
+   "file": "v16d_best_M_42.jsonl",
+   "s5_test": {
+    "games": 30,
+    "F_before": 1.0635084108133332,
+    "F_after": 1.0941815824466665,
+    "dF": 0.03067317163333333,
+    "se": 0.016944191090440288,
+    "W_before": 23,
+    "W_after": 24,
+    "gained": [
+     "shipwreck 7200"
+    ],
+    "lost": [],
+    "sign_p": 1.0,
+    "wonder_dt": -9.934782608695652,
+    "wonder_n": 23,
+    "better": 6,
+    "worse": 0
+   },
+   "s5_all42": {
+    "games": 42,
+    "F_before": 1.0846904100404762,
+    "F_after": 1.106822690492857,
+    "dF": 0.022132280452380953,
+    "se": 0.012228981069802325,
+    "W_before": 33,
+    "W_after": 34,
+    "gained": [
+     "shipwreck 7200"
+    ],
+    "lost": [],
+    "sign_p": 1.0,
+    "wonder_dt": -6.924242424242424,
+    "wonder_n": 33,
+    "better": 7,
+    "worse": 0
+   },
+   "s6_test": {
+    "games": 30,
+    "F_before": 1.08693817481,
+    "F_after": 1.1252535024966666,
+    "dF": 0.038315327686666664,
+    "se": 0.022143813417776242,
+    "W_before": 22,
+    "W_after": 22,
+    "gained": [],
+    "lost": [],
+    "sign_p": null,
+    "wonder_dt": -27.045454545454547,
+    "wonder_n": 22,
+    "better": 7,
+    "worse": 0
+   },
+   "s6_all42": {
+    "games": 42,
+    "F_before": 1.1051329569428572,
+    "F_after": 1.132501048147619,
+    "dF": 0.027368091204761903,
+    "se": 0.015970111816857868,
+    "W_before": 32,
+    "W_after": 32,
+    "gained": [],
+    "lost": [],
+    "sign_p": null,
+    "wonder_dt": -18.59375,
+    "wonder_n": 32,
+    "better": 7,
+    "worse": 0
+   }
+  },
+  "v16d_best_U_42.jsonl": {
+   "label": "U",
+   "file": "v16d_best_U_42.jsonl",
+   "s5_test": {
+    "games": 30,
+    "F_before": 1.0635084108133332,
+    "F_after": 1.0516907639533335,
+    "dF": -0.011817646860000006,
+    "se": 0.021335645219027623,
+    "W_before": 23,
+    "W_after": 22,
+    "gained": [
+     "mired 7201"
+    ],
+    "lost": [
+     "crater_lake 7201",
+     "water_nomad 7200"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": -8.476190476190476,
+    "wonder_n": 21,
+    "better": 3,
+    "worse": 4
+   },
+   "s5_all42": {
+    "games": 42,
+    "F_before": 1.0846904100404762,
+    "F_after": 1.0763583606880953,
+    "dF": -0.008332049352380957,
+    "se": 0.015189997450508702,
+    "W_before": 33,
+    "W_after": 32,
+    "gained": [
+     "mired 7201"
+    ],
+    "lost": [
+     "crater_lake 7201",
+     "water_nomad 7200"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": -6.274193548387097,
+    "wonder_n": 31,
+    "better": 4,
+    "worse": 4
+   },
+   "s6_test": {
+    "games": 30,
+    "F_before": 1.08693817481,
+    "F_after": 1.1303478601099999,
+    "dF": 0.0434096853,
+    "se": 0.019431640933293175,
+    "W_before": 22,
+    "W_after": 25,
+    "gained": [
+     "graupel 7200",
+     "graupel 7201",
+     "mired 7201"
+    ],
+    "lost": [],
+    "sign_p": 0.25,
+    "wonder_dt": -15.909090909090908,
+    "wonder_n": 22,
+    "better": 5,
+    "worse": 0
+   },
+   "s6_all42": {
+    "games": 42,
+    "F_before": 1.1051329569428572,
+    "F_after": 1.1359480760857141,
+    "dF": 0.030815119142857145,
+    "se": 0.01415890103066444,
+    "W_before": 32,
+    "W_after": 35,
+    "gained": [
+     "graupel 7200",
+     "graupel 7201",
+     "mired 7201"
+    ],
+    "lost": [],
+    "sign_p": 0.25,
+    "wonder_dt": -10.03125,
+    "wonder_n": 32,
+    "better": 5,
+    "worse": 1
+   }
+  },
+  "v16d_best_UM_42.jsonl": {
+   "label": "U + M",
+   "file": "v16d_best_UM_42.jsonl",
+   "s5_test": {
+    "games": 30,
+    "F_before": 1.0635084108133332,
+    "F_after": 1.0880818134033334,
+    "dF": 0.024573402589999998,
+    "se": 0.029422042317407655,
+    "W_before": 23,
+    "W_after": 23,
+    "gained": [
+     "shipwreck 7200",
+     "mired 7201"
+    ],
+    "lost": [
+     "crater_lake 7201",
+     "water_nomad 7200"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": -19.357142857142858,
+    "wonder_n": 21,
+    "better": 8,
+    "worse": 4
+   },
+   "s5_all42": {
+    "games": 42,
+    "F_before": 1.0846904100404762,
+    "F_after": 1.1025748395809525,
+    "dF": 0.01788442954047619,
+    "se": 0.020979382512624396,
+    "W_before": 33,
+    "W_after": 33,
+    "gained": [
+     "shipwreck 7200",
+     "mired 7201"
+    ],
+    "lost": [
+     "crater_lake 7201",
+     "water_nomad 7200"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": -13.64516129032258,
+    "wonder_n": 31,
+    "better": 10,
+    "worse": 4
+   },
+   "s6_test": {
+    "games": 30,
+    "F_before": 1.08693817481,
+    "F_after": 1.1675734255933332,
+    "dF": 0.08063525078333332,
+    "se": 0.027544283835933246,
+    "W_before": 22,
+    "W_after": 25,
+    "gained": [
+     "graupel 7200",
+     "graupel 7201",
+     "mired 7201"
+    ],
+    "lost": [],
+    "sign_p": 0.25,
+    "wonder_dt": -42.95454545454545,
+    "wonder_n": 22,
+    "better": 10,
+    "worse": 0
+   },
+   "s6_all42": {
+    "games": 42,
+    "F_before": 1.1051329569428572,
+    "F_after": 1.1625377657166667,
+    "dF": 0.057404808773809525,
+    "se": 0.020402188439413323,
+    "W_before": 32,
+    "W_after": 35,
+    "gained": [
+     "graupel 7200",
+     "graupel 7201",
+     "mired 7201"
+    ],
+    "lost": [],
+    "sign_p": 0.25,
+    "wonder_dt": -28.625,
+    "wonder_n": 32,
+    "better": 10,
+    "worse": 1
+   }
+  },
+  "v16d_best_UMC_42.jsonl": {
+   "label": "U + M + C",
+   "file": "v16d_best_UMC_42.jsonl",
+   "s5_test": {
+    "games": 30,
+    "F_before": 1.0635084108133332,
+    "F_after": 1.0814854831366667,
+    "dF": 0.01797707232333333,
+    "se": 0.02668225559458138,
+    "W_before": 23,
+    "W_after": 22,
+    "gained": [
+     "mired 7201"
+    ],
+    "lost": [
+     "crater_lake 7201",
+     "water_nomad 7200"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": -18.833333333333332,
+    "wonder_n": 21,
+    "better": 7,
+    "worse": 3
+   },
+   "s5_all42": {
+    "games": 42,
+    "F_before": 1.0846904100404762,
+    "F_after": 1.0978400269619049,
+    "dF": 0.013149616921428572,
+    "se": 0.019004442140994098,
+    "W_before": 33,
+    "W_after": 32,
+    "gained": [
+     "mired 7201"
+    ],
+    "lost": [
+     "crater_lake 7201",
+     "water_nomad 7200"
+    ],
+    "sign_p": 1.0,
+    "wonder_dt": -13.17741935483871,
+    "wonder_n": 31,
+    "better": 9,
+    "worse": 4
+   },
+   "s6_test": {
+    "games": 30,
+    "F_before": 1.08693817481,
+    "F_after": 1.1567345550033332,
+    "dF": 0.06979638019333333,
+    "se": 0.03188884655604696,
+    "W_before": 22,
+    "W_after": 25,
+    "gained": [
+     "shipwreck 7201",
+     "graupel 7200",
+     "graupel 7201",
+     "mired 7201"
+    ],
+    "lost": [
+     "crater_lake 7200"
+    ],
+    "sign_p": 0.375,
+    "wonder_dt": -28.333333333333332,
+    "wonder_n": 21,
+    "better": 11,
+    "worse": 1
+   },
+   "s6_all42": {
+    "games": 42,
+    "F_before": 1.1051329569428572,
+    "F_after": 1.1547990221761903,
+    "dF": 0.049666065233333334,
+    "se": 0.02320577193464657,
+    "W_before": 32,
+    "W_after": 35,
+    "gained": [
+     "shipwreck 7201",
+     "graupel 7200",
+     "graupel 7201",
+     "mired 7201"
+    ],
+    "lost": [
+     "crater_lake 7200"
+    ],
+    "sign_p": 0.375,
+    "wonder_dt": -18.274193548387096,
+    "wonder_n": 31,
+    "better": 12,
+    "worse": 2
+   }
+  }
+ },
+ "n24": {
+  "v15_vs_fixed_identical": 98,
+  "v15_vs_fixed_changed": [
+   "water_nomad 7000 (all fixes): 1.028 -> 1.120",
+   "shipwreck 7000 (all fixes): 0.633 -> 0.806"
+  ],
+  "start": {
+   "games": 50,
+   "F_before": 0.855533125622,
+   "F_after": 0.855533125622,
+   "dF": 0.0,
+   "se": 0.0,
+   "W_before": 29,
+   "W_after": 29,
+   "gained": [],
+   "lost": [],
+   "sign_p": null,
+   "wonder_dt": 0.0,
+   "wonder_n": 29,
+   "better": 0,
+   "worse": 0
+  },
+  "fixes": {
+   "games": 50,
+   "F_before": 0.998790056748,
+   "F_after": 1.00405969056,
+   "dF": 0.005269633812000001,
+   "se": 0.00386516972836954,
+   "W_before": 35,
+   "W_after": 35,
+   "gained": [],
+   "lost": [],
+   "sign_p": null,
+   "wonder_dt": -9.385714285714286,
+   "wonder_n": 35,
+   "better": 2,
+   "worse": 0
+  },
+  "threads4_vs_threads8_identical": 100
+ },
+ "stay": {
+  "parity_identical": 100,
+  "bench50": {
+   "start": {
+    "games": 50,
+    "F_before": 0.877797295638,
+    "F_after": 0.8845559622979999,
+    "dF": 0.006758666660000003,
+    "se": 0.006784222907808404,
+    "W_before": 30,
+    "W_after": 31,
+    "gained": [
+     "shipwreck 7000"
+    ],
+    "lost": [],
+    "sign_p": 1.0,
+    "wonder_dt": 0.15,
+    "wonder_n": 30,
+    "better": 1,
+    "worse": 1
+   },
+   "fixes": {
+    "games": 50,
+    "F_before": 1.0167653720479999,
+    "F_after": 1.028626816468,
+    "dF": 0.011861444419999994,
+    "se": 0.008306175234120555,
+    "W_before": 36,
+    "W_after": 38,
+    "gained": [
+     "shipwreck 7000",
+     "shipwreck 7001"
+    ],
+    "lost": [],
+    "sign_p": 0.5,
+    "wonder_dt": -0.05555555555555555,
+    "wonder_n": 36,
+    "better": 3,
+    "worse": 0
+   }
+  },
+  "bench50_identical": 95,
+  "best42": {
+   "s5_test": {
+    "games": 30,
+    "F_before": 1.0880818134033334,
+    "F_after": 1.11838956402,
+    "dF": 0.030307750616666664,
+    "se": 0.02072395783683805,
+    "W_before": 23,
+    "W_after": 25,
+    "gained": [
+     "shipwreck 7201",
+     "crater_lake 7201"
+    ],
+    "lost": [],
+    "sign_p": 0.5,
+    "wonder_dt": -2.152173913043478,
+    "wonder_n": 23,
+    "better": 3,
+    "worse": 0
+   },
+   "s5_all42": {
+    "games": 42,
+    "F_before": 1.1025748395809525,
+    "F_after": 1.1297827934142857,
+    "dF": 0.02720795383333333,
+    "se": 0.015703370032785886,
+    "W_before": 33,
+    "W_after": 35,
+    "gained": [
+     "shipwreck 7201",
+     "crater_lake 7201"
+    ],
+    "lost": [],
+    "sign_p": 0.5,
+    "wonder_dt": -1.5,
+    "wonder_n": 33,
+    "better": 4,
+    "worse": 0
+   },
+   "s6_test": {
+    "games": 30,
+    "F_before": 1.1675734255933332,
+    "F_after": 1.2125085082233333,
+    "dF": 0.044935082630000005,
+    "se": 0.026145739923410637,
+    "W_before": 25,
+    "W_after": 28,
+    "gained": [
+     "shipwreck 7200",
+     "shipwreck 7201",
+     "crater_lake 7201"
+    ],
+    "lost": [],
+    "sign_p": 0.25,
+    "wonder_dt": -0.02,
+    "wonder_n": 25,
+    "better": 4,
+    "worse": 0
+   },
+   "s6_all42": {
+    "games": 42,
+    "F_before": 1.1625377657166667,
+    "F_after": 1.1946342533095238,
+    "dF": 0.032096487592857145,
+    "se": 0.01885267247711387,
+    "W_before": 35,
+    "W_after": 38,
+    "gained": [
+     "shipwreck 7200",
+     "shipwreck 7201",
+     "crater_lake 7201"
+    ],
+    "lost": [],
+    "sign_p": 0.25,
+    "wonder_dt": -0.014285714285714285,
+    "wonder_n": 35,
+    "better": 4,
+    "worse": 0
+   }
+  }
+ }
+}

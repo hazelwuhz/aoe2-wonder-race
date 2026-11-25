@@ -25,6 +25,15 @@ the actor has a bias of 2 toward it, except the Dirichlet variant):
                logistic-model probabilities of reaching Feudal/Castle/Imperial and finishing the
                Wonder, fitted on the batch (Ng, Harada & Russell 1999: optimal policies unchanged)
   ac_dirichlet actor-critic from a random initial policy: action preferences log p, p ~ Dir(1)
+  ac_gae       generalized advantage estimation (Schulman et al. 2016): actor uses GAE advantages
+               Â_t = sum_{k>=0} (gamma*lambda)^k * delta_{t+k}, delta_t = r_t + gamma*V(s')-V(s);
+               critic minimises MSE against discounted reward-to-go; lambda=0 recovers one-step
+               TD AC, lambda=1 recovers REINFORCE with value baseline; default lambda=0.95.
+               --critic selects the value baseline for all ac* variants:
+                 linear    learned w·phi updated online (default)
+                 potential sum of 4 fitted logistic P(milestone|phi) — no online update
+                 surrogate fitted surrogate-reward regressor evaluated at phi — no online update
+                 zero      no baseline (pure REINFORCE, highest variance)
 
 Episodes run 8 at a time in worker processes with the current parameters; updates are then
 applied along each trajectory. Records the greedy policy's test results after half and all of
@@ -263,6 +272,11 @@ def main():
     ap.add_argument("--lr-decay", dest="lr_decay", type=float, default=1.0, help="actor: learning rate x this after every --lr-decay-every episodes (17 Nov 2026)")
     ap.add_argument("--lr-decay-every", dest="lr_decay_every", type=int, default=8, help="episodes per decay step (18 Nov 2026; 1 = every game)")
     ap.add_argument("--eval-every", dest="eval_every", type=int, default=0, help="also evaluate the greedy policy every K episodes (learning curve)")
+    ap.add_argument("--gamma", type=float, default=0.99, help="ac_gae: discount factor (default 0.99)")
+    ap.add_argument("--gae-lambda", dest="gae_lambda", type=float, default=0.95, help="ac_gae: GAE lambda (0=TD, 1=MC; default 0.95)")
+    ap.add_argument("--critic", default="linear", choices=["linear", "potential", "surrogate", "zero"],
+                    help="ac/ac_gae: critic type — linear=w·phi (default), potential=sum logistic milestone probs, "
+                         "surrogate=fitted surrogate-reward model, zero=no baseline (pure REINFORCE)")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -408,7 +422,7 @@ def main():
             ev = evaluate(pool, kind, params)
             ev.update({"episodes": len(data), "train_wall_s": time.time() - t0, "batch_transitions": len(trans)})
             log.append(ev)
-        elif a.algo in ("ac", "ac_shaped", "ac_dirichlet"):
+        elif a.algo in ("ac", "ac_shaped", "ac_dirichlet", "ac_gae"):
             W = np.zeros((A, F))
             w = np.zeros(F)
             beta = 2.0
@@ -441,12 +455,45 @@ def main():
             pot = None
             if a.algo == "ac_shaped":
                 pot = pickle.load(open(os.path.join(OUT, "potential.pkl"), "rb"))
-            grads = []
+
+            # Load critic model for --critic potential/surrogate
+            critic_models = None
+            critic_kind = a.critic
+            if critic_kind == "potential":
+                critic_models = pickle.load(open(os.path.join(OUT, "potential.pkl"), "rb"))
+            elif critic_kind == "surrogate":
+                # surrogate is a list of (feature, model) tuples or a single sklearn model
+                srpath = os.path.join(OUT, "surrogate.pkl")
+                if os.path.exists(srpath):
+                    critic_models = pickle.load(open(srpath, "rb"))
+                else:
+                    print(f"WARNING: surrogate.pkl not found at {srpath}, falling back to linear critic")
+                    critic_kind = "linear"
+            extra["critic"] = critic_kind
 
             def phi_pot(phi):
                 return float(sum(m.predict_proba(phi.reshape(1, -1))[0, 1] for m in pot))
 
+            def V_critic(phi):
+                """Fixed or learned value estimate V(s) used as baseline."""
+                if critic_kind == "linear":
+                    return float(w @ phi)
+                elif critic_kind == "potential":
+                    # sum of 4 logistic P(milestone | phi): ranges roughly 0..4; scale to [0..1]
+                    return float(sum(m.predict_proba(phi.reshape(1, -1))[0, 1] for m in critic_models)) / 4.0
+                elif critic_kind == "surrogate":
+                    if hasattr(critic_models, 'predict'):
+                        return float(critic_models.predict(phi.reshape(1, -1))[0])
+                    return float(critic_models[0].predict(phi.reshape(1, -1))[0])
+                else:  # zero — no baseline
+                    return 0.0
+
+            grads = []
+
             n_upd = 0
+            # ac_gae hyperparameters (unused for other ac variants)
+            gae_gamma = a.gamma
+            gae_lambda = a.gae_lambda
 
             def update(traj, res):
                 nonlocal beta, n_upd
@@ -456,23 +503,66 @@ def main():
                 if pot is not None:
                     ps = [phi_pot(x[0]) for x in traj] + [0.0]
                     rews = [r + ps[t + 1] - ps[t] for t, r in enumerate(rews)]
-                G, run = np.zeros(len(traj)), 0.0
-                for t in range(len(traj) - 1, -1, -1):
-                    run += rews[t]
-                    G[t] = run
+                T = len(traj)
                 gW, gw, gb = np.zeros_like(W), np.zeros_like(w), 0.0
-                for t, (phi, legal, prior, act, r) in enumerate(traj):
-                    adv = G[t] - w @ phi
-                    z = np.array([W[b] @ phi + (beta if b == prior else 0.0) for b in legal])
-                    pi = np.exp(z - z.max())
-                    pi /= pi.sum()
-                    for j, b in enumerate(legal):
-                        d = ((b == act) - pi[j]) * adv
-                        gW[b] += d * phi
-                        if b == prior:
-                            gb += d
-                    gw += adv * phi
-                n = max(1, len(traj))
+
+                if a.algo == "ac_gae":
+                    # --- Generalized Advantage Estimation (Schulman et al. 2016) ---
+                    # 1. Compute V(s) for all states using the selected critic.
+                    phis = [x[0] for x in traj]
+                    V = np.array([V_critic(phi) for phi in phis])
+                    # 2. TD residuals: delta_t = r_t + gamma*V(s_{t+1}) - V(s_t)
+                    #    For the terminal step, V(s_{T}) = 0 (episode ended).
+                    delta = np.zeros(T)
+                    for t in range(T):
+                        v_next = V[t + 1] if t + 1 < T else 0.0
+                        delta[t] = rews[t] + gae_gamma * v_next - V[t]
+                    # 3. GAE advantages: backward accumulation
+                    #    A_t = delta_t + (gamma*lambda)*delta_{t+1} + (gamma*lambda)^2*delta_{t+2} + ...
+                    adv = np.zeros(T)
+                    running = 0.0
+                    for t in range(T - 1, -1, -1):
+                        running = delta[t] + gae_gamma * gae_lambda * running
+                        adv[t] = running
+                    # 4. Critic target: discounted reward-to-go (unbiased MC return)
+                    Gret = np.zeros(T)
+                    run = 0.0
+                    for t in range(T - 1, -1, -1):
+                        run = rews[t] + gae_gamma * run
+                        Gret[t] = run
+                    # 5. Actor gradient using GAE advantages; critic gradient from TD error
+                    for t, (phi, legal, prior, act, r) in enumerate(traj):
+                        z = np.array([W[b] @ phi + (beta if b == prior else 0.0) for b in legal])
+                        pi = np.exp(z - z.max())
+                        pi /= pi.sum()
+                        for j, b in enumerate(legal):
+                            d = ((b == act) - pi[j]) * adv[t]
+                            gW[b] += d * phi
+                            if b == prior:
+                                gb += d
+                        # critic: gradient of 0.5*(V(s)-G)^2 w.r.t. w (only for trainable linear critic)
+                        if critic_kind == "linear":
+                            gw += (V[t] - Gret[t]) * phi
+                else:
+                    # --- Original REINFORCE with value baseline (gamma=0.99 discount) ---
+                    G, run = np.zeros(T), 0.0
+                    for t in range(T - 1, -1, -1):
+                        run = rews[t] + 0.99 * run
+                        G[t] = run
+                    for t, (phi, legal, prior, act, r) in enumerate(traj):
+                        adv_t = G[t] - V_critic(phi)
+                        z = np.array([W[b] @ phi + (beta if b == prior else 0.0) for b in legal])
+                        pi = np.exp(z - z.max())
+                        pi /= pi.sum()
+                        for j, b in enumerate(legal):
+                            d = ((b == act) - pi[j]) * adv_t
+                            gW[b] += d * phi
+                            if b == prior:
+                                gb += d
+                        if critic_kind == "linear":
+                            gw += adv_t * phi
+
+                n = max(1, T)
                 grads.append((gW / n).ravel())
                 W[:] += lr_t * gW / n
                 w[:] += 0.05 * gw / n
@@ -485,6 +575,8 @@ def main():
             extra.update({"beta_end": float(beta), "w_norm": float(np.linalg.norm(W)),
                           "grad_mean_sq_norm": float(gbar @ gbar), "grad_var_trace": float(var),
                           "episodes_for_snr1": float(var / max(gbar @ gbar, 1e-18))})
+            if a.algo == "ac_gae":
+                extra.update({"gamma": gae_gamma, "gae_lambda": gae_lambda})
         else:
             raise SystemExit("unknown algo " + a.algo)
     out = {"algo": a.algo, "episodes": a.episodes, "wall_s": time.time() - t_start, "evals": log, "train_curve": curve, **extra}

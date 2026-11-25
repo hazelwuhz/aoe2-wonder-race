@@ -1,0 +1,191 @@
+[
+ {
+  "map": "graupel",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.98403917125,
+  "wonder_share": 0.0,
+  "best_method": "hill_uniform_b1",
+  "best_F": 0.0236638125
+ },
+ {
+  "map": "chaos_pit",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.6464096606555556,
+  "wonder_share": 0.0,
+  "best_method": "all fixes",
+  "best_F": 0.88160044475
+ },
+ {
+  "map": "pilgrims",
+  "games": 9,
+  "methods": 9,
+  "difficulty": 0.5714668787444445,
+  "wonder_share": 0.0,
+  "best_method": "start vector",
+  "best_F": 0.474525
+ },
+ {
+  "map": "shipwreck",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.4348101152277778,
+  "wonder_share": 0.0,
+  "best_method": "hill_uniform_b16",
+  "best_F": 0.60167834435
+ },
+ {
+  "map": "crater",
+  "games": 9,
+  "methods": 9,
+  "difficulty": 0.42853972828888887,
+  "wonder_share": 0.0,
+  "best_method": "all fixes",
+  "best_F": 0.842395761
+ },
+ {
+  "map": "mired",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.42356519157222217,
+  "wonder_share": 0.0,
+  "best_method": "all fixes",
+  "best_F": 0.82854638155
+ },
+ {
+  "map": "border_dispute",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.3967358453277777,
+  "wonder_share": 0.05555555555555555,
+  "best_method": "hill_weighted_b4",
+  "best_F": 0.8212083335
+ },
+ {
+  "map": "pacific_islands",
+  "games": 9,
+  "methods": 9,
+  "difficulty": 0.3785231421666666,
+  "wonder_share": 0.1111111111111111,
+  "best_method": "all fixes",
+  "best_F": 1.095694444
+ },
+ {
+  "map": "crater_lake",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.2969762051611111,
+  "wonder_share": 0.0,
+  "best_method": "hill_weighted_b4",
+  "best_F": 0.874125
+ },
+ {
+  "map": "enclosed",
+  "games": 9,
+  "methods": 9,
+  "difficulty": 0.27313892167777776,
+  "wonder_share": 0.3333333333333333,
+  "best_method": "hill_topk_b4",
+  "best_F": 1.225694444
+ },
+ {
+  "map": "socotra",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.25817967166666667,
+  "wonder_share": 0.2222222222222222,
+  "best_method": "hill_weighted_b4",
+  "best_F": 1.1425694444999999
+ },
+ {
+  "map": "water_nomad",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.1700507965888889,
+  "wonder_share": 0.3333333333333333,
+  "best_method": "hill_topk_b4",
+  "best_F": 1.04137175355
+ },
+ {
+  "map": "bog_islands",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.14031140176666668,
+  "wonder_share": 0.1111111111111111,
+  "best_method": "hill_weighted_b4",
+  "best_F": 1.0781944444999998
+ },
+ {
+  "map": "salt_marsh",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.12396421142222225,
+  "wonder_share": 0.3333333333333333,
+  "best_method": "hill_topk_b4",
+  "best_F": 1.2111111110000001
+ },
+ {
+  "map": "alpine_lakes",
+  "games": 9,
+  "methods": 9,
+  "difficulty": 0.08765017798888886,
+  "wonder_share": 0.4444444444444444,
+  "best_method": "hill_topk_b4",
+  "best_F": 1.203472222
+ },
+ {
+  "map": "city_of_lakes",
+  "games": 9,
+  "methods": 9,
+  "difficulty": 0.06254251866666671,
+  "wonder_share": 0.6666666666666666,
+  "best_method": "hill_uniform_b4",
+  "best_F": 1.196111111
+ },
+ {
+  "map": "gen",
+  "games": 90,
+  "methods": 9,
+  "difficulty": 0.04359810633666672,
+  "wonder_share": 0.7777777777777778,
+  "best_method": "hill_topk_b4",
+  "best_F": 1.20453090684
+ },
+ {
+  "map": "migration",
+  "games": 9,
+  "methods": 9,
+  "difficulty": 0.019049459366666688,
+  "wonder_share": 0.8888888888888888,
+  "best_method": "hill_topk_b4",
+  "best_F": 1.257222222
+ },
+ {
+  "map": "volcanic_island",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.016755857827777776,
+  "wonder_share": 0.8333333333333334,
+  "best_method": "hill_uniform_b4",
+  "best_F": 1.1881249999999999
+ },
+ {
+  "map": "nomad",
+  "games": 9,
+  "methods": 9,
+  "difficulty": 0.009226701999999976,
+  "wonder_share": 0.8888888888888888,
+  "best_method": "hill_weighted_b4",
+  "best_F": 1.214027778
+ },
+ {
+  "map": "dorothea_quarry",
+  "games": 18,
+  "methods": 9,
+  "difficulty": 0.008145880800000005,
+  "wonder_share": 0.8888888888888888,
+  "best_method": "hill_topk_b4",
+  "best_F": 1.1683333335
+ }
+]

@@ -39,12 +39,16 @@ __pycache__/
 *.log
 nohup.out
 
-# Result data files (keep scripts)
-results_v11/*.jsonl
-results_v11/*.json
-results_v11/*.txt
-results_v11/ai/
+# Result data files - keep summaries and weights, exclude raw per-game data
+results_v11/real_misc/
+results_v11/search/
+results_v11/rescore/
 results_v11/site/
+results_v11/ai/
 results_v*/
+# Allow results_v11 summary JSON, logs, sweep logs, and run scripts
+!results_v11/
+!results_v11/*.json
+!results_v11/*.jsonl
+!results_v11/*.log
 !results_v11/run_*.sh
-!results_v11/split_real*.json

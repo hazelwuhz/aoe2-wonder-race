@@ -1,0 +1,19 @@
+rows 27429 games 5409 maps 21 features 42
+1-2. leakage and threshold
+  logistic by_game: auc 0.977 thr 0.27 bal-acc 0.908->0.925
+  logistic by_map: auc 0.877 thr 0.05 bal-acc 0.624->0.800
+  random_forest by_game: auc 0.996 thr 0.35 bal-acc 0.965->0.970
+  random_forest by_map: auc 0.834 thr 0.12 bal-acc 0.652->0.776
+  gbm by_game: auc 0.992 thr 0.35 bal-acc 0.950->0.956
+  gbm by_map: auc 0.824 thr 0.07 bal-acc 0.675->0.746
+  knn by_game: auc 0.989 thr 0.37 bal-acc 0.944->0.949
+  knn by_map: auc 0.749 thr 0.05 bal-acc 0.664->0.721
+3. per-age vs pooled ranking
+  T=600: within-task Spearman pooled 0.02065813490524535, per-age 0.06820288886251687, stage-only -0.0711753034308656
+  T=1200: within-task Spearman pooled 0.2295754292045625, per-age 0.16324978605706686, stage-only 0.20057517072878198
+  T=1800: within-task Spearman pooled 0.014251596469437106, per-age -0.051798354561233106, stage-only 0.34506268003941837
+  T=2400: within-task Spearman pooled 0.38103627839466964, per-age 0.40080377479049595, stage-only 0.3146562757630133
+4. survival
+    {'rows_person_period': 153272, 'c_index_by_map': 0.8212335211480852, 'mae_finished_games_s': 589.9227128916658}
+5. importance
+wrote /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/results_v11/value_v11.json 759s
