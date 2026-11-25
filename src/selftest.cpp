@@ -433,10 +433,15 @@ static int test_race_combat(const std::string& mechanics) {
     // The TC must skip the visiting villager even at point-blank range.
     other->position = sim.world.buildings.get(sim.players[1].tc_id)->center();
     double hp = other->hp;
-    sim.advance_tc_arrows(0.5);
+    sim.step();
     if (other->hp != hp) return 1;
-    Unit* wolf = sim.spawn_unit("wolf", own->position, 0);
-    if (!wolf || !sim.attack(own->id, wolf->id)) return 1;
+    Unit wolf;
+    wolf.id = sim.next_entity_id++;
+    wolf.kind = "wolf";
+    wolf.owner = 0;
+    wolf.position = own->position;
+    sim.units.set(wolf.id, wolf);
+    if (!sim.attack(own->id, wolf.id)) return 1;
     sim.victory_mode = "none";
     return sim.attack(own->id, other->id) ? 0 : 1;
 }
