@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 3.16)
+project(aoe2sim LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_executable(aoe2sim
+  src/main.cpp
+  src/world.cpp
+  src/named_maps.cpp
+  src/engine.cpp
+  src/engine_ai.cpp
+  src/policy.cpp
+  src/policy_grad.cpp
+  src/rl_chapter.cpp
+  src/online_ch9.cpp
+  src/snapshot.cpp
+)
+target_include_directories(aoe2sim PRIVATE src)
+target_compile_options(aoe2sim PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function -Wno-unused-variable)
+
+set(AOE2_ENGINE
+  src/world.cpp
+  src/named_maps.cpp
+  src/engine.cpp
+  src/engine_ai.cpp
+  src/policy.cpp
+  src/policy_grad.cpp
+  src/rl_chapter.cpp
+  src/online_ch9.cpp
+  src/snapshot.cpp
+  src/live_api.cpp
+)
+add_library(aoe2live SHARED ${AOE2_ENGINE})
+target_include_directories(aoe2live PUBLIC src)
+target_compile_options(aoe2live PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function -Wno-unused-variable)
+
+add_executable(aoe2view src/sdl_view.cpp)
+target_link_libraries(aoe2view PRIVATE aoe2live z dl)
+target_include_directories(aoe2view PRIVATE src)
+target_compile_options(aoe2view PRIVATE -O2 -Wall -Wno-unused-function)
+set_target_properties(aoe2view PROPERTIES BUILD_RPATH "$ORIGIN")

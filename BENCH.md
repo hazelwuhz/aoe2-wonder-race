@@ -1,0 +1,88 @@
+# Benchmark
+
+Same prior-rule game as `VALIDATION.md`: seed 7000, 600 game-seconds, tick 0.5, `legacy_gather_reach=True` (`MacroEnv.run_prior(600)`). The C++ command passes `--legacy 1`. Python's default for that flag is true.
+
+One core (`taskset -c 13`), `nice -n 19`, three repeats, minimum wall time. The repeats were not run in parallel with each other.
+
+C++ timer: `steady_clock` around map generation, `run_prior` or the search loop, and the short summary print.
+
+Python prior timer: `time.perf_counter` around `MacroEnv(...)` and `run_prior(600)` only. Python search timer: `perf_counter` around the loop only. The score line is printed after that clock stops.
+
+## Commands
+
+```bash
+taskset -c 13 nice -n 19 /home/w/strategy-games-ai/aoe2_cpp/build/aoe2sim prior --seed 7000 --seconds 600 --tick 0.5 --legacy 1
+taskset -c 13 nice -n 19 python3 /home/w/strategy-games-ai/aoe2_cpp/tools/bench_prior.py 600 3
+taskset -c 13 nice -n 19 /home/w/strategy-games-ai/aoe2_cpp/build/aoe2sim hill --seed 7000 --seconds 120 --tick 0.5 --legacy 1
+taskset -c 13 nice -n 19 /home/w/strategy-games-ai/aoe2_cpp/build/aoe2sim cem --seed 7000 --seconds 120 --tick 0.5 --legacy 1
+taskset -c 13 nice -n 19 /home/w/strategy-games-ai/aoe2_cpp/build/aoe2sim ac --seed 7000 --seconds 120 --tick 0.5 --legacy 1
+taskset -c 13 nice -n 19 /home/w/strategy-games-ai/aoe2_cpp/build/aoe2sim mcts --seed 7000 --seconds 120 --tick 0.5 --legacy 1 --sims 4 --interval 30 --lookahead 240 --depth 3 --rng 0
+taskset -c 13 nice -n 19 env PYTHONPATH=/home/w/strategy-games-ai python3 /home/w/strategy-games-ai/aoe2_cpp/tools/bench_ratios.py hill 120
+```
+
+`cem`, `ac`, and `mcts` use the same Python invocation with that word in place of `hill`.
+
+## Prior, measured 2026-10-29
+
+The 600 s event streams are the same game. Both hashes are `ba3b0d255b563bc97f8065bd10147313dfc716302e8984a2bb3ef14e4a61b3fa` (1506 events). Feudal is not clicked. Villagers 22, food 432.98999999999774, wood 270, gold 50, stone 200, age dark.
+
+C++ had been keeping a last-seen position for a live deer that had left view. Python drops that deer from memory. The scout then pushed toward different deer, and the 600 s hashes diverged. C++ now drops an unseen live deer the same way. After that change the event files are identical.
+
+| run | C++ wall_s | Python wall_s |
+|---|---|---|
+| 1 | 0.157237 | 1.3422741040121764 |
+| 2 | 0.158943 | 1.5004620469990186 |
+| 3 | 0.182197 | 1.4111334140179679 |
+| **min** | **0.157237** | **1.3422741040121764** |
+
+Minimum Python / minimum C++ = 1.3422741040121764 / 0.157237 ≈ 8.54.
+
+## Shared search wrapper
+
+Both languages use the same decision problem:
+
+- Prior: `ActionEco` with the `boom_30` thresholds, `auto_macro` false, `prior_action` (loom, lumber camp, mill, age-up, barracks, age building, farm, mining camp, eco tech, dock, one fishing ship).
+- Actions: the names in `aoe2_revised/data/macro_actions.json` (58 on this run: the earlier 45, plus twelve market orders for lots 500 and 1000, plus `stone_wall`).
+- State for the actor: the 27 features from `MacroEnv.features`.
+- Hill climbing: the start sheet `(6, 10, 16, 22)` and eight neighbors, ±2 on lumber, mill, barracks, and farm. Nine games. Score is villager count. No random draw.
+- Cross-entropy: 8 samples from `random.Random.gauss` / `PyRandom::gauss` (CPython's cached Box-Muller, standard deviation 2), rounded half-even, clipped at 0. Same four triggers.
+- Actor-critic: four episodes, decisions every 30 s, one masked linear update. Actor step 0.03, critic step 0.05. No Adam, no entropy bonus. The action is an inverse-CDF sample of `random()` over the legal actions, in index order.
+- MCTS: `mcts.py`'s UCT. 4 simulations, exploration 0.3, lookahead 240 s, depth 3, a decision every 30 s, prior action expanded first, rollout is the prior. The shuffle is `random.Random.shuffle` / `PyRandom::shuffle`. Expansion seed argument 0.
+
+Checked on seed 7000 before the timed search runs. The eight cross-entropy sheets matched:
+
+`5 12 16 24`, `8 11 17 20`, `7 10 15 23`, `5 10 16 23`, `3 10 16 22`, `9 13 17 22`, `6 9 14 23`, `6 10 17 22`.
+
+The 16 actor-critic action indices matched: `3 14 22 15 18 20 24 12 17 8 22 13 8 26 24 29`. The first MCTS untried list matched. The finished 120 s MCTS event hash matched on both sides: `fba12d891f1aee884f735c917c81ff79db9e6db7bd5622d4260af9f1bd1e332e` (105 events, 4 decisions, 7 villagers).
+
+Hill's best villager count was 7 on both sides. Cross-entropy's best was 7. Actor-critic took 16 steps.
+
+A fishing ship or trade cart can be queued once a dock or market exists; the C++ ship is not sent to fish, and boarding a transport is not simulated. `ferry_passengers` is 0, so boarding is illegal on both sides. Seed 7000 has no dock site, so the prior never orders a dock or a ship. These 120 s games stay in the Dark Age.
+
+## Search times, measured 2026-10-29
+
+Each number is the minimum of the three wall-clock runs above. 58 actions. Same draws, same 120 s MCTS event hash.
+
+| algorithm | Python min (s) | C++ min (s) | Python / C++ |
+|---|---:|---:|---:|
+| hill climbing, 9 games | 3.789220 | 0.513994 | 7.37 |
+| cross-entropy, 8 games | 3.241871 | 0.21763 | 14.90 |
+| actor-critic, 4 episodes | 3.129934 | 0.135337 | 23.13 |
+| MCTS, 4 simulations | 8.742418 | 0.599512 | 14.58 |
+
+The other two Python hill times were 3.932930 and 3.939752. Cross-entropy 3.471084 and 3.854183. Actor-critic 3.410860 and 3.172068. MCTS 9.502859 and 9.043158.
+
+The other two C++ hill times were 0.594052 and 0.528875. Cross-entropy 0.242943 and 0.280875. Actor-critic 0.141785 and 0.172359. MCTS 0.829081 and 0.643471.
+
+## 2026-10-28 numbers, not this program
+
+Those runs used 45 action names, and the 600 s hash was `7abfda7d216198bccb1a9d71c7083063b65e3b456993f6525b4ef81b49624b70`. Cross-entropy, actor-critic, and MCTS drew from NumPy's Generator on one side and `std::mt19937` on the other, so three of the four loops were not the same trajectories. Do not read the ratios below as the current comparison.
+
+Prior minima that day: Python 2.325140747008845, C++ 0.12097, ratio ≈ 19.22.
+
+| algorithm | Python min (s) | C++ min (s) | Python / C++ |
+|---|---:|---:|---:|
+| hill climbing, 9 games | 9.160659 | 0.308122 | 29.73 |
+| cross-entropy, 8 games | 8.021963 | 0.136931 | 58.58 |
+| actor-critic, 4 episodes | 3.704182 | 0.10696 | 34.63 |
+| MCTS, 4 simulations | 28.864308 | 0.369886 | 78.04 |

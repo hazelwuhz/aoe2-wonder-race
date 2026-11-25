@@ -1,0 +1,427 @@
+#include "paths.hpp"
+#include "sim.hpp"
+
+#include <algorithm>
+#include <cstdio>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <string>
+
+using namespace aoe;
+
+static std::string hexd(double x) {
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "%a", x);
+    return buf;
+}
+
+static int test_rng() {
+    PyRandom r(7000);
+    const char* expect[5] = {"0x1.4a313985b9a3ap-2", "0x1.5bb40849f934p-2", "0x1.ca1b9b69e2f74p-3",
+                             "0x1.0e8005f8ea5a2p-1", "0x1.dcb67f3249a90p-5"};
+    // The second value's hex from Python was 0x1.5bb40849f9340p-2 (trailing 0).
+    const char* py[5] = {"0x1.4a313985b9a3ap-2", "0x1.5bb40849f9340p-2", "0x1.ca1b9b69e2f74p-3",
+                         "0x1.0e8005f8ea5a2p-1", "0x1.dcb67f3249a90p-5"};
+    int bad = 0;
+    for (int i = 0; i < 5; ++i) {
+        double v = r.random();
+        std::string h = hexd(v);
+        // compare numeric bits
+        double e = std::strtod(py[i], nullptr);
+        if (v != e) {
+            std::cerr << "rng mismatch " << i << " got " << h << "\n";
+            ++bad;
+        } else {
+            std::cout << "rng " << i << " " << h << "\n";
+        }
+    }
+    uint64_t bits = r.getrandbits(32);
+    if (bits != 2389094363ull) {
+        std::cerr << "bits " << bits << "\n";
+        ++bad;
+    }
+    long long rr = r.randrange(0, 10);
+    if (rr != 2) {
+        std::cerr << "rr " << rr << "\n";
+        ++bad;
+    }
+    PyRandom s(7000);
+    std::vector<int> xs(20);
+    for (int i = 0; i < 20; ++i) xs[i] = i;
+    s.shuffle(xs);
+    int want[] = {17, 11, 3, 18, 5, 6, 15, 16, 4, 9, 2, 14, 12, 0, 8, 13, 7, 19, 1, 10};
+    for (int i = 0; i < 20; ++i)
+        if (xs[i] != want[i]) {
+            std::cerr << "shuffle\n";
+            ++bad;
+            break;
+        }
+    struct {
+        long long seed;
+        const char* hex;
+        uint32_t bits;
+    } more[] = {
+        {0, "0x1.b0580f98a7dbep-1", 3255389356u},
+        {1, "0x1.132d8f91b7584p-3", 3639700191u},
+        {-5, "0x1.3eecf89059360p-1", 3185950873u},
+        {7000, "0x1.4a313985b9a3ap-2", 1458373125u},
+        {7001, "0x1.e1185d68b7458p-4", 1377361569u},
+    };
+    for (auto m : more) {
+        PyRandom rrnd(m.seed);
+        double v = rrnd.random();
+        double e = std::strtod(m.hex, nullptr);
+        uint32_t b = static_cast<uint32_t>(rrnd.getrandbits(32));
+        if (v != e || b != m.bits) {
+            std::cerr << "seed " << m.seed << " got " << hexd(v) << " " << b << "\n";
+            ++bad;
+        }
+    }
+    PyRandom big(1099511627779ll);
+    double bv = big.random();
+    // filled after python; checked in caller if file exists
+    std::cout << "big " << hexd(bv) << "\n";
+    double h = py_hypot(-0x1.fc57859f9ccd0p+2, -0x1.81bbb2f6e832dp+4);
+    double he = std::strtod("0x1.96210a7491dd5p+4", nullptr);
+    if (h != he) {
+        std::cerr << "hypot " << hexd(h) << "\n";
+        ++bad;
+    } else {
+        std::cout << "hypot ok " << hexd(h) << "\n";
+    }
+    if (std::sqrt(2.0) != std::strtod("0x1.6a09e667f3bcdp+0", nullptr)) {
+        std::cerr << "sqrt2\n";
+        ++bad;
+    }
+    PyRandom g(7000);
+    const char* ghex[8] = {"-0x1.9a1936a3a5643p-1", "0x1.a2de32253eb34p+0", "0x1.9d3ad06599a86p-2",
+                           "0x1.358f0fd634ae2p+1", "0x1.30c4229e1d2f9p+1", "0x1.d2b7bc0c04a38p-1",
+                           "0x1.06473c7c9a827p-1", "-0x1.88fc3c99d0ba5p+0"};
+    for (int i = 0; i < 8; ++i) {
+        double v = g.gauss(0.0, 2.0);
+        if (v != std::strtod(ghex[i], nullptr)) {
+            std::cerr << "gauss " << i << " " << hexd(v) << "\n";
+            ++bad;
+        }
+    }
+    PyRandom sheets(7000);
+    int base[4] = {6, 10, 16, 22};
+    int want_sheets[8][4] = {{5, 12, 16, 24}, {8, 11, 17, 20}, {7, 10, 15, 23}, {5, 10, 16, 23},
+                             {3, 10, 16, 22}, {9, 13, 17, 22}, {6, 9, 14, 23}, {6, 10, 17, 22}};
+    for (int i = 0; i < 8; ++i) {
+        for (int k = 0; k < 4; ++k) {
+            int v = std::max(0, (int)py_round_int(base[k] + sheets.gauss(0.0, 2.0)));
+            if (v != want_sheets[i][k]) {
+                std::cerr << "sheet " << i << " " << k << " " << v << "\n";
+                ++bad;
+            }
+        }
+    }
+    PyRandom z(0);
+    std::vector<int> xs0(20);
+    for (int i = 0; i < 20; ++i) xs0[i] = i;
+    z.shuffle(xs0);
+    int want0[] = {10, 18, 16, 14, 0, 17, 11, 2, 3, 9, 5, 7, 4, 19, 6, 15, 8, 1, 13, 12};
+    for (int i = 0; i < 20; ++i)
+        if (xs0[i] != want0[i]) {
+            std::cerr << "shuffle0\n";
+            ++bad;
+            break;
+        }
+    std::cout << "rng_bad " << bad << "\n";
+    return bad;
+}
+
+static int test_map(const std::string& mech, int seed, const std::string& ref) {
+    Json j = load_json_file(mech);
+    WorldMap w = generate_map(seed, 96, 1, "none", 0, j);
+    std::ostringstream out;
+    out << "size " << w.width << " " << w.height << " next " << w.next_id << "\n";
+    for (int id : w.buildings.order) {
+        Building* b = w.buildings.get(id);
+        out << "building " << b->id << " " << b->kind << " " << hexd(b->position.x) << " " << hexd(b->position.y) << " "
+            << b->width << " " << b->height << " " << b->owner << " " << hexd(b->hp) << "\n";
+    }
+    for (int id : w.resources.order) {
+        ResourceNode* n = w.resources.get(id);
+        out << "res " << n->id << " " << n->kind << " " << hexd(n->position.x) << " " << hexd(n->position.y) << " "
+            << hexd(n->amount) << " " << int(n->passable) << " " << int(n->alive) << " " << n->owner << "\n";
+    }
+    out << "count " << w.resources.size() << "\n";
+    std::ifstream in(ref);
+    std::string pline, cline;
+    std::istringstream cin(out.str());
+    int line_no = 0;
+    while (std::getline(in, pline)) {
+        if (!std::getline(cin, cline)) {
+            std::cerr << "cpp ended early line " << line_no << "\n";
+            return 1;
+        }
+        ++line_no;
+        std::istringstream pa(pline), ca(cline);
+        std::string pt, ct;
+        int tok = 0;
+        while (pa >> pt) {
+            if (!(ca >> ct)) {
+                std::cerr << "tok mismatch line " << line_no << " " << pline << "\n vs " << cline << "\n";
+                return 1;
+            }
+            ++tok;
+            if (pt.find('x') != std::string::npos || pt.find('.') != std::string::npos ||
+                ct.find('x') != std::string::npos) {
+                double pd = std::strtod(pt.c_str(), nullptr);
+                double cd = std::strtod(ct.c_str(), nullptr);
+                if (pd != cd) {
+                    std::cerr << "float line " << line_no << " tok " << tok << " py " << pt << " cpp " << ct << "\n"
+                              << pline << "\n"
+                              << cline << "\n";
+                    return 1;
+                }
+            } else if (pt != ct) {
+                std::cerr << "text line " << line_no << " tok " << tok << " py " << pt << " cpp " << ct << "\n"
+                          << pline << "\n"
+                          << cline << "\n";
+                return 1;
+            }
+        }
+        if (ca >> ct) {
+            std::cerr << "cpp extra line " << line_no << "\n";
+            return 1;
+        }
+    }
+    if (std::getline(cin, cline)) {
+        std::cerr << "cpp extra tail " << cline << "\n";
+        return 1;
+    }
+    std::cout << "map " << seed << " match resources " << w.resources.size() << "\n";
+    return 0;
+}
+
+static int test_paths(const std::string& file) {
+    std::ifstream in(file);
+    std::stringstream buf;
+    buf << in.rdbuf();
+    Json j = parse_json(buf.str());
+    int bad = 0, n = 0;
+    for (auto& c : j.a) {
+        ++n;
+        WorldMap w;
+        w.width = static_cast<int>(c["w"].n);
+        w.height = static_cast<int>(c["h"].n);
+        w.water.assign(w.width * w.height, 0);
+        for (auto& b : c["blocked"].a) {
+            int x = static_cast<int>(b[0].n), y = static_cast<int>(b[1].n);
+            if (x >= 0 && y >= 0 && x < w.width && y < w.height) w.water[y * w.width + x] = 1;
+        }
+        w.invalidate();
+        Point start{c["start"][0].n, c["start"][1].n};
+        std::vector<Point> goals;
+        for (auto& g : c["goals"].a) goals.push_back({g[0].n, g[1].n});
+        auto path = find_path(w, start, goals);
+        auto& exp = c["path"].a;
+        bool ok = path.size() == exp.size();
+        for (size_t i = 0; ok && i < path.size(); ++i) {
+            if (path[i].x != exp[i][0].n || path[i].y != exp[i][1].n) ok = false;
+        }
+        if (!ok) {
+            std::cerr << "path fail " << c["tag"].s << " got " << path.size() << " exp " << exp.size() << "\n";
+            std::cerr << " got";
+            for (auto& p : path) std::cerr << " (" << p.x << "," << p.y << ")";
+            std::cerr << "\n exp";
+            for (auto& p : exp) std::cerr << " (" << p[0].n << "," << p[1].n << ")";
+            std::cerr << "\n";
+            ++bad;
+        } else {
+            std::cout << "path ok " << c["tag"].s << " len " << path.size() << "\n";
+        }
+    }
+    std::cout << "paths " << (n - bad) << "/" << n << "\n";
+    return bad;
+}
+
+static const char* MECH = AOE2_REVISED_DIR "/data/mechanics.json";
+
+static int test_ships() {
+    int bad = 0;
+    Simulation fish(5, 0.5, 0, 1, "lake", 0, false, true, MECH);
+    fish.players[1].stock[(int)Resource::Wood] = 2000;
+    Point site;
+    if (!fish.find_dock_site(1, site)) {
+        std::cerr << "fishing: no dock site\n";
+        return 1;
+    }
+    int vid = fish.villagers.order.empty() ? -1 : fish.villagers.order[0];
+    int bid = fish.construct("dock", site, {vid}, 1);
+    if (bid < 0) {
+        std::cerr << "fishing: dock not placed\n";
+        return 1;
+    }
+    fish.run_until(200, [](Simulation&) {});
+    Building* dock = fish.world.buildings.get(bid);
+    if (!dock || !dock->complete()) {
+        std::cerr << "fishing: dock incomplete\n";
+        return 1;
+    }
+    if (!fish.queue_dock_unit("fishing_ship", 1)) {
+        std::cerr << "fishing: queue failed\n";
+        return 1;
+    }
+    fish.run_until(fish.time + 45, [](Simulation&) {});
+    Unit* ship = nullptr;
+    for (int id : fish.units.order) {
+        Unit* u = fish.units.get(id);
+        if (u && u->kind == "fishing_ship") ship = u;
+    }
+    if (!ship || ship->mode != "fish") {
+        std::cerr << "fishing: ship not tasked\n";
+        return 1;
+    }
+    Point spawned = ship->position;
+    double food0 = fish.players[1].stock[(int)Resource::Food];
+    fish.run_until(fish.time + 30, [](Simulation&) {});
+    ship = nullptr;
+    for (int id : fish.units.order) {
+        Unit* u = fish.units.get(id);
+        if (u && u->kind == "fishing_ship") ship = u;
+    }
+    bool left = ship && (dist(ship->position, spawned) > 0.2 || ship->carried_amount > 0);
+    if (!left) {
+        std::cerr << "fishing: ship did not leave the dock or gather\n";
+        ++bad;
+    }
+    fish.run_until(fish.time + 180, [](Simulation&) {});
+    bool deposited = fish.players[1].stock[(int)Resource::Food] > food0 + 0.5;
+    for (auto& e : fish.events)
+        if (e.kind == "deposit" && e.actor.rfind("unit:", 0) == 0) deposited = true;
+    if (!deposited) {
+        std::cerr << "fishing: no food deposit\n";
+        ++bad;
+    } else {
+        std::cout << "fishing ship tasked and deposited\n";
+    }
+
+    Simulation ferry(1, 0.5, 64, 1, "none", 0, false, true, MECH);
+    int w = ferry.world.width, h = ferry.world.height;
+    Point tc = ferry.tc_center(1);
+    int x0 = tc.x < w / 2.0 ? w / 2 : 4;
+    int x1 = tc.x < w / 2.0 ? w - 5 : static_cast<int>(w / 2.0) - 1;
+    ferry.world.water.assign(w * h, 0);
+    for (int y = 0; y < h; ++y)
+        for (int x = x0; x <= x1; ++x) ferry.world.water[y * w + x] = 1;
+    ferry.world.invalidate();
+    int vy = -1;
+    for (int y = 1; y < h - 1 && vy < 0; ++y)
+        if (ferry.world.walkable(Point{static_cast<double>(x0 - 1), static_cast<double>(y)})) vy = y;
+    if (vy < 0) {
+        std::cerr << "ferry: no boarding tile\n";
+        return 1;
+    }
+    double sy = static_cast<double>(vy);
+    int sid = ferry.next_entity_id++;
+    Unit boat;
+    boat.id = sid;
+    boat.kind = "transport_ship";
+    boat.position = {static_cast<double>(x0), sy};
+    boat.hp = boat.max_hp = 70;
+    boat.owner = 1;
+    boat.mode = "idle";
+    ferry.units.set(sid, boat);
+    int passenger = ferry.villagers.order.empty() ? -1 : ferry.villagers.order[0];
+    if (passenger < 0) {
+        std::cerr << "ferry: no villager\n";
+        return 1;
+    }
+    Villager* v = ferry.villagers.get(passenger);
+    v->position = {static_cast<double>(x0 - 1), sy};
+    v->mode = VMode::Idle;
+    v->path.clear();
+    if (!ferry.approach_transport(sid, passenger)) {
+        std::cerr << "ferry: board failed x0=" << x0 << " x1=" << x1 << " sy=" << sy
+                  << " v=" << v->position.x << "," << v->position.y
+                  << " owner " << v->owner << " walk " << ferry.world.walkable(v->position) << "\n";
+        return 1;
+    }
+    ferry.run_until(ferry.time + 20, [](Simulation&) {});
+    v = ferry.villagers.get(passenger);
+    Unit* live = ferry.units.get(sid);
+    bool aboard = v && v->mode == VMode::Aboard && live && !live->passengers.empty();
+    if (!aboard) {
+        std::cerr << "ferry: villager did not board\n";
+        ++bad;
+    }
+    if (!ferry.order_unload(sid)) {
+        std::cerr << "ferry: unload order failed\n";
+        ++bad;
+    } else {
+        ferry.run_until(ferry.time + 60, [](Simulation&) {});
+        v = ferry.villagers.get(passenger);
+        if (!v || v->mode == VMode::Aboard || v->position.x < x1 + 0.5) {
+            std::cerr << "ferry: still aboard or not on the far land x=" << (v ? v->position.x : -1) << "\n";
+            ++bad;
+        } else {
+            std::cout << "transport boarded, sailed, and unloaded x=" << v->position.x << "\n";
+        }
+    }
+    Simulation trade(1, 0.5, 96, 2, "none", 0, false, true, MECH);
+    auto place_market = [&](int owner, double x, double y) {
+        Building b;
+        b.id = trade.next_entity_id++;
+        b.kind = "market";
+        b.position = {x, y};
+        b.width = 4;
+        b.height = 4;
+        b.progress = 1;
+        b.owner = owner;
+        b.hp = 1800;
+        trade.world.buildings.set(b.id, b);
+        trade.world.invalidate();
+        return b.id;
+    };
+    int home = place_market(1, 20, 40);
+    int other = place_market(2, 70, 40);
+    int near = place_market(1, 40, 55);
+    (void)near;
+    Unit cart;
+    cart.id = trade.next_entity_id++;
+    cart.kind = "trade_cart";
+    cart.position = trade.world.buildings.get(home)->center();
+    cart.hp = cart.max_hp = 70;
+    cart.owner = 1;
+    cart.mode = "idle";
+    trade.units.set(cart.id, cart);
+    if (!trade.task_trade_cart(cart.id, 2) || trade.units.get(cart.id)->home_id != home) {
+        std::cerr << "trade: not tasked onto the farther market\n";
+        ++bad;
+    } else {
+        double gold0 = trade.players[1].stock[(int)Resource::Gold];
+        double expect = trade.trade_cart_d(trade.world.buildings.get(home)->center(),
+                                            trade.world.buildings.get(other)->center());
+        const Json& spec = trade.mechanics["extensions"]["market_trade"];
+        expect = spec["trade_cart_coefficient"].n * expect * (expect / trade.world.width + spec["trade_cart_size_term"].n);
+        bool trip = false;
+        for (int i = 0; i < 800 && !trip; ++i) {
+            trade.step();
+            for (auto& e : trade.events)
+                if (e.kind == "trade_trip") trip = true;
+        }
+        double got = trade.players[1].stock[(int)Resource::Gold] - gold0;
+        if (!trip || std::abs(got - expect) > 1e-6) {
+            std::cerr << "trade: trip " << trip << " gold " << got << " expected " << expect << "\n";
+            ++bad;
+        } else {
+            std::cout << "trade cart delivered gold " << got << "\n";
+        }
+    }
+    std::cout << "ships " << (bad ? "fail" : "ok") << "\n";
+    return bad;
+}
+
+int main(int argc, char** argv) {
+    std::string cmd = argc > 1 ? argv[1] : "rng";
+    if (cmd == "rng") return test_rng() ? 1 : 0;
+    if (cmd == "map") return test_map(argv[2], std::atoi(argv[3]), argv[4]);
+    if (cmd == "paths") return test_paths(argv[2]) ? 1 : 0;
+    if (cmd == "ships") return test_ships() ? 1 : 0;
+    return 2;
+}

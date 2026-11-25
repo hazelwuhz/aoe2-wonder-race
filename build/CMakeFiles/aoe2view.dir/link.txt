@@ -1,0 +1,1 @@
+/usr/bin/g++ CMakeFiles/aoe2view.dir/src/sdl_view.cpp.o -o aoe2view  -Wl,-rpath,"\$ORIGIN:/home/w/strategy-games-ai/aoe2_cpp/build" libaoe2live.so -lz -ldl 

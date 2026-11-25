@@ -1,0 +1,5 @@
+/home/w/strategy-games-ai/aoe2_cpp/build/CMakeFiles/aoe2sim.dir
+/home/w/strategy-games-ai/aoe2_cpp/build/CMakeFiles/aoe2live.dir
+/home/w/strategy-games-ai/aoe2_cpp/build/CMakeFiles/aoe2view.dir
+/home/w/strategy-games-ai/aoe2_cpp/build/CMakeFiles/edit_cache.dir
+/home/w/strategy-games-ai/aoe2_cpp/build/CMakeFiles/rebuild_cache.dir

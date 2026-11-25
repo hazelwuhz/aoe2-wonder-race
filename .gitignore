@@ -1,0 +1,50 @@
+# Large game-derived data
+data/named_map_cache*.json
+data/named_map_cache_real.json
+*.pkl
+*.pkl.gz
+
+# Build artifacts
+build_*/
+*.o
+*.a
+*.dylib
+*.so
+
+# Large result sets (keep scripts and analysis, not raw data)
+results_v*/search/
+results_v*/real_misc/
+results_v*/rescore/
+results_v6/
+results_v9/
+results_v10/
+results_v11/site/
+
+# Downloaded / game install files
+drive-download-*/
+*.aoe2scenario
+*.aoe2map
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# macOS
+.DS_Store
+*.swp
+
+# Logs (keep scripts, not outputs)
+*.log
+nohup.out
+
+# Result data files (keep scripts)
+results_v11/*.jsonl
+results_v11/*.json
+results_v11/*.txt
+results_v11/ai/
+results_v11/site/
+results_v*/
+!results_v11/run_*.sh
+!results_v11/split_real*.json

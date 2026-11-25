@@ -1,0 +1,1449 @@
+{
+ "runs": {},
+ "start_vector_original": [
+  {
+   "map": "pilgrims",
+   "class": "nomad",
+   "seed": 7000,
+   "fitness": 0.074925,
+   "wonder": null,
+   "feudal": null,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": null,
+   "age": "dark",
+   "wonder_progress": 0,
+   "gathered": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "wall": 3.099640417
+  },
+  {
+   "map": "migration",
+   "class": "water",
+   "seed": 7000,
+   "fitness": 0.3541380075,
+   "wonder": null,
+   "feudal": 786,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 356,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2446.69,
+    1691.225,
+    21.28,
+    0
+   ],
+   "wall": 21.62816362
+  },
+  {
+   "map": "pacific_islands",
+   "class": "water",
+   "seed": 7000,
+   "fitness": 0.074925,
+   "wonder": null,
+   "feudal": null,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": null,
+   "age": "dark",
+   "wonder_progress": 0,
+   "gathered": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "wall": 15.14506429
+  },
+  {
+   "map": "bog_islands",
+   "class": "water",
+   "seed": 7000,
+   "fitness": 0.2708613675,
+   "wonder": null,
+   "feudal": 674,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 269,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2284.53,
+    1923.195,
+    0,
+    0
+   ],
+   "wall": 12.29964571
+  },
+  {
+   "map": "salt_marsh",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.074925,
+   "wonder": null,
+   "feudal": null,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": null,
+   "age": "dark",
+   "wonder_progress": 0,
+   "gathered": [
+    0,
+    100,
+    0,
+    0
+   ],
+   "wall": 85.17309358
+  },
+  {
+   "map": "nomad",
+   "class": "nomad",
+   "seed": 7000,
+   "fitness": 0.2712647137,
+   "wonder": null,
+   "feudal": 1702,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 260.5,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2236.145,
+    2036.14,
+    0,
+    0
+   ],
+   "wall": 84.21482604
+  },
+  {
+   "map": "city_of_lakes",
+   "class": "mixed",
+   "seed": 7000,
+   "fitness": 0.2656316025,
+   "wonder": null,
+   "feudal": 662,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 257,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2397.59,
+    3634.857,
+    0,
+    0
+   ],
+   "wall": 26.71854313
+  },
+  {
+   "map": "alpine_lakes",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.270714015,
+   "wonder": null,
+   "feudal": 678,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 273,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2833.94,
+    2429.964,
+    0,
+    0
+   ],
+   "wall": 3.594244958
+  },
+  {
+   "map": "crater_lake",
+   "class": "water",
+   "seed": 7000,
+   "fitness": 0.4620375,
+   "wonder": null,
+   "feudal": 710,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 305,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    4105.865,
+    7000,
+    0,
+    0
+   ],
+   "wall": 31.27202679
+  },
+  {
+   "map": "socotra",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.2737172588,
+   "wonder": null,
+   "feudal": 756,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 351,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2245.965,
+    2591.035,
+    0,
+    0
+   ],
+   "wall": 8.205001292
+  },
+  {
+   "map": "border_dispute",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.2596538363,
+   "wonder": null,
+   "feudal": 742,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 312,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2615.015,
+    1540.209,
+    237.24,
+    0
+   ],
+   "wall": 2.559537459
+  },
+  {
+   "map": "chaos_pit",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.27035937,
+   "wonder": null,
+   "feudal": 744,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 339,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2132.52,
+    1818.815,
+    0,
+    0
+   ],
+   "wall": 8.832529958
+  },
+  {
+   "map": "mired",
+   "class": "nomad",
+   "seed": 7000,
+   "fitness": 0.2648711138,
+   "wonder": null,
+   "feudal": 1762,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 687,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    1610.545,
+    2429.92,
+    0,
+    0
+   ],
+   "wall": 12.80741837
+  },
+  {
+   "map": "enclosed",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.2887971637,
+   "wonder": null,
+   "feudal": 650,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 245,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2236.345,
+    2652.522,
+    0,
+    0
+   ],
+   "wall": 6.710763833
+  },
+  {
+   "map": "shipwreck",
+   "class": "water",
+   "seed": 7000,
+   "fitness": 0.074925,
+   "wonder": null,
+   "feudal": null,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": null,
+   "age": "dark",
+   "wonder_progress": 0,
+   "gathered": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "wall": 2.058283167
+  },
+  {
+   "map": "dorothea_quarry",
+   "class": "mixed",
+   "seed": 7000,
+   "fitness": 0.3241617637,
+   "wonder": null,
+   "feudal": 858,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 453,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    1796.51,
+    1100,
+    0,
+    0
+   ],
+   "wall": 3.940402833
+  },
+  {
+   "map": "crater",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.31643325,
+   "wonder": null,
+   "feudal": 2408,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 2253,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    517,
+    2852.87,
+    0,
+    0
+   ],
+   "wall": 18.289471
+  },
+  {
+   "map": "volcanic_island",
+   "class": "mixed",
+   "seed": 7000,
+   "fitness": 0.2714108175,
+   "wonder": null,
+   "feudal": 758,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 353,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2430.29,
+    2155.866,
+    0,
+    0
+   ],
+   "wall": 3.707513541
+  },
+  {
+   "map": "graupel",
+   "class": "nomad",
+   "seed": 7000,
+   "fitness": 0.074925,
+   "wonder": null,
+   "feudal": null,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": null,
+   "age": "dark",
+   "wonder_progress": 0,
+   "gathered": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "wall": 2.914757375
+  },
+  {
+   "map": "water_nomad",
+   "class": "nomad",
+   "seed": 7000,
+   "fitness": 0.2679592725,
+   "wonder": null,
+   "feudal": 2366,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 1156.5,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    1622.27,
+    2029.405,
+    0,
+    0
+   ],
+   "wall": 19.83346213
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7000,
+   "fitness": 1.195277778,
+   "wonder": 2897,
+   "feudal": 704,
+   "castle": 1872,
+   "imperial": 2262,
+   "tc_idle_at_feudal": 274,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8447.75,
+    6804.757,
+    4243.63,
+    1470.3
+   ],
+   "wall": 8.394173583
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7001,
+   "fitness": 1.230833333,
+   "wonder": 2769,
+   "feudal": 656,
+   "castle": 1639,
+   "imperial": 2104,
+   "tc_idle_at_feudal": 251,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    7451.07,
+    6990.874,
+    3735.71,
+    1066.5
+   ],
+   "wall": 7.572814125
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7002,
+   "fitness": 1.191805556,
+   "wonder": 2909.5,
+   "feudal": 772,
+   "castle": 1841,
+   "imperial": 2281,
+   "tc_idle_at_feudal": 317,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8274.72,
+    6667.122,
+    3632.5,
+    1756.44
+   ],
+   "wall": 7.447361875
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7003,
+   "fitness": 1.221805556,
+   "wonder": 2801.5,
+   "feudal": 622,
+   "castle": 1715,
+   "imperial": 2155,
+   "tc_idle_at_feudal": 217,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8092.66,
+    6874.668,
+    3910.35,
+    1569.12
+   ],
+   "wall": 8.3067645
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7004,
+   "fitness": 1.210833333,
+   "wonder": 2841,
+   "feudal": 720,
+   "castle": 1833,
+   "imperial": 2223,
+   "tc_idle_at_feudal": 315,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    7985.07,
+    6776.132,
+    3655.09,
+    1549.1
+   ],
+   "wall": 7.858242125
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7000,
+   "fitness": 1.195277778,
+   "wonder": 2897,
+   "feudal": 704,
+   "castle": 1872,
+   "imperial": 2262,
+   "tc_idle_at_feudal": 274,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8447.75,
+    6804.757,
+    4243.63,
+    1470.3
+   ],
+   "wall": 8.309834375
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7001,
+   "fitness": 1.230833333,
+   "wonder": 2769,
+   "feudal": 656,
+   "castle": 1639,
+   "imperial": 2104,
+   "tc_idle_at_feudal": 251,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    7451.07,
+    6990.874,
+    3735.71,
+    1066.5
+   ],
+   "wall": 7.794965791
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7002,
+   "fitness": 1.191805556,
+   "wonder": 2909.5,
+   "feudal": 772,
+   "castle": 1841,
+   "imperial": 2281,
+   "tc_idle_at_feudal": 317,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8274.72,
+    6667.122,
+    3632.5,
+    1756.44
+   ],
+   "wall": 7.148737459
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7003,
+   "fitness": 1.221805556,
+   "wonder": 2801.5,
+   "feudal": 622,
+   "castle": 1715,
+   "imperial": 2155,
+   "tc_idle_at_feudal": 217,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8092.66,
+    6874.668,
+    3910.35,
+    1569.12
+   ],
+   "wall": 8.014109
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7004,
+   "fitness": 1.210833333,
+   "wonder": 2841,
+   "feudal": 720,
+   "castle": 1833,
+   "imperial": 2223,
+   "tc_idle_at_feudal": 315,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    7985.07,
+    6776.132,
+    3655.09,
+    1549.1
+   ],
+   "wall": 7.667710375
+  }
+ ],
+ "start_vector_basepack": [
+  {
+   "map": "pilgrims",
+   "class": "nomad",
+   "seed": 7000,
+   "fitness": 0.2745726525,
+   "wonder": null,
+   "feudal": 1984,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 864,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    1455.8,
+    3959.16,
+    475.19,
+    0
+   ],
+   "wall": 4.358079583
+  },
+  {
+   "map": "migration",
+   "class": "water",
+   "seed": 7000,
+   "fitness": 0.3976544475,
+   "wonder": null,
+   "feudal": 802,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 322,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2592.21,
+    1698.245,
+    551.38,
+    0
+   ],
+   "wall": 9.40394525
+  },
+  {
+   "map": "pacific_islands",
+   "class": "water",
+   "seed": 7000,
+   "fitness": 0.074925,
+   "wonder": null,
+   "feudal": null,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": null,
+   "age": "dark",
+   "wonder_progress": 0,
+   "gathered": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "wall": 20.35063421
+  },
+  {
+   "map": "bog_islands",
+   "class": "water",
+   "seed": 7000,
+   "fitness": 0.8378680016,
+   "wonder": null,
+   "feudal": 664,
+   "castle": 2469,
+   "imperial": 3109,
+   "tc_idle_at_feudal": 259,
+   "age": "imperial",
+   "wonder_progress": 0,
+   "gathered": [
+    14854.275,
+    9783.961,
+    5721.58,
+    1628.88
+   ],
+   "wall": 14.48441783
+  },
+  {
+   "map": "salt_marsh",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.074925,
+   "wonder": null,
+   "feudal": null,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": null,
+   "age": "dark",
+   "wonder_progress": 0,
+   "gathered": [
+    0,
+    100,
+    0,
+    0
+   ],
+   "wall": 92.031609
+  },
+  {
+   "map": "nomad",
+   "class": "nomad",
+   "seed": 7000,
+   "fitness": 0.271303425,
+   "wonder": null,
+   "feudal": 1680,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 263.5,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2082.34,
+    2227.122,
+    0,
+    0
+   ],
+   "wall": 97.18279633
+  },
+  {
+   "map": "city_of_lakes",
+   "class": "mixed",
+   "seed": 7000,
+   "fitness": 0.263581155,
+   "wonder": null,
+   "feudal": 682,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 277,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    3589.17,
+    5890.052,
+    1718.91,
+    0
+   ],
+   "wall": 63.279236
+  },
+  {
+   "map": "alpine_lakes",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 1.151805556,
+   "wonder": 3053.5,
+   "feudal": 742,
+   "castle": 2015,
+   "imperial": 2430,
+   "tc_idle_at_feudal": 337,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8902.83,
+    8520.905,
+    3680.43,
+    1096.2
+   ],
+   "wall": 2.930293625
+  },
+  {
+   "map": "crater_lake",
+   "class": "water",
+   "seed": 7000,
+   "fitness": 0.8374569131,
+   "wonder": null,
+   "feudal": 864,
+   "castle": 1937,
+   "imperial": 2477,
+   "tc_idle_at_feudal": 359,
+   "age": "imperial",
+   "wonder_progress": 0,
+   "gathered": [
+    18282.845,
+    12176.17,
+    4705.86,
+    1760.38
+   ],
+   "wall": 10.07059733
+  },
+  {
+   "map": "socotra",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.6980235,
+   "wonder": null,
+   "feudal": 1092,
+   "castle": 3392,
+   "imperial": null,
+   "tc_idle_at_feudal": 687,
+   "age": "castle",
+   "wonder_progress": 0,
+   "gathered": [
+    6421.085,
+    5478.814,
+    2399.4,
+    340.74
+   ],
+   "wall": 20.52267792
+  },
+  {
+   "map": "border_dispute",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.34193772,
+   "wonder": null,
+   "feudal": 744,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 339,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    2086.06,
+    1497.075,
+    33.06,
+    0
+   ],
+   "wall": 2.968647875
+  },
+  {
+   "map": "chaos_pit",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.840827997,
+   "wonder": null,
+   "feudal": 766,
+   "castle": 2222,
+   "imperial": 2987,
+   "tc_idle_at_feudal": 361,
+   "age": "imperial",
+   "wonder_progress": 0,
+   "gathered": [
+    15319.49,
+    8322.132,
+    5613.01,
+    2342.94
+   ],
+   "wall": 33.63486458
+  },
+  {
+   "map": "mired",
+   "class": "nomad",
+   "seed": 7000,
+   "fitness": 0.2648711138,
+   "wonder": null,
+   "feudal": 1762,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 687,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    1610.545,
+    2429.92,
+    0,
+    0
+   ],
+   "wall": 17.09818296
+  },
+  {
+   "map": "enclosed",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.6459436875,
+   "wonder": null,
+   "feudal": 680,
+   "castle": 2784,
+   "imperial": null,
+   "tc_idle_at_feudal": 275,
+   "age": "castle",
+   "wonder_progress": 0,
+   "gathered": [
+    7321.26,
+    5894.298,
+    3572.04,
+    243.82
+   ],
+   "wall": 28.89116008
+  },
+  {
+   "map": "shipwreck",
+   "class": "water",
+   "seed": 7000,
+   "fitness": 0.074925,
+   "wonder": null,
+   "feudal": null,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": null,
+   "age": "dark",
+   "wonder_progress": 0,
+   "gathered": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "wall": 2.995693541
+  },
+  {
+   "map": "dorothea_quarry",
+   "class": "mixed",
+   "seed": 7000,
+   "fitness": 0.3156427913,
+   "wonder": null,
+   "feudal": 874,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 419,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    1963.835,
+    1100,
+    905.73,
+    0
+   ],
+   "wall": 21.77649154
+  },
+  {
+   "map": "crater",
+   "class": "land",
+   "seed": 7000,
+   "fitness": 0.31643325,
+   "wonder": null,
+   "feudal": 2408,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": 2253,
+   "age": "feudal",
+   "wonder_progress": 0,
+   "gathered": [
+    517,
+    2852.87,
+    0,
+    0
+   ],
+   "wall": 23.96822596
+  },
+  {
+   "map": "volcanic_island",
+   "class": "mixed",
+   "seed": 7000,
+   "fitness": 1.211666667,
+   "wonder": 2838,
+   "feudal": 716,
+   "castle": 1838,
+   "imperial": 2278,
+   "tc_idle_at_feudal": 311,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    7708.72,
+    7851.638,
+    3592.31,
+    1096.6
+   ],
+   "wall": 4.241177625
+  },
+  {
+   "map": "graupel",
+   "class": "nomad",
+   "seed": 7000,
+   "fitness": 0.074925,
+   "wonder": null,
+   "feudal": null,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": null,
+   "age": "dark",
+   "wonder_progress": 0,
+   "gathered": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "wall": 3.591877417
+  },
+  {
+   "map": "water_nomad",
+   "class": "nomad",
+   "seed": 7000,
+   "fitness": 0.1060938,
+   "wonder": null,
+   "feudal": null,
+   "castle": null,
+   "imperial": null,
+   "tc_idle_at_feudal": null,
+   "age": "dark",
+   "wonder_progress": 0,
+   "gathered": [
+    462.4,
+    2533.68,
+    0,
+    0
+   ],
+   "wall": 125.4139908
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7000,
+   "fitness": 1.195277778,
+   "wonder": 2897,
+   "feudal": 704,
+   "castle": 1872,
+   "imperial": 2262,
+   "tc_idle_at_feudal": 274,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8447.75,
+    6804.757,
+    4243.63,
+    1470.3
+   ],
+   "wall": 10.78977346
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7001,
+   "fitness": 1.230833333,
+   "wonder": 2769,
+   "feudal": 656,
+   "castle": 1639,
+   "imperial": 2104,
+   "tc_idle_at_feudal": 251,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    7451.07,
+    6990.874,
+    3735.71,
+    1066.5
+   ],
+   "wall": 10.41888667
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7002,
+   "fitness": 1.191805556,
+   "wonder": 2909.5,
+   "feudal": 772,
+   "castle": 1841,
+   "imperial": 2281,
+   "tc_idle_at_feudal": 317,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8274.72,
+    6667.122,
+    3632.5,
+    1756.44
+   ],
+   "wall": 7.704131041
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7003,
+   "fitness": 1.221805556,
+   "wonder": 2801.5,
+   "feudal": 622,
+   "castle": 1715,
+   "imperial": 2155,
+   "tc_idle_at_feudal": 217,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8092.66,
+    6874.668,
+    3910.35,
+    1569.12
+   ],
+   "wall": 11.560876
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7004,
+   "fitness": 1.210833333,
+   "wonder": 2841,
+   "feudal": 720,
+   "castle": 1833,
+   "imperial": 2223,
+   "tc_idle_at_feudal": 315,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    7985.07,
+    6776.132,
+    3655.09,
+    1549.1
+   ],
+   "wall": 7.756061416
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7000,
+   "fitness": 1.195277778,
+   "wonder": 2897,
+   "feudal": 704,
+   "castle": 1872,
+   "imperial": 2262,
+   "tc_idle_at_feudal": 274,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8447.75,
+    6804.757,
+    4243.63,
+    1470.3
+   ],
+   "wall": 8.273982666
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7001,
+   "fitness": 1.230833333,
+   "wonder": 2769,
+   "feudal": 656,
+   "castle": 1639,
+   "imperial": 2104,
+   "tc_idle_at_feudal": 251,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    7451.07,
+    6990.874,
+    3735.71,
+    1066.5
+   ],
+   "wall": 8.602434375
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7002,
+   "fitness": 1.191805556,
+   "wonder": 2909.5,
+   "feudal": 772,
+   "castle": 1841,
+   "imperial": 2281,
+   "tc_idle_at_feudal": 317,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8274.72,
+    6667.122,
+    3632.5,
+    1756.44
+   ],
+   "wall": 7.711002458
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7003,
+   "fitness": 1.221805556,
+   "wonder": 2801.5,
+   "feudal": 622,
+   "castle": 1715,
+   "imperial": 2155,
+   "tc_idle_at_feudal": 217,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    8092.66,
+    6874.668,
+    3910.35,
+    1569.12
+   ],
+   "wall": 8.784882084
+  },
+  {
+   "map": "gen",
+   "class": "gen",
+   "seed": 7004,
+   "fitness": 1.210833333,
+   "wonder": 2841,
+   "feudal": 720,
+   "castle": 1833,
+   "imperial": 2223,
+   "tc_idle_at_feudal": 315,
+   "age": "imperial",
+   "wonder_progress": 1,
+   "gathered": [
+    7985.07,
+    6776.132,
+    3655.09,
+    1549.1
+   ],
+   "wall": 13.23198146
+  }
+ ],
+ "civ": {
+  "aztecs": {
+   "wonder": [
+    2735,
+    2802.5,
+    2885,
+    2852,
+    2852.5
+   ],
+   "feudal": [
+    646,
+    654,
+    804,
+    800,
+    734
+   ],
+   "castle": [
+    1628,
+    1716,
+    1879,
+    1845,
+    1812
+   ],
+   "imperial": [
+    2018,
+    2106,
+    2319,
+    2260,
+    2227
+   ]
+  },
+  "celts": {
+   "wonder": [
+    2862.5,
+    2795.5,
+    2673.5,
+    2749.5,
+    2719
+   ],
+   "feudal": [
+    738,
+    652,
+    720,
+    642,
+    624
+   ],
+   "castle": [
+    1748,
+    1676,
+    1730,
+    1696,
+    1702
+   ],
+   "imperial": [
+    2188,
+    2116,
+    2245,
+    2111,
+    2167
+   ]
+  },
+  "mongols": {
+   "wonder": [
+    2906.5,
+    2809.5,
+    2886,
+    2775,
+    2785.5
+   ],
+   "feudal": [
+    722,
+    630,
+    758,
+    586,
+    638
+   ],
+   "castle": [
+    1782,
+    1715,
+    1868,
+    1629,
+    1678
+   ],
+   "imperial": [
+    2147,
+    2234,
+    2308,
+    2019,
+    2168
+   ]
+  },
+  "goths": {
+   "wonder": [
+    3004.5,
+    2761,
+    2869,
+    2776.5,
+    2940.5
+   ],
+   "feudal": [
+    704,
+    656,
+    772,
+    622,
+    720
+   ],
+   "castle": [
+    1818,
+    1686,
+    1870,
+    1686,
+    1824
+   ],
+   "imperial": [
+    2233,
+    2126,
+    2310,
+    2151,
+    2189
+   ]
+  },
+  "generic": {
+   "wonder": [
+    2897,
+    2769,
+    2909.5,
+    2801.5,
+    2841
+   ],
+   "feudal": [
+    704,
+    656,
+    772,
+    622,
+    720
+   ],
+   "castle": [
+    1872,
+    1639,
+    1841,
+    1715,
+    1833
+   ],
+   "imperial": [
+    2262,
+    2104,
+    2281,
+    2155,
+    2223
+   ]
+  },
+  "franks": {
+   "wonder": [
+    2949.5,
+    2794,
+    2879,
+    2677.5,
+    2836.5
+   ],
+   "feudal": [
+    702,
+    656,
+    772,
+    620,
+    716
+   ],
+   "castle": [
+    1798,
+    1652,
+    1834,
+    1666,
+    1730
+   ],
+   "imperial": [
+    2238,
+    2092,
+    2274,
+    2081,
+    2195
+   ]
+  },
+  "chinese": {
+   "wonder": [
+    2656.5,
+    3025.5,
+    2680.5,
+    2782.5,
+    2714.5
+   ],
+   "feudal": [
+    500,
+    632,
+    640,
+    594,
+    650
+   ],
+   "castle": [
+    1460,
+    1884,
+    1750,
+    1718,
+    1614
+   ],
+   "imperial": [
+    1975,
+    2349,
+    2215,
+    2158,
+    2160
+   ]
+  },
+  "britons": {
+   "wonder": [
+    2857.5,
+    2755.5,
+    2763.5,
+    2893,
+    2803.5
+   ],
+   "feudal": [
+    632,
+    620,
+    664,
+    706,
+    716
+   ],
+   "castle": [
+    1692,
+    1681,
+    1724,
+    1816,
+    1769
+   ],
+   "imperial": [
+    2107,
+    2121,
+    2139,
+    2256,
+    2159
+   ]
+  }
+ }
+}

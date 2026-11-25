@@ -1,0 +1,46 @@
+# aoe2_cpp
+
+C++17 port of the Age of Empires II **simulation** in `aoe2_revised` (the code that determines game outcomes). It is meant to reproduce that package on the same integer seeds.
+
+## What this is
+
+`build/aoe2sim prior` runs the same headless prior-rule game as:
+
+```python
+from aoe2_revised.macro_actions import MacroEnv
+env = MacroEnv(seed, horizon=max(1800.0, seconds), interval=20.0, tick=tick)
+# MacroEnv always constructs Simulation(..., legacy_gather_reach=True)
+env.run_prior(seconds)
+```
+
+`MacroEnv` uses `ActionEco(**PRESETS["boom_30"])`: boom_30 thresholds, `auto_macro=False`, `villager_goal_fixed=70`, `go_wonder=False`. Between the 20-second decisions the engine runs `ActionEco.update` (villagers, houses, scouting, boar lure, sheep, idle assignment, fight-or-flight). The decision itself is `ActionEco.prior_action`.
+
+That is **not** `Simulation.run_until` with `MacroEco(**PRESETS["boom_30"])`. That controller has `auto_macro=True` and clicks ages itself. `aoe2sim boom` starts that controller, but the post-house part of `_buildings`, `_eco_techs`, and `_macro` is not ported, so `boom` is not a validated match.
+
+`--legacy 1` is `legacy_gather_reach=True` (the `MacroEnv` setting). `--legacy 0` is the `Simulation` default of `False`.
+
+## Build
+
+```bash
+cd /home/w/strategy-games-ai/aoe2_cpp
+cmake -S . -B build -DCMAKE_CXX_COMPILER=/usr/bin/g++
+cmake --build build -j2
+./build/aoe2sim prior --seed 7000 --seconds 300 --tick 0.5 --legacy 1
+```
+
+Mechanics are read from `aoe2_revised/data/mechanics.json` (parsed in-tree; no nlohmann dependency). CPython `random.Random` is implemented directly: `random()` is MT19937 `genrand_res53`, and `math.hypot` is CPython's fma-based `vector_norm`.
+
+## Intentionally left in Python
+
+These do not change simulation outcomes and are not ported:
+
+- pygame viewer (`viewer.py`)
+- `graphics/`
+- `export_video.py`
+- Google docs / `build_docs.py`
+- matplotlib analysis and hparam-study plots
+- `random.Random` / `PyRandom`. `aoe2sim mcts`, `hill`, `cem`, and `ac` use the same prior, the same macro actions (`aoe2_revised/data/macro_actions.json`), and the same 27 features as `MacroEnv`. Cross-entropy uses `gauss`, the actor uses an inverse-CDF draw, and MCTS shuffles with Fisher-Yates. See `BENCH.md`.
+
+## Checks
+
+See `VALIDATION.md` and `BENCH.md`. Reference dumps live in `tools/dump_ref.py` and only import `aoe2_revised`.

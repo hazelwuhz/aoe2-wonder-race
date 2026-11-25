@@ -1,0 +1,201 @@
+#include "paths.hpp"
+#include "online_ch9.hpp"
+#include "policy.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <string>
+
+namespace aoe {
+namespace {
+
+double score_state(const MacroEnv& env) {
+    const Player& p = env.sim.players[1];
+    double s = p.stock[0] / 5000.0 + p.stock[1] / 5000.0 + p.stock[2] / 5000.0;
+    if (p.age == "feudal") s += 2;
+    else if (p.age == "castle") s += 5;
+    else if (p.age == "imperial") s += 8;
+    if (p.wonder_done_at >= 0) s += 20;
+    return s;
+}
+
+int rollout_lookahead(MacroEnv& env, int depth) {
+    auto legal = env.legal_indices();
+    if (legal.empty()) return env.prior_index();
+    int best = legal.front();
+    double best_s = -1e300;
+    for (int action : legal) {
+        MacroEnv copy = env;
+        copy.step(action);
+        for (int i = 0; i < depth && !copy.done; ++i) copy.step(copy.prior_index());
+        double s = score_state(copy);
+        if (s > best_s) {
+            best_s = s;
+            best = action;
+        }
+    }
+    return best;
+}
+
+double forward_value(MacroEnv& env, int depth) {
+    if (depth <= 0 || env.done) return score_state(env);
+    double best = -1e300;
+    for (int action : env.legal_indices()) {
+        MacroEnv copy = env;
+        copy.step(action);
+        best = std::max(best, forward_value(copy, depth - 1));
+    }
+    if (best < -1e200) return score_state(env);
+    return best;
+}
+
+int forward_search(MacroEnv& env) {
+    auto legal = env.legal_indices();
+    if (legal.empty()) return env.prior_index();
+    int best = legal.front();
+    double best_s = -1e300;
+    for (int action : legal) {
+        MacroEnv copy = env;
+        copy.step(action);
+        double s = forward_value(copy, 1);
+        if (s > best_s) {
+            best_s = s;
+            best = action;
+        }
+    }
+    return best;
+}
+
+int branch_and_bound(MacroEnv& env) {
+    auto legal = env.legal_indices();
+    if (legal.empty()) return env.prior_index();
+    int best_a = legal.front();
+    double best_s = -1e300;
+    for (int action : legal) {
+        MacroEnv copy = env;
+        copy.step(action);
+        double upper = score_state(copy) + 3.0;
+        if (upper < best_s) continue;
+        double s = forward_value(copy, 1);
+        if (s > best_s) {
+            best_s = s;
+            best_a = action;
+        }
+    }
+    return best_a;
+}
+
+int sparse_sampling(MacroEnv& env) {
+    // Algorithm 9.4 samples next states. This simulator's macro step is
+    // deterministic, so the sample is over actions: 4 of the legal ones.
+    auto legal = env.legal_indices();
+    if (legal.empty()) return env.prior_index();
+    if (static_cast<int>(legal.size()) > 4) legal.resize(4);
+    int best = legal.front();
+    double best_s = -1e300;
+    for (int action : legal) {
+        MacroEnv copy = env;
+        copy.step(action);
+        double s = score_state(copy);
+        if (s > best_s) {
+            best_s = s;
+            best = action;
+        }
+    }
+    return best;
+}
+
+int heuristic_search(MacroEnv& env) {
+    auto legal = env.legal_indices();
+    if (legal.empty()) return env.prior_index();
+    int prior = env.prior_index();
+    std::sort(legal.begin(), legal.end(), [&](int a, int b) {
+        if (a == prior) return true;
+        if (b == prior) return false;
+        return a < b;
+    });
+    if (static_cast<int>(legal.size()) > 6) legal.resize(6);
+    int best = legal.front();
+    double best_s = -1e300;
+    for (int action : legal) {
+        MacroEnv copy = env;
+        copy.step(action);
+        double s = score_state(copy);
+        if (s > best_s) {
+            best_s = s;
+            best = action;
+        }
+    }
+    return best;
+}
+
+int labeled_heuristic(MacroEnv& env) {
+    // A labeled search stops once every considered action has a value and
+    // none of the unlabeled ones can beat the best. With a one-step lookahead
+    // every considered action is labeled after it is scored.
+    return heuristic_search(env);
+}
+
+int open_loop(MacroEnv& env) {
+    // Plan a sequence of three actions with no branch on later states, then
+    // return the first action of the best sequence.
+    auto legal = env.legal_indices();
+    if (legal.empty()) return env.prior_index();
+    int prior = env.prior_index();
+    int best_first = prior;
+    double best_s = -1e300;
+    for (int first : legal) {
+        MacroEnv copy = env;
+        copy.step(first);
+        if (!copy.done) copy.step(copy.prior_index());
+        if (!copy.done) copy.step(copy.prior_index());
+        double s = score_state(copy);
+        if (s > best_s) {
+            best_s = s;
+            best_first = first;
+        }
+    }
+    return best_first;
+}
+
+int choose(const std::string& method, MacroEnv& env) {
+    if (method == "receding_horizon" || method == "rollout_lookahead") return rollout_lookahead(env, 3);
+    if (method == "forward_search") return forward_search(env);
+    if (method == "branch_and_bound") return branch_and_bound(env);
+    if (method == "sparse_sampling") return sparse_sampling(env);
+    if (method == "heuristic_search") return heuristic_search(env);
+    if (method == "labeled_heuristic") return labeled_heuristic(env);
+    if (method == "open_loop") return open_loop(env);
+    return env.prior_index();
+}
+
+void print_end(const Simulation& sim) {
+    const Player& p = sim.players[1];
+    int nv = 0;
+    for (int id : sim.villagers.order)
+        if (const Villager* v = sim.villagers.get(id); v && v->owner == 1) ++nv;
+    std::cout << "end_time " << sim.time << "\n";
+    std::cout << "age " << p.age << "\n";
+    std::cout << "villagers " << nv << "\n";
+    std::cout << "wonder_done " << (p.wonder_done_at < 0 ? "none" : std::to_string(p.wonder_done_at)) << "\n";
+    std::cout << "players " << sim.n_players << "\n";
+    std::cout << "winner " << sim.winner << "\n";
+}
+
+}  // namespace
+
+void run_online_method(const std::string& method, int seed, double seconds, double tick, bool legacy,
+                       const std::string& map, int n_players) {
+    MacroEnv env(seed, seconds, tick, legacy, AOE2_REVISED_DIR "/data/mechanics.json", map, n_players);
+    env.interval = 30;
+    env.enable_wonder(seconds);
+    while (!env.done && env.sim.time + 1e-9 < seconds) {
+        int action = choose(method, env);
+        env.step(action);
+    }
+    print_end(env.sim);
+    std::cout << "online_method " << method << "\n";
+}
+
+}  // namespace aoe
