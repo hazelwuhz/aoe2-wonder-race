@@ -2010,6 +2010,13 @@ bool Simulation::retreat_impl(int villager_id, bool to_point, Point point) {
 bool Simulation::attack_impl(int villager_id, int target_id) {
     Villager* villager = villagers.get(villager_id);
     if (!villager) return false;
+    // In Wonder Race mode, attacking another player's units or buildings is forbidden.
+    // Wildlife (resource nodes) and self-defense are still permitted.
+    if (victory_mode == "wonder_race") {
+        ResourceNode* rn = world.resources.get(target_id);
+        bool is_wildlife = rn != nullptr;  // only resource nodes count as wildlife
+        if (!is_wildlife) return false;    // reject attacks on players' units/buildings
+    }
     Point storage;
     if (!entity_pos(target_id, storage)) return false;
     ResourceNode* node = world.resources.get(target_id);

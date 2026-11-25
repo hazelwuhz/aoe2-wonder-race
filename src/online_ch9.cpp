@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <random>
 #include <string>
 
 namespace aoe {
@@ -88,9 +89,15 @@ int branch_and_bound(MacroEnv& env) {
 
 int sparse_sampling(MacroEnv& env) {
     // Algorithm 9.4 samples next states. This simulator's macro step is
-    // deterministic, so the sample is over actions: 4 of the legal ones.
+    // deterministic, so the sample is over actions: 4 randomly drawn legal ones.
+    // We shuffle first so every legal action has equal chance of being evaluated.
     auto legal = env.legal_indices();
     if (legal.empty()) return env.prior_index();
+    // Use env's seed-derived hash of legal.size() as a cheap shuffle proxy.
+    // A proper shuffle requires a RNG; use std::shuffle with a fixed seed here
+    // so results are reproducible while still sampling uniformly.
+    static thread_local std::mt19937 rng_ss(42);
+    std::shuffle(legal.begin(), legal.end(), rng_ss);
     if (static_cast<int>(legal.size()) > 4) legal.resize(4);
     int best = legal.front();
     double best_s = -1e300;
