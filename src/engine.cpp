@@ -2007,18 +2007,20 @@ bool Simulation::retreat_impl(int villager_id, bool to_point, Point point) {
     return true;
 }
 
+bool Simulation::race_protects_target(int attacker_owner, int target_id) const {
+    if (victory_mode != "wonder_race" || attacker_owner <= 0) return false;
+    if (const Villager* v = villagers.get(target_id)) return v->owner > 0;
+    if (const Unit* u = units.get(target_id)) return u->owner > 0;
+    if (const ResourceNode* n = world.resources.get(target_id))
+        return n->owner > 0 && n->owner != attacker_owner;
+    return false;
+}
+
 bool Simulation::attack_impl(int villager_id, int target_id) {
     Villager* villager = villagers.get(villager_id);
     if (!villager) return false;
-    // In Wonder Race mode, attacking another player's units or buildings is forbidden.
-    // Wildlife (resource nodes) and self-defense are still permitted.
-    if (victory_mode == "wonder_race") {
-        ResourceNode* rn = world.resources.get(target_id);
-        bool is_wildlife = rn != nullptr;  // only resource nodes count as wildlife
-        if (!is_wildlife) return false;    // reject attacks on players' units/buildings
-    }
     Point storage;
-    if (!entity_pos(target_id, storage)) return false;
+    if (!entity_pos(target_id, storage) || race_protects_target(villager->owner, target_id)) return false;
     ResourceNode* node = world.resources.get(target_id);
     if (node && !node->alive) return false;
     if (node && node->kind == "sheep" && node->owner == villager->owner) return false;
@@ -2369,10 +2371,15 @@ bool Simulation::deal_unit(int attacker, Unit& target, double base, const std::s
             ship->passengers.clear();
         }
     }
+    int killer = 0;
+    if (const Villager* v = villagers.get(attacker)) killer = v->owner;
+    else if (const Unit* u = units.get(attacker)) killer = u->owner;
+    else if (const Building* b = world.buildings.get(attacker)) killer = b->owner;
+    if (owner > 0 && killer > 0 && killer != owner && ukind != "scout") {
+        players[killer].destroyed_enemy_unit_cost += score_resource_cost(mechanics["extensions"].find(ukind));
+    }
     units.erase(id);
     record("unit_died", sid("unit", id));
-    (void)ukind;
-    (void)owner;
     return true;
 }
 
@@ -2466,15 +2473,19 @@ void Simulation::run_until(double end_time, const std::function<void(Simulation&
 }
 
 void Simulation::check_victory() {
-    if (winner >= 0 || victory_mode == "none") return;
+    if (winner >= 0 || victory_mode != "wonder_race") return;
+    double first_time = -1;
     for (int pid = 1; pid <= n_players; ++pid) {
-        if (players[pid].wonder_done_at < 0) continue;
-        if (victory_mode == "wonder_race") {
+        const double finish = players[pid].wonder_done_at;
+        if (finish < 0) continue;
+        if (first_time < 0 || finish < first_time) {
+            first_time = finish;
             winner = pid;
-            record("victory", "player:" + std::to_string(pid));
-            return;
+        } else if (finish == first_time) {
+            winner = 0;  // simultaneous completion
         }
     }
+    if (winner >= 0) record("victory", winner == 0 ? "draw" : sid("player", winner));
 }
 
 void Simulation::capture_imperial(int pid) {
@@ -2545,6 +2556,8 @@ void Simulation::finish_research(const std::string& name, int pid) {
     else if (name == "castle_age") p.age = "castle";
     else if (name == "imperial_age") p.age = "imperial";
     if (ends_age(name)) {
+        const int rank = age_rank(p.age);
+        if (rank > 0 && rank <= 3 && p.age_completed_at[rank - 1] < 0) p.age_completed_at[rank - 1] = time;
         auto st = scout_stats(pid);
         for (int id : units.order) {
             Unit* u = units.get(id);

@@ -2100,6 +2100,16 @@ int main(int argc, char** argv) {
         if (wonder_mode) env.enable_wonder(seconds);
         env.run_prior(seconds);
         print_summary(env.sim);
+        const TrainingUtility score = training_utility(env.sim, env.horizon, env.play_to_wonder);
+        std::cout << "utility_definition scaled_sum_v1\n"
+                  << "utility_age " << score.age << "\n"
+                  << "utility_exploration " << score.exploration << "\n"
+                  << "utility_military " << score.military << "\n"
+                  << "utility_economy " << score.economy << "\n"
+                  << "utility_technology " << score.technology << "\n"
+                  << "utility_society " << score.society << "\n"
+                  << "utility_total " << score.total() << "\n"
+                  << "episode_return " << env.ret << "\n";
         if (!events_path.empty()) {
             std::ofstream out(events_path);
             out << event_blob(env.sim);

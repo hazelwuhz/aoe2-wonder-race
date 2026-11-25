@@ -1,5 +1,5 @@
 #include "paths.hpp"
-#include "sim.hpp"
+#include "policy.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -417,11 +417,83 @@ static int test_ships() {
     return bad;
 }
 
+// The reference is score.training_utility(MacroEnv(7000, horizon=20).sim, 20)
+// after one prior decision with the Python-compatible walking profile.
+static int test_race_combat(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 2, "none", 0, false, true, mechanics);
+    sim.victory_mode = "wonder_race";
+    Villager* own = nullptr;
+    Villager* other = nullptr;
+    for (int id : sim.villagers.order) {
+        Villager* v = sim.villagers.get(id);
+        if (v->owner == 1) own = v;
+        if (v->owner == 2) other = v;
+    }
+    if (!own || !other || sim.attack(own->id, other->id)) return 1;
+    // The TC must skip the visiting villager even at point-blank range.
+    other->position = sim.world.buildings.get(sim.players[1].tc_id)->center();
+    double hp = other->hp;
+    sim.advance_tc_arrows(0.5);
+    if (other->hp != hp) return 1;
+    Unit* wolf = sim.spawn_unit("wolf", own->position, 0);
+    if (!wolf || !sim.attack(own->id, wolf->id)) return 1;
+    sim.victory_mode = "none";
+    return sim.attack(own->id, other->id) ? 0 : 1;
+}
+
+static int test_utility(const std::string& mechanics) {
+    MacroEnv env(7000, 20, 0.5, true, mechanics);
+    env.sim.v14_collide = false;
+    env.horizon = 20;
+    double reward = env.step(env.prior_index());
+    TrainingUtility score = training_utility(env.sim, 20, false);
+    auto close = [](double a, double b) { return std::abs(a - b) < 1e-12; };
+    if (!env.done || !close(score.economy, 0.25) ||
+        !close(score.exploration, 0.027452256944444444) ||
+        !close(score.total(), 0.2774522569444444) || !close(reward, score.total()) ||
+        env.step(0) != 0) return 1;
+
+    MacroEnv start(7000, 20, 0.5, true, mechanics, "", 2);
+    start.enable_wonder(20);
+    for (int result : {-1, 0, 1}) {
+        MacroEnv race = start;
+        race.sim.players[1].age_completed_at[0] = 1;
+        if (result >= 0) race.sim.players[1].wonder_done_at = 0;
+        if (result <= 0) race.sim.players[2].wonder_done_at = 0;
+        if (race.step(0) != result || !race.done || race.ret != result) return 1;
+    }
+    // The second player's age and technology affect only their utility.
+    start.sim.players[2].queue = {{"feudal_age", 0.5}};
+    start.sim.step();
+    TrainingUtility own = training_utility(start.sim, 20, true, 1);
+    TrainingUtility other = training_utility(start.sim, 20, true, 2);
+    if (own.age != 0 || own.technology != 0 || !close(other.age, 0.975 / 3) ||
+        !close(other.technology, 500.0 / 3000)) return 1;
+    // A timed-out race has no winner regardless of age or stockpile.
+    start.interval = 20;
+    if (start.step(0) != 0 || !start.done) return 1;
+
+    Player& player = env.sim.players[1];
+    player.destroyed_enemy_unit_cost = 150;
+    player.wonder_done_at = 10;
+    Building wonder;
+    wonder.id = env.sim.next_entity_id++;
+    wonder.kind = "wonder";
+    env.sim.world.buildings.set(wonder.id, wonder);
+    TrainingUtility late = training_utility(env.sim, 20, true);
+    if (!close(late.military, 0.05) || !close(late.age, 0.5 / 3) ||
+        !close(late.society, 1) || late.economy != score.economy) return 1;
+    std::cout << "utility parity, ownership, race outcomes and terminal rewards ok\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
     if (cmd == "map") return test_map(argv[2], std::atoi(argv[3]), argv[4]);
     if (cmd == "paths") return test_paths(argv[2]) ? 1 : 0;
+    if (cmd == "race-combat" && argc == 3) return test_race_combat(argv[2]);
+    if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }
