@@ -58,38 +58,66 @@ double distance(const LayoutEvidence& observation, const LayoutEvidence& candida
     }
     return sum;
 }
+struct Estimate {
+    double stone_probability, effective_particles;
+    bool exact_support;
+};
+
+Estimate estimate(const LayoutEvidence& observation, const std::vector<LayoutEvidence>& bank, double strength) {
+    double total = 0, squares = 0, stone_weight = 0;
+    bool exact = false;
+    for (const auto& candidate : bank) {
+        exact |= observation.observed_tiles == candidate.observed_tiles;
+        const double weight = std::exp(-strength * distance(observation, candidate));
+        total += weight;
+        squares += weight * weight;
+        if (candidate.eastern_stone) stone_weight += weight;
+    }
+    return {stone_weight / total, total * total / squares, exact};
+}
+
+double squared_error(const Estimate& prediction, const LayoutEvidence& observation) {
+    const double error = prediction.stone_probability - observation.eastern_stone;
+    return error * error;
+}
+
+double calibrate_strength(int radius, const std::vector<LayoutEvidence>& bank, const aoe::Json& mechanics) {
+    constexpr std::array<double, 5> strengths{0, 0.125, 0.25, 0.5, 1};
+    std::array<double, strengths.size()> errors{};
+    for (int i = 0; i < TEST_SIZE; ++i) {
+        const auto observation = evidence(180000 + i, radius, mechanics);
+        for (std::size_t j = 0; j < strengths.size(); ++j)
+            errors[j] += squared_error(estimate(observation, bank, strengths[j]), observation);
+    }
+    return strengths[std::min_element(errors.begin(), errors.end()) - errors.begin()];
+}
 } // namespace
 
 int main() {
     const auto mechanics = aoe::load_json_file(AOE2_REVISED_DIR "/data/mechanics.json");
-    std::cout << "radius,test_maps,exact_support,mean_ess,prior_brier,weighted_brier\n";
+    std::cout << "radius,test_maps,exact_support,unit_strength_ess,prior_brier,unit_strength_brier,"
+                 "calibrated_strength,calibrated_ess,calibrated_brier\n";
     for (int radius : {4, 8, 12}) {
         std::vector<LayoutEvidence> bank;
         for (int i = 0; i < BANK_SIZE; ++i) bank.push_back(evidence(170000 + i, radius, mechanics));
-        const double prior = std::count_if(bank.begin(), bank.end(), [](const auto& map) {
-            return map.eastern_stone;
-        }) / static_cast<double>(bank.size());
+        const double strength = calibrate_strength(radius, bank, mechanics);
         int exact_support = 0;
-        double ess = 0, prior_loss = 0, weighted_loss = 0;
+        double unit_ess = 0, calibrated_ess = 0;
+        double prior_loss = 0, unit_loss = 0, calibrated_loss = 0;
         for (int i = 0; i < TEST_SIZE; ++i) {
-            const auto observation = evidence(180000 + i, radius, mechanics);
-            double total = 0, squares = 0, stone_weight = 0;
-            bool exact = false;
-            for (const auto& candidate : bank) {
-                exact |= observation.observed_tiles == candidate.observed_tiles;
-                const double weight = std::exp(-distance(observation, candidate));
-                total += weight;
-                squares += weight * weight;
-                if (candidate.eastern_stone) stone_weight += weight;
-            }
-            exact_support += exact;
-            ess += total * total / squares;
-            const double prior_error = prior - observation.eastern_stone;
-            const double weighted_error = stone_weight / total - observation.eastern_stone;
-            prior_loss += prior_error * prior_error;
-            weighted_loss += weighted_error * weighted_error;
+            const auto observation = evidence(190000 + i, radius, mechanics);
+            const auto prior = estimate(observation, bank, 0);
+            const auto unit = estimate(observation, bank, 1);
+            const auto calibrated = estimate(observation, bank, strength);
+            exact_support += unit.exact_support;
+            unit_ess += unit.effective_particles;
+            calibrated_ess += calibrated.effective_particles;
+            prior_loss += squared_error(prior, observation);
+            unit_loss += squared_error(unit, observation);
+            calibrated_loss += squared_error(calibrated, observation);
         }
-        std::cout << radius << ',' << TEST_SIZE << ',' << exact_support << ',' << ess / TEST_SIZE << ','
-                  << prior_loss / TEST_SIZE << ',' << weighted_loss / TEST_SIZE << '\n';
+        std::cout << radius << ',' << TEST_SIZE << ',' << exact_support << ',' << unit_ess / TEST_SIZE << ','
+                  << prior_loss / TEST_SIZE << ',' << unit_loss / TEST_SIZE << ',' << strength << ','
+                  << calibrated_ess / TEST_SIZE << ',' << calibrated_loss / TEST_SIZE << '\n';
     }
 }
