@@ -41,3 +41,7 @@ target_link_libraries(aoe2view PRIVATE aoe2live z dl)
 target_include_directories(aoe2view PRIVATE src)
 target_compile_options(aoe2view PRIVATE -O2 -Wall -Wno-unused-function)
 set_target_properties(aoe2view PROPERTIES BUILD_RPATH "$ORIGIN")
+
+add_executable(policy_match EXCLUDE_FROM_ALL tools/policy_match.cpp)
+target_link_libraries(policy_match PRIVATE aoe2live)
+target_compile_options(policy_match PRIVATE -O2 -ffp-contract=off)
