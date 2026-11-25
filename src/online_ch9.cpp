@@ -94,7 +94,7 @@ int sparse_sampling(MacroEnv& env) {
     return best;
 }
 
-int heuristic_search(MacroEnv& env) {
+int prior_first_scan(MacroEnv& env) {
     auto legal = env.legal_indices();
     if (legal.empty()) return env.prior_index();
     int prior = env.prior_index();
@@ -119,43 +119,13 @@ int heuristic_search(MacroEnv& env) {
     return best;
 }
 
-int labeled_heuristic(MacroEnv& env) {
-    // A labeled search stops once every considered action has a value and
-    // none of the unlabeled ones can beat the best. With a one-step lookahead
-    // every considered action is labeled after it is scored.
-    return heuristic_search(env);
-}
-
-int open_loop(MacroEnv& env) {
-    // Plan a sequence of three actions with no branch on later states, then
-    // return the first action of the best sequence.
-    auto legal = env.legal_indices();
-    if (legal.empty()) return env.prior_index();
-    int prior = env.prior_index();
-    int best_first = prior;
-    double best_s = -1e300;
-    for (int first : legal) {
-        MacroEnv copy = env;
-        copy.step(first);
-        if (!copy.done) copy.step(copy.prior_index());
-        if (!copy.done) copy.step(copy.prior_index());
-        double s = score_state(copy);
-        if (s > best_s) {
-            best_s = s;
-            best_first = first;
-        }
-    }
-    return best_first;
-}
-
 int choose(const std::string& method, MacroEnv& env) {
     if (method == "receding_horizon" || method == "rollout_lookahead") return rollout_lookahead(env, 3);
     // Exhaustive fallback until the evaluator has an admissible upper bound.
     if (method == "forward_search" || method == "branch_and_bound") return forward_search(env);
     if (method == "sparse_sampling") return sparse_sampling(env);
-    if (method == "heuristic_search") return heuristic_search(env);
-    if (method == "labeled_heuristic") return labeled_heuristic(env);
-    if (method == "open_loop") return open_loop(env);
+    if (method == "prior_first_scan") return prior_first_scan(env);
+    if (method == "prior_rollout_2") return rollout_lookahead(env, 2);
     return env.prior_index();
 }
 
@@ -176,15 +146,20 @@ void print_end(const Simulation& sim) {
 
 void run_online_method(const std::string& method, int seed, double seconds, double tick, bool legacy,
                        const std::string& map, int n_players) {
+    std::string planner = method;
+    if (method == "labeled_heuristic" || method == "heuristic_search") planner = "prior_first_scan";
+    if (method == "open_loop") planner = "prior_rollout_2";
+    if (planner != method)
+        std::cerr << "online planner " << method << " is an alias for " << planner << "\n";
     MacroEnv env(seed, seconds, tick, legacy, AOE2_REVISED_DIR "/data/mechanics.json", map, n_players);
     env.interval = 30;
     env.enable_wonder(seconds);
     while (!env.done && env.sim.time + 1e-9 < seconds) {
-        int action = choose(method, env);
+        int action = choose(planner, env);
         env.step(action);
     }
     print_end(env.sim);
-    std::cout << "online_method " << method << "\n";
+    std::cout << "online_method " << planner << "\n";
 }
 
 }  // namespace aoe
