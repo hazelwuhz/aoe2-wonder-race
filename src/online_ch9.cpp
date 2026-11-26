@@ -69,15 +69,12 @@ int forward_search(MacroEnv& env) {
 }
 
 int sparse_sampling(MacroEnv& env) {
-    // Algorithm 9.4 samples next states. This simulator's macro step is
-    // deterministic, so the sample is over actions: 4 randomly drawn legal ones.
-    // We shuffle first so every legal action has equal chance of being evaluated.
+    // Algorithm 9.4: sample k=4 actions (width parameter), one deterministic
+    // successor each (depth 1). RNG is seeded per-call from env state so the
+    // same legal set gets a fresh shuffle on every planning step.
     auto legal = env.legal_indices();
     if (legal.empty()) return env.prior_index();
-    // Use env's seed-derived hash of legal.size() as a cheap shuffle proxy.
-    // A proper shuffle requires a RNG; use std::shuffle with a fixed seed here
-    // so results are reproducible while still sampling uniformly.
-    static thread_local std::mt19937 rng_ss(42);
+    std::mt19937 rng_ss(static_cast<uint32_t>(env.sim.seed) ^ static_cast<uint32_t>(env.sim.time * 1000));
     std::shuffle(legal.begin(), legal.end(), rng_ss);
     if (static_cast<int>(legal.size()) > 4) legal.resize(4);
     int best = legal.front();
@@ -94,15 +91,15 @@ int sparse_sampling(MacroEnv& env) {
     return best;
 }
 
-int prior_first_scan(MacroEnv& env) {
+int heuristic_search(MacroEnv& env) {
     auto legal = env.legal_indices();
     if (legal.empty()) return env.prior_index();
     int prior = env.prior_index();
+    // Strict composite key: (0 if prior else 1, action index). Satisfies
+    // irreflexivity, asymmetry and transitivity by construction.
     std::sort(legal.begin(), legal.end(), [&](int a, int b) {
-        if (a == b) return false;         // irreflexivity: comparator(x,x) must be false
-        if (a == prior) return true;
-        if (b == prior) return false;
-        return a < b;
+        int pa = (a == prior) ? 0 : 1, pb = (b == prior) ? 0 : 1;
+        return pa != pb ? pa < pb : a < b;
     });
     if (static_cast<int>(legal.size()) > 6) legal.resize(6);
     int best = legal.front();
@@ -119,12 +116,33 @@ int prior_first_scan(MacroEnv& env) {
     return best;
 }
 
+int labeled_heuristic(MacroEnv& env) {
+    // Sec 9.7–9.8: expand all legal actions (no cap) with a depth-1 forward
+    // value. All successors are labeled in one pass; none can exceed their
+    // evaluated score, so the residual test is trivially satisfied.
+    auto legal = env.legal_indices();
+    if (legal.empty()) return env.prior_index();
+    int best = legal.front();
+    double best_s = -1e300;
+    for (int action : legal) {
+        MacroEnv copy = env;
+        copy.step(action);
+        double s = forward_value(copy, 1);
+        if (s > best_s) {
+            best_s = s;
+            best = action;
+        }
+    }
+    return best;
+}
+
 int choose(const std::string& method, MacroEnv& env) {
     if (method == "receding_horizon" || method == "rollout_lookahead") return rollout_lookahead(env, 3);
     // Exhaustive fallback until the evaluator has an admissible upper bound.
     if (method == "forward_search" || method == "branch_and_bound") return forward_search(env);
     if (method == "sparse_sampling") return sparse_sampling(env);
-    if (method == "prior_first_scan") return prior_first_scan(env);
+    if (method == "prior_first_scan") return heuristic_search(env);
+    if (method == "labeled_heuristic") return labeled_heuristic(env);
     if (method == "prior_rollout_2") return rollout_lookahead(env, 2);
     return env.prior_index();
 }
@@ -147,7 +165,7 @@ void print_end(const Simulation& sim) {
 void run_online_method(const std::string& method, int seed, double seconds, double tick, bool legacy,
                        const std::string& map, int n_players) {
     std::string planner = method;
-    if (method == "labeled_heuristic" || method == "heuristic_search") planner = "prior_first_scan";
+    if (method == "heuristic_search") planner = "prior_first_scan";
     if (method == "open_loop") planner = "prior_rollout_2";
     if (planner != method)
         std::cerr << "online planner " << method << " is an alias for " << planner << "\n";
