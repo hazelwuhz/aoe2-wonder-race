@@ -73,10 +73,14 @@ int branch_and_bound(MacroEnv& env) {
     if (legal.empty()) return env.prior_index();
     int best_a = legal.front();
     double best_s = -1e300;
+    // Upper bound: child score + max single-step gain. Dominant term is Wonder
+    // completion (+20); age-up adds at most +3; resources add at most +3 total.
+    // Using +23 keeps the bound admissible while still pruning hopeless branches.
+    static constexpr double MAX_STEP = 23.0;
     for (int action : legal) {
         MacroEnv copy = env;
         copy.step(action);
-        double upper = score_state(copy) + 3.0;
+        double upper = score_state(copy) + MAX_STEP;
         if (upper < best_s) continue;
         double s = forward_value(copy, 1);
         if (s > best_s) {
@@ -156,22 +160,36 @@ int labeled_heuristic(MacroEnv& env) {
 }
 
 int open_loop(MacroEnv& env) {
-    // Plan a sequence of three actions with no branch on later states, then
-    // return the first action of the best sequence.
+    // Open-loop planning: exhaustively search all 3-step action sequences and
+    // return the first action of the best sequence. All future steps are
+    // optimized jointly (not filled with the prior), so the sequence is a
+    // true open-loop plan rather than a one-step lookahead with prior rollout.
     auto legal = env.legal_indices();
     if (legal.empty()) return env.prior_index();
-    int prior = env.prior_index();
-    int best_first = prior;
+    int best_first = env.prior_index();
     double best_s = -1e300;
-    for (int first : legal) {
-        MacroEnv copy = env;
-        copy.step(first);
-        if (!copy.done) copy.step(copy.prior_index());
-        if (!copy.done) copy.step(copy.prior_index());
-        double s = score_state(copy);
-        if (s > best_s) {
-            best_s = s;
-            best_first = first;
+    for (int a1 : legal) {
+        MacroEnv c1 = env;
+        c1.step(a1);
+        if (c1.done) {
+            double s = score_state(c1);
+            if (s > best_s) { best_s = s; best_first = a1; }
+            continue;
+        }
+        for (int a2 : c1.legal_indices()) {
+            MacroEnv c2 = c1;
+            c2.step(a2);
+            if (c2.done) {
+                double s = score_state(c2);
+                if (s > best_s) { best_s = s; best_first = a1; }
+                continue;
+            }
+            for (int a3 : c2.legal_indices()) {
+                MacroEnv c3 = c2;
+                c3.step(a3);
+                double s = score_state(c3);
+                if (s > best_s) { best_s = s; best_first = a1; }
+            }
         }
     }
     return best_first;

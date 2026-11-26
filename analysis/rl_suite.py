@@ -188,8 +188,22 @@ def choose(kind, params, phi, legal, prior, rng, eps):
 
 
 def run_episode(args):
-    """Worker: one episode. Returns the trajectory (phi, legal, prior, action, reward) and the result."""
-    task, kind, params, eps, seed, record = args
+    """Worker: one episode. Returns the trajectory (phi, legal, prior, action, reward) and the result.
+
+    reward_mode (last element of args, optional):
+      'cpp'      – C++ per-step rewards only (default, current behaviour)
+      'fitness'  – zero at all steps; terminal fitness(res) on the last step
+      'combined' – C++ per-step rewards + terminal fitness(res) on the last step
+    This addresses #15: the C++ reward fires only at milestone events (age-up /
+    Wonder), giving zero gradient for all resource and production decisions between
+    milestones.  'combined' keeps per-step credit assignment while adding a dense
+    terminal signal aligned with the evaluation metric.
+    """
+    if len(args) == 7:
+        task, kind, params, eps, seed, record, reward_mode = args
+    else:
+        task, kind, params, eps, seed, record = args
+        reward_mode = "cpp"
     rng = np.random.default_rng(seed)
     env = Env(task)
     traj = []
@@ -202,13 +216,17 @@ def run_episode(args):
             a = choose(kind, params, phi, legal, prior, rng, eps)
             r = env.step(a)
             if record:
-                traj.append((phi, legal, prior, a, r))
+                step_r = 0.0 if reward_mode == "fitness" else r
+                traj.append((phi, legal, prior, a, step_r))
         res = env.result()
     finally:
         env.close()
     res["fitness"] = fitness(res)
     res["wall"] = time.time() - t0
     res["task"] = task
+    if record and traj and reward_mode in ("fitness", "combined"):
+        phi, legal, prior, a, r = traj[-1]
+        traj[-1] = (phi, legal, prior, a, r + res["fitness"])
     return traj, res
 
 
@@ -277,6 +295,10 @@ def main():
     ap.add_argument("--critic", default="linear", choices=["linear", "potential", "surrogate", "zero"],
                     help="ac/ac_gae: critic type — linear=w·phi (default), potential=sum logistic milestone probs, "
                          "surrogate=fitted surrogate-reward model, zero=no baseline (pure REINFORCE)")
+    ap.add_argument("--reward-mode", dest="reward_mode", default="cpp",
+                    choices=["cpp", "fitness", "combined"],
+                    help="training reward: cpp=C++ per-step milestones only (default), "
+                         "fitness=terminal fitness(res) only, combined=cpp+fitness terminal (#15 fix)")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -335,7 +357,7 @@ def main():
                     else:
                         target = r
                     Q[s, act] += alpha * (target - Q[s, act])
-            curve = rounds(pool, a.episodes, a.workers, lambda task, i: (task, "q_tab", {"Q": Q}, a.eps, i, True), update, log, "q_tab", ckpts,
+            curve = rounds(pool, a.episodes, a.workers, lambda task, i: (task, "q_tab", {"Q": Q}, a.eps, i, True, a.reward_mode), update, log, "q_tab", ckpts,
                            lambda: evaluate(pool, "q_tab", {"Q": Q}))
             extra["states_visited"] = int((np.abs(Q).sum(1) > 0).sum())
         elif a.algo in ("sarsa_lin", "q_lin", "mc_lin"):
@@ -365,7 +387,7 @@ def main():
                         W[:] += alpha * delta * z
                     else:
                         W[act] += alpha * delta * phi
-            curve = rounds(pool, a.episodes, a.workers, lambda task, i: (task, "q_lin", {"W": W.copy()}, a.eps, i, True), update, log, a.algo, ckpts,
+            curve = rounds(pool, a.episodes, a.workers, lambda task, i: (task, "q_lin", {"W": W.copy()}, a.eps, i, True, a.reward_mode), update, log, a.algo, ckpts,
                            lambda: evaluate(pool, "q_lin", {"W": W.copy()}))
         elif a.algo in ("fqi_trees", "lspi"):
             data = pickle.load(open(a.batch, "rb"))
@@ -567,7 +589,7 @@ def main():
                 W[:] += lr_t * gW / n
                 w[:] += 0.05 * gw / n
                 beta += 0.03 * gb / n
-            curve = rounds(pool, a.episodes, a.workers, lambda task, i: (task, "softmax", {"W": W.copy(), "beta": beta}, 0.0, i, True), update, log, a.algo, ckpts,
+            curve = rounds(pool, a.episodes, a.workers, lambda task, i: (task, "softmax", {"W": W.copy(), "beta": beta}, 0.0, i, True, a.reward_mode), update, log, a.algo, ckpts,
                            lambda: evaluate(pool, "softmax", {"W": W.copy(), "beta": beta}))
             G = np.array(grads)
             gbar = G.mean(0)
