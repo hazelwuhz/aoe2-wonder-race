@@ -3,6 +3,7 @@
 #include "policy.hpp"
 #include "policy_grad.hpp"
 #include "rl_chapter.hpp"
+#include "rl_train.hpp"
 #include "snapshot.hpp"
 #include "sha256.hpp"
 
@@ -1630,6 +1631,8 @@ int main(int argc, char** argv) {
         return 2;
     }
     std::string cmd = argv[1];
+    // rl_train has its own arg parser; dispatch before the main parser touches argv
+    if (cmd == "rl_train") return run_rl_train(argc, argv);
     int seed = 7000;
     double seconds = (cmd == "wonder" || cmd == "pg" || cmd == "rl") ? 3600 : 300, tick = 0.5;
     int legacy = (cmd == "prior" || cmd == "wonder") ? 1 : 0;

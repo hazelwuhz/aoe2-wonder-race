@@ -1,0 +1,116 @@
+{
+  "algo": "lspi",
+  "episodes": 128,
+  "wall_s": 4381.391696,
+  "evals": [
+    {
+      "fitness": 0.5167612863,
+      "wonder_rate": 0,
+      "wonder_time": null,
+      "castle_rate": 0.5,
+      "imperial_rate": 0.08333333333,
+      "games": [
+        {
+          "map": "alpine_lakes",
+          "seed": 7000,
+          "civ": "aztecs",
+          "fitness": 0.3078830588,
+          "wonder": null,
+          "age": 1
+        },
+        {
+          "map": "border_dispute",
+          "seed": 7000,
+          "civ": "goths",
+          "fitness": 0.8506743075,
+          "wonder": null,
+          "age": 3
+        },
+        {
+          "map": "enclosed",
+          "seed": 7000,
+          "civ": "aztecs",
+          "fitness": 0.4620375,
+          "wonder": null,
+          "age": 1
+        },
+        {
+          "map": "socotra",
+          "seed": 7000,
+          "civ": "generic",
+          "fitness": 0.0364759875,
+          "wonder": null,
+          "age": 0
+        },
+        {
+          "map": "dorothea_quarry",
+          "seed": 7000,
+          "civ": "britons",
+          "fitness": 0.6696874547,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "graupel",
+          "seed": 7000,
+          "civ": "aztecs",
+          "fitness": 0.4360572563,
+          "wonder": null,
+          "age": 1
+        },
+        {
+          "map": "mired",
+          "seed": 7000,
+          "civ": "chinese",
+          "fitness": 0.4006014975,
+          "wonder": null,
+          "age": 1
+        },
+        {
+          "map": "bog_islands",
+          "seed": 7000,
+          "civ": "generic",
+          "fitness": 0.30714255,
+          "wonder": null,
+          "age": 1
+        },
+        {
+          "map": "shipwreck",
+          "seed": 7000,
+          "civ": "goths",
+          "fitness": 0.5942607,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "gen",
+          "seed": 7003,
+          "civ": "mongols",
+          "fitness": 0.6927422588,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "gen",
+          "seed": 7000,
+          "civ": "franks",
+          "fitness": 0.720642525,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "gen",
+          "seed": 7004,
+          "civ": "britons",
+          "fitness": 0.7229303391,
+          "wonder": null,
+          "age": 2
+        }
+      ],
+      "episodes": 128,
+      "train_wall_s": 4381.391691,
+      "batch_transitions": 20205
+    }
+  ],
+  "train_curve": []
+}

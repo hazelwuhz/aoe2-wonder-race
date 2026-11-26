@@ -16,9 +16,11 @@ add_executable(aoe2sim
   src/rl_chapter.cpp
   src/online_ch9.cpp
   src/snapshot.cpp
+  src/rl_train.cpp
 )
 target_include_directories(aoe2sim PRIVATE src)
 target_compile_options(aoe2sim PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function -Wno-unused-variable)
+target_link_libraries(aoe2sim PRIVATE "-framework Accelerate")
 
 set(AOE2_ENGINE
   src/world.cpp

@@ -1,0 +1,383 @@
+{
+  "algo": "mc_lin",
+  "episodes": 128,
+  "wall_s": 5066.090604,
+  "evals": [
+    {
+      "fitness": 0.7046214926,
+      "wonder_rate": 0.1666666667,
+      "wonder_time": 3422.25,
+      "castle_rate": 0.9166666667,
+      "imperial_rate": 0.25,
+      "games": [
+        {
+          "map": "alpine_lakes",
+          "seed": 7000,
+          "civ": "aztecs",
+          "fitness": 0.6163377675,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "border_dispute",
+          "seed": 7000,
+          "civ": "goths",
+          "fitness": 0.6670725375,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "enclosed",
+          "seed": 7000,
+          "civ": "aztecs",
+          "fitness": 0.6521496975,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "socotra",
+          "seed": 7000,
+          "civ": "generic",
+          "fitness": 0.63300525,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "dorothea_quarry",
+          "seed": 7000,
+          "civ": "britons",
+          "fitness": 0.7429125937,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "graupel",
+          "seed": 7000,
+          "civ": "aztecs",
+          "fitness": 0.09794196,
+          "wonder": null,
+          "age": 0
+        },
+        {
+          "map": "mired",
+          "seed": 7000,
+          "civ": "chinese",
+          "fitness": 0.640672575,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "bog_islands",
+          "seed": 7000,
+          "civ": "generic",
+          "fitness": 0.6791458687,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "shipwreck",
+          "seed": 7000,
+          "civ": "goths",
+          "fitness": 0.66752625,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "gen",
+          "seed": 7003,
+          "civ": "mongols",
+          "fitness": 1.008472222,
+          "wonder": 3569.5,
+          "age": 3
+        },
+        {
+          "map": "gen",
+          "seed": 7000,
+          "civ": "franks",
+          "fitness": 1.090277778,
+          "wonder": 3275,
+          "age": 3
+        },
+        {
+          "map": "gen",
+          "seed": 7004,
+          "civ": "britons",
+          "fitness": 0.9599434112,
+          "wonder": null,
+          "age": 3
+        }
+      ],
+      "episodes": 64,
+      "train_wall_s": 1869.595383
+    },
+    {
+      "fitness": 0.6907086775,
+      "wonder_rate": 0.3333333333,
+      "wonder_time": 3140.875,
+      "castle_rate": 0.5833333333,
+      "imperial_rate": 0.5,
+      "games": [
+        {
+          "map": "alpine_lakes",
+          "seed": 7000,
+          "civ": "aztecs",
+          "fitness": 0.48632319,
+          "wonder": null,
+          "age": 1
+        },
+        {
+          "map": "border_dispute",
+          "seed": 7000,
+          "civ": "goths",
+          "fitness": 0.5629366865,
+          "wonder": null,
+          "age": 2
+        },
+        {
+          "map": "enclosed",
+          "seed": 7000,
+          "civ": "aztecs",
+          "fitness": 1.240694444,
+          "wonder": 2733.5,
+          "age": 3
+        },
+        {
+          "map": "socotra",
+          "seed": 7000,
+          "civ": "generic",
+          "fitness": 0.3629342025,
+          "wonder": null,
+          "age": 1
+        },
+        {
+          "map": "dorothea_quarry",
+          "seed": 7000,
+          "civ": "britons",
+          "fitness": 0.82304613,
+          "wonder": null,
+          "age": 3
+        },
+        {
+          "map": "graupel",
+          "seed": 7000,
+          "civ": "aztecs",
+          "fitness": 0.1176797025,
+          "wonder": null,
+          "age": 0
+        },
+        {
+          "map": "mired",
+          "seed": 7000,
+          "civ": "chinese",
+          "fitness": 0.1507166325,
+          "wonder": null,
+          "age": 0
+        },
+        {
+          "map": "bog_islands",
+          "seed": 7000,
+          "civ": "generic",
+          "fitness": 0.4245862388,
+          "wonder": null,
+          "age": 1
+        },
+        {
+          "map": "shipwreck",
+          "seed": 7000,
+          "civ": "goths",
+          "fitness": 1.094444444,
+          "wonder": 3260,
+          "age": 3
+        },
+        {
+          "map": "gen",
+          "seed": 7003,
+          "civ": "mongols",
+          "fitness": 1.115138889,
+          "wonder": 3185.5,
+          "age": 3
+        },
+        {
+          "map": "gen",
+          "seed": 7000,
+          "civ": "franks",
+          "fitness": 0.8501424589,
+          "wonder": null,
+          "age": 3
+        },
+        {
+          "map": "gen",
+          "seed": 7004,
+          "civ": "britons",
+          "fitness": 1.059861111,
+          "wonder": 3384.5,
+          "age": 3
+        }
+      ],
+      "episodes": 128,
+      "train_wall_s": 4486.957237
+    }
+  ],
+  "train_curve": [
+    {
+      "episodes": 4,
+      "mean_return": 4.541872878,
+      "mean_fitness": 0.7036397627
+    },
+    {
+      "episodes": 8,
+      "mean_return": 3.915341565,
+      "mean_fitness": 0.536626222
+    },
+    {
+      "episodes": 12,
+      "mean_return": 5.965434399,
+      "mean_fitness": 0.9328691419
+    },
+    {
+      "episodes": 16,
+      "mean_return": 4.195397276,
+      "mean_fitness": 0.4663654941
+    },
+    {
+      "episodes": 20,
+      "mean_return": 4.402112442,
+      "mean_fitness": 0.4402143311
+    },
+    {
+      "episodes": 24,
+      "mean_return": 4.173341871,
+      "mean_fitness": 0.5941560974
+    },
+    {
+      "episodes": 28,
+      "mean_return": 3.062078165,
+      "mean_fitness": 0.3489741141
+    },
+    {
+      "episodes": 32,
+      "mean_return": 4.901166188,
+      "mean_fitness": 0.4846760402
+    },
+    {
+      "episodes": 36,
+      "mean_return": 4.237019868,
+      "mean_fitness": 0.5214731784
+    },
+    {
+      "episodes": 40,
+      "mean_return": 2.329408422,
+      "mean_fitness": 0.2708073244
+    },
+    {
+      "episodes": 44,
+      "mean_return": 5.312666935,
+      "mean_fitness": 0.5330171576
+    },
+    {
+      "episodes": 48,
+      "mean_return": 4.677740631,
+      "mean_fitness": 0.5245155844
+    },
+    {
+      "episodes": 52,
+      "mean_return": 3.748463981,
+      "mean_fitness": 0.5254839206
+    },
+    {
+      "episodes": 56,
+      "mean_return": 4.074589139,
+      "mean_fitness": 0.4234670882
+    },
+    {
+      "episodes": 60,
+      "mean_return": 5.220153022,
+      "mean_fitness": 0.5522964389
+    },
+    {
+      "episodes": 64,
+      "mean_return": 3.026713009,
+      "mean_fitness": 0.2891504906
+    },
+    {
+      "episodes": 68,
+      "mean_return": 6.344761787,
+      "mean_fitness": 0.7523955557
+    },
+    {
+      "episodes": 72,
+      "mean_return": 5.427802648,
+      "mean_fitness": 0.7016805141
+    },
+    {
+      "episodes": 76,
+      "mean_return": 4.085131191,
+      "mean_fitness": 0.4736449087
+    },
+    {
+      "episodes": 80,
+      "mean_return": 5.86062199,
+      "mean_fitness": 0.7346466106
+    },
+    {
+      "episodes": 84,
+      "mean_return": 5.22159676,
+      "mean_fitness": 0.7121511464
+    },
+    {
+      "episodes": 88,
+      "mean_return": 3.824651831,
+      "mean_fitness": 0.4450680628
+    },
+    {
+      "episodes": 92,
+      "mean_return": 4.392136313,
+      "mean_fitness": 0.5191577184
+    },
+    {
+      "episodes": 96,
+      "mean_return": 3.421815543,
+      "mean_fitness": 0.3931996359
+    },
+    {
+      "episodes": 100,
+      "mean_return": 3.653016135,
+      "mean_fitness": 0.3076719263
+    },
+    {
+      "episodes": 104,
+      "mean_return": 4.069340116,
+      "mean_fitness": 0.4251709313
+    },
+    {
+      "episodes": 108,
+      "mean_return": 5.751148939,
+      "mean_fitness": 0.7575569208
+    },
+    {
+      "episodes": 112,
+      "mean_return": 3.642753307,
+      "mean_fitness": 0.4365524828
+    },
+    {
+      "episodes": 116,
+      "mean_return": 4.626855987,
+      "mean_fitness": 0.5341036171
+    },
+    {
+      "episodes": 120,
+      "mean_return": 3.862967216,
+      "mean_fitness": 0.4930797947
+    },
+    {
+      "episodes": 124,
+      "mean_return": 3.297018705,
+      "mean_fitness": 0.3268344738
+    },
+    {
+      "episodes": 128,
+      "mean_return": 3.705096439,
+      "mean_fitness": 0.4657063275
+    }
+  ]
+}

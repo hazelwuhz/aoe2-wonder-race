@@ -1,0 +1,34 @@
+=== Python RL Benchmark: 128 eps, 4 workers, combined reward ===
+Library: /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/build_real/libaoe2live.dylib
+Start: Thu Nov 26 14:20:19 PST 2026
+--- START q_tab at Thu Nov 26 14:20:19 PST 2026 ---
+libc++abi: terminating due to uncaught exception of type std::runtime_error: cannot open /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/aoe2_revised/data/macro_actions.json
+--- DONE q_tab in 0s at Thu Nov 26 14:20:19 PST 2026 ---
+--- START sarsa_lin at Thu Nov 26 14:20:19 PST 2026 ---
+libc++abi: terminating due to uncaught exception of type std::runtime_error: cannot open /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/aoe2_revised/data/macro_actions.json
+--- DONE sarsa_lin in 0s at Thu Nov 26 14:20:19 PST 2026 ---
+--- START q_lin at Thu Nov 26 14:20:19 PST 2026 ---
+libc++abi: terminating due to uncaught exception of type std::runtime_error: cannot open /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/aoe2_revised/data/macro_actions.json
+--- DONE q_lin in 0s at Thu Nov 26 14:20:19 PST 2026 ---
+--- START mc_lin at Thu Nov 26 14:20:19 PST 2026 ---
+libc++abi: terminating due to uncaught exception of type std::runtime_error: cannot open /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/aoe2_revised/data/macro_actions.json
+--- DONE mc_lin in 0s at Thu Nov 26 14:20:19 PST 2026 ---
+--- START fqi_trees at Thu Nov 26 14:20:19 PST 2026 ---
+libc++abi: terminating due to uncaught exception of type std::runtime_error: cannot open /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/aoe2_revised/data/macro_actions.json
+--- DONE fqi_trees in 1s at Thu Nov 26 14:20:20 PST 2026 ---
+--- START lspi at Thu Nov 26 14:20:20 PST 2026 ---
+libc++abi: terminating due to uncaught exception of type std::runtime_error: cannot open /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/aoe2_revised/data/macro_actions.json
+--- DONE lspi in 0s at Thu Nov 26 14:20:20 PST 2026 ---
+--- START ac at Thu Nov 26 14:20:20 PST 2026 ---
+libc++abi: terminating due to uncaught exception of type std::runtime_error: cannot open /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/aoe2_revised/data/macro_actions.json
+--- DONE ac in 0s at Thu Nov 26 14:20:20 PST 2026 ---
+--- START ac_gae at Thu Nov 26 14:20:20 PST 2026 ---
+libc++abi: terminating due to uncaught exception of type std::runtime_error: cannot open /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/aoe2_revised/data/macro_actions.json
+--- DONE ac_gae in 0s at Thu Nov 26 14:20:20 PST 2026 ---
+--- START ac_shaped at Thu Nov 26 14:20:20 PST 2026 ---
+libc++abi: terminating due to uncaught exception of type std::runtime_error: cannot open /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/aoe2_revised/data/macro_actions.json
+--- DONE ac_shaped in 0s at Thu Nov 26 14:20:20 PST 2026 ---
+--- START ac_dirichlet at Thu Nov 26 14:20:20 PST 2026 ---
+libc++abi: terminating due to uncaught exception of type std::runtime_error: cannot open /Users/hazelwu/Desktop/CS 238/final project/aoe nov 12/aoe2_cpp/aoe2_revised/data/macro_actions.json
+--- DONE ac_dirichlet in 0s at Thu Nov 26 14:20:20 PST 2026 ---
+=== All done: Thu Nov 26 14:20:20 PST 2026 ===
