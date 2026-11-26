@@ -8,7 +8,7 @@ import random
 import statistics
 import time
 
-from benchmark_scouting_oracle import SCOUT_COST, Scenario, compare
+from benchmark_scouting_oracle import SCOUT_COST, WAIT_COST, Scenario, compare
 BUDGETS = (4, 16, 64, 256)
 REPEATS = 400
 
@@ -40,8 +40,23 @@ def select_plan(samples):
     return ("west" if direct else "east"), ()
 
 
+def select_qmdp(samples):
+    """Average fully observed action values, then choose one root action."""
+    west_probability = sum(west for west, _ in samples) / len(samples)
+    values = {"west": west_probability, "east": 1 - west_probability,
+              "wait": 1 - WAIT_COST, "scout": 1 - SCOUT_COST}
+    action = max(values, key=values.get)
+    if action == "wait":
+        # No observation arrives. The same sampled belief selects the next commitment.
+        return action, (west_probability >= 0.5,)
+    return action, ()
+
+
 def exact_execution(model, plan):
     action, commitments = plan
+    if action == "wait":
+        destination = "west" if commitments[0] else "east"
+        return model.commitments(model.west_probability)[destination] - WAIT_COST
     if action != "scout":
         return model.commitments(model.west_probability)[action]
     expected = -SCOUT_COST
@@ -59,26 +74,28 @@ def main():
         "near_indifference": Scenario(2, 0.55, 0.62),
         "strong_west_prior": Scenario(2, 0.97, 0.9),
     }
-    print("case,scenarios,oracle_action,agreement,expected_return,regret,decision_us")
+    print("case,planner,scenarios,oracle_action,agreement,expected_return,regret,decision_us")
     for name, model in models.items():
         (oracle_action, oracle_value), _ = compare(model)
         rng = random.Random(7000)
         pools = [[draw_scenario(model, rng) for _ in range(max(BUDGETS))] for _ in range(REPEATS)]
-        for budget in BUDGETS:
-            agreement, values, latencies = 0, [], []
-            for pool in pools:
-                start = time.perf_counter_ns()
-                plan = select_plan(pool[:budget])
-                latencies.append((time.perf_counter_ns() - start) / 1000)
-                agreement += plan[0] == oracle_action
-                value = exact_execution(model, plan)
-                if value > oracle_value + 1e-12:
-                    raise AssertionError(f"{plan} exceeds exact oracle on {name}")
-                values.append(value)
-            expected = statistics.mean(values)
-            regret = max(0.0, oracle_value - expected)
-            print(f"{name},{budget},{oracle_action},{agreement / REPEATS:.3f},"
-                  f"{expected:.4f},{regret:.4f},{statistics.median(latencies):.2f}")
+        for planner, select in (("scenario", select_plan), ("qmdp", select_qmdp)):
+            for budget in BUDGETS:
+                agreement, values, latencies = 0, [], []
+                for pool in pools:
+                    start = time.perf_counter_ns()
+                    plan = select(pool[:budget])
+                    latencies.append((time.perf_counter_ns() - start) / 1000)
+                    agreement += plan[0] == oracle_action
+                    value = exact_execution(model, plan)
+                    if value > oracle_value + 1e-12:
+                        raise AssertionError(f"{plan} exceeds exact oracle on {name}")
+                    values.append(value)
+                expected = statistics.mean(values)
+                regret = max(0.0, oracle_value - expected)
+                print(f"{name},{planner},{budget},{oracle_action},{agreement / REPEATS:.3f},"
+                      f"{expected:.4f},{regret:.4f},{statistics.median(latencies):.2f}")
+
 
 
 if __name__ == "__main__":
