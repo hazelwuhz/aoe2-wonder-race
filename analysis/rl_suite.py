@@ -316,7 +316,7 @@ def main():
         elif a.algo == "batch":
             # Behavior data for fqi_trees, lspi and the shaping potential: prior w.p. 0.7, else random.
             train, _ = tasks()
-            args = [(train[i % len(train)], "prior", {}, 0.3, 500 + i, True) for i in range(a.episodes)]
+            args = [(train[i % len(train)], "prior", {}, 0.3, 500 + i, True, a.reward_mode) for i in range(a.episodes)]
             out = pool.map(run_episode, args)
             pickle.dump(out, open(a.batch, "wb"))
             extra["episodes"] = len(out)
