@@ -1,16 +1,46 @@
-"""Build aoe2_revised/data/named_map_cache_real.json from the Scenario Editor samples saved on 17-19 Nov 2026.
+"""Build aoe2_revised/data/named_map_cache_real.json from Scenario Editor samples.
 
-Keys are "<map>#<seed>" for the 20 named maps; tables "2" (both players, as saved) and "1" (player 1 only: player 2's start
-objects and owned units dropped, the rest of the map kept). Terrain classes: deep/medium water = water, ordinary shallows =
-amphibious + nofarm. Trees, mines, animals, relics and fish become resource nodes (tile = floor of the unit position).
-Read-only on the scenario files. Usage: python3 tools/import_scenarios.py [--jobs 4]
+Keys are "<map>#<seed>"; tables "2" (both players) and "1" (player 1 only).
+Terrain: deep/medium water=water, shallows=amphibious+nofarm. Trees/mines/animals/
+relics/fish become resource nodes. Read-only. Usage: python3 tools/import_scenarios.py [--jobs 4]
 """
 import argparse, json, math, os, re, sys
 from multiprocessing import Pool
 SCEN = os.path.expanduser("~/Library/Application Support/Feral Interactive/Age Of Empires II/VFS/User/Games/Age of Empires 2 DE/76561198603186953/resources/_common/scenario")
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "aoe2_revised", "data", "named_map_cache_real.json")
-MAPS = ["pilgrims", "migration", "pacific_islands", "bog_islands", "salt_marsh", "nomad", "city_of_lakes", "alpine_lakes", "crater_lake", "socotra",
-        "border_dispute", "chaos_pit", "mired", "enclosed", "shipwreck", "dorothea_quarry", "crater", "volcanic_island", "graupel", "water_nomad"]
+# All maps with at least one saved scenario file (sorted). dorathea_quarry is an
+# alternate spelling for dorothea_quarry; both are handled via the ALIASES table.
+MAPS = [
+    "acclivity", "acropolis", "african_clearing", "aftermath", "alpine_lakes",
+    "amazon_tunnel", "aquarena", "arabia", "arabian_desert", "archipelago",
+    "arena", "atacama", "baltic", "black_forest", "bog_islands", "bogland",
+    "border_dispute", "br_battle_on_ice", "br_el_dorado", "br_fall_of_axum",
+    "br_fall_of_rome", "br_majapahit_empire", "budapest", "canals", "capricious",
+    "cenotes", "chaos_pit", "city_of_lakes", "cliffbound", "coastal",
+    "coastal_forest", "continental", "crater", "crater_lake", "crossroads",
+    "crownwood", "ctr_monsoon", "ctr_pyramid_descent", "ctr_random", "ctr_spiral",
+    "dingos", "dorothea_quarry", "dunesprings", "enclosed", "eruption",
+    "fortified_clearing", "fortress", "four_lakes", "frigid_lake", "ghost_lake",
+    "glacis", "glade", "gold_rush", "golden_pit", "golden_stream", "golden_swamp",
+    "graupel", "graveyards", "greenland", "haboob", "hamburger", "hengehold",
+    "hideout", "highland", "hill_fort", "hollow_woodlands", "islands", "isthmus",
+    "karsts", "kawasan", "kilimanjaro", "land_madness", "land_nomad", "loch_ness",
+    "lombardia", "lowland", "mangrove_jungle", "marketplace", "meadow",
+    "mediterranean", "megarandom", "metropolis", "michi", "migration", "mired",
+    "moats", "mongolia", "morass", "mountain_dunes", "mountain_pass",
+    "mountain_range", "mountain_ridge", "murkwood", "nile_delta", "nomad",
+    "northern_isles", "oasis", "pacific_islands", "paradise_island", "pilgrims",
+    "prairie", "qs_arabia", "qs_arena", "qs_black_forest", "qs_fortified_clearing",
+    "qs_glade", "qs_nomad", "qs_runestones", "rampart", "ravines", "ring_fortress",
+    "river_divide", "rivers", "runestones", "sacred_springs", "salt_marsh",
+    "sandbank", "sandrift", "sardis", "scandinavia", "seasons", "seize_the_mountain",
+    "serengeti", "sherwood_forest", "shipwreck", "shoals", "shrubland", "socotra",
+    "steppe", "stonefront", "stranded", "team_glaciers", "team_islands", "team_moats",
+    "thames", "the_passage", "valley", "volcanic_island", "vulpine", "wade",
+    "water_nomad", "wolf_hill", "yucatan",
+]
+# Alternate folder spellings that map to the canonical key above.
+ALIASES = {"dorothea_quarry": ["dorathea quarry"]}
 WATER = {1, 15, 22, 23, 57, 58, 95, 96, 97, 98, 99, 114, 116, 130}
 SHALLOW = {4, 54, 59, 93, 94, 111, 115}
 HERD = {"sheep", "goat", "pig", "cow_a", "cow_b", "cow_c", "cow_d", "water_buffalo", "llama_a", "turkey", "goose", "yak", "camel", "zebu", "dromedary"}
@@ -99,7 +129,7 @@ def main():
     files = os.listdir(SCEN); jobs = []
     for m in MAPS:
         for seed in range(10):
-            names = [m.replace("_", " ")] + (["dorathea quarry"] if m == "dorothea_quarry" else [])
+            names = [m.replace("_", " ")] + ALIASES.get(m, [])
             cand = [f for f in files for n in names if re.fullmatch(re.escape(n) + r" 1v1 seed +%d\.aoe2scenario" % seed, f)]
             cand.sort(key=lambda f: ("  " in f, f))
             if cand: jobs.append((f"{m}#{seed}", os.path.join(SCEN, cand[0])))

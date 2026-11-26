@@ -88,15 +88,12 @@ int branch_and_bound(MacroEnv& env) {
 }
 
 int sparse_sampling(MacroEnv& env) {
-    // Algorithm 9.4 samples next states. This simulator's macro step is
-    // deterministic, so the sample is over actions: 4 randomly drawn legal ones.
-    // We shuffle first so every legal action has equal chance of being evaluated.
+    // Algorithm 9.4: sample k=4 actions (width parameter), one deterministic
+    // successor each (depth 1). RNG is seeded per-call from env state so the
+    // same legal set gets a fresh shuffle on every planning step.
     auto legal = env.legal_indices();
     if (legal.empty()) return env.prior_index();
-    // Use env's seed-derived hash of legal.size() as a cheap shuffle proxy.
-    // A proper shuffle requires a RNG; use std::shuffle with a fixed seed here
-    // so results are reproducible while still sampling uniformly.
-    static thread_local std::mt19937 rng_ss(42);
+    std::mt19937 rng_ss(static_cast<uint32_t>(env.sim.seed) ^ static_cast<uint32_t>(env.sim.time * 1000));
     std::shuffle(legal.begin(), legal.end(), rng_ss);
     if (static_cast<int>(legal.size()) > 4) legal.resize(4);
     int best = legal.front();
@@ -117,11 +114,11 @@ int heuristic_search(MacroEnv& env) {
     auto legal = env.legal_indices();
     if (legal.empty()) return env.prior_index();
     int prior = env.prior_index();
+    // Strict composite key: (0 if prior else 1, action index). Satisfies
+    // irreflexivity, asymmetry and transitivity by construction.
     std::sort(legal.begin(), legal.end(), [&](int a, int b) {
-        if (a == b) return false;         // irreflexivity: comparator(x,x) must be false
-        if (a == prior) return true;
-        if (b == prior) return false;
-        return a < b;
+        int pa = (a == prior) ? 0 : 1, pb = (b == prior) ? 0 : 1;
+        return pa != pb ? pa < pb : a < b;
     });
     if (static_cast<int>(legal.size()) > 6) legal.resize(6);
     int best = legal.front();
@@ -139,10 +136,23 @@ int heuristic_search(MacroEnv& env) {
 }
 
 int labeled_heuristic(MacroEnv& env) {
-    // A labeled search stops once every considered action has a value and
-    // none of the unlabeled ones can beat the best. With a one-step lookahead
-    // every considered action is labeled after it is scored.
-    return heuristic_search(env);
+    // Sec 9.7–9.8: expand all legal actions (no cap) with a depth-1 forward
+    // value. All successors are labeled in one pass; none can exceed their
+    // evaluated score, so the residual test is trivially satisfied.
+    auto legal = env.legal_indices();
+    if (legal.empty()) return env.prior_index();
+    int best = legal.front();
+    double best_s = -1e300;
+    for (int action : legal) {
+        MacroEnv copy = env;
+        copy.step(action);
+        double s = forward_value(copy, 1);
+        if (s > best_s) {
+            best_s = s;
+            best = action;
+        }
+    }
+    return best;
 }
 
 int open_loop(MacroEnv& env) {
