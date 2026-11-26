@@ -103,3 +103,19 @@ The runner uses a 96-tile land generator, generic civilization, fog, and a
 the run ended. Winner `-1` means no Wonder finished and winner `0` means a
 same-tick draw. Both seats use the supplied frozen vectors. Repeat across the
 same seeds in both seat assignments to account for seat effects.
+
+## Incremental Wonder rollout cost
+
+Build the optional `rollout_probe` target to compare a readiness score, short
+rollouts, and full continuations from the same first-Imperial snapshot.
+
+```bash
+cmake --build build-local --target rollout_probe
+./build-local/rollout_probe results_v11/vectors/hill_topk_b4.vec 120201 120202 120203 120204 > rollout.csv
+```
+
+Each candidate changes the Wonder crew limit and runs the same economy policy
+from an independent copy of the snapshot. The CSV records completion,
+Wonder readiness, and wall-clock microseconds including the copy and score.
+Lookahead `4800` runs to the absolute game deadline at 4800 seconds. Sum
+candidate times when comparing the cost of a full decision.

@@ -49,3 +49,7 @@ target_compile_options(policy_match PRIVATE -O2 -ffp-contract=off)
 add_executable(map_belief_probe EXCLUDE_FROM_ALL tools/map_belief_probe.cpp)
 target_link_libraries(map_belief_probe PRIVATE aoe2live)
 target_compile_options(map_belief_probe PRIVATE -O2 -ffp-contract=off)
+
+add_executable(rollout_probe EXCLUDE_FROM_ALL tools/rollout_probe.cpp)
+target_link_libraries(rollout_probe PRIVATE aoe2live)
+target_compile_options(rollout_probe PRIVATE -O2 -ffp-contract=off)
