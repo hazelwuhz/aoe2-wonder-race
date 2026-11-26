@@ -188,3 +188,9 @@ usage: aoe2sim prior|boom|mcts|hill|cem|ac|draws|wonder|wondersearch|mapcheck --
 gaps start Tue Nov 24 20:52:39 PST 2026
 [start] games 0 train 0.973 test 0.906 W 30/48
 [72 games] games 72 train 0.330 test 0.335 W 0/48
+[144 games] games 144 train 0.231 test 0.250 W 0/48
+[216 games] games 216 train 0.311 test 0.342 W 0/48
+[final] games 288 train 0.590 test 0.589 W 1/48
+real_spsa_all_fixes_s8 done Wed Nov 25 13:23:02 PST 2026
+[start] games 0 train 0.973 test 0.906 W 30/48
+[72 games] games 72 train 0.340 test 0.375 W 0/48
