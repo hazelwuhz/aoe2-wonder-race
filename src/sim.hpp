@@ -14,6 +14,12 @@
 
 namespace aoe {
 
+// Nominal cost for Python score.py compatibility, independent of civilization discounts.
+inline double score_resource_cost(const Json* record) {
+    const Json* cost = record ? record->find("cost") : nullptr;
+    return cost ? cost->num("food") + cost->num("wood") + cost->num("gold") + cost->num("stone") : 0;
+}
+
 std::vector<Point> building_tiles(const Building& b);
 std::vector<Point> adjacent_tiles(const std::vector<Point>& pts);
 
@@ -312,6 +318,7 @@ public:
     bool villager_explore(int villager_id, Point point);  // v5
     bool retreat_impl(int villager_id, bool to_point, Point point);
     bool attack(int villager_id, int target_id);
+    bool race_protects_target(int attacker_owner, int target_id) const;
     bool attack_impl(int villager_id, int target_id);
     bool unit_goto(int unit_id, Point point, const std::string& mode);
     bool unit_goto_impl(int unit_id, Point point, const std::string& mode);

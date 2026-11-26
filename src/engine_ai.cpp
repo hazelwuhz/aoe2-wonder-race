@@ -39,7 +39,7 @@ void Simulation::villager_attack(Villager& villager, double dt) {
     Point storage;
     Point* pos = entity_pos(villager.target_id, storage);
     ResourceNode* node = villager.target_id >= 0 ? world.resources.get(villager.target_id) : nullptr;
-    if (!pos || (node && !node->alive)) {
+    if (!pos || (node && !node->alive) || race_protects_target(villager.owner, villager.target_id)) {
         villager.mode = VMode::Idle;
         villager.target_id = -1;
         villager.path.clear();
@@ -295,7 +295,7 @@ void Simulation::scout_ai(Unit& unit, double dt) {
         Point storage;
         Point* pos = entity_pos(unit.target, storage);
         ResourceNode* node = unit.target >= 0 ? world.resources.get(unit.target) : nullptr;
-        if (!pos || (node && !node->alive)) {
+        if (!pos || (node && !node->alive) || race_protects_target(unit.owner, unit.target)) {
             unit.mode = "idle";
             unit.target = -1;
             return;
@@ -407,7 +407,7 @@ void Simulation::advance_tc_arrows(double dt) {
         int best_id = -1;
         double best_d = 1e18;
         for (auto& e : nearby(center.x, center.y, reach)) {
-            if (e.owner == building->owner) continue;
+            if (e.owner == building->owner || (victory_mode == "wonder_race" && e.owner > 0)) continue;
             Villager* v = villagers.get(e.id);
             Unit* u = v ? nullptr : units.get(e.id);
             if (!v && !u) continue;
@@ -425,7 +425,7 @@ void Simulation::advance_tc_arrows(double dt) {
             if (!node || !node->alive) continue;
             bool hostile = (node->kind == "boar" && node->mode == "chase") ||
                            (node->kind == "sheep" && node->owner != 0 && node->owner != building->owner);
-            if (!hostile) continue;
+            if (!hostile || race_protects_target(building->owner, nid)) continue;
             double d = dist(node->position, center);
             if (d <= reach && d < best_d) {
                 best_d = d;

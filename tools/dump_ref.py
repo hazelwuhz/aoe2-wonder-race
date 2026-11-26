@@ -5,12 +5,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import random
 import sys
 from pathlib import Path
 
-ROOT = Path("/home/w/strategy-games-ai")
-sys.path.insert(0, str(ROOT))
+reference = os.environ.get("AOE2_REVISED_DIR")
+if reference:
+    sys.path.insert(0, str(Path(reference).resolve().parent))
+else:
+    sys.path.append(str(Path(__file__).resolve().parents[2]))
 
 from aoe2_revised.mapgen import WorldMap, generate  # noqa: E402
 from aoe2_revised.model import Building, Point  # noqa: E402
