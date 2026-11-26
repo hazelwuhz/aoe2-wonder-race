@@ -8,6 +8,8 @@ reveals nothing. Utility is completion minus the costs of waiting or scouting.
 from dataclasses import dataclass
 from functools import lru_cache
 
+SCOUT_COST = 0.05
+
 
 @dataclass(frozen=True)
 class Scenario:
@@ -31,7 +33,7 @@ class Scenario:
 
 
 def compare(scenario):
-    costs = {"wait": 0.01, "scout": 0.05}
+    costs = {"wait": 0.01, "scout": SCOUT_COST}
 
     def action_values(intervals, belief, fully_observed_after_action=False):
         values = scenario.commitments(belief)
