@@ -1816,8 +1816,12 @@ int main(int argc, char** argv) {
             if (!phase_lines[c].empty()) g_phase_micro[cands[c].data()] = phase_lines[c];
         std::vector<Task> tasks = parse_tasks(tasks_spec);
         double horizon = seconds_set ? seconds : 3600;
-        auto res = eval_batch(cands, tasks, horizon);
         std::ofstream o(events_path);
+        if (!o) {
+            std::cerr << "evalvecs: cannot open output file " << events_path << "\n";
+            return 1;
+        }
+        auto res = eval_batch(cands, tasks, horizon);
         o << std::setprecision(10);
         for (size_t c = 0; c < cands.size(); ++c)
             for (size_t t = 0; t < tasks.size(); ++t) {
@@ -1825,6 +1829,11 @@ int main(int argc, char** argv) {
                 json_game(o, tasks[t], res[c][t]);
                 o << "}\n";
             }
+        o.close();
+        if (!o) {
+            std::cerr << "evalvecs: failed to write output file " << events_path << "\n";
+            return 1;
+        }
         return 0;
     }
     if (cmd == "dumpstate") {
@@ -2100,6 +2109,16 @@ int main(int argc, char** argv) {
         if (wonder_mode) env.enable_wonder(seconds);
         env.run_prior(seconds);
         print_summary(env.sim);
+        const TrainingUtility score = training_utility(env.sim, env.horizon, env.play_to_wonder);
+        std::cout << "utility_definition scaled_sum_v1\n"
+                  << "utility_age " << score.age << "\n"
+                  << "utility_exploration " << score.exploration << "\n"
+                  << "utility_military " << score.military << "\n"
+                  << "utility_economy " << score.economy << "\n"
+                  << "utility_technology " << score.technology << "\n"
+                  << "utility_society " << score.society << "\n"
+                  << "utility_total " << score.total() << "\n"
+                  << "episode_return " << env.ret << "\n";
         if (!events_path.empty()) {
             std::ofstream out(events_path);
             out << event_blob(env.sim);

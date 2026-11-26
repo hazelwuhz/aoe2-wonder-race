@@ -1,6 +1,7 @@
 #!/bin/bash
 # Transfer + micro benchmark, C++ engine. 15 Nov 2026.
 # Each line: split coords method. 3 searches at a time, 3 threads each.
+set -euo pipefail
 cd "$(dirname "$0")/.."
 R=results_transfer
 jobs=""

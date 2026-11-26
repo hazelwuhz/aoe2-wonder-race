@@ -4896,50 +4896,89 @@ void MacroEnv::apply_action(int action) {
     if (name == "age_building" && next_age_building(pol, sim).empty()) name = "noop";
     else if (name != "age_building" && !pol.legal(sim, name)) name = "noop";
     pol.execute(sim, name);
+    if (play_to_wonder && n_players == 2)
+        opponent.execute(sim, opponent.prior_action(sim));
+}
+
+static double age_return(const Player& player, double horizon, bool include_wonder) {
+    if (horizon <= 0) return 0;
+    auto bonus = [horizon](double t) {
+        return t < 0 ? 0.0 : std::max(0.0, (horizon - t) / horizon);
+    };
+    double value = include_wonder ? bonus(player.wonder_done_at) : 0;
+    for (double t : player.age_completed_at) value += bonus(t);
+    return value;
+}
+
+TrainingUtility training_utility(const Simulation& sim, double horizon, bool include_wonder, int player) {
+    const Player& p = sim.players.at(player);
+    const Json& buildings = sim.mechanics["buildings"];
+    const double reference = 0.2 * score_resource_cost(buildings.find("wonder"));
+    if (reference <= 0) throw std::runtime_error("training utility needs positive Wonder cost");
+
+    double stock = 0, assets = 0, monuments = 0, research = 0;
+    for (double amount : p.stock) stock += amount;
+    const double villager_cost = score_resource_cost(sim.mechanics.find("villager"));
+    for (const auto& item : sim.villagers.data) {
+        if (item.second.owner == player) assets += villager_cost;
+    }
+    for (const auto& item : sim.units.data) {
+        const Unit& unit = item.second;
+        if (unit.owner == player && unit.kind != "scout")
+            assets += score_resource_cost(sim.mechanics["extensions"].find(unit.kind));
+    }
+    for (const auto& item : sim.world.buildings.data) {
+        const Building& building = item.second;
+        if (building.owner != player || !building.complete()) continue;
+        double cost = score_resource_cost(buildings.find(building.kind));
+        if (building.kind == "wonder" || building.kind == "castle") monuments += cost;
+        else assets += cost;
+    }
+    for (const std::string& tech : p.techs)
+        research += score_resource_cost(sim.mechanics["research"].find(tech));
+
+    TrainingUtility result;
+    result.age = age_return(p, horizon, include_wonder) / 3;
+    result.exploration = sim.fog_enabled ? p.fog.explored_fraction() : 1;
+    result.military = 0.2 * p.destroyed_enemy_unit_cost / reference;
+    result.economy = (0.1 * stock + 0.2 * assets) / reference;
+    result.technology = 0.2 * research / reference;
+    result.society = 0.2 * monuments / reference;
+    return result;
+}
+
+// Equal completion times and games unfinished at the deadline are draws.
+static double race_return(const Simulation& sim) {
+    double own = sim.players[1].wonder_done_at, other = sim.players[2].wonder_done_at;
+    if (own == other) return 0;
+    if (own < 0) return -1;
+    if (other < 0) return 1;
+    return own < other ? 1 : -1;
 }
 
 double MacroEnv::step(int action) {
+    if (done) return 0;
     apply_action(action);
     double t_end = std::min(sim.time + interval, horizon);
     while (sim.time + 1e-9 < t_end) {
         pol.update(sim);
         if (n_players >= 2) opponent.update(sim);
         sim.step();
-        bool wonder = false;
-        for (int pid = 1; pid <= sim.n_players; ++pid)
-            if (sim.players[pid].wonder_done_at >= 0) wonder = true;
-        if (play_to_wonder && wonder) break;
+        if (play_to_wonder && sim.winner >= 0) break;
     }
-    double reward = 0;
-    // Actor for a research event is "town_center:<tc_id>"; build player-1's prefix once.
-    std::string p1_tc = "town_center:" + std::to_string(sim.players[1].tc_id);
-    for (int i = event_cursor; i < static_cast<int>(sim.events.size()); ++i) {
-        const Event& e = sim.events[i];
-        // Only credit player 1's own age-up milestones.
-        if (e.kind == "research_completed" && e.actor == p1_tc &&
-            (e.research == "feudal_age" || e.research == "castle_age" || e.research == "imperial_age") &&
-            !seen_ages.count(e.research)) {
-            seen_ages.insert(e.research);
-            reward += std::max(0.0, (horizon - e.time) / horizon);
-        }
+    const Player& p = sim.players[1];
+    done = sim.time + 1e-9 >= horizon ||
+           (play_to_wonder ? sim.winner >= 0 : p.techs.count("imperial_age") != 0);
+    double cumulative;
+    if (play_to_wonder && n_players == 2) {
+        cumulative = done ? race_return(sim) : 0;
+    } else if (done) {
+        cumulative = training_utility(sim, horizon, play_to_wonder).total();
+    } else {
+        cumulative = age_return(p, horizon, false);
     }
-    event_cursor = static_cast<int>(sim.events.size());
-    if (play_to_wonder) {
-        // Check if either player finished a Wonder (determines game-over).
-        bool any_wonder = false;
-        for (int pid = 1; pid <= sim.n_players; ++pid)
-            if (sim.players[pid].wonder_done_at >= 0) any_wonder = true;
-        // Reward only player 1's Wonder completion; losing is worth 0.
-        double p1_wonder = sim.players[1].wonder_done_at;
-        if (p1_wonder >= 0 && !seen_ages.count("wonder")) {
-            seen_ages.insert("wonder");
-            reward += std::max(0.0, (horizon - p1_wonder) / horizon);
-        }
-        if (any_wonder || sim.time + 1e-9 >= horizon) done = true;
-    } else if (sim.time + 1e-9 >= horizon || sim.players[1].techs.count("imperial_age")) {
-        done = true;
-    }
-    ret += reward;
+    const double reward = cumulative - ret;
+    ret = cumulative;
     return reward;
 }
 
@@ -4948,6 +4987,7 @@ void MacroEnv::enable_wonder(double horizon_s) {
     horizon = horizon_s;
     sim.victory_mode = "wonder_race";
     pol.go_wonder = true;
+    opponent.go_wonder = true;
 }
 
 double MacroEnv::run_prior(double until) {

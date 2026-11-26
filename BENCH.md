@@ -86,3 +86,36 @@ Prior minima that day: Python 2.325140747008845, C++ 0.12097, ratio ≈ 19.22.
 | cross-entropy, 8 games | 8.021963 | 0.136931 | 58.58 |
 | actor-critic, 4 episodes | 3.704182 | 0.10696 | 34.63 |
 | MCTS, 4 simulations | 28.864308 | 0.369886 | 78.04 |
+
+## Solo and 1v1 policy transfer
+
+Build the optional runner with `cmake --build build-local --target policy_match`.
+Pass a generator seed, deadline in game seconds, and one policy vector per seat.
+
+```bash
+./build-local/policy_match 110101 4800 results_v11/vectors/hill_topk_b4.vec
+./build-local/policy_match 110101 4800 results_v11/vectors/hill_topk_b4.vec results_v11/vectors/all_fixes.vec
+./build-local/policy_match 110101 4800 results_v11/vectors/all_fixes.vec results_v11/vectors/hill_topk_b4.vec
+```
+
+The runner uses a 96-tile land generator, generic civilization, fog, and a
+0.5-second tick. A finish time of `-1` means that player had yet to finish when
+the run ended. Winner `-1` means no Wonder finished and winner `0` means a
+same-tick draw. Both seats use the supplied frozen vectors. Repeat across the
+same seeds in both seat assignments to account for seat effects.
+
+## Incremental Wonder rollout cost
+
+Build the optional `rollout_probe` target to compare a readiness score, short
+rollouts, and full continuations from the same first-Imperial snapshot.
+
+```bash
+cmake --build build-local --target rollout_probe
+./build-local/rollout_probe results_v11/vectors/hill_topk_b4.vec 120201 120202 120203 120204 > rollout.csv
+```
+
+Each candidate changes the Wonder crew limit and runs the same economy policy
+from an independent copy of the snapshot. The CSV records completion,
+Wonder readiness, and wall-clock microseconds including the copy and score.
+Lookahead `4800` runs to the absolute game deadline at 4800 seconds. Sum
+candidate times when comparing the cost of a full decision.

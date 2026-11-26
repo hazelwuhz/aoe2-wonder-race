@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.16)
 project(aoe2sim LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(AOE2_REVISED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../aoe2_revised" CACHE PATH "aoe2_revised package with simulator data")
+get_filename_component(AOE2_REVISED_DIR "${AOE2_REVISED_DIR}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+add_compile_definitions(AOE2_REVISED_DIR="${AOE2_REVISED_DIR}")
 add_executable(aoe2sim
   src/main.cpp
   src/world.cpp
@@ -38,3 +41,15 @@ target_link_libraries(aoe2view PRIVATE aoe2live z dl)
 target_include_directories(aoe2view PRIVATE src)
 target_compile_options(aoe2view PRIVATE -O2 -Wall -Wno-unused-function)
 set_target_properties(aoe2view PROPERTIES BUILD_RPATH "$ORIGIN")
+
+add_executable(policy_match EXCLUDE_FROM_ALL tools/policy_match.cpp)
+target_link_libraries(policy_match PRIVATE aoe2live)
+target_compile_options(policy_match PRIVATE -O2 -ffp-contract=off)
+
+add_executable(map_belief_probe EXCLUDE_FROM_ALL tools/map_belief_probe.cpp)
+target_link_libraries(map_belief_probe PRIVATE aoe2live)
+target_compile_options(map_belief_probe PRIVATE -O2 -ffp-contract=off)
+
+add_executable(rollout_probe EXCLUDE_FROM_ALL tools/rollout_probe.cpp)
+target_link_libraries(rollout_probe PRIVATE aoe2live)
+target_compile_options(rollout_probe PRIVATE -O2 -ffp-contract=off)

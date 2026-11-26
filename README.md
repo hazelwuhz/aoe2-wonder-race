@@ -22,10 +22,20 @@ That is **not** `Simulation.run_until` with `MacroEco(**PRESETS["boom_30"])`. Th
 ## Build
 
 ```bash
-cd /home/w/strategy-games-ai/aoe2_cpp
-cmake -S . -B build -DCMAKE_CXX_COMPILER=/usr/bin/g++
-cmake --build build -j2
-./build/aoe2sim prior --seed 7000 --seconds 300 --tick 0.5 --legacy 1
+# Run from the repository root. Point this at the reference package directory.
+cmake -S . -B build-local -DAOE2_REVISED_DIR=/path/to/aoe2_revised
+cmake --build build-local -j2
+./build-local/aoe2sim prior --seed 7000 --seconds 300 --tick 0.5 --legacy 1
+```
+
+The data directory must contain `mechanics.json` and `macro_actions.json`. Record the reference package revision or hashes of those two files with benchmark results. CMake defaults to a sibling `aoe2_revised` and resolves the package path at configure time. An existing `build/` may contain a cache from the older checkout.
+
+Set the same package path in the environment when building without CMake or
+running the Python checks. For example, from the repository root:
+
+```bash
+export AOE2_REVISED_DIR=/path/to/aoe2_revised
+AOE2SIM="$PWD/build-local/aoe2sim" tools/parity.sh 7000
 ```
 
 Mechanics are read from `aoe2_revised/data/mechanics.json` (parsed in-tree; no nlohmann dependency). CPython `random.Random` is implemented directly: `random()` is MT19937 `genrand_res53`, and `math.hypot` is CPython's fma-based `vector_norm`.

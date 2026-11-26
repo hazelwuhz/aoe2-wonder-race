@@ -294,17 +294,22 @@ private:
     std::vector<Point> waypoints(Simulation& sim);
 };
 
+// Components match the scaled fields of Python score.training_utility.
+struct TrainingUtility {
+    double age = 0, exploration = 0, military = 0, economy = 0, technology = 0, society = 0;
+    double total() const { return age + exploration + military + economy + technology + society; }
+};
+TrainingUtility training_utility(const Simulation& sim, double horizon, bool include_wonder, int player = 1);
+
 struct MacroEnv {
     Simulation sim;
     Policy pol;
     double horizon = 1800, interval = 20;
     bool play_to_wonder = false;
     bool done = false;
-    int event_cursor = 0;
     double ret = 0;
     int n_players = 1;
     Policy opponent;
-    std::unordered_set<std::string> seen_ages;
     // When set, replaces the prior checklist wherever MacroEnv asks for the prior action
     // (MCTS expansion order and rollouts). Used for actor-critic + MCTS (15 Nov 2026).
     std::shared_ptr<std::function<int(MacroEnv&)>> prior_fn;

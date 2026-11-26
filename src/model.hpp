@@ -295,6 +295,8 @@ struct Player {
     double tc_idle_seconds = 0, pop_capped_seconds = 0, food_wood_integral = 0;
     int villager_deaths = 0;
     double wonder_done_at = -1;
+    double age_completed_at[3] = {-1, -1, -1};  // Feudal, Castle, Imperial
+    double destroyed_enemy_unit_cost = 0;
     // v7 (16 Nov 2026): gather-order options the policy sets each decision (engine defaults = v6).
     int node_choice = 0;             // 0: nearest by straight line (v6); 1: Thompson sampling, see assign_nearest_impl
     int node_pool = 6;               // reachable free nodes considered per gather order (v6 tried 6)
