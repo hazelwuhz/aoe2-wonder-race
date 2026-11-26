@@ -1,13 +1,19 @@
 #!/bin/bash
 # Event-stream parity: C++ aoe2sim vs Python MacroEnv prior rule. Usage: tools/parity.sh SEED [--wonder]
-# Prints the first differing event (or "identical"). Needs build_native/aoe2sim and PYTHONPATH access to aoe2_revised.
+# Set AOE2SIM to choose the executable and AOE2_REVISED_DIR to choose the reference package.
 set -e
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; SEED="${1:-7000}"; W="${2:-}"; T="$(mktemp -d)"
 trap 'rm -rf -- "$T"' EXIT
 flags=()
 if [[ "$W" == "--wonder" ]]; then flags+=("$W"); fi
 "${AOE2SIM:-$HERE/build_native/aoe2sim}" prior --seed "$SEED" "${flags[@]}" --tick 0.5 --legacy 1 --events "$T/c.txt" >/dev/null
-PYTHONPATH="$HERE/..${PYTHONPATH:+:$PYTHONPATH}" python3 - "$SEED" "$W" "$T/p.txt" <<'PY'
+if [[ -n "${AOE2_REVISED_DIR:-}" ]]; then
+    package_parent="$(cd "$AOE2_REVISED_DIR/.." && pwd)"
+    export PYTHONPATH="$package_parent${PYTHONPATH:+:$PYTHONPATH}"
+else
+    export PYTHONPATH="${PYTHONPATH:+$PYTHONPATH:}$HERE/.."
+fi
+python3 - "$SEED" "$W" "$T/p.txt" <<'PY'
 import sys
 from aoe2_revised.macro_actions import MacroEnv
 seed,w,out=int(sys.argv[1]),sys.argv[2]=="--wonder",sys.argv[3]

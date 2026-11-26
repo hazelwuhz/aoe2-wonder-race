@@ -30,6 +30,14 @@ cmake --build build-local -j2
 
 The data directory must contain `mechanics.json` and `macro_actions.json`. Record the reference package revision or hashes of those two files with benchmark results. CMake defaults to a sibling `aoe2_revised` and resolves the package path at configure time. An existing `build/` may contain a cache from the older checkout.
 
+Set the same package path in the environment when building without CMake or
+running the Python checks. For example, from the repository root:
+
+```bash
+export AOE2_REVISED_DIR=/path/to/aoe2_revised
+AOE2SIM="$PWD/build-local/aoe2sim" tools/parity.sh 7000
+```
+
 Mechanics are read from `aoe2_revised/data/mechanics.json` (parsed in-tree; no nlohmann dependency). CPython `random.Random` is implemented directly: `random()` is MT19937 `genrand_res53`, and `math.hypot` is CPython's fma-based `vector_norm`.
 
 ## Intentionally left in Python
