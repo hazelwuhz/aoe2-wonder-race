@@ -5,6 +5,7 @@ data/named_map_cache_real.json
 *.pkl.gz
 
 # Build artifacts
+/build/
 build_*/
 *.o
 *.a

@@ -417,8 +417,6 @@ static int test_ships() {
     return bad;
 }
 
-// The reference is score.training_utility(MacroEnv(7000, horizon=20).sim, 20)
-// after one prior decision with the Python-compatible walking profile.
 static int test_race_combat(const std::string& mechanics) {
     Simulation sim(7000, 0.5, 96, 2, "none", 0, false, true, mechanics);
     sim.victory_mode = "wonder_race";
@@ -446,6 +444,8 @@ static int test_race_combat(const std::string& mechanics) {
     return sim.attack(own->id, other->id) ? 0 : 1;
 }
 
+// The reference is score.training_utility(MacroEnv(7000, horizon=20).sim, 20)
+// after one prior decision with the Python-compatible walking profile.
 static int test_utility(const std::string& mechanics) {
     MacroEnv env(7000, 20, 0.5, true, mechanics);
     env.sim.v14_collide = false;
@@ -492,6 +492,78 @@ static int test_utility(const std::string& mechanics) {
     return 0;
 }
 
+static int test_wall_contingencies(const std::string& mechanics) {
+    Simulation start(7000, 0.5, 96, 2, "none", 0, false, true, mechanics);
+    start.victory_mode = "wonder_race";
+    start.world.resources = {};
+    start.world.buildings = {};
+    start.units = {};
+    for (int y = 0; y < start.world.height; ++y)
+        for (int x = 0; x < start.world.width; ++x)
+            start.world.water[y * start.world.width + x] = y < 44 || y > 46;
+    start.world.invalidate();
+
+    int builder = -1, visitor = -1;
+    for (int id : start.villagers.order) {
+        Villager* villager = start.villagers.get(id);
+        if (villager->owner == 1) {
+            builder = id;
+            villager->position = {42, 45};
+        } else {
+            visitor = id;
+            villager->position = {60, 45};
+        }
+    }
+    if (builder < 0 || visitor < 0) return 1;
+    auto route_open = [](Simulation& sim) {
+        return !find_path(sim.world, {42, 45}, {{60, 45}}).empty();
+    };
+    auto build_segment = [builder](Simulation& sim, Point tile) {
+        const int id = sim.construct("stone_wall", tile, {builder}, 1);
+        if (id < 0) return false;
+        for (int i = 0; i < 160; ++i) {
+            if (sim.world.buildings.get(id)->complete()) return true;
+            sim.step();
+        }
+        return false;
+    };
+
+    constexpr int STONE = static_cast<int>(Resource::Stone);
+    const double initial_stone = start.players[1].stock[STONE];
+    Simulation temporary = start;
+    temporary.villagers.get(visitor)->position = {47, 45};
+    if (!route_open(temporary) || temporary.construct("stone_wall", {47, 45}, {builder}, 1) >= 0 ||
+        temporary.players[1].stock[STONE] != initial_stone ||
+        !build_segment(temporary, {47, 44})) {
+        std::cerr << "wall: expected a blocked tile and an independent segment\n";
+        return 1;
+    }
+    temporary.villagers.get(visitor)->position = {60, 45};
+    if (!build_segment(temporary, {47, 45}) || !build_segment(temporary, {47, 46}) ||
+        route_open(temporary) || temporary.villagers.get(builder)->position.x >= 47) {
+        std::cerr << "wall: primary line should close after the visitor moves\n";
+        return 1;
+    }
+
+    Simulation permanent = start;
+    permanent.world.water[45 * permanent.world.width + 47] = 1;
+    permanent.world.invalidate();
+    if (!route_open(permanent) || permanent.construct("stone_wall", {47, 45}, {builder}, 1) >= 0)
+        return 1;
+    for (double y : {44.0, 45.0, 46.0}) {
+        if (!build_segment(permanent, {50, y})) {
+            std::cerr << "wall: alternate line segment failed at y=" << y << '\n';
+            return 1;
+        }
+    }
+    if (route_open(permanent) || permanent.villagers.get(builder)->position.x >= 50) {
+        std::cerr << "wall: alternate line should close with a builder exit\n";
+        return 1;
+    }
+    std::cout << "wall retry and alternate closure ok\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -499,6 +571,7 @@ int main(int argc, char** argv) {
     if (cmd == "paths") return test_paths(argv[2]) ? 1 : 0;
     if (cmd == "race-combat" && argc == 3) return test_race_combat(argv[2]);
     if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
+    if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }
