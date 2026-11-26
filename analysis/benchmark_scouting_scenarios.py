@@ -4,6 +4,7 @@ The timer measures policy selection with the scenario bank already available.
 It excludes scenario generation and exact post-selection utility evaluation.
 """
 
+import math
 import random
 import statistics
 import time
@@ -52,6 +53,58 @@ def select_qmdp(samples):
     return action, ()
 
 
+class UctNode:
+    def __init__(self, actions):
+        self.actions = actions
+        self.visits = dict.fromkeys(actions, 0)
+        self.rewards = dict.fromkeys(actions, 0.0)
+
+    def select(self):
+        for action in self.actions:
+            if self.visits[action] == 0:
+                return action
+        log_visits = math.log(sum(self.visits.values()))
+        return max(self.actions, key=lambda action: self.mean(action)
+                   + 0.7 * math.sqrt(log_visits / self.visits[action]))
+
+    def mean(self, action):
+        return self.rewards[action] / self.visits[action] if self.visits[action] else -math.inf
+
+    def update(self, action, reward):
+        self.visits[action] += 1
+        self.rewards[action] += reward
+
+    def best(self):
+        return max(self.actions, key=self.mean)
+
+
+def select_pomcp(samples):
+    """Root-sampled UCT with history nodes for the two-interval fixture."""
+    commitments = ("west", "east")
+    root = UctNode((*commitments, "wait", "scout"))
+    wait = UctNode(commitments)
+    scout = (UctNode(commitments), UctNode(commitments))
+    for west, hint in samples:
+        # Both choices use visit statistics only. Hidden state supplies reward.
+        action = root.select()
+        if action in commitments:
+            reward = float((action == "west") == west)
+        else:
+            node = wait if action == "wait" else scout[hint]
+            destination = node.select()
+            reward = float((destination == "west") == west)
+            node.update(destination, reward)
+            reward -= WAIT_COST if action == "wait" else SCOUT_COST
+        root.update(action, reward)
+
+    action = root.best()
+    if action == "scout":
+        return action, tuple(node.best() == "west" for node in scout)
+    if action == "wait":
+        return action, (wait.best() == "west",)
+    return action, ()
+
+
 def exact_execution(model, plan):
     action, commitments = plan
     if action == "wait":
@@ -79,7 +132,8 @@ def main():
         (oracle_action, oracle_value), _ = compare(model)
         rng = random.Random(7000)
         pools = [[draw_scenario(model, rng) for _ in range(max(BUDGETS))] for _ in range(REPEATS)]
-        for planner, select in (("scenario", select_plan), ("qmdp", select_qmdp)):
+        planners = (("scenario", select_plan), ("qmdp", select_qmdp), ("pomcp", select_pomcp))
+        for planner, select in planners:
             for budget in BUDGETS:
                 agreement, values, latencies = 0, [], []
                 for pool in pools:
