@@ -525,6 +525,8 @@ bool Simulation::age_requirements_met(const std::string& name, int player) const
 }
 
 bool Simulation::queue_villager_impl(int player) {
+    const Building* town = tc(player);
+    if (!town || !town->complete()) return reject("no_town_center");
     const Json& spec = mechanics["villager"];
     if (!can_afford(spec["cost"], player)) return reject("cost");
     pay(spec["cost"], player);

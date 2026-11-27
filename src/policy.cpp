@@ -4087,6 +4087,10 @@ void Policy::update(Simulation& sim) {
 
 bool Policy::legal(Simulation& sim, const std::string& action) {
     Player& p = pl(sim);
+    // Let the settlement controller land and finish the first Town Center
+    // before macro orders can spend its wood or divert builders.
+    if (!sim.legacy_gather_reach && sim.world.start_transports > 0 && !have(sim, "town_center", true))
+        return action == "noop";
     double wood = p.stock[(int)Resource::Wood];
     if (action == "noop" || action == "priority_balanced" || action.rfind("priority_", 0) == 0) return true;
     auto any_kind = [&](const std::string& k) {
@@ -4881,9 +4885,7 @@ std::vector<int> MacroEnv::legal_indices() {
     std::vector<int> out;
     const auto& names = macro_actions();
     for (int i = 0; i < static_cast<int>(names.size()); ++i) {
-        const std::string& name = names[i];
-        bool ok = name == "age_building" ? !next_age_building(pol, sim).empty() : pol.legal(sim, name);
-        if (ok) out.push_back(i);
+        if (pol.legal(sim, names[i])) out.push_back(i);
     }
     if (out.empty()) out.push_back(0);
     return out;
@@ -4893,8 +4895,7 @@ void MacroEnv::apply_action(int action) {
     const auto& names = macro_actions();
     if (action < 0 || action >= static_cast<int>(names.size())) action = 0;
     std::string name = names[action];
-    if (name == "age_building" && next_age_building(pol, sim).empty()) name = "noop";
-    else if (name != "age_building" && !pol.legal(sim, name)) name = "noop";
+    if (!pol.legal(sim, name)) name = "noop";
     pol.execute(sim, name);
     if (play_to_wonder && n_players == 2)
         opponent.execute(sim, opponent.prior_action(sim));
