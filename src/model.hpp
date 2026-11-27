@@ -128,6 +128,7 @@ struct Villager {
     double carried_amount = 0;
     double active_seconds = 0, walking_seconds = 0, idle_seconds = 0;
     double walked = 0;  // tiles walked (15 Nov 2026)
+    double loaded_return_tiles = 0;
     double stuck_seconds = 0;  // seconds with a path but no movement (blocked by units/buildings)
     double crowd_wait = 0;     // v14: detour length (tiles) still to walk from the last step
     double crowd_seconds = 0;  // v14: total seconds spent on detours around standing villagers (diagnostic)
@@ -170,6 +171,7 @@ struct Unit {
     double carried_amount = 0;
     Point sail_to;
     bool has_sail = false;
+    std::unordered_set<int> water_scout_attempts;
     Point unload_stuck_at;          // v11: where a sailing transport last made progress
     double unload_stuck_s = 0;      // v11: seconds without progress toward sail_to
 };

@@ -835,18 +835,22 @@ void pilgrims_kit(WorldMap& world, const Json& mechanics) {
 }
 
 WorldMap generate_named(const std::string& key, int n_players, const Json& mechanics, int size) {
-    if (!named_map_key(key)) throw std::runtime_error("unknown named map " + key);
+    const bool from_editor = key.find('#') != std::string::npos;
+    if (!from_editor && !named_map_key(key)) throw std::runtime_error("unknown named map " + key);
     if (n_players != 1 && n_players != 2) throw std::runtime_error("n_players");
-    if (size != 120 && key.find('#') == std::string::npos) throw std::runtime_error("named maps are Tiny, side 120");
+    if (size != 120 && !from_editor) throw std::runtime_error("named maps are Tiny, side 120");
     // AOE_NAMED_MAP_CACHE overrides the file (e.g. named_map_cache_basepack.json, see tools/patch_named_basepack.py).
-    const Json* real_ptr = nullptr;
-    if (key.find('#') != std::string::npos) {  // loaded on first use only
-        static const Json real_cache = load_json_file(std::getenv("AOE_REAL_MAP_CACHE") ? std::string(std::getenv("AOE_REAL_MAP_CACHE")) : std::string(AOE2_REVISED_DIR "/data/named_map_cache_real.json"));
-        real_ptr = &real_cache;
-    }
-    static const Json cache = load_json_file(std::getenv("AOE_NAMED_MAP_CACHE") ? std::string(std::getenv("AOE_NAMED_MAP_CACHE"))
-                                                                               : std::string(AOE2_REVISED_DIR "/data/named_map_cache_v13.json"));  // v13 (18 Nov 2026): v12 + ordinary shallows walkable and buildable, no farms (nofarm mask); v12: min_distance_to_players for global objects, no wreck transport
-    const Json& table = (real_ptr ? *real_ptr : cache)[std::to_string(n_players)];
+    const Json& cache = [&]() -> const Json& {
+        if (from_editor) {
+            const char* path = std::getenv("AOE_REAL_MAP_CACHE");
+            static const Json real_cache = load_json_file(path ? path : AOE2_REVISED_DIR "/data/named_map_cache_real.json");
+            return real_cache;
+        }
+        const char* path = std::getenv("AOE_NAMED_MAP_CACHE");
+        static const Json named_cache = load_json_file(path ? path : AOE2_REVISED_DIR "/data/named_map_cache_v13.json");
+        return named_cache;
+    }();
+    const Json& table = cache[std::to_string(n_players)];
     if (!table.has(key)) throw std::runtime_error("named map cache missing " + key);
     const Json& entry = table[key];
     WorldMap world;
@@ -855,7 +859,7 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
     world.option = "named";
     world.map_key = named_base_key(key);
     const std::string& bits = entry["water"].s;
-    if (key.find('#') != std::string::npos) {  // real samples: Socotra 96, Migration 132, Nomad 126, Pacific Islands 144
+    if (from_editor) {  // real samples: Socotra 96, Migration 132, Nomad 126, Pacific Islands 144
         size = static_cast<int>(std::lround(std::sqrt(static_cast<double>(bits.size()))));
         world.width = size;
         world.height = size;

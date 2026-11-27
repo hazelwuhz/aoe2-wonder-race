@@ -36,8 +36,8 @@ def select(records, solo):
             values[candidate] = sum(1 + (DEADLINE - r[4]) / DEADLINE for r in games if r[4] >= 0) / len(games)
         else:
             values[candidate] = statistics.mean(r[5] for r in games)
-    # Preserve pool order for tied selection scores. The scores reveal ties.
-    return max(values, key=values.get), values
+    best = max(values.values())
+    return [candidate for candidate in CANDIDATES if values[candidate] == best], values
 
 
 def main():
@@ -62,9 +62,10 @@ def main():
         race, race_scores = select(train, False)
         print("selected solo", solo, solo_scores, flush=True)
         print("selected race", race, race_scores, flush=True)
+        selected = list(dict.fromkeys(solo + race))
         test_jobs = [
             (candidate, seed, seat, opponent)
-            for candidate in dict.fromkeys((solo, race))
+            for candidate in selected
             for seed in TEST_SEEDS
             for seat, opponent in [(0, ""), (1, "start"), (2, "start"), (1, "hill_topk_b4"), (2, "hill_topk_b4")]
         ]
@@ -74,7 +75,7 @@ def main():
             writer.writerow(["split", "candidate", "seed", "seat", "opponent", "finish", "outcome"])
             writer.writerows(("train", *r) for r in train)
             writer.writerows(("test", *r) for r in test)
-        for candidate in dict.fromkeys((solo, race)):
+        for candidate in selected:
             games = [r for r in test if r[0] == candidate]
             solo_games = [r for r in games if r[2] == 0]
             finishes = [r[4] for r in solo_games if r[4] >= 0]

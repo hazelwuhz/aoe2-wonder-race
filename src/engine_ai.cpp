@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <unordered_map>
 
 namespace aoe {
@@ -155,6 +156,15 @@ void Simulation::gather(Villager& villager, double dt) {
     double yield = hunt ? civ.hunt_yield_mul : 1.0;  // v10 Goths: food credited per unit taken from the animal
     double available = carry - villager.carried_amount;
     double taken = std::min(rate * dt, std::min(available / yield, node->amount));
+    if (measure_gathering && taken > 0) {
+        auto& stats = gathering_stats[villager.owner];
+        if (node->kind == "deer") stats.deer_taken[node->id] += taken;
+        if (node->kind == "boar") stats.boar_taken[node->id] += taken;
+        if (node->kind == "sheep") stats.sheep_taken[node->id] += taken;
+        if (node->kind == "berries") stats.berry_food_taken += taken;
+        if (node->kind == "farm") stats.farm_food_taken += taken;
+        if (node->kind == "fish") stats.villager_shore_fish_food_taken += taken;
+    }
     node->amount -= taken;
     double gathered = taken * yield;
     if (node->amount <= EPS) {
@@ -184,15 +194,22 @@ void Simulation::gather(Villager& villager, double dt) {
 }
 
 void Simulation::send_to_dropoff(Villager& villager, const std::string& node_kind) {
+    if (measure_gathering && villager.mode != VMode::Return) villager.loaded_return_tiles = 0;
     std::vector<Building*> candidates;
     for (int id : world.buildings.order) {
         Building* b = world.buildings.get(id);
         if (!b || b->owner != villager.owner || !b->complete()) continue;
         if (drops(mechanics, b->kind, node_kind)) candidates.push_back(b);
     }
-    std::stable_sort(candidates.begin(), candidates.end(), [&](Building* a, Building* b) {
-        return dist(villager.position, a->center()) < dist(villager.position, b->center());
-    });
+    // Preserve the reference movement rules for legacy parity runs.
+    if (legacy_gather_reach) {
+        std::stable_sort(candidates.begin(), candidates.end(), [&](Building* a, Building* b) {
+            return dist(villager.position, a->center()) < dist(villager.position, b->center());
+        });
+    }
+    Building* chosen = nullptr;
+    std::vector<Point> best_path;
+    double best_distance = std::numeric_limits<double>::infinity();
     for (Building* building : candidates) {
         // v9 drop_edge >= 0: deposit only within drop_edge tiles of the footprint's edge; the walk ends
         // half that gap from the edge. v8: within 1.5 tiles of any footprint tile's centre.
@@ -205,11 +222,12 @@ void Simulation::send_to_dropoff(Villager& villager, const std::string& node_kin
             for (Point tile : building_tiles(*building)) {
                 if (dist(villager.position, tile) <= 1.5) beside = true;
             }
+        if (!legacy_gather_reach && drop_edge >= 0 && edge_gap(villager.position) - drop_edge >= best_distance)
+            continue;
         if (beside) {
-            villager.mode = VMode::Return;
-            villager.target_id = building->id;
-            villager.path.clear();
-            return;
+            chosen = building;
+            best_path.clear();
+            break;
         }
         auto goals = adjacent_tiles(building_tiles(*building));
         auto path = find_path(world, villager.position, goals);
@@ -219,11 +237,25 @@ void Simulation::send_to_dropoff(Villager& villager, const std::string& node_kin
                 Point fin = approach_point(stand, closest_on_tiles(stand, x0, y0, x1, y1), drop_edge * 0.5);
                 if (fin.x != stand.x || fin.y != stand.y) path.push_back(fin);
             }
-            villager.mode = VMode::Return;
-            villager.target_id = building->id;
-            villager.path = std::move(path);
-            return;
+            double distance = 0;
+            Point previous = villager.position;
+            for (Point next : path) {
+                distance += dist(previous, next);
+                previous = next;
+            }
+            if (distance < best_distance) {
+                chosen = building;
+                best_distance = distance;
+                best_path = std::move(path);
+                if (legacy_gather_reach || distance == 0) break;
+            }
         }
+    }
+    if (chosen) {
+        villager.mode = VMode::Return;
+        villager.target_id = chosen->id;
+        villager.path = std::move(best_path);
+        return;
     }
     villager.mode = VMode::Idle;
     record("no_dropoff", sid("villager", villager.id));
@@ -232,6 +264,12 @@ void Simulation::send_to_dropoff(Villager& villager, const std::string& node_kin
 void Simulation::deposit(Villager& villager) {
     if (villager.has_carried) {
         double amount = villager.carried_amount;
+        if (measure_gathering && amount > 0) {
+            auto& stats = gathering_stats[villager.owner];
+            const int resource = static_cast<int>(villager.carried_kind);
+            ++stats.deposits[resource];
+            stats.delivered_return_tiles[resource] += villager.loaded_return_tiles;
+        }
         players[villager.owner].stock[(int)villager.carried_kind] += amount;
         players[villager.owner].gathered[(int)villager.carried_kind] += amount;
         record("deposit", sid("villager", villager.id));
@@ -240,6 +278,7 @@ void Simulation::deposit(Villager& villager) {
     if (resume >= 0 && players[villager.owner].node_choice == 1) players[villager.owner].ts_ab[resume].first += 1;  // v7 TS credit
     villager.has_carried = false;
     villager.carried_amount = 0;
+    villager.loaded_return_tiles = 0;
     villager.resume_resource_id = -1;
     villager.mode = VMode::Idle;
     villager.target_id = -1;
