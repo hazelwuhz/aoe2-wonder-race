@@ -719,6 +719,37 @@ static int test_dropoff_walking_distance(const std::string& mechanics) {
     return 0;
 }
 
+static int test_keep_dock_builder(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.world.resources = {};
+    auto* town = sim.tc(1);
+    if (!town) return 1;
+    town->position = {40, 40};
+    for (int y = 0; y < sim.world.height; ++y)
+        for (int x = 0; x < sim.world.width; ++x)
+            sim.world.water[y * sim.world.width + x] = y >= 50;
+    sim.world.invalidate();
+
+    const int builder = sim.villagers.order.front();
+    sim.villagers.get(builder)->position = {40, 49};
+    sim.players[1].stock[static_cast<int>(Resource::Wood)] = sim.building_cost("dock", 1).num("wood");
+    const int dock = sim.construct("dock", {40, 50}, {builder}, 1);
+    if (dock < 0 || sim.age_requirements_met("feudal_age", 1)) return 1;
+    Policy policy = Policy::prior_rule();
+    policy.initialized = true;
+    policy.update(sim);
+    const auto* worker = sim.villagers.get(builder);
+    if (worker->target_id != dock || (worker->mode != VMode::WalkBuild && worker->mode != VMode::Build))
+        return 1;
+    for (int i = 0; i < 300 && !sim.world.buildings.get(dock)->complete(); ++i) {
+        sim.step();
+        policy.update(sim);
+    }
+    if (!sim.world.buildings.get(dock)->complete()) return 1;
+    std::cout << "dock construction continues during an age-up wood shortage\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -731,6 +762,7 @@ int main(int argc, char** argv) {
     if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
+    if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }

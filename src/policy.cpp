@@ -2703,7 +2703,7 @@ void Policy::gather_for_next_age(Simulation& sim) {
                     if (!b) continue;
                     if (b->kind == "market" || b->kind == "blacksmith" || b->kind == "university" ||
                         b->kind == "monastery" || b->kind == "barracks" || b->kind == "lumber_camp" || b->kind == "mill" ||
-                        b->kind == "mining_camp" || b->kind == "town_center" || b->kind == "house")
+                        b->kind == "mining_camp" || b->kind == "town_center" || b->kind == "house" || b->kind == "dock")
                         continue;
                     v->mode = VMode::Idle;
                     v->target_id = -1;
