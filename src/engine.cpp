@@ -1436,20 +1436,21 @@ bool Simulation::other_shore(const Unit& ship, Point& out) const {
     }
 
     bool any = false;
-    size_t best_size = 0;
-    double best_distance = std::numeric_limits<double>::infinity();
+    std::tuple<bool, size_t, double> best;
     for (size_t c = 0; c < comps.size(); ++c) {
-        if (static_cast<int>(c) == home || comps[c].size() < best_size) continue;
+        const bool other_land = static_cast<int>(c) != home;
+        if (any && std::get<0>(best) && !other_land) continue;
         for (Point tile : comps[c]) {
             if (!world.walkable(tile)) continue;
             for (int d = 0; d < 4; ++d) {
                 const int wx = static_cast<int>(tile.x) + dx[d], wy = static_cast<int>(tile.y) + dy[d];
                 if (!world.in_bounds_xy(wx, wy) || !reachable[wy * w + wx]) continue;
                 const Point shore{static_cast<double>(wx), static_cast<double>(wy)};
-                const double distance = dist(ship.position, shore);
-                if (comps[c].size() == best_size && distance >= best_distance) continue;
-                best_size = comps[c].size();
-                best_distance = distance;
+                // If no other land can be reached, unload at the nearest
+                // coast on the current land instead of leaving passengers aboard.
+                const auto candidate = std::make_tuple(other_land, comps[c].size(), -dist(ship.position, shore));
+                if (any && candidate <= best) continue;
+                best = candidate;
                 out = shore;
                 any = true;
             }

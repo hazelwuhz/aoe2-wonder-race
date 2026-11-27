@@ -618,7 +618,16 @@ static int test_reachable_automatic_shore(const std::string& mechanics) {
     sim.units.set(ship, std::move(transport));
     const int passenger = sim.villagers.order.front();
     sim.villagers.get(passenger)->position = {9, 40};
-    if (!sim.embark(ship, passenger) || !sim.order_unload(ship)) return 1;
+    if (!sim.embark(ship, passenger)) return 1;
+    auto home_only = sim;
+    std::fill(home_only.world.water.begin(), home_only.world.water.end(), 1);
+    home_only.world.water[40 * width + 9] = 0;
+    home_only.world.invalidate();
+    if (!home_only.order_unload(ship)) return 1;
+    const auto* safe = home_only.villagers.get(passenger);
+    if (safe->mode == VMode::Aboard || safe->position.x != 9) return 1;
+
+    if (!sim.order_unload(ship)) return 1;
     const auto* boat = sim.units.get(ship);
     if (boat->sail_to.x != 46 || boat->path.empty()) return 1;
     for (int i = 0; i < 120 && sim.villagers.get(passenger)->mode == VMode::Aboard; ++i) sim.step();
