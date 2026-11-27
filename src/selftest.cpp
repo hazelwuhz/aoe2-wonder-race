@@ -1002,6 +1002,69 @@ static int test_wonder_clearance(const std::string& mechanics) {
     return 0;
 }
 
+static int test_relic_monk_housing(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.world.resources = {};
+    sim.units = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    sim.world.unbuildable.clear();
+    auto* town = sim.tc(1);
+    if (!town) return 1;
+    town->position = {32, 32};
+
+    Building monastery;
+    monastery.id = sim.next_entity_id++;
+    monastery.kind = "monastery";
+    monastery.position = {45, 34};
+    monastery.width = monastery.height = 3;
+    sim.world.buildings.set(monastery.id, monastery);
+    for (int i = 0; i < 4; ++i) {
+        Building house;
+        house.id = sim.next_entity_id++;
+        house.kind = "house";
+        house.position = {double(32 + 3 * i), 29};
+        house.width = house.height = 2;
+        sim.world.buildings.set(house.id, house);
+    }
+
+    for (int id : sim.villagers.order) sim.villagers.get(id)->position = {38, 35};
+    while (sim.population(1) < sim.pop_cap(1)) {
+        Villager worker;
+        worker.id = sim.next_entity_id++;
+        worker.position = {38, 35};
+        sim.villagers.set(worker.id, worker);
+    }
+    ResourceNode relic;
+    relic.id = sim.next_entity_id++;
+    relic.kind = "relic";
+    relic.position = {43, 40};
+    relic.amount = 1;
+    sim.world.resources.set(relic.id, relic);
+    auto& player = sim.players[1];
+    player.known.set(relic.id, {relic.id, relic.kind, 43, 40, 1, true});
+    player.age = "castle";
+    player.techs.insert("loom");
+    player.stock[0] = 0;
+    player.stock[1] = sim.building_cost("house", 1).num("wood");
+    player.stock[2] = sim.mechanics["monk"]["cost"].num("gold");
+    player.stock[3] = 0;
+    sim.world.invalidate();
+
+    auto policy = Policy::boom_rule();
+    policy.initialized = true;
+    for (int ticks = 0; ticks < 500; ++ticks) {
+        policy.update(sim);
+        sim.step();
+        const auto* node = sim.world.resources.get(relic.id);
+        if (node && node->mode == "garrisoned") {
+            std::cout << "Housing frees room for the first monk to collect a relic\n";
+            return 0;
+        }
+    }
+    std::cerr << "The completed monastery could not produce a monk at the population cap\n";
+    return 1;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1017,6 +1080,7 @@ int main(int argc, char** argv) {
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
     if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);
     if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
+    if (cmd == "relic-monk-housing" && argc == 3) return test_relic_monk_housing(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
     if (cmd == "satellite-dropoffs" && argc == 3) {
         if (test_satellite_dropoffs(argv[2], false)) return 1;
