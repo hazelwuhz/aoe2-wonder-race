@@ -2927,14 +2927,19 @@ void Policy::satellite_camps(Simulation& sim) {
     int a[5];
     sim.regions_at(sim.tc_center(player), a);  // refreshes the regions (at most once per tick)
     if (w.region.empty()) return;
-    std::unordered_set<int> served;  // regions beside one of the player's drop-off buildings (finished or not)
+    std::unordered_map<int, std::unordered_set<std::string>> served;
     for (int id : w.buildings.order) {
         const Building* b = w.buildings.get(id);
         if (!b || b->owner != player) continue;
-        if (b->kind != "town_center" && sim.mechanics["buildings"][b->kind]["dropoff"].a.empty()) continue;
+        // Include foundations so a camp already ordered for this resource is not placed again.
+        const auto& accepted = sim.mechanics["buildings"][b->kind]["dropoff"].a;
+        if (accepted.empty()) continue;
         for (Point t : adjacent_tiles(building_tiles(*b))) {
             int x = static_cast<int>(t.x), y = static_cast<int>(t.y);
-            if (w.in_bounds_xy(x, y) && w.region[y * w.width + x] >= 0) served.insert(w.region[y * w.width + x]);
+            if (!w.in_bounds_xy(x, y)) continue;
+            int region = w.region[y * w.width + x];
+            if (region < 0) continue;
+            for (const auto& resource : accepted) served[region].insert(resource.s);
         }
     }
     std::map<int, std::vector<Villager*>> by_region;
@@ -2942,17 +2947,17 @@ void Policy::satellite_camps(Simulation& sim) {
         if (v->mode == VMode::Aboard || v->mode == VMode::Boarding || v->mode == VMode::Build || v->mode == VMode::WalkBuild) continue;
         int n = sim.regions_at(v->position, a);
         if (n == 0) continue;
-        bool ok = false;
-        for (int k = 0; k < n; ++k)
-            if (served.count(a[k])) ok = true;
-        if (!ok) by_region[a[0]].push_back(v);
+        by_region[a[0]].push_back(v);
     }
     const Player& p = pl(sim);
     bool late = p.age == "castle" || p.age == "imperial";
     for (auto& [r, vs] : by_region) {
         if (vs.size() < 2) continue;
         Point from = vs[0]->position;
+        const auto& accepted = served[r];
         auto nearest_in = [&](std::initializer_list<const char*> kinds, Point& out) {
+            if (std::all_of(kinds.begin(), kinds.end(), [&](const char* kind) { return accepted.count(kind); }))
+                return false;
             double bd = 1e18;
             bool found = false;
             for (int id : p.known.order) {
@@ -2963,7 +2968,7 @@ void Policy::satellite_camps(Simulation& sim) {
                 bool want = false;
                 for (const char* kd : kinds)
                     if (node->kind == kd) want = true;
-                if (!want || !sim.node_reachable_from(from, *node)) continue;
+                if (!want || accepted.count(node->kind) || !sim.node_reachable_from(from, *node)) continue;
                 double d = dist(node->position, from);
                 if (d < bd) {
                     bd = d;

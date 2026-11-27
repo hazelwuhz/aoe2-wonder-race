@@ -750,6 +750,63 @@ static int test_keep_dock_builder(const std::string& mechanics) {
     return 0;
 }
 
+static int test_satellite_dropoffs(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.v16_camps = true;
+    sim.world.resources = {};
+    auto* town = sim.tc(1);
+    if (!town || sim.villagers.order.size() < 2) return 1;
+    town->position = {20, 40};
+    for (int y = 0; y < sim.world.height; ++y)
+        for (int x = 0; x < sim.world.width; ++x)
+            sim.world.water[y * sim.world.width + x] = x >= 44 && x <= 47;
+    const int first = sim.villagers.order[0];
+    const int second = sim.villagers.order[1];
+    sim.villagers.get(first)->position = {60, 40};
+    sim.villagers.get(second)->position = {61, 40};
+
+    Building mine;
+    mine.id = sim.next_entity_id++;
+    mine.kind = "mining_camp";
+    mine.position = {58, 44};
+    mine.width = mine.height = 2;
+    sim.world.buildings.set(mine.id, mine);
+
+    ResourceNode tree;
+    tree.id = sim.next_entity_id++;
+    tree.kind = "wood";
+    tree.position = {62, 43};
+    tree.amount = 100;
+    tree.passable = false;
+    sim.world.resources.set(tree.id, tree);
+    sim.players[1].known.set(tree.id, {tree.id, tree.kind, tree.position.x, tree.position.y, tree.amount, true});
+    sim.players[1].stock[static_cast<int>(Resource::Wood)] = 500;
+    sim.world.invalidate();
+
+    Policy policy = Policy::prior_rule();
+    policy.initialized = true;
+    policy.update(sim);
+    const auto built_lumber_camps = sim.probes["v16_satellite:lumber_camp"];
+    if (built_lumber_camps != 1) {
+        std::cerr << "Expected a lumber camp on the island with a mining camp\n";
+        return 1;
+    }
+    for (int id : {first, second}) {
+        auto* worker = sim.villagers.get(id);
+        worker->mode = VMode::Idle;
+        worker->target_id = -1;
+        worker->path.clear();
+    }
+    sim.time += 10;
+    policy.update(sim);
+    if (sim.probes["v16_satellite:lumber_camp"] != 1) {
+        std::cerr << "A pending lumber camp should prevent a duplicate order\n";
+        return 1;
+    }
+    std::cout << "satellite camps cover their own resource types\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -763,6 +820,7 @@ int main(int argc, char** argv) {
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
     if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);
+    if (cmd == "satellite-dropoffs" && argc == 3) return test_satellite_dropoffs(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }
