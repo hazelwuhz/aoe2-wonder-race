@@ -1623,7 +1623,8 @@ bool Simulation::order_unload_at_impl(int ship_id, Point water_tile) {
     Point g = tile_of(water_tile);
     int gx = static_cast<int>(g.x), gy = static_cast<int>(g.y);
     if (!world.in_bounds_xy(gx, gy) || !world.sail_at(gx, gy)) return reject("not_water");
-    if (dist(ship->position, g) < 1.2) {
+    const Point current_tile = tile_of(ship->position);
+    if (current_tile.x == g.x && current_tile.y == g.y) {
         if (unload_passengers(ship_id) > 0) return true;
         return reject("no_shore_tile");
     }
@@ -1684,7 +1685,10 @@ void Simulation::advance_transport(Unit& unit, double speed, double dt) {
         while (!unit.path.empty() && dist(unit.position, unit.path.front()) < 0.3) unit.path.erase(unit.path.begin());
         if (unit.path.size() > 1) ship_toward(unit, unit.path.front(), speed, dt);
         else if (dist(unit.position, unit.sail_to) >= 0.4) ship_toward(unit, unit.sail_to, speed, dt);
-        bool arrived = dist(unit.position, unit.sail_to) < 0.6;
+        const Point current_tile = tile_of(unit.position);
+        const bool arrived = current_tile.x == unit.sail_to.x &&
+                             current_tile.y == unit.sail_to.y &&
+                             dist(unit.position, unit.sail_to) < 0.6;
         int landed = arrived ? unload_passengers(unit.id) : 0;
         if (v11_ship) {
             // v11: a transport that cannot land where it was sent (no walkable tile beside it) or makes no
