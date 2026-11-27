@@ -127,6 +127,12 @@ struct Villager {
     bool has_carried = false;
     double carried_amount = 0;
     double active_seconds = 0, walking_seconds = 0, idle_seconds = 0;
+    // Per-mode time breakdowns (seconds spent in each VMode)
+    double time_gather_s      = 0;
+    double time_walk_resource_s = 0;
+    double time_build_s       = 0;
+    double time_walk_build_s  = 0;
+    double time_return_s      = 0;
     double walked = 0;  // tiles walked (15 Nov 2026)
     double stuck_seconds = 0;  // seconds with a path but no movement (blocked by units/buildings)
     double crowd_wait = 0;     // v14: detour length (tiles) still to walk from the last step

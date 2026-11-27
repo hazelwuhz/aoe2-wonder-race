@@ -2882,6 +2882,12 @@ void Simulation::advance_villager(Villager& villager, double dt) {
         villager.idle_seconds += dt;
         return;
     }
+    // Per-mode time accumulation
+    if      (mode == VMode::Gather)       villager.time_gather_s       += dt;
+    else if (mode == VMode::WalkResource) villager.time_walk_resource_s += dt;
+    else if (mode == VMode::Build)        villager.time_build_s         += dt;
+    else if (mode == VMode::WalkBuild)    villager.time_walk_build_s    += dt;
+    else if (mode == VMode::Return)       villager.time_return_s        += dt;
     if (mode == VMode::Garrison || mode == VMode::Aboard) return;
     if (mode == VMode::Boarding) {
         Unit* ship = villager.target_id >= 0 ? units.get(villager.target_id) : nullptr;

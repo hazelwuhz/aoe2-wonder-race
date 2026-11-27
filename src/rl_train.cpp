@@ -149,6 +149,20 @@ struct EpResult {
     int    age         = 0;
     double wonder_prog = 0;
     double stock[4]    = {};
+    double gathered[4] = {};   // total deposited (food, wood, gold, stone)
+    int    techs       = 0;    // number of technologies researched
+    double map_explored = 0;   // fraction of map tiles explored [0,1]
+    int    villager_deaths = 0;
+    int    n_buildings = 0;    // player-owned buildings at game end
+    // Villager mode time fractions (summed over all player-1 villagers, then normalized)
+    double vtime_gather  = 0;
+    double vtime_walk_res = 0;
+    double vtime_build   = 0;
+    double vtime_walk_build = 0;
+    double vtime_return  = 0;
+    double vtime_idle    = 0;
+    // Action frequency: count[a] = times action a was chosen this episode
+    std::vector<int> action_counts;
     double fitness_val = 0;
     double wall_s      = 0;
 };
@@ -384,17 +398,43 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
     const Player& p = env.sim.players[1];
     r.wonder    = p.wonder_done_at;
     r.age       = age_to_int(p.age);
-    r.stock[0]  = p.stock[0];
-    r.stock[1]  = p.stock[1];
-    r.stock[2]  = p.stock[2];
-    r.stock[3]  = p.stock[3];
+    for (int i = 0; i < 4; i++) r.stock[i]   = p.stock[i];
+    for (int i = 0; i < 4; i++) r.gathered[i] = p.gathered[i];
+    r.techs           = static_cast<int>(p.techs.size());
+    r.map_explored    = p.fog.explored_fraction();
+    r.villager_deaths = p.villager_deaths;
 
-    // Wonder building progress (for imperial age fitness)
     for (int id : env.sim.world.buildings.order) {
         const Building* b = env.sim.world.buildings.get(id);
-        if (b && b->owner == 1 && b->kind == "wonder")
+        if (!b || b->owner != 1) continue;
+        if (b->kind == "wonder")
             r.wonder_prog = std::max(r.wonder_prog, b->progress);
+        r.n_buildings++;
     }
+
+    // Villager mode time fractions (summed over all player-1 villagers, then normalized)
+    double total_vt = 0;
+    for (int id : env.sim.villagers.order) {
+        const Villager* v = env.sim.villagers.get(id);
+        if (!v || v->owner != 1) continue;
+        r.vtime_gather      += v->time_gather_s;
+        r.vtime_walk_res    += v->time_walk_resource_s;
+        r.vtime_build       += v->time_build_s;
+        r.vtime_walk_build  += v->time_walk_build_s;
+        r.vtime_return      += v->time_return_s;
+        r.vtime_idle        += v->idle_seconds;
+        total_vt += v->time_gather_s + v->time_walk_resource_s + v->time_build_s
+                  + v->time_walk_build_s + v->time_return_s + v->idle_seconds;
+    }
+    if (total_vt > 0) {
+        r.vtime_gather     /= total_vt;
+        r.vtime_walk_res   /= total_vt;
+        r.vtime_build      /= total_vt;
+        r.vtime_walk_build /= total_vt;
+        r.vtime_return     /= total_vt;
+        r.vtime_idle       /= total_vt;
+    }
+
     r.wall_s     = wall;
     r.fitness_val = compute_fitness(r);
     return r;
@@ -502,11 +542,13 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
     std::mt19937    rng(static_cast<uint32_t>(rng64()));
 
     std::vector<Step> traj;
+    std::vector<int> act_counts(A, 0);
     while (!ep_done(*env)) {
         auto phi   = macro_features(*env);
         auto legal = env->legal_indices();
         int  prior = env->prior_index();
         int  act   = choose_action(kind, params, phi, legal, prior, rng, eps);
+        if (act >= 0 && act < A) act_counts[act]++;
         double r   = 0;
         try { r = env->step(act); } catch (...) { env->done = true; }
         if (record) {
@@ -517,6 +559,7 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
 
     double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     EpResult res = extract_result(*env, wall);
+    res.action_counts = act_counts;
 
     if (record && !traj.empty() && (reward_mode == "fitness" || reward_mode == "combined"))
         traj.back().reward += res.fitness_val;
@@ -574,12 +617,34 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
         if (r.age >= 2) n_castle++;
         if (r.age >= 3) n_imperial++;
         JV g;
-        g["map"]     = test[i].map;
-        g["seed"]    = test[i].seed;
-        g["civ"]     = test[i].civ;
-        g["fitness"] = r.fitness_val;
-        g["wonder"]  = (r.wonder >= 0) ? JV(r.wonder) : JV(nullptr);
-        g["age"]     = r.age;
+        g["map"]             = test[i].map;
+        g["seed"]            = test[i].seed;
+        g["civ"]             = test[i].civ;
+        g["fitness"]         = r.fitness_val;
+        g["wonder"]          = (r.wonder >= 0) ? JV(r.wonder) : JV(nullptr);
+        g["age"]             = r.age;
+        g["gathered_food"]    = r.gathered[0];
+        g["gathered_wood"]    = r.gathered[1];
+        g["gathered_gold"]    = r.gathered[2];
+        g["gathered_stone"]   = r.gathered[3];
+        g["stock_food"]       = r.stock[0];
+        g["stock_wood"]       = r.stock[1];
+        g["stock_gold"]       = r.stock[2];
+        g["stock_stone"]      = r.stock[3];
+        g["techs"]            = r.techs;
+        g["map_explored"]     = r.map_explored;
+        g["villager_deaths"]  = r.villager_deaths;
+        g["n_buildings"]      = r.n_buildings;
+        g["vtime_gather"]     = r.vtime_gather;
+        g["vtime_walk_res"]   = r.vtime_walk_res;
+        g["vtime_build"]      = r.vtime_build;
+        g["vtime_walk_build"] = r.vtime_walk_build;
+        g["vtime_return"]     = r.vtime_return;
+        g["vtime_idle"]       = r.vtime_idle;
+        // Action frequency counts
+        JV acounts = JV::array();
+        for (int c : r.action_counts) acounts.push_back(JV(c));
+        g["action_counts"]    = acounts;
         games.push_back(g);
     }
 
