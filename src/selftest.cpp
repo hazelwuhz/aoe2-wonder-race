@@ -594,6 +594,49 @@ static int test_transport_unload_location(const std::string& mechanics) {
     return 0;
 }
 
+static int test_reachable_automatic_shore(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    sim.world.amphibious.clear();
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 1);
+    const int width = sim.world.width;
+    sim.world.water[40 * width + 9] = 0;
+    // A strip splits the water. The largest island lies on the far side.
+    for (int y = 0; y < sim.world.height; ++y) sim.world.water[y * width + 47] = 0;
+    for (int y = 20; y < 45; ++y)
+        for (int x = 60; x < 90; ++x) sim.world.water[y * width + x] = 0;
+    sim.world.invalidate();
+
+    Unit transport;
+    transport.id = sim.next_entity_id++;
+    transport.kind = "transport_ship";
+    transport.owner = 1;
+    transport.hp = 60;
+    transport.position = {10, 40};
+    const int ship = transport.id;
+    sim.units.set(ship, std::move(transport));
+    const int passenger = sim.villagers.order.front();
+    sim.villagers.get(passenger)->position = {9, 40};
+    if (!sim.embark(ship, passenger)) return 1;
+    auto home_only = sim;
+    std::fill(home_only.world.water.begin(), home_only.world.water.end(), 1);
+    home_only.world.water[40 * width + 9] = 0;
+    home_only.world.invalidate();
+    if (!home_only.order_unload(ship)) return 1;
+    const auto* safe = home_only.villagers.get(passenger);
+    if (safe->mode == VMode::Aboard || safe->position.x != 9) return 1;
+
+    if (!sim.order_unload(ship)) return 1;
+    const auto* boat = sim.units.get(ship);
+    if (boat->sail_to.x != 46 || boat->path.empty()) return 1;
+    for (int i = 0; i < 120 && sim.villagers.get(passenger)->mode == VMode::Aboard; ++i) sim.step();
+    const auto& villager = *sim.villagers.get(passenger);
+    if (villager.mode == VMode::Aboard || villager.position.x != 47) return 1;
+    std::cout << "automatic unload selected a reachable shore\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -603,6 +646,7 @@ int main(int argc, char** argv) {
     if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
+    if (cmd == "reachable-automatic-shore" && argc == 3) return test_reachable_automatic_shore(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }
