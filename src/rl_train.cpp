@@ -1201,7 +1201,8 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                     const auto& legal = traj[t].legal;
                     int prior = traj[t].prior_action, act = traj[t].action;
                     double v = 0; for (int i = 0; i < feature_count; i++) v += w[i] * phi[i];
-                    double adv_t = G[t] - v;
+                    // reinforce uses G[t] directly (no critic baseline)
+                    double adv_t = (algo == "reinforce") ? G[t] : G[t] - v;
                     std::vector<double> z(legal.size());
                     for (size_t j = 0; j < legal.size(); j++) {
                         double dot = 0;
@@ -1217,13 +1218,15 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                         for (int i = 0; i < feature_count; i++) gW[legal[j]*feature_count+i] += d * phi[i];
                         if (legal[j] == prior) gb += d;
                     }
-                    for (int i = 0; i < feature_count; i++) gw[i] += adv_t * phi[i];
+                    if (algo != "reinforce")
+                        for (int i = 0; i < feature_count; i++) gw[i] += adv_t * phi[i];
                 }
             }
 
             double n_inv = 1.0 / std::max(1, T);
             for (int i = 0; i < A*feature_count; i++) W[i] += lr * gW[i] * n_inv;
-            for (int i = 0; i < feature_count;   i++) w[i] += 0.05 * gw[i] * n_inv;
+            if (algo != "reinforce")
+                for (int i = 0; i < feature_count; i++) w[i] += 0.05 * gw[i] * n_inv;
             beta += 0.03 * gb * n_inv;
         }
 
@@ -1255,6 +1258,19 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
     out["evals"] = log; out["train_curve"] = curve; out["beta_end"] = beta;
     double wnorm = 0; for (double v : W) wnorm += v*v;
     out["w_norm"] = std::sqrt(wnorm);
+    return out;
+}
+
+// --------------------------------------------------------------------- random-legal baseline
+static JV run_random_legal(const std::vector<Task>& test, int workers) {
+    auto t0 = std::chrono::steady_clock::now();
+    Params p;
+    JV ev = evaluate(test, PolicyType::Random, p, workers);
+    double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    ev["episodes"] = 0; ev["train_wall_s"] = 0.0;
+    JV evs = JV::array(); evs.push_back(ev);
+    JV out; out["algo"] = "random_legal"; out["episodes"] = 0; out["wall_s"] = wall;
+    out["evals"] = evs; out["train_curve"] = JV::array();
     return out;
 }
 
@@ -1340,7 +1356,7 @@ int run_rl_train(int argc, char** argv) {
 
     JV result;
     static const std::set<std::string> lin_algos = {"sarsa_lin", "q_lin", "mc_lin"};
-    static const std::set<std::string> ac_algos  = {"ac", "ac_gae", "ac_shaped", "ac_dirichlet"};
+    static const std::set<std::string> ac_algos  = {"ac", "ac_gae", "ac_shaped", "ac_dirichlet", "reinforce"};
 
     if (algo == "q_tab")
         result = run_q_tab(train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode);
@@ -1353,6 +1369,8 @@ int run_rl_train(int argc, char** argv) {
     else if (ac_algos.count(algo))
         result = run_ac_family(algo, train_tasks, test_tasks, episodes, workers,
                                lr, gae_gamma, gae_lam, reward_mode, potential);
+    else if (algo == "random_legal")
+        result = run_random_legal(test_tasks, workers);
     else {
         std::cerr << "Unknown algo: " << algo << "\n";
         return 1;
