@@ -599,6 +599,126 @@ static int test_transport_start_settlement(const std::string& mechanics) {
     return 0;
 }
 
+static int test_scout_target_under_fog(const std::string& mechanics) {
+    Simulation land(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    const Point scout_start{48, 48};
+    const Point nearest_target{49, 48};
+    const Point other_target{51, 48};
+    Unit scout;
+    scout.id = land.next_entity_id++;
+    scout.kind = "scout";
+    scout.owner = 1;
+    scout.hp = 45;
+    scout.position = scout_start;
+    land.units = {};
+    land.units.set(scout.id, scout);
+
+    FogMap& fog = land.players[1].fog;
+    auto index = [&](Point p) { return static_cast<int>(p.y) * fog.width + static_cast<int>(p.x); };
+    std::fill(fog.visible.begin(), fog.visible.end(), 0);
+    std::fill(fog.explored.begin(), fog.explored.end(), 1);
+    fog.explored[index(nearest_target)] = 0;
+    fog.explored[index(other_target)] = 0;
+    land.players[1].known = {};
+    land.world.water[index(nearest_target)] = 0;
+    land.world.invalidate();
+    Simulation water = land;
+    water.world.water[index(nearest_target)] = 1;
+    water.world.invalidate();
+
+    for (Simulation* sim : {&land, &water}) {
+        Policy policy = Policy::boom_rule();
+        if (!policy.execute(*sim, "scout")) return 1;
+        const Unit* ordered = sim->units.get(scout.id);
+        if (!ordered || !ordered->path.empty() || ordered->waypoints.size() != 1 ||
+            ordered->waypoints.front().x != nearest_target.x ||
+            ordered->waypoints.front().y != nearest_target.y) {
+            std::cerr << "scout chose a destination using unrevealed terrain\n";
+            return 1;
+        }
+    }
+    std::cout << "scout destination independent of hidden land or water\n";
+    return 0;
+}
+
+static int test_water_scout_under_fog(const std::string& mechanics) {
+    Simulation land(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    land.units = {};
+    const Point start{48, 48};
+    const Point target{49, 48};
+    auto index = [&](int x, int y) { return y * land.world.width + x; };
+    FogMap& fog = land.players[1].fog;
+    std::fill(fog.explored.begin(), fog.explored.end(), 1);
+    std::fill(fog.visible.begin(), fog.visible.end(), 0);
+    fog.explored[index(49, 48)] = fog.explored[index(51, 48)] = 0;
+    land.world.water[index(48, 48)] = land.world.water[index(51, 48)] = 1;
+    land.world.water[index(49, 48)] = 0;
+    land.world.invalidate();
+    Simulation water = land;
+    water.world.water[index(49, 48)] = 1;
+    water.world.invalidate();
+
+    for (const char* kind : {"transport_ship", "fishing_ship"}) {
+        for (const Simulation* state : {&land, &water}) {
+            Simulation sim = *state;
+            Unit ship;
+            ship.id = sim.next_entity_id++;
+            ship.kind = kind;
+            ship.owner = 1;
+            ship.hp = 60;
+            ship.position = start;
+            sim.units.set(ship.id, ship);
+            if (!sim.order_water_scout(ship.id)) return 1;
+            const auto destination = sim.units.get(ship.id)->sail_to;
+            if (destination.x != target.x || destination.y != target.y) return 1;
+            sim.step();
+            const auto position = sim.units.get(ship.id)->position;
+            if ((state == &land && position.x != start.x) ||
+                (state == &water && position.x <= start.x)) return 1;
+        }
+    }
+    std::cout << "water scout destination independent of hidden terrain; movement respects terrain\n";
+    return 0;
+}
+
+static int test_dropoff_walking_distance(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    for (int y = 30; y <= 65; ++y) sim.world.water[y * sim.world.width + 46] = 1;
+
+    Building near;
+    near.id = sim.next_entity_id++;
+    near.kind = "lumber_camp";
+    near.position = {48, 48};
+    near.width = near.height = 2;
+    sim.world.buildings.set(near.id, near);
+    Building far = near;
+    far.id = sim.next_entity_id++;
+    far.position = {35, 48};
+    sim.world.buildings.set(far.id, far);
+    sim.world.invalidate();
+
+    Villager worker;
+    worker.position = {45, 48};
+    sim.send_to_dropoff(worker, "wood");
+    if (worker.mode != VMode::Return || worker.target_id != far.id || worker.path.empty()) {
+        std::cerr << "drop-off should use shorter walking route around the barrier\n";
+        return 1;
+    }
+
+    sim.world.water[48 * sim.world.width + 46] = 0;
+    sim.world.invalidate();
+    sim.send_to_dropoff(worker, "wood");
+    if (worker.mode != VMode::Return || worker.target_id != near.id || worker.path.empty()) {
+        std::cerr << "drop-off should switch when the shorter route opens\n";
+        return 1;
+    }
+    std::cout << "drop-off selection follows the shorter walking route\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -608,6 +728,9 @@ int main(int argc, char** argv) {
     if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
+    if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
+    if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
+    if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }

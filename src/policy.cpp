@@ -1171,6 +1171,33 @@ static bool order_safe_unexplored(Policy& pol, Simulation& sim, Unit* unit) {
     const FogMap& fog = sim.players[pol.player].fog;
     if (!sim.fog_enabled || fog.explored.empty()) return false;
     std::vector<uint8_t> buffer = deer_buffer(pol, sim);
+    if (!sim.legacy_gather_reach) {
+        if (pol.exploring_scout != unit->id) {
+            pol.exploring_scout = unit->id;
+            pol.attempted_scout_tiles.clear();
+        }
+        int selected = -1;
+        double best_distance = std::numeric_limits<double>::infinity();
+        for (int y = 0; y < fog.height; ++y) {
+            for (int x = 0; x < fog.width; ++x) {
+                const int tile = y * fog.width + x;
+                if (fog.explored[tile] || buffer[tile] || pol.attempted_scout_tiles.count(tile)) continue;
+                const double dx = x - unit->position.x;
+                const double dy = y - unit->position.y;
+                const double distance = dx * dx + dy * dy;
+                if (distance < best_distance) {
+                    best_distance = distance;
+                    selected = tile;
+                }
+            }
+        }
+        if (selected < 0) return false;
+        pol.attempted_scout_tiles.insert(selected);
+        const Point goal{double(selected % fog.width), double(selected / fog.width)};
+        // The policy issues its order before the engine consults the true terrain.
+        sim.scout_explore(unit->id, {goal});
+        return true;
+    }
     struct Cand {
         double d;
         Point tile;
@@ -1254,8 +1281,17 @@ static bool board_to_explore(Simulation& sim, Unit* unit) {
 static bool explore_chosen(Policy& pol, Simulation& sim, Unit* unit) {
     Unit* carried = ship_carrying(sim, pol.player, unit->id);
     if (unit->mode == "aboard" || carried) {
+        pol.attempted_scout_tiles.clear();
         if (!carried || carried->mode == "sail_unload") return carried != nullptr;
         return sim.order_unload(carried->id);
+    }
+    if (!sim.legacy_gather_reach) {
+        if (!sim.fog_enabled) return false;
+        if (unit->mode == "boarding") return true;
+        if (pol.scout_job == "explore" && unit->mode == "explore" &&
+            (!unit->path.empty() || !unit->waypoints.empty())) return true;
+        if (order_safe_unexplored(pol, sim, unit)) return true;
+        return board_to_explore(sim, unit);
     }
     Point tgt = nearest_unexplored(sim, pol.player, unit->position);
     if (tgt.x < 0) return false;
@@ -1267,6 +1303,23 @@ static bool explore_chosen(Policy& pol, Simulation& sim, Unit* unit) {
         return true;
     }
     return board_to_explore(sim, unit);
+}
+
+static bool missing_known_resource(const Player& player) {
+    bool food = false, wood = false, gold = false, stone = false;
+    for (int id : player.known.order) {
+        const KnownNode* node = player.known.get(id);
+        if (!node || node->amount <= 0) continue;
+        const auto& kind = node->kind;
+        food |= kind == "berries" || kind == "boar" || kind == "deer" ||
+                (kind == "farm" && node->owner == player.id) ||
+                kind == "fish" || (kind == "sheep" && (node->owner == 0 || node->owner == player.id));
+        wood |= kind == "wood";
+        gold |= kind == "gold";
+        stone |= kind == "stone";
+        if (food && wood && gold && stone) return false;
+    }
+    return true;
 }
 
 void Policy::micro(Simulation& sim) {
@@ -1299,10 +1352,12 @@ void Policy::micro(Simulation& sim) {
             if (pushing) {
                 scout_phase = "second";
                 push_distant_deer(*this, sim, unit);
-            } else if (unit->mode == "idle" && ordered) {
-                const FogMap& fog = pl(sim).fog;
-                double fraction = fog.explored.empty() ? 0.0 : fog.explored_fraction();
-                if (fraction < 1.0 && order_safe_unexplored(*this, sim, unit)) scout_phase = "roam";
+            } else if (unit->mode == "idle" && sim.fog_enabled) {
+                const bool seek_resources = !sim.legacy_gather_reach && unit->path.empty() &&
+                                            missing_known_resource(pl(sim));
+                const bool still_unexplored = !sim.legacy_gather_reach || pl(sim).fog.explored_fraction() < 1.0;
+                if ((ordered || seek_resources) && still_unexplored && order_safe_unexplored(*this, sim, unit))
+                    scout_phase = "roam";
             }
         }
     }

@@ -21,6 +21,8 @@ That is **not** `Simulation.run_until` with `MacroEco(**PRESETS["boom_30"])`. Th
 
 ## Build
 
+The `aoe2sim` executable uses LAPACK for LSPI. CMake discovers the library on both macOS and Linux. On Debian or Ubuntu, install `liblapack-dev` before configuring.
+
 ```bash
 # Run from the repository root. Point this at the reference package directory.
 cmake -S . -B build-local -DAOE2_REVISED_DIR=/path/to/aoe2_revised

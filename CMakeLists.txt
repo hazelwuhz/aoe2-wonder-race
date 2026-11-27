@@ -20,7 +20,8 @@ add_executable(aoe2sim
 )
 target_include_directories(aoe2sim PRIVATE src)
 target_compile_options(aoe2sim PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function -Wno-unused-variable)
-target_link_libraries(aoe2sim PRIVATE "-framework Accelerate")
+find_package(LAPACK REQUIRED)
+target_link_libraries(aoe2sim PRIVATE ${LAPACK_LIBRARIES})
 
 set(AOE2_ENGINE
   src/world.cpp

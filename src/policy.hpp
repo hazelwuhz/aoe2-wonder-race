@@ -182,6 +182,8 @@ public:
     std::string scout_phase = "explore";
     // Empty means the scripted schedule. "push_deer" or "explore" is a chosen action.
     std::string scout_job;
+    int exploring_scout = -1;
+    std::unordered_set<int> attempted_scout_tiles;
     bool lure_on = false;
     int lure_boar = -1, lure_lurer = -1, lure_tries = 0, lures_done = 0;
     double lure_t0 = 0;

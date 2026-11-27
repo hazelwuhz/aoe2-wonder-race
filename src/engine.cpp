@@ -1822,6 +1822,21 @@ void Simulation::advance_ship(Unit& unit, double dt) {
             unit.mode = "idle";
             return;
         }
+        if (fog_enabled && !legacy_gather_reach && !players[unit.owner].fog.explored.empty()) {
+            while (!unit.path.empty() && dist(unit.position, unit.path.front()) < 0.3)
+                unit.path.erase(unit.path.begin());
+            if (dist(unit.position, unit.sail_to) >= 0.8 && unit.path.empty() &&
+                world.sail_at(tile_coord(unit.sail_to.x), tile_coord(unit.sail_to.y))) {
+                unit.path = water_path(world, unit.position, unit.sail_to);
+            }
+            if (!unit.path.empty()) {
+                ship_toward(unit, unit.path.front(), speed, dt);
+            } else {
+                unit.mode = "idle";
+                unit.has_sail = false;
+            }
+            return;
+        }
         if (dist(unit.position, unit.sail_to) >= 0.6) ship_toward(unit, unit.sail_to, speed, dt);
         if (dist(unit.position, unit.sail_to) < 0.8) {
             unit.mode = "idle";
@@ -1920,6 +1935,7 @@ void Simulation::advance_ship(Unit& unit, double dt) {
         }
         double room = carry - unit.carried_amount;
         double take = std::min(rate * dt, std::min(node->amount, room));
+        if (measure_gathering && take > 0) gathering_stats[unit.owner].fishing_ship_food_taken += take;
         node->amount -= take;
         unit.carried_amount += take;
     } else {
@@ -2077,12 +2093,30 @@ bool Simulation::order_water_scout_impl(int unit_id) {
     if (unit->kind != "fishing_ship" && unit->kind != "transport_ship") return false;
     const FogMap& fog = players[unit->owner].fog;
     bool use_fog = fog_enabled && !fog.explored.empty();
+    const bool observed_only = use_fog && !legacy_gather_reach;
+    if (observed_only && unit->mode == "explore" && unit->has_sail) return true;
     Point best{-1, -1};
     double best_d = 1e300;
     for (int y = 0; y < world.height; ++y) {
         for (int x = 0; x < world.width; ++x) {
-            if (!world.sail_at(x, y)) continue;
-            if (use_fog && y < fog.height && x < fog.width && fog.explored[y * fog.width + x]) continue;
+            if (observed_only) {
+                if (x >= fog.width || y >= fog.height) continue;
+                const int index = y * fog.width + x;
+                if (fog.explored[index] || unit->water_scout_attempts.count(index)) continue;
+                bool borders_known_water = false;
+                for (const auto& offset : {std::pair{1, 0}, std::pair{-1, 0}, std::pair{0, 1}, std::pair{0, -1}}) {
+                    const int nx = x + offset.first, ny = y + offset.second;
+                    if (nx >= 0 && nx < fog.width && ny >= 0 && ny < fog.height &&
+                        fog.explored[ny * fog.width + nx] && world.sail_at(nx, ny)) {
+                        borders_known_water = true;
+                        break;
+                    }
+                }
+                if (!borders_known_water) continue;
+            } else {
+                if (!world.sail_at(x, y)) continue;
+                if (use_fog && y < fog.height && x < fog.width && fog.explored[y * fog.width + x]) continue;
+            }
             double dx = x - unit->position.x, dy = y - unit->position.y;
             double d = dx * dx + dy * dy;
             if (d < best_d) {
@@ -2091,7 +2125,7 @@ bool Simulation::order_water_scout_impl(int unit_id) {
             }
         }
     }
-    if (best.x < 0) {
+    if (best.x < 0 && !observed_only) {
         best_d = -1;
         for (int y = 0; y < world.height; ++y) {
             for (int x = 0; x < world.width; ++x) {
@@ -2106,6 +2140,7 @@ bool Simulation::order_water_scout_impl(int unit_id) {
         }
     }
     if (best.x < 0) return false;
+    if (observed_only) unit->water_scout_attempts.insert(tile_coord(best.y) * fog.width + tile_coord(best.x));
     unit->sail_to = best;
     unit->has_sail = true;
     unit->mode = "explore";
@@ -3361,6 +3396,10 @@ bool Simulation::move_path_walk(Villager& villager, double dt) {
     }
     double moved = dist(before, villager.position);
     villager.walked += moved;
+    if (measure_gathering && villager.mode == VMode::Return && villager.has_carried) {
+        gathering_stats[villager.owner].return_tiles[static_cast<int>(villager.carried_kind)] += moved;
+        villager.loaded_return_tiles += moved;
+    }
     if (moved < 1e-9 && !villager.path.empty()) villager.stuck_seconds += dt;
     return r;
 }
