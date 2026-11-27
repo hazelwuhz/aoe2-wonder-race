@@ -564,6 +564,41 @@ static int test_wall_contingencies(const std::string& mechanics) {
     return 0;
 }
 
+static int test_transport_start_settlement(const std::string& mechanics) {
+    MacroEnv env(7000, 600, 0.5, false, mechanics);
+    auto& sim = env.sim;
+    auto& player = sim.players[1];
+    sim.world.buildings = {};
+    sim.world.resources = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    sim.world.start_transports = 1;
+    sim.world.invalidate();
+    player.queue.clear();
+    player.stock[static_cast<int>(Resource::Food)] = 200;
+    player.stock[static_cast<int>(Resource::Wood)] = 475;
+    player.stock[static_cast<int>(Resource::Stone)] = 300;
+
+    if (sim.queue_villager(1) || !player.queue.empty() ||
+        player.stock[static_cast<int>(Resource::Food)] != 200) return 1;
+    if (env.legal_indices() != std::vector<int>{0} || env.prior_index() != 0) return 1;
+    const auto& names = macro_action_names();
+    const auto age_building = std::find(names.begin(), names.end(), "age_building");
+    if (age_building == names.end()) return 1;
+    env.apply_action(static_cast<int>(age_building - names.begin()));
+    if (!sim.world.buildings.order.empty()) return 1;
+
+    const int builder = sim.villagers.order.front();
+    const auto site_near = sim.villagers.get(builder)->position;
+    Point site;
+    if (!sim.find_build_site(site_near, "town_center", 12, 1, 0, site, &site_near)) return 1;
+    const int town = sim.construct("town_center", site, {builder}, 1);
+    if (town < 0 || sim.queue_villager(1) || env.legal_indices() != std::vector<int>{0}) return 1;
+    sim.world.buildings.get(town)->progress = 1;
+    if (env.legal_indices().size() <= 1 || !sim.queue_villager(1) || player.queue.size() != 1) return 1;
+    std::cout << "transport opening protects first Town Center; villagers require completed Town Center\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -572,6 +607,7 @@ int main(int argc, char** argv) {
     if (cmd == "race-combat" && argc == 3) return test_race_combat(argv[2]);
     if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
+    if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }
