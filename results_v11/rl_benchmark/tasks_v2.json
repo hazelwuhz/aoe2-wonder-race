@@ -1,0 +1,718 @@
+{
+  "train": [
+    {
+      "map": "crater",
+      "civ": "chinese",
+      "seed": 7000
+    },
+    {
+      "map": "volcanic_island",
+      "civ": "mongols",
+      "seed": 7000
+    },
+    {
+      "map": "pilgrims",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "migration",
+      "civ": "chinese",
+      "seed": 7000
+    },
+    {
+      "map": "gen",
+      "civ": "chinese",
+      "seed": 7002
+    },
+    {
+      "map": "gen",
+      "civ": "chinese",
+      "seed": 7001
+    },
+    {
+      "map": "alpine_lakes",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "border_dispute",
+      "civ": "goths",
+      "seed": 7001
+    },
+    {
+      "map": "socotra",
+      "civ": "generic",
+      "seed": 7001
+    },
+    {
+      "map": "graupel",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "shipwreck",
+      "civ": "goths",
+      "seed": 7001
+    },
+    {
+      "map": "bog_islands",
+      "civ": "generic",
+      "seed": 7001
+    }
+  ],
+  "test_fast": [
+    {
+      "map": "alpine_lakes",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "border_dispute",
+      "civ": "goths",
+      "seed": 7000
+    },
+    {
+      "map": "enclosed",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "socotra",
+      "civ": "generic",
+      "seed": 7000
+    },
+    {
+      "map": "dorothea_quarry",
+      "civ": "britons",
+      "seed": 7000
+    },
+    {
+      "map": "graupel",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "mired",
+      "civ": "chinese",
+      "seed": 7000
+    },
+    {
+      "map": "bog_islands",
+      "civ": "generic",
+      "seed": 7000
+    },
+    {
+      "map": "shipwreck",
+      "civ": "goths",
+      "seed": 7000
+    },
+    {
+      "map": "gen",
+      "civ": "mongols",
+      "seed": 7003
+    },
+    {
+      "map": "gen",
+      "civ": "franks",
+      "seed": 7000
+    },
+    {
+      "map": "gen",
+      "civ": "britons",
+      "seed": 7004
+    },
+    {
+      "map": "salt_marsh",
+      "civ": "generic",
+      "seed": 7000
+    },
+    {
+      "map": "chaos_pit",
+      "civ": "mongols",
+      "seed": 7000
+    },
+    {
+      "map": "city_of_lakes",
+      "civ": "celts",
+      "seed": 7000
+    },
+    {
+      "map": "water_nomad",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "nomad",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "crater_lake",
+      "civ": "goths",
+      "seed": 7000
+    },
+    {
+      "map": "pacific_islands",
+      "civ": "franks",
+      "seed": 7000
+    },
+    {
+      "map": "crater",
+      "civ": "chinese",
+      "seed": 7000
+    },
+    {
+      "map": "volcanic_island",
+      "civ": "mongols",
+      "seed": 7000
+    },
+    {
+      "map": "pilgrims",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "migration",
+      "civ": "chinese",
+      "seed": 7000
+    },
+    {
+      "map": "gen",
+      "civ": "chinese",
+      "seed": 7002
+    },
+    {
+      "map": "gen",
+      "civ": "chinese",
+      "seed": 7001
+    },
+    {
+      "map": "crater",
+      "civ": "chinese",
+      "seed": 7001
+    },
+    {
+      "map": "volcanic_island",
+      "civ": "mongols",
+      "seed": 7001
+    },
+    {
+      "map": "pilgrims",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "migration",
+      "civ": "chinese",
+      "seed": 7001
+    },
+    {
+      "map": "gen",
+      "civ": "chinese",
+      "seed": 7012
+    },
+    {
+      "map": "gen",
+      "civ": "chinese",
+      "seed": 7011
+    },
+    {
+      "map": "salt_marsh",
+      "civ": "generic",
+      "seed": 7001
+    },
+    {
+      "map": "alpine_lakes",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "border_dispute",
+      "civ": "goths",
+      "seed": 7001
+    },
+    {
+      "map": "enclosed",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "chaos_pit",
+      "civ": "mongols",
+      "seed": 7001
+    },
+    {
+      "map": "socotra",
+      "civ": "generic",
+      "seed": 7001
+    },
+    {
+      "map": "city_of_lakes",
+      "civ": "celts",
+      "seed": 7001
+    },
+    {
+      "map": "dorothea_quarry",
+      "civ": "britons",
+      "seed": 7001
+    },
+    {
+      "map": "water_nomad",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "graupel",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "nomad",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "mired",
+      "civ": "chinese",
+      "seed": 7001
+    },
+    {
+      "map": "crater_lake",
+      "civ": "goths",
+      "seed": 7001
+    },
+    {
+      "map": "pacific_islands",
+      "civ": "franks",
+      "seed": 7001
+    },
+    {
+      "map": "bog_islands",
+      "civ": "generic",
+      "seed": 7001
+    },
+    {
+      "map": "shipwreck",
+      "civ": "goths",
+      "seed": 7001
+    },
+    {
+      "map": "gen",
+      "civ": "mongols",
+      "seed": 7013
+    },
+    {
+      "map": "gen",
+      "civ": "franks",
+      "seed": 7001
+    },
+    {
+      "map": "gen",
+      "civ": "britons",
+      "seed": 7014
+    },
+    {
+      "map": "alpine_lakes",
+      "civ": "goths",
+      "seed": 7002
+    },
+    {
+      "map": "border_dispute",
+      "civ": "franks",
+      "seed": 7001
+    },
+    {
+      "map": "border_dispute",
+      "civ": "chinese",
+      "seed": 7002
+    },
+    {
+      "map": "enclosed",
+      "civ": "franks",
+      "seed": 7001
+    },
+    {
+      "map": "enclosed",
+      "civ": "goths",
+      "seed": 7002
+    },
+    {
+      "map": "socotra",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "socotra",
+      "civ": "mongols",
+      "seed": 7002
+    },
+    {
+      "map": "graupel",
+      "civ": "goths",
+      "seed": 7001
+    },
+    {
+      "map": "graupel",
+      "civ": "franks",
+      "seed": 7002
+    },
+    {
+      "map": "mired",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "mired",
+      "civ": "mongols",
+      "seed": 7002
+    },
+    {
+      "map": "bog_islands",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "bog_islands",
+      "civ": "franks",
+      "seed": 7002
+    },
+    {
+      "map": "shipwreck",
+      "civ": "britons",
+      "seed": 7001
+    },
+    {
+      "map": "shipwreck",
+      "civ": "franks",
+      "seed": 7002
+    }
+  ],
+  "test": [
+    {
+      "map": "alpine_lakes",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "border_dispute",
+      "civ": "goths",
+      "seed": 7000
+    },
+    {
+      "map": "enclosed",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "socotra",
+      "civ": "generic",
+      "seed": 7000
+    },
+    {
+      "map": "dorothea_quarry",
+      "civ": "britons",
+      "seed": 7000
+    },
+    {
+      "map": "graupel",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "mired",
+      "civ": "chinese",
+      "seed": 7000
+    },
+    {
+      "map": "bog_islands",
+      "civ": "generic",
+      "seed": 7000
+    },
+    {
+      "map": "shipwreck",
+      "civ": "goths",
+      "seed": 7000
+    },
+    {
+      "map": "gen",
+      "civ": "mongols",
+      "seed": 7003
+    },
+    {
+      "map": "gen",
+      "civ": "franks",
+      "seed": 7000
+    },
+    {
+      "map": "gen",
+      "civ": "britons",
+      "seed": 7004
+    },
+    {
+      "map": "salt_marsh",
+      "civ": "generic",
+      "seed": 7000
+    },
+    {
+      "map": "chaos_pit",
+      "civ": "mongols",
+      "seed": 7000
+    },
+    {
+      "map": "city_of_lakes",
+      "civ": "celts",
+      "seed": 7000
+    },
+    {
+      "map": "water_nomad",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "nomad",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "crater_lake",
+      "civ": "goths",
+      "seed": 7000
+    },
+    {
+      "map": "pacific_islands",
+      "civ": "franks",
+      "seed": 7000
+    },
+    {
+      "map": "crater",
+      "civ": "chinese",
+      "seed": 7000
+    },
+    {
+      "map": "volcanic_island",
+      "civ": "mongols",
+      "seed": 7000
+    },
+    {
+      "map": "pilgrims",
+      "civ": "aztecs",
+      "seed": 7000
+    },
+    {
+      "map": "migration",
+      "civ": "chinese",
+      "seed": 7000
+    },
+    {
+      "map": "gen",
+      "civ": "chinese",
+      "seed": 7002
+    },
+    {
+      "map": "gen",
+      "civ": "chinese",
+      "seed": 7001
+    },
+    {
+      "map": "crater",
+      "civ": "chinese",
+      "seed": 7001
+    },
+    {
+      "map": "volcanic_island",
+      "civ": "mongols",
+      "seed": 7001
+    },
+    {
+      "map": "pilgrims",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "migration",
+      "civ": "chinese",
+      "seed": 7001
+    },
+    {
+      "map": "gen",
+      "civ": "chinese",
+      "seed": 7012
+    },
+    {
+      "map": "gen",
+      "civ": "chinese",
+      "seed": 7011
+    },
+    {
+      "map": "salt_marsh",
+      "civ": "generic",
+      "seed": 7001
+    },
+    {
+      "map": "alpine_lakes",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "border_dispute",
+      "civ": "goths",
+      "seed": 7001
+    },
+    {
+      "map": "enclosed",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "chaos_pit",
+      "civ": "mongols",
+      "seed": 7001
+    },
+    {
+      "map": "socotra",
+      "civ": "generic",
+      "seed": 7001
+    },
+    {
+      "map": "city_of_lakes",
+      "civ": "celts",
+      "seed": 7001
+    },
+    {
+      "map": "dorothea_quarry",
+      "civ": "britons",
+      "seed": 7001
+    },
+    {
+      "map": "water_nomad",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "graupel",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "nomad",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "mired",
+      "civ": "chinese",
+      "seed": 7001
+    },
+    {
+      "map": "crater_lake",
+      "civ": "goths",
+      "seed": 7001
+    },
+    {
+      "map": "pacific_islands",
+      "civ": "franks",
+      "seed": 7001
+    },
+    {
+      "map": "bog_islands",
+      "civ": "generic",
+      "seed": 7001
+    },
+    {
+      "map": "shipwreck",
+      "civ": "goths",
+      "seed": 7001
+    },
+    {
+      "map": "gen",
+      "civ": "mongols",
+      "seed": 7013
+    },
+    {
+      "map": "gen",
+      "civ": "franks",
+      "seed": 7001
+    },
+    {
+      "map": "gen",
+      "civ": "britons",
+      "seed": 7014
+    },
+    {
+      "map": "alpine_lakes",
+      "civ": "goths",
+      "seed": 7002
+    },
+    {
+      "map": "border_dispute",
+      "civ": "franks",
+      "seed": 7001
+    },
+    {
+      "map": "border_dispute",
+      "civ": "chinese",
+      "seed": 7002
+    },
+    {
+      "map": "enclosed",
+      "civ": "franks",
+      "seed": 7001
+    },
+    {
+      "map": "enclosed",
+      "civ": "goths",
+      "seed": 7002
+    },
+    {
+      "map": "socotra",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "socotra",
+      "civ": "mongols",
+      "seed": 7002
+    },
+    {
+      "map": "graupel",
+      "civ": "goths",
+      "seed": 7001
+    },
+    {
+      "map": "graupel",
+      "civ": "franks",
+      "seed": 7002
+    },
+    {
+      "map": "mired",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "mired",
+      "civ": "mongols",
+      "seed": 7002
+    },
+    {
+      "map": "bog_islands",
+      "civ": "aztecs",
+      "seed": 7001
+    },
+    {
+      "map": "bog_islands",
+      "civ": "franks",
+      "seed": 7002
+    },
+    {
+      "map": "shipwreck",
+      "civ": "britons",
+      "seed": 7001
+    },
+    {
+      "map": "shipwreck",
+      "civ": "franks",
+      "seed": 7002
+    }
+  ]
+}
