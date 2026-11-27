@@ -860,6 +860,7 @@ static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for
     return 0;
 }
 
+<<<<<<< HEAD
 static int test_scout_resumes_for_unseen_stone(const std::string& mechanics) {
     Simulation sim(7000, 0.5, 96, 1, "none", 0, true, true, mechanics);
     sim.world.resources = {};
@@ -1009,6 +1010,7 @@ static int test_relic_monk_housing(const std::string& mechanics) {
     std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
     sim.world.unbuildable.clear();
     auto* town = sim.tc(1);
+<<<<<<< HEAD
     if (!town) return 1;
     town->position = {32, 32};
 
@@ -1065,6 +1067,71 @@ static int test_relic_monk_housing(const std::string& mechanics) {
     return 1;
 }
 
+static int test_buy_age_building_wood(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.v16_market = true;
+    sim.world.resources = {};
+    sim.units = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    sim.world.unbuildable.clear();
+    auto* town = sim.tc(1);
+    if (!town || sim.villagers.order.empty()) return 1;
+    town->position = {35, 35};
+    for (int id : sim.villagers.order) sim.villagers.get(id)->position = {41, 37};
+    for (const char* kind : {"market", "monastery"}) {
+        Building building;
+        building.id = sim.next_entity_id++;
+        building.kind = kind;
+        building.position = {kind == std::string("market") ? 38.0 : 45.0, 29};
+        const auto& footprint = sim.mechanics["buildings"][kind]["footprint"];
+        building.width = static_cast<int>(footprint[0].n);
+        building.height = static_cast<int>(footprint[1].n);
+        sim.world.buildings.set(building.id, building);
+    }
+    auto& player = sim.players[1];
+    player.known = {};
+    player.age = "castle";
+    player.techs.insert("loom");
+    player.stock[0] = 0;
+    player.stock[1] = 150;
+    player.stock[2] = 300;
+    player.stock[3] = 0;
+    sim.world.invalidate();
+
+    Simulation with_wood = sim;
+    ResourceNode tree;
+    tree.id = with_wood.next_entity_id++;
+    tree.kind = "wood";
+    tree.position = {45, 38};
+    tree.amount = 100;
+    tree.passable = false;
+    with_wood.world.resources.set(tree.id, tree);
+    with_wood.players[1].known.set(tree.id, {tree.id, tree.kind, 45, 38, 100, true});
+    with_wood.world.invalidate();
+    auto gathering = Policy::boom_rule();
+    gathering.initialized = true;
+    gathering.buy_food_below = 0;
+    gathering.update(with_wood);
+    if (with_wood.players[1].stock[2] != 300) {
+        std::cerr << "The market should preserve gold while known wood can still be gathered\n";
+        return 1;
+    }
+
+    auto policy = Policy::boom_rule();
+    policy.initialized = true;
+    policy.buy_food_below = 0;
+    for (int tick = 0; tick < 300; ++tick) {
+        policy.update(sim);
+        sim.step();
+        if (sim.completed_kind(1, "university")) {
+            std::cout << "The market buys wood for the required university\n";
+            return 0;
+        }
+    }
+    std::cerr << "Expected a university after buying the unreachable wood\n";
+    return 1;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1081,6 +1148,7 @@ int main(int argc, char** argv) {
     if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);
     if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
     if (cmd == "relic-monk-housing" && argc == 3) return test_relic_monk_housing(argv[2]);
+    if (cmd == "buy-age-building-wood" && argc == 3) return test_buy_age_building_wood(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
     if (cmd == "satellite-dropoffs" && argc == 3) {
         if (test_satellite_dropoffs(argv[2], false)) return 1;
