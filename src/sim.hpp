@@ -61,6 +61,21 @@ struct GridEnt {
 
 class Simulation {
 public:
+    struct GatheringStats {
+        std::unordered_map<int, double> deer_taken;
+        std::unordered_map<int, double> boar_taken;
+        std::unordered_map<int, double> sheep_taken;
+        double berry_food_taken = 0;
+        double farm_food_taken = 0;
+        double villager_shore_fish_food_taken = 0;
+        double fishing_ship_food_taken = 0;
+        double return_tiles[4] = {};
+        double delivered_return_tiles[4] = {};
+        int deposits[4] = {};
+    };
+    bool measure_gathering = false;
+    GatheringStats gathering_stats[3];
+
     int seed = 0;
     double tick_seconds = 0.5;
     double time = 0;
