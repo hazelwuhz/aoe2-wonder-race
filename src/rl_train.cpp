@@ -124,7 +124,69 @@ private:
 namespace rl {
 
 // --------------------------------------------------------------------- constants
-static constexpr int    F  = 27;      // macro_features dimension
+static const char* observation_version = "v1";
+static bool trace_inputs = false;
+static const std::vector<const char*> feature_names_v1 = {
+    "intercept", "food_stock_over_500", "wood_stock_over_500", "gold_stock_over_500", "stone_stock_over_500",
+    "villagers_over_60", "free_pop_over_10", "dark", "feudal", "castle", "imperial", "elapsed_fraction",
+    "hunt_workers_over_10", "berry_workers_over_8", "wood_workers_over_20", "gold_workers_over_10",
+    "farm_workers_over_15", "farms_over_10", "has_lumber_camp", "has_mill", "has_mining_camp",
+    "has_barracks", "loom", "tc_queue_nonempty", "tc_queued_age", "idle_villagers_over_10", "economy_priority"
+};
+static std::vector<const char*> feature_names = feature_names_v1;
+static int feature_count = static_cast<int>(feature_names.size());
+
+static void select_observation_v2() {
+    observation_version = "v2";
+    feature_names[12] = "sheep_workers";
+    feature_names[18] = "completed_lumber_camps";
+    feature_names[19] = "completed_mills";
+    feature_names[20] = "completed_mining_camps";
+    feature_names[21] = "completed_barracks";
+    feature_names[23] = "busy_town_centers";
+    feature_names.pop_back();
+    for (const char* name : {"boar_workers", "deer_workers", "stone_workers", "shore_fish_workers",
+                             "active_fishing_ships", "completed_town_centers"})
+        feature_names.push_back(name);
+    feature_count = static_cast<int>(feature_names.size());
+}
+
+static std::vector<double> observation(MacroEnv& env) {
+    auto values = macro_features(env);
+    if (feature_count == static_cast<int>(feature_names_v1.size())) return values;
+    auto& sim = env.sim;
+    std::fill(values.begin() + 18, values.begin() + 22, 0.0);
+    int towns = 0;
+    int active_ships = 0;
+    for (int id : sim.world.buildings.order) {
+        const auto* b = sim.world.buildings.get(id);
+        if (!b || b->owner != 1 || !b->complete()) continue;
+        if (b->kind == "lumber_camp") ++values[18];
+        else if (b->kind == "mill") ++values[19];
+        else if (b->kind == "mining_camp") ++values[20];
+        else if (b->kind == "barracks") ++values[21];
+        else if (b->kind == "town_center") ++towns;
+    }
+    for (int id : sim.units.order) {
+        const auto* u = sim.units.get(id);
+        if (u && u->owner == 1 && u->hp > 0 && u->kind == "fishing_ship" && u->mode == "fish")
+            ++active_ships;
+    }
+    values[12] = sim.workers_on(1, {"sheep"});
+    // The simulator currently runs one production queue per player. Only its
+    // owning completed Town Center can be counted as busy.
+    const Building* town = sim.tc(1);
+    values[23] = town && town->complete() && !sim.players[1].queue.empty() ? 1 : 0;
+    if (!values[23]) values[24] = 0;
+    values.pop_back();
+    values.push_back(sim.workers_on(1, {"boar"}));
+    values.push_back(sim.workers_on(1, {"deer"}));
+    values.push_back(sim.workers_on(1, {"stone"}));
+    values.push_back(sim.workers_on(1, {"fish"}));
+    values.push_back(active_ships);
+    values.push_back(towns);
+    return values;
+}
 static constexpr int    A  = 67;      // macro_action count
 static constexpr int    S  = 672;     // agg state space: 4×7×2×6×2
 static constexpr double H  = 3600.0;  // horizon (seconds)
@@ -142,6 +204,7 @@ struct Step {
     int prior_action = 0;
     int action = 0;
     double reward = 0;
+    double time = 0;
 };
 
 struct EpResult {
@@ -174,8 +237,8 @@ struct ExtraTreesModel;  // forward
 
 struct Params {
     std::vector<double>  Q;      // q_tab:  S*A
-    std::vector<double>  W;      // lin/ac: A*F
-    std::vector<double>  w;      // ac critic: F
+    std::vector<double>  W;      // lin/ac: A*feature_count
+    std::vector<double>  w;      // ac critic: feature_count
     double               beta = 0.0;
     bool                 greedy = false;
     ExtraTreesModel*     trees  = nullptr;
@@ -221,9 +284,11 @@ struct PotentialModel {
         try {
             Json jarr = load_json_file(path);
             n = static_cast<int>(jarr.a.size());
+            if (n == 0 || n > static_cast<int>(coef.size())) return false;
             for (int k = 0; k < n && k < 4; k++) {
                 intercept[k] = jarr.a[k].num("intercept");
                 const Json& jcoef = jarr.a[k]["coef"];
+                if (jcoef.a.size() != static_cast<std::size_t>(feature_count)) return false;
                 coef[k].resize(jcoef.a.size());
                 for (size_t i = 0; i < jcoef.a.size(); i++) coef[k][i] = jcoef.a[i].n;
             }
@@ -237,7 +302,7 @@ struct PotentialModel {
         double sum = 0;
         for (int k = 0; k < n; k++) {
             double z = intercept[k];
-            for (int i = 0; i < F; i++) z += coef[k][i] * phi[i];
+            for (int i = 0; i < feature_count; i++) z += coef[k][i] * phi[i];
             sum += 1.0 / (1.0 + std::exp(-z));
         }
         return sum;
@@ -466,17 +531,17 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
         double best = -1e18;
         for (int a : legal) {
             double q = 0;
-            for (int i = 0; i < F; i++) q += params.W[a*F+i] * phi[i];
+            for (int i = 0; i < feature_count; i++) q += params.W[a*feature_count+i] * phi[i];
             best = std::max(best, q);
         }
         bool prior_legal = std::find(legal.begin(), legal.end(), prior) != legal.end();
         if (prior_legal) {
-            double qp = 0; for (int i = 0; i < F; i++) qp += params.W[prior*F+i] * phi[i];
+            double qp = 0; for (int i = 0; i < feature_count; i++) qp += params.W[prior*feature_count+i] * phi[i];
             if (qp >= best - 1e-12) return prior;
         }
         int best_a = legal[0]; double best_v = -1e18;
         for (int a : legal) {
-            double q = 0; for (int i = 0; i < F; i++) q += params.W[a*F+i] * phi[i];
+            double q = 0; for (int i = 0; i < feature_count; i++) q += params.W[a*feature_count+i] * phi[i];
             if (q > best_v) { best_v = q; best_a = a; }
         }
         return best_a;
@@ -486,9 +551,9 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
         int best_j = 0; float best_q = -1e18f;
         int prior_j = -1;
         for (size_t j = 0; j < legal.size(); j++) {
-            std::vector<float> x(F + A);
-            for (int i = 0; i < F; i++) x[i] = static_cast<float>(phi[i]);
-            for (int i = 0; i < A; i++) x[F+i] = (i == legal[j]) ? 1.0f : 0.0f;
+            std::vector<float> x(feature_count + A);
+            for (int i = 0; i < feature_count; i++) x[i] = static_cast<float>(phi[i]);
+            for (int i = 0; i < A; i++) x[feature_count+i] = (i == legal[j]) ? 1.0f : 0.0f;
             float q = params.trees->predict_one(x.data());
             if (q > best_q) { best_q = q; best_j = static_cast<int>(j); }
             if (legal[j] == prior) {
@@ -496,9 +561,9 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
             }
         }
         if (prior_j >= 0) {
-            std::vector<float> xp(F + A);
-            for (int i = 0; i < F; i++) xp[i] = static_cast<float>(phi[i]);
-            for (int i = 0; i < A; i++) xp[F+i] = (i == prior) ? 1.0f : 0.0f;
+            std::vector<float> xp(feature_count + A);
+            for (int i = 0; i < feature_count; i++) xp[i] = static_cast<float>(phi[i]);
+            for (int i = 0; i < A; i++) xp[feature_count+i] = (i == prior) ? 1.0f : 0.0f;
             float qp = params.trees->predict_one(xp.data());
             if (qp >= best_q - 1e-9f) return prior;
         }
@@ -509,7 +574,7 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
         std::vector<double> z(legal.size());
         for (size_t j = 0; j < legal.size(); j++) {
             double dot = 0;
-            for (int i = 0; i < F; i++) dot += params.W[legal[j]*F+i] * phi[i];
+            for (int i = 0; i < feature_count; i++) dot += params.W[legal[j]*feature_count+i] * phi[i];
             z[j] = dot + (legal[j] == prior ? params.beta : 0.0);
         }
         if (params.greedy) {
@@ -544,7 +609,8 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
     std::vector<Step> traj;
     std::vector<int> act_counts(A, 0);
     while (!ep_done(*env)) {
-        auto phi   = macro_features(*env);
+        auto phi   = observation(*env);
+        const double time = env->sim.time;
         auto legal = env->legal_indices();
         int  prior = env->prior_index();
         int  act   = choose_action(kind, params, phi, legal, prior, rng, eps);
@@ -553,7 +619,7 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
         try { r = env->step(act); } catch (...) { env->done = true; }
         if (record) {
             double step_r = (reward_mode == "fitness") ? 0.0 : r;
-            traj.push_back({phi, legal, prior, act, step_r});
+            traj.push_back({std::move(phi), std::move(legal), prior, act, step_r, time});
         }
     }
 
@@ -599,7 +665,7 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
     std::vector<RoundResult> all_res;
     for (int done = 0; done < n; ) {
         int nb = std::min(workers, n - done);
-        auto batch = run_round(test, done, nb, kind, ep, 0.0, false, "cpp", 1000);
+        auto batch = run_round(test, done, nb, kind, ep, 0.0, trace_inputs, "cpp", 1000);
         for (auto& r : batch) all_res.push_back(std::move(r));
         done += nb;
     }
@@ -641,10 +707,24 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
         g["vtime_walk_build"] = r.vtime_walk_build;
         g["vtime_return"]     = r.vtime_return;
         g["vtime_idle"]       = r.vtime_idle;
-        // Action frequency counts
         JV acounts = JV::array();
         for (int c : r.action_counts) acounts.push_back(JV(c));
         g["action_counts"]    = acounts;
+        if (trace_inputs) {
+            JV decisions = JV::array();
+            for (const auto& step : all_res[i].traj) {
+                JV row;
+                row["time"] = step.time;
+                row["action"] = step.action;
+                row["prior"] = step.prior_action;
+                row["inputs"] = JV::array();
+                for (double value : step.phi) row["inputs"].push_back(JV(value));
+                row["legal"] = JV::array();
+                for (int action : step.legal) row["legal"].push_back(JV(action));
+                decisions.push_back(row);
+            }
+            g["decisions"] = std::move(decisions);
+        }
         games.push_back(g);
     }
 
@@ -729,7 +809,7 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
 static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                   const std::vector<Task>& test, int episodes, int workers,
                   double lr, double eps, const std::string& reward_mode) {
-    std::vector<double> W(A * F, 0.0);
+    std::vector<double> W(A * feature_count, 0.0);
     double alpha = lr > 0 ? lr : 0.02;
     double lam   = 0.8;
     int done = 0;
@@ -750,36 +830,36 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                     G += traj[t].reward;
                     int a = traj[t].action;
                     const auto& phi = traj[t].phi;
-                    double q = 0; for (int i = 0; i < F; i++) q += W[a*F+i] * phi[i];
+                    double q = 0; for (int i = 0; i < feature_count; i++) q += W[a*feature_count+i] * phi[i];
                     double delta = G - q;
-                    for (int i = 0; i < F; i++) W[a*F+i] += alpha * delta * phi[i];
+                    for (int i = 0; i < feature_count; i++) W[a*feature_count+i] += alpha * delta * phi[i];
                 }
             } else {
-                std::vector<double> z(A * F, 0.0);
+                std::vector<double> z(A * feature_count, 0.0);
                 for (size_t t = 0; t < traj.size(); t++) {
                     int a = traj[t].action;
                     const auto& phi = traj[t].phi;
-                    double q = 0; for (int i = 0; i < F; i++) q += W[a*F+i] * phi[i];
+                    double q = 0; for (int i = 0; i < feature_count; i++) q += W[a*feature_count+i] * phi[i];
                     double nxt = 0;
                     if (t + 1 < traj.size()) {
                         const auto& phi2  = traj[t+1].phi;
                         const auto& leg2  = traj[t+1].legal;
                         int a2 = traj[t+1].action;
                         if (algo == "sarsa_lin") {
-                            for (int i = 0; i < F; i++) nxt += W[a2*F+i] * phi2[i];
+                            for (int i = 0; i < feature_count; i++) nxt += W[a2*feature_count+i] * phi2[i];
                         } else {
                             for (int b : leg2) {
-                                double qb = 0; for (int i = 0; i < F; i++) qb += W[b*F+i] * phi2[i];
+                                double qb = 0; for (int i = 0; i < feature_count; i++) qb += W[b*feature_count+i] * phi2[i];
                                 nxt = std::max(nxt, qb);
                             }
                         }
                     }
                     double delta = traj[t].reward + nxt - q;
                     if (algo == "sarsa_lin") {
-                        for (int i = 0; i < F; i++) z[a*F+i] = z[a*F+i] * lam + phi[i];
-                        for (int ai = 0; ai < A*F; ai++) W[ai] += alpha * delta * z[ai];
+                        for (int i = 0; i < feature_count; i++) z[a*feature_count+i] = z[a*feature_count+i] * lam + phi[i];
+                        for (int ai = 0; ai < A*feature_count; ai++) W[ai] += alpha * delta * z[ai];
                     } else {
-                        for (int i = 0; i < F; i++) W[a*F+i] += alpha * delta * phi[i];
+                        for (int i = 0; i < feature_count; i++) W[a*feature_count+i] += alpha * delta * phi[i];
                     }
                 }
             }
@@ -852,14 +932,14 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
     for (const auto& traj : trajs) {
         for (size_t t = 0; t < traj.size(); t++) {
             Trans tr;
-            tr.x.resize(F + A);
-            for (int i = 0; i < F; i++) tr.x[i] = static_cast<float>(traj[t].phi[i]);
-            for (int i = 0; i < A; i++) tr.x[F+i] = (i == traj[t].action) ? 1.0f : 0.0f;
+            tr.x.resize(feature_count + A);
+            for (int i = 0; i < feature_count; i++) tr.x[i] = static_cast<float>(traj[t].phi[i]);
+            for (int i = 0; i < A; i++) tr.x[feature_count+i] = (i == traj[t].action) ? 1.0f : 0.0f;
             tr.r = static_cast<float>(traj[t].reward);
             if (t + 1 < traj.size()) {
                 tr.terminal = false;
-                tr.phi_next.resize(F);
-                for (int i = 0; i < F; i++) tr.phi_next[i] = static_cast<float>(traj[t+1].phi[i]);
+                tr.phi_next.resize(feature_count);
+                for (int i = 0; i < feature_count; i++) tr.phi_next[i] = static_cast<float>(traj[t+1].phi[i]);
                 tr.legal_next = traj[t+1].legal;
             } else {
                 tr.terminal = true;
@@ -868,7 +948,7 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
         }
     }
     int N = static_cast<int>(trans.size());
-    int nf = F + A;
+    int nf = feature_count + A;
 
     std::vector<float> X(static_cast<size_t>(N) * nf);
     std::vector<float> y(N);
@@ -885,8 +965,8 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
                 float best_q = -1e18f;
                 for (int b : trans[i].legal_next) {
                     std::vector<float> xnxt(nf);
-                    for (int j = 0; j < F; j++) xnxt[j] = trans[i].phi_next[j];
-                    for (int j = 0; j < A; j++) xnxt[F+j] = (j == b) ? 1.0f : 0.0f;
+                    for (int j = 0; j < feature_count; j++) xnxt[j] = trans[i].phi_next[j];
+                    for (int j = 0; j < A; j++) xnxt[feature_count+j] = (j == b) ? 1.0f : 0.0f;
                     best_q = std::max(best_q, model->predict_one(xnxt.data()));
                 }
                 y[i] = trans[i].r + best_q;
@@ -917,23 +997,23 @@ static JV run_lspi(const std::vector<Task>& train, const std::vector<Task>& test
     auto [trajs, results] = collect_batch(train, episodes, workers, reward_mode);
 
     struct Trans {
-        std::array<double,F> phi;
+        std::vector<double> phi;
         int    act;
         double r;
         bool   terminal;
-        std::array<double,F> phi2;
+        std::vector<double> phi2;
         std::vector<int>     legal2;
     };
     std::vector<Trans> trans;
     for (const auto& traj : trajs) {
         for (size_t t = 0; t < traj.size(); t++) {
             Trans tr;
-            for (int i = 0; i < F; i++) tr.phi[i] = traj[t].phi[i];
+            tr.phi = traj[t].phi;
             tr.act = traj[t].action;
             tr.r   = traj[t].reward;
             if (t + 1 < traj.size()) {
                 tr.terminal = false;
-                for (int i = 0; i < F; i++) tr.phi2[i] = traj[t+1].phi[i];
+                tr.phi2 = traj[t+1].phi;
                 tr.legal2 = traj[t+1].legal;
             } else {
                 tr.terminal = true;
@@ -942,9 +1022,9 @@ static JV run_lspi(const std::vector<Task>& train, const std::vector<Task>& test
         }
     }
     int N = static_cast<int>(trans.size());
-    int d = A * F; // 1809
+    int d = A * feature_count;
 
-    std::vector<double> Wl(A * F, 0.0);
+    std::vector<double> Wl(A * feature_count, 0.0);
 
     for (int it = 0; it < 8; it++) {
         std::vector<double> A_mat((size_t)d * d, 0.0);
@@ -952,26 +1032,26 @@ static JV run_lspi(const std::vector<Task>& train, const std::vector<Task>& test
 
         for (const auto& tr : trans) {
             int act = tr.act;
-            for (int f1 = 0; f1 < F; f1++) {
-                for (int f2 = 0; f2 < F; f2++) {
-                    int row = act*F + f1;
-                    int col = act*F + f2;
+            for (int f1 = 0; f1 < feature_count; f1++) {
+                for (int f2 = 0; f2 < feature_count; f2++) {
+                    int row = act*feature_count + f1;
+                    int col = act*feature_count + f2;
                     A_mat[(size_t)col*d + row] += tr.phi[f1] * tr.phi[f2];
                 }
             }
-            for (int f = 0; f < F; f++) b_vec[act*F+f] += tr.phi[f] * tr.r;
+            for (int f = 0; f < feature_count; f++) b_vec[act*feature_count+f] += tr.phi[f] * tr.r;
 
             if (!tr.terminal) {
                 int b_act = tr.legal2[0];
                 double best_q = -1e18;
                 for (int b : tr.legal2) {
-                    double q = 0; for (int i = 0; i < F; i++) q += Wl[b*F+i] * tr.phi2[i];
+                    double q = 0; for (int i = 0; i < feature_count; i++) q += Wl[b*feature_count+i] * tr.phi2[i];
                     if (q > best_q) { best_q = q; b_act = b; }
                 }
-                for (int f1 = 0; f1 < F; f1++) {
-                    for (int f2 = 0; f2 < F; f2++) {
-                        int row = act*F + f1;
-                        int col = b_act*F + f2;
+                for (int f1 = 0; f1 < feature_count; f1++) {
+                    for (int f2 = 0; f2 < feature_count; f2++) {
+                        int row = act*feature_count + f1;
+                        int col = b_act*feature_count + f2;
                         A_mat[(size_t)col*d + row] -= tr.phi[f1] * tr.phi2[f2];
                     }
                 }
@@ -1018,8 +1098,8 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                          const std::vector<Task>& test, int episodes, int workers,
                          double lr_in, double gae_gamma, double gae_lambda,
                          const std::string& reward_mode, const std::string& potential_path) {
-    std::vector<double> W(A * F, 0.0);
-    std::vector<double> w(F, 0.0);
+    std::vector<double> W(A * feature_count, 0.0);
+    std::vector<double> w(feature_count, 0.0);
     double beta = 2.0;
     double lr   = lr_in > 0 ? lr_in : 0.03;
     double gamma = gae_gamma > 0 ? gae_gamma : 0.99;
@@ -1031,7 +1111,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
         std::vector<double> g(A);
         double gsum = 0;
         for (int a = 0; a < A; a++) { g[a] = gam(rng0); gsum += g[a]; }
-        for (int a = 0; a < A; a++) W[a*F+0] = std::log(g[a] / gsum);
+        for (int a = 0; a < A; a++) W[a*feature_count+0] = std::log(g[a] / gsum);
     }
 
     PotentialModel pot_model;
@@ -1065,14 +1145,14 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                 for (int t = 0; t < T; t++) rews[t] += ps[t+1] - ps[t];
             }
 
-            std::vector<double> gW(A * F, 0.0);
-            std::vector<double> gw(F, 0.0);
+            std::vector<double> gW(A * feature_count, 0.0);
+            std::vector<double> gw(feature_count, 0.0);
             double gb = 0;
 
             if (use_gae) {
                 std::vector<double> V(T);
                 for (int t = 0; t < T; t++) {
-                    double v = 0; for (int i = 0; i < F; i++) v += w[i] * traj[t].phi[i];
+                    double v = 0; for (int i = 0; i < feature_count; i++) v += w[i] * traj[t].phi[i];
                     V[t] = v;
                 }
                 std::vector<double> delta(T);
@@ -1097,7 +1177,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                     std::vector<double> z(legal.size());
                     for (size_t j = 0; j < legal.size(); j++) {
                         double dot = 0;
-                        for (int i = 0; i < F; i++) dot += W[legal[j]*F+i] * phi[i];
+                        for (int i = 0; i < feature_count; i++) dot += W[legal[j]*feature_count+i] * phi[i];
                         z[j] = dot + (legal[j] == prior ? beta : 0.0);
                     }
                     double z_max = *std::max_element(z.begin(), z.end());
@@ -1106,10 +1186,10 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                     for (auto& zj : z) zj /= zsum;
                     for (size_t j = 0; j < legal.size(); j++) {
                         double d = log_policy_gradient(legal[j] == act, z[j]) * adv[t];
-                        for (int i = 0; i < F; i++) gW[legal[j]*F+i] += d * phi[i];
+                        for (int i = 0; i < feature_count; i++) gW[legal[j]*feature_count+i] += d * phi[i];
                         if (legal[j] == prior) gb += d;
                     }
-                    for (int i = 0; i < F; i++) gw[i] += (V[t] - G_ret[t]) * phi[i];
+                    for (int i = 0; i < feature_count; i++) gw[i] += (V[t] - G_ret[t]) * phi[i];
                 }
             } else {
                 std::vector<double> G(T);
@@ -1120,12 +1200,12 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                     const auto& phi  = traj[t].phi;
                     const auto& legal = traj[t].legal;
                     int prior = traj[t].prior_action, act = traj[t].action;
-                    double v = 0; for (int i = 0; i < F; i++) v += w[i] * phi[i];
+                    double v = 0; for (int i = 0; i < feature_count; i++) v += w[i] * phi[i];
                     double adv_t = G[t] - v;
                     std::vector<double> z(legal.size());
                     for (size_t j = 0; j < legal.size(); j++) {
                         double dot = 0;
-                        for (int i = 0; i < F; i++) dot += W[legal[j]*F+i] * phi[i];
+                        for (int i = 0; i < feature_count; i++) dot += W[legal[j]*feature_count+i] * phi[i];
                         z[j] = dot + (legal[j] == prior ? beta : 0.0);
                     }
                     double z_max = *std::max_element(z.begin(), z.end());
@@ -1134,16 +1214,16 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                     for (auto& zj : z) zj /= zsum;
                     for (size_t j = 0; j < legal.size(); j++) {
                         double d = log_policy_gradient(legal[j] == act, z[j]) * adv_t;
-                        for (int i = 0; i < F; i++) gW[legal[j]*F+i] += d * phi[i];
+                        for (int i = 0; i < feature_count; i++) gW[legal[j]*feature_count+i] += d * phi[i];
                         if (legal[j] == prior) gb += d;
                     }
-                    for (int i = 0; i < F; i++) gw[i] += adv_t * phi[i];
+                    for (int i = 0; i < feature_count; i++) gw[i] += adv_t * phi[i];
                 }
             }
 
             double n_inv = 1.0 / std::max(1, T);
-            for (int i = 0; i < A*F; i++) W[i] += lr * gW[i] * n_inv;
-            for (int i = 0; i < F;   i++) w[i] += 0.05 * gw[i] * n_inv;
+            for (int i = 0; i < A*feature_count; i++) W[i] += lr * gW[i] * n_inv;
+            for (int i = 0; i < feature_count;   i++) w[i] += 0.05 * gw[i] * n_inv;
             beta += 0.03 * gb * n_inv;
         }
 
@@ -1185,6 +1265,7 @@ int run_rl_train(int argc, char** argv) {
     using namespace rl;
 
     std::string algo        = "";
+    std::string observations = "v1";
     std::string out_path    = "";
     std::string tasks_path  = AOE2_REVISED_DIR "/../aoe2_cpp/results_v5/tasks_rand1.json";
     std::string test_key    = "test_fast";
@@ -1201,6 +1282,8 @@ int run_rl_train(int argc, char** argv) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return (i+1 < argc) ? argv[++i] : ""; };
         if      (a == "--algo")          algo        = next();
+        else if (a == "--observations")  observations = next();
+        else if (a == "--trace-inputs")  trace_inputs = true;
         else if (a == "--out")           out_path    = next();
         else if (a == "--tasks")         tasks_path  = next();
         else if (a == "--test-key")      test_key    = next();
@@ -1221,10 +1304,24 @@ int run_rl_train(int argc, char** argv) {
                   << "  --workers N     (default 8)\n"
                   << "  --reward-mode   cpp|fitness|combined (default combined)\n"
                   << "  --tasks FILE    task JSON\n"
+                  << "  --observations v1|v2 (default v1)\n"
+                  << "  --trace-inputs   save observation and action at each evaluation decision\n"
                   << "  --out FILE      output JSON\n";
         return 1;
     }
 
+    if (observations == "v2") select_observation_v2();
+    else if (observations != "v1") {
+        std::cerr << "Unknown observation version: " << observations << '\n';
+        return 1;
+    }
+    if (observations == "v2" && algo == "ac_shaped") {
+        PotentialModel model;
+        if (!model.load(potential)) {
+            std::cerr << "ac_shaped with v2 requires a 32-input --potential model\n";
+            return 1;
+        }
+    }
     std::vector<Task> train_tasks, test_tasks;
     try {
         train_tasks = load_tasks(tasks_path, "train");
@@ -1259,6 +1356,14 @@ int run_rl_train(int argc, char** argv) {
     else {
         std::cerr << "Unknown algo: " << algo << "\n";
         return 1;
+    }
+
+    result["observation_version"] = observation_version;
+    result["feature_names"] = JV::array();
+    for (const char* name : feature_names) result["feature_names"].push_back(JV(name));
+    if (trace_inputs) {
+        result["action_names"] = JV::array();
+        for (const auto& name : macro_action_names()) result["action_names"].push_back(JV(name));
     }
 
     if (out_path.empty()) {
