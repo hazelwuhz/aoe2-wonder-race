@@ -145,6 +145,64 @@ void WorldMap::recompute_regions() {
     region_valid = true;
 }
 
+// A transport needs a coast the starting villagers can walk to and a route
+// to another coast. A nearby inland pond is a fine water tile, but cannot
+// serve as a crossing.
+std::vector<uint8_t> WorldMap::transport_crossing_water(Point start) {
+    std::vector<uint8_t> eligible(width * height), visited(width * height);
+    if (!blocked_valid) recompute_blocked();
+    if (!region_valid) recompute_regions();
+    const int sx = tile_coord(start.x), sy = tile_coord(start.y);
+    if (!in_bounds_xy(sx, sy) || region[sy * width + sx] < 0) return eligible;
+    const int home = region[sy * width + sx];
+    constexpr int dx[] = {1, -1, 0, 0};
+    constexpr int dy[] = {0, 0, 1, -1};
+    std::vector<uint8_t> home_island(width * height);
+    std::vector<int> island{sy * width + sx};
+    home_island[island.front()] = 1;
+    for (size_t i = 0; i < island.size(); ++i) {
+        const int lx = island[i] % width, ly = island[i] / width;
+        for (int d = 0; d < 4; ++d) {
+            const int nx = lx + dx[d], ny = ly + dy[d];
+            if (!in_bounds_xy(nx, ny)) continue;
+            const int next = ny * width + nx;
+            if (water[next] || home_island[next]) continue;
+            home_island[next] = 1;
+            island.push_back(next);
+        }
+    }
+
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const int seed = y * width + x;
+            if (visited[seed] || !sail_at(x, y)) continue;
+            visited[seed] = 1;
+            std::vector<int> component{seed};
+            bool home_coast = false;
+            bool other_land = false;
+            for (size_t i = 0; i < component.size(); ++i) {
+                const int from = component[i];
+                const int fx = from % width, fy = from / width;
+                for (int d = 0; d < 4; ++d) {
+                    const int nx = fx + dx[d], ny = fy + dy[d];
+                    if (!in_bounds_xy(nx, ny)) continue;
+                    const int next = ny * width + nx;
+                    const int land = region[next];
+                    home_coast |= land == home;
+                    other_land |= land >= 0 && !home_island[next];
+                    if (!visited[next] && sail_at(nx, ny)) {
+                        visited[next] = 1;
+                        component.push_back(next);
+                    }
+                }
+            }
+            if (home_coast && other_land)
+                for (int tile : component) eligible[tile] = 1;
+        }
+    }
+    return eligible;
+}
+
 bool WorldMap::blocked_at(int x, int y, int ignore_building) const {
     if (!in_bounds_xy(x, y)) return true;
     if (!blocked_valid) const_cast<WorldMap*>(this)->recompute_blocked();
