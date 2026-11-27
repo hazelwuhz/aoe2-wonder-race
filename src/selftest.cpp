@@ -750,7 +750,7 @@ static int test_keep_dock_builder(const std::string& mechanics) {
     return 0;
 }
 
-static int test_satellite_dropoffs(const std::string& mechanics) {
+static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for_wonder) {
     Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
     sim.v16_camps = true;
     sim.world.resources = {};
@@ -781,10 +781,15 @@ static int test_satellite_dropoffs(const std::string& mechanics) {
     sim.world.resources.set(tree.id, tree);
     sim.players[1].known.set(tree.id, {tree.id, tree.kind, tree.position.x, tree.position.y, tree.amount, true});
     sim.players[1].stock[static_cast<int>(Resource::Wood)] = 500;
+    if (saving_for_wonder) sim.players[1].age = "imperial";
     sim.world.invalidate();
 
     Policy policy = Policy::prior_rule();
     policy.initialized = true;
+    if (saving_for_wonder) {
+        policy.go_wonder = true;
+        policy.wonder_reserve = true;
+    }
     policy.update(sim);
     const auto built_lumber_camps = sim.probes["v16_satellite:lumber_camp"];
     if (built_lumber_camps != 1) {
@@ -803,7 +808,8 @@ static int test_satellite_dropoffs(const std::string& mechanics) {
         std::cerr << "A pending lumber camp should prevent a duplicate order\n";
         return 1;
     }
-    std::cout << "satellite camps cover their own resource types\n";
+    if (saving_for_wonder) std::cout << "satellite camp can help fund an unaffordable Wonder\n";
+    else std::cout << "satellite camps cover their own resource types\n";
     return 0;
 }
 
@@ -820,7 +826,10 @@ int main(int argc, char** argv) {
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
     if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);
-    if (cmd == "satellite-dropoffs" && argc == 3) return test_satellite_dropoffs(argv[2]);
+    if (cmd == "satellite-dropoffs" && argc == 3) {
+        if (test_satellite_dropoffs(argv[2], false)) return 1;
+        return test_satellite_dropoffs(argv[2], true);
+    }
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }

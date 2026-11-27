@@ -2987,7 +2987,10 @@ void Policy::satellite_camps(Simulation& sim) {
         else if (nearest_in({"berries", "sheep", "deer", "boar"}, near)) kind = "mill";
         else continue;
         const Json& cost = sim.building_cost(kind, player);
-        if (!sim.can_afford(cost, player) || !above_floor(sim, cost, player)) continue;
+        // Isolated villagers may need a camp to earn the resources still missing for the Wonder.
+        const bool funding_wonder = p.age == "imperial" && go_wonder && !wonder_started &&
+                                    !sim.can_afford(sim.building_cost("wonder", player), player);
+        if (!sim.can_afford(cost, player) || (!funding_wonder && !above_floor(sim, cost, player))) continue;
         Point site;
         if (!sim.find_build_site(near, kind, 8, player, 1, site, &from)) continue;
         Villager* b = nullptr;
