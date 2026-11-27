@@ -564,6 +564,36 @@ static int test_wall_contingencies(const std::string& mechanics) {
     return 0;
 }
 
+static int test_transport_unload_location(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    sim.world.amphibious.clear();
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 1);
+    // Each adjacent water tile touches a different one-tile island.
+    sim.world.water[40 * sim.world.width + 39] = 0;
+    sim.world.water[40 * sim.world.width + 42] = 0;
+    sim.world.invalidate();
+
+    Unit transport;
+    transport.id = sim.next_entity_id++;
+    transport.kind = "transport_ship";
+    transport.owner = 1;
+    transport.hp = 60;
+    transport.position = {40, 40};
+    const int ship = transport.id;
+    sim.units.set(ship, std::move(transport));
+    const int passenger = sim.villagers.order.front();
+    sim.villagers.get(passenger)->position = {39, 40};
+    if (!sim.embark(ship, passenger) || !sim.order_unload_at(ship, {41, 40})) return 1;
+    if (sim.villagers.get(passenger)->mode != VMode::Aboard) return 1;
+    for (int i = 0; i < 8 && sim.villagers.get(passenger)->mode == VMode::Aboard; ++i) sim.step();
+    const auto& villager = *sim.villagers.get(passenger);
+    if (villager.mode == VMode::Aboard || villager.position.x != 42 || villager.position.y != 40) return 1;
+    std::cout << "transport unloaded at the requested shore\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -572,6 +602,7 @@ int main(int argc, char** argv) {
     if (cmd == "race-combat" && argc == 3) return test_race_combat(argv[2]);
     if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
+    if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }
