@@ -1007,6 +1007,13 @@ static JV run_lspi(const std::vector<Task>& train, const std::vector<Task>& test
 }
 
 // --------------------------------------------------------------------- Actor-Critic family
+static constexpr double log_policy_gradient(bool chosen, double probability) {
+    return (chosen ? 1.0 : 0.0) - probability;
+}
+
+// The log-policy gradient over actions must sum to zero.
+static_assert(log_policy_gradient(true, 0.75) + log_policy_gradient(false, 0.25) == 0.0);
+
 static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                          const std::vector<Task>& test, int episodes, int workers,
                          double lr_in, double gae_gamma, double gae_lambda,
@@ -1098,7 +1105,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                     for (auto& zj : z) { zj = std::exp(zj - z_max); zsum += zj; }
                     for (auto& zj : z) zj /= zsum;
                     for (size_t j = 0; j < legal.size(); j++) {
-                        double d = ((legal[j] == act) ? 1.0 : 0.0 - z[j]) * adv[t];
+                        double d = log_policy_gradient(legal[j] == act, z[j]) * adv[t];
                         for (int i = 0; i < F; i++) gW[legal[j]*F+i] += d * phi[i];
                         if (legal[j] == prior) gb += d;
                     }
@@ -1126,7 +1133,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                     for (auto& zj : z) { zj = std::exp(zj - z_max); zsum += zj; }
                     for (auto& zj : z) zj /= zsum;
                     for (size_t j = 0; j < legal.size(); j++) {
-                        double d = ((legal[j] == act) ? 1.0 : 0.0 - z[j]) * adv_t;
+                        double d = log_policy_gradient(legal[j] == act, z[j]) * adv_t;
                         for (int i = 0; i < F; i++) gW[legal[j]*F+i] += d * phi[i];
                         if (legal[j] == prior) gb += d;
                     }
