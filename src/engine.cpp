@@ -1162,12 +1162,25 @@ bool Simulation::find_build_site(Point point, const std::string& kind, int radiu
         }
     }
     if (site_tc_regions_only && !reach_from && builder_regions.empty()) return false;  // v13: no Town Center, no wider search
+    // Under fog, dock, house, mining_camp, mill, farm, wonder, and stone_wall sites only inspect seen tiles.
+    const bool fog_guarded_kind = on_water || kind == "house" || kind == "mining_camp" || kind == "mill" ||
+                                  kind == "farm" || kind == "wonder" || kind == "stone_wall";
+    const bool fog_site = fog_guarded_kind && fog_enabled && player > 0 &&
+                          player < static_cast<int>(players.size()) && !players[player].fog.explored.empty();
+    auto site_seen = [&](int x, int y) {
+        if (!fog_site) return true;
+        if (!world.in_bounds_xy(x, y)) return false;
+        Point p{static_cast<double>(x), static_cast<double>(y)};
+        const FogMap& fog = players[player].fog;
+        return fog.is_explored(p) || fog.is_visible(p);
+    };
     auto touches_builder = [&](int x, int y) {
         if (builder_regions.empty()) return true;
         for (int xx = x - 1; xx <= x + width; ++xx)
             for (int yy = y - 1; yy <= y + height; ++yy) {
                 if (xx >= x && xx < x + width && yy >= y && yy < y + height) continue;
                 if (!world.in_bounds_xy(xx, yy)) continue;
+                if (fog_site && !site_seen(xx, yy)) continue;
                 int r = world.region[yy * world.width + xx];
                 if (r >= 0 && std::find(builder_regions.begin(), builder_regions.end(), r) != builder_regions.end()) return true;
             }
@@ -1188,7 +1201,35 @@ bool Simulation::find_build_site(Point point, const std::string& kind, int radiu
             double d = dx * dx + dy * dy;
             if (d >= best_d) continue;
             Point cand{double(x), double(y)};
+            if (fog_site) {
+                bool seen_footprint = true;
+                for (int ox = 0; ox < width && seen_footprint; ++ox)
+                    for (int oy = 0; oy < height; ++oy)
+                        if (!site_seen(x + ox, y + oy)) seen_footprint = false;
+                if (!seen_footprint) continue;
+            }
             if (!world.footprint_free(cand, width, height, on_water, kind == "farm")) continue;
+            if (fog_site && on_water) {
+                bool amp_only = true;
+                for (int ox = 0; ox < width && amp_only; ++ox) {
+                    for (int oy = 0; oy < height && amp_only; ++oy) {
+                        int i = (y + oy) * world.width + (x + ox);
+                        bool amp = i >= 0 && i < static_cast<int>(world.amphibious.size()) && world.amphibious[i];
+                        if (!amp) amp_only = false;
+                    }
+                }
+                if (!amp_only) {
+                    bool dry = false;
+                    for (int xx = x - 1; xx <= x + width && !dry; ++xx) {
+                        for (int yy = y - 1; yy <= y + height && !dry; ++yy) {
+                            if (xx >= x && xx < x + width && yy >= y && yy < y + height) continue;
+                            if (!world.in_bounds_xy(xx, yy) || !site_seen(xx, yy)) continue;
+                            if (!world.water[yy * world.width + xx]) dry = true;
+                        }
+                    }
+                    if (!dry) continue;
+                }
+            }
             if (want_region >= 0 && world.region[y * world.width + x] != want_region) continue;
             if (site_explored_only && player > 0 && player < static_cast<int>(players.size()) &&
                 !players[player].fog.is_explored(Point{x + width / 2.0, y + height / 2.0}))
@@ -1201,6 +1242,7 @@ bool Simulation::find_build_site(Point point, const std::string& kind, int radiu
                         bool in_fp = xx >= x && xx < x + width && yy >= y && yy < y + height;
                         if (in_fp) continue;
                         if (!world.in_bounds_xy(xx, yy)) continue;
+                        if (fog_site && !site_seen(xx, yy)) continue;
                         if (world.blocked_at(xx, yy)) bad = true;
                     }
                 }

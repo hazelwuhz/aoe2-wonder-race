@@ -5204,6 +5204,145 @@ static int test_imported_walls(const std::string& mechanics) {
     return 0;
 }
 
+static int test_dock_site_under_fog(const std::string& mechanics) {
+    // The nearer 3x3 is unexplored. It is a dock only when that hidden ground is water.
+    // The farther 3x3 is explored water beside seen land. Both observations match.
+    auto prepare = [](Simulation& sim, bool near_water) {
+        sim.world.resources = {};
+        sim.world.amphibious.clear();
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        const int width = sim.world.width;
+        for (int y = 50; y <= 52; ++y)
+            for (int x = 34; x <= 36; ++x) sim.world.water[y * width + x] = 1;
+        if (near_water)
+            for (int y = 32; y <= 34; ++y)
+                for (int x = 34; x <= 36; ++x) sim.world.water[y * width + x] = 1;
+        sim.world.invalidate();
+        FogMap& fog = sim.players[1].fog;
+        if (fog.explored.empty()) return false;
+        std::fill(fog.explored.begin(), fog.explored.end(), 1);
+        std::fill(fog.visible.begin(), fog.visible.end(), 0);
+        for (int y = 32; y <= 34; ++y)
+            for (int x = 34; x <= 36; ++x) fog.explored[y * width + x] = 0;
+        return true;
+    };
+    Simulation water(7000, 0.5, 64, 1, "none", 0, true, false, mechanics);
+    Simulation land = water;
+    if (!prepare(water, true) || !prepare(land, false)) {
+        std::cerr << "dock fog: fog missing\n";
+        return 1;
+    }
+    if (water.players[1].fog.explored != land.players[1].fog.explored ||
+        water.players[1].fog.visible != land.players[1].fog.visible) {
+        std::cerr << "dock fog: observations differ\n";
+        return 1;
+    }
+    Point water_site, land_site;
+    if (!water.find_dock_site(1, water_site) || !land.find_dock_site(1, land_site)) {
+        std::cerr << "dock fog: no site\n";
+        return 1;
+    }
+    if (water_site.x != land_site.x || water_site.y != land_site.y || water_site.x != 34 || water_site.y != 50) {
+        std::cerr << "unseen water changed the dock site: water (" << water_site.x << ", " << water_site.y
+                  << ") land (" << land_site.x << ", " << land_site.y << ")\n";
+        return 1;
+    }
+    Simulation open_water = water;
+    Simulation open_land = land;
+    open_water.fog_enabled = false;
+    open_land.fog_enabled = false;
+    Point open_water_site, open_land_site;
+    if (!open_water.find_dock_site(1, open_water_site) || !open_land.find_dock_site(1, open_land_site) ||
+        open_water_site.x != 34 || open_water_site.y != 32 || open_land_site.x != 34 || open_land_site.y != 50) {
+        std::cerr << "full vision dock water (" << open_water_site.x << ", " << open_water_site.y << ") land ("
+                  << open_land_site.x << ", " << open_land_site.y << ")\n";
+        return 1;
+    }
+    std::cout << "dock sites ignore water the player has not seen\n";
+    return 0;
+}
+
+static int test_land_build_site_under_fog(const std::string& mechanics, const char* kind, const char* label, int size) {
+    // The nearer size x size patch is unexplored; the farther patch is explored open land.
+    // Under fog both hidden-water and hidden-open-land fixtures must select the explored site.
+    auto prepare = [&](Simulation& sim, bool near_land) {
+        sim.world.resources = {};
+        sim.units = {};
+        sim.players[1].known = {};
+        while (!sim.world.buildings.order.empty()) sim.world.buildings.erase(sim.world.buildings.order.back());
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        sim.world.amphibious.clear();
+        sim.world.nofarm.clear();
+        const int n = sim.world.width * sim.world.height;
+        sim.world.unbuildable.assign(n, 1);
+        const int width = sim.world.width;
+        auto open = [&](int x, int y) { sim.world.unbuildable[y * width + x] = 0; };
+        for (int y = 50; y < 50 + size; ++y)
+            for (int x = 34; x < 34 + size; ++x) open(x, y);
+        for (int y = 32; y < 32 + size; ++y)
+            for (int x = 34; x < 34 + size; ++x) {
+                if (near_land) open(x, y);
+                else sim.world.water[y * width + x] = 1;
+            }
+        while (sim.villagers.order.size() > 1) sim.villagers.erase(sim.villagers.order.back());
+        Villager* worker = sim.villagers.order.empty() ? nullptr : sim.villagers.get(sim.villagers.order.front());
+        if (!worker) return false;
+        worker->position = {33, 40};
+        worker->mode = VMode::Idle;
+        worker->target_id = -1;
+        worker->resume_resource_id = -1;
+        worker->path.clear();
+        worker->carried_amount = 0;
+        worker->has_carried = false;
+        worker->has_retreat = false;
+        sim.world.invalidate();
+        FogMap& fog = sim.players[1].fog;
+        if (fog.explored.empty()) return false;
+        std::fill(fog.explored.begin(), fog.explored.end(), 1);
+        std::fill(fog.visible.begin(), fog.visible.end(), 0);
+        for (int y = 32; y < 32 + size; ++y)
+            for (int x = 34; x < 34 + size; ++x) fog.explored[y * width + x] = 0;
+        return true;
+    };
+    Simulation water(7000, 0.5, 64, 1, "none", 0, true, false, mechanics);
+    Simulation land = water;
+    if (!prepare(water, false) || !prepare(land, true)) {
+        std::cerr << label << " fog: fixture is missing a villager or fog\n";
+        return 1;
+    }
+    if (water.players[1].fog.explored != land.players[1].fog.explored ||
+        water.players[1].fog.visible != land.players[1].fog.visible) {
+        std::cerr << label << " fog: observations differ\n";
+        return 1;
+    }
+    const Point from{34, 40};
+    Point water_site, land_site;
+    if (!water.find_build_site(from, kind, 24, 1, 1, water_site) ||
+        !land.find_build_site(from, kind, 24, 1, 1, land_site)) {
+        std::cerr << label << " fog: no site\n";
+        return 1;
+    }
+    if (water_site.x != land_site.x || water_site.y != land_site.y || water_site.x != 34 || water_site.y != 50) {
+        std::cerr << "unseen ground changed the " << label << " site: water (" << water_site.x << ", " << water_site.y
+                  << ") land (" << land_site.x << ", " << land_site.y << ")\n";
+        return 1;
+    }
+    Simulation open_water = water;
+    Simulation open_land = land;
+    open_water.fog_enabled = false;
+    open_land.fog_enabled = false;
+    Point open_water_site, open_land_site;
+    if (!open_water.find_build_site(from, kind, 24, 1, 1, open_water_site) ||
+        !open_land.find_build_site(from, kind, 24, 1, 1, open_land_site) ||
+        open_water_site.x != 34 || open_water_site.y != 50 || open_land_site.x != 34 || open_land_site.y != 32) {
+        std::cerr << "full vision " << label << " water (" << open_water_site.x << ", " << open_water_site.y
+                  << ") land (" << open_land_site.x << ", " << open_land_site.y << ")\n";
+        return 1;
+    }
+    std::cout << label << " sites ignore ground the player has not seen\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -5249,6 +5388,13 @@ int main(int argc, char** argv) {
     if (cmd == "wood-known" && argc == 3) return test_known_wood(argv[2]);
     if (cmd == "site-known" && argc == 3) return test_known_site_resources(argv[2]);
     if (cmd == "landing-known" && argc == 3) return test_landing_known_resources(argv[2]);
+    if (cmd == "dock-fog" && argc == 3) return test_dock_site_under_fog(argv[2]);
+    if (cmd == "house-fog" && argc == 3) return test_land_build_site_under_fog(argv[2], "house", "house", 2);
+    if (cmd == "mining-fog" && argc == 3) return test_land_build_site_under_fog(argv[2], "mining_camp", "mining camp", 2);
+    if (cmd == "mill-fog" && argc == 3) return test_land_build_site_under_fog(argv[2], "mill", "mill", 2);
+    if (cmd == "farm-fog" && argc == 3) return test_land_build_site_under_fog(argv[2], "farm", "farm", 3);
+    if (cmd == "wonder-fog" && argc == 3) return test_land_build_site_under_fog(argv[2], "wonder", "wonder", 5);
+    if (cmd == "wall-fog" && argc == 3) return test_land_build_site_under_fog(argv[2], "stone_wall", "stone wall", 1);
     if (cmd == "observation-v2" && argc == 3) return test_observation_v2(argv[2]);
     if (cmd == "mdp-actions" && argc == 3) return test_mdp_actions(argv[2]);
     if (cmd == "transport-crossing-water") return test_transport_crossing_water(argc >= 3 ? argv[2] : "");
