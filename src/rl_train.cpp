@@ -187,7 +187,7 @@ static std::vector<double> observation(MacroEnv& env) {
     values.push_back(towns);
     return values;
 }
-static constexpr int    A  = 67;      // macro_action count
+static int action_count = 0; // Set from the loaded action schema before starting workers.
 static constexpr int    S  = 672;     // agg state space: 4×7×2×6×2
 static constexpr double H  = 3600.0;  // horizon (seconds)
 static const char* k_mech = AOE2_REVISED_DIR "/data/mechanics.json";
@@ -217,6 +217,7 @@ struct EpResult {
     double map_explored = 0;   // fraction of map tiles explored [0,1]
     int    villager_deaths = 0;
     int    n_buildings = 0;    // player-owned buildings at game end
+    JV telemetry;
     // Villager mode time fractions (summed over all player-1 villagers, then normalized)
     double vtime_gather  = 0;
     double vtime_walk_res = 0;
@@ -236,8 +237,8 @@ enum class PolicyType { Prior, Random, QTab, QLin, QTrees, Softmax };
 struct ExtraTreesModel;  // forward
 
 struct Params {
-    std::vector<double>  Q;      // q_tab:  S*A
-    std::vector<double>  W;      // lin/ac: A*feature_count
+    std::vector<double>  Q;      // q_tab:  S*action_count
+    std::vector<double>  W;      // lin/ac: action_count*feature_count
     std::vector<double>  w;      // ac critic: feature_count
     double               beta = 0.0;
     bool                 greedy = false;
@@ -458,6 +459,52 @@ static int age_to_int(const std::string& a) {
     return 0;
 }
 
+static JV evaluation_telemetry(const Simulation& sim, double horizon) {
+    const auto& player = sim.players[1];
+    const auto& stats = sim.gathering_stats[1];
+    JV out;
+    out["game_seconds"] = sim.time;
+    out["timeout"] = player.wonder_done_at < 0 && sim.time + 1e-9 >= horizon;
+    static constexpr const char* ages[] = {"feudal_seconds", "castle_seconds", "imperial_seconds"};
+    for (int i = 0; i < 3; ++i) {
+        const double time = player.age_completed_at[i];
+        out[ages[i]] = time >= 0 ? JV(time) : JV(nullptr);
+    }
+    out["villagers_trained"] = stats.villagers_trained;
+    out["water_scout_targets"] = stats.water_scout_targets;
+    out["water_scout_routes"] = stats.water_scout_routes;
+    out["scout_waypoints_checked"] = stats.scout_waypoints_checked;
+    out["scout_waypoints_with_path"] = stats.scout_waypoints_with_path;
+    out["transport_landings"] = stats.transport_landings;
+    out["passengers_unloaded"] = stats.passengers_unloaded;
+    const auto unload_orders = sim.commands.find("transport:unload");
+    out["unload_orders"] = unload_orders == sim.commands.end() ? 0.0 : double(unload_orders->second[0]);
+    out["unload_orders_accepted"] = unload_orders == sim.commands.end() ? 0.0 : double(unload_orders->second[1]);
+
+    const auto count_food = [&out](const std::string& kind, const auto& amounts) {
+        double total = 0;
+        for (const auto& item : amounts) total += item.second;
+        out[kind + "_harvested"] = static_cast<int>(amounts.size());
+        out[kind + "_food_taken"] = total;
+    };
+    count_food("deer", stats.deer_taken);
+    count_food("boar", stats.boar_taken);
+    count_food("sheep", stats.sheep_taken);
+    out["berry_food_taken"] = stats.berry_food_taken;
+    out["farm_food_taken"] = stats.farm_food_taken;
+    out["villager_shore_fish_food_taken"] = stats.villager_shore_fish_food_taken;
+    out["fishing_ship_food_taken"] = stats.fishing_ship_food_taken;
+    static constexpr const char* resources[] = {"food", "wood", "gold", "stone"};
+    for (int i = 0; i < 4; ++i) {
+        const std::string name = resources[i];
+        out[name + "_villager_deposits"] = stats.deposits[i];
+        out[name + "_loaded_return_tiles"] = stats.return_tiles[i];
+        out[name + "_mean_tiles_per_deposit"] = stats.deposits[i] > 0
+            ? JV(stats.delivered_return_tiles[i] / stats.deposits[i]) : JV(nullptr);
+    }
+    return out;
+}
+
 static EpResult extract_result(const MacroEnv& env, double wall) {
     EpResult r;
     const Player& p = env.sim.players[1];
@@ -500,6 +547,7 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
         r.vtime_idle       /= total_vt;
     }
 
+    if (env.sim.measure_gathering) r.telemetry = evaluation_telemetry(env.sim, env.horizon);
     r.wall_s     = wall;
     r.fitness_val = compute_fitness(r);
     return r;
@@ -519,11 +567,11 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
     if (kind == PolicyType::QTab) {
         int s = agg_state(phi);
         double best = -1e18;
-        for (int a : legal) best = std::max(best, params.Q[s*A+a]);
+        for (int a : legal) best = std::max(best, params.Q[s*action_count+a]);
         bool prior_legal = std::find(legal.begin(), legal.end(), prior) != legal.end();
-        if (prior_legal && params.Q[s*A+prior] >= best - 1e-12) return prior;
+        if (prior_legal && params.Q[s*action_count+prior] >= best - 1e-12) return prior;
         int best_a = legal[0]; double best_v = -1e18;
-        for (int a : legal) if (params.Q[s*A+a] > best_v) { best_v = params.Q[s*A+a]; best_a = a; }
+        for (int a : legal) if (params.Q[s*action_count+a] > best_v) { best_v = params.Q[s*action_count+a]; best_a = a; }
         return best_a;
     }
 
@@ -551,9 +599,9 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
         int best_j = 0; float best_q = -1e18f;
         int prior_j = -1;
         for (size_t j = 0; j < legal.size(); j++) {
-            std::vector<float> x(feature_count + A);
+            std::vector<float> x(feature_count + action_count);
             for (int i = 0; i < feature_count; i++) x[i] = static_cast<float>(phi[i]);
-            for (int i = 0; i < A; i++) x[feature_count+i] = (i == legal[j]) ? 1.0f : 0.0f;
+            for (int i = 0; i < action_count; i++) x[feature_count+i] = (i == legal[j]) ? 1.0f : 0.0f;
             float q = params.trees->predict_one(x.data());
             if (q > best_q) { best_q = q; best_j = static_cast<int>(j); }
             if (legal[j] == prior) {
@@ -561,9 +609,9 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
             }
         }
         if (prior_j >= 0) {
-            std::vector<float> xp(feature_count + A);
+            std::vector<float> xp(feature_count + action_count);
             for (int i = 0; i < feature_count; i++) xp[i] = static_cast<float>(phi[i]);
-            for (int i = 0; i < A; i++) xp[feature_count+i] = (i == prior) ? 1.0f : 0.0f;
+            for (int i = 0; i < action_count; i++) xp[feature_count+i] = (i == prior) ? 1.0f : 0.0f;
             float qp = params.trees->predict_one(xp.data());
             if (qp >= best_q - 1e-9f) return prior;
         }
@@ -594,7 +642,7 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
 
 static std::pair<std::vector<Step>, EpResult>
 run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
-            uint64_t seed, bool record, const std::string& reward_mode) {
+            uint64_t seed, bool record, const std::string& reward_mode, bool evaluation) {
     auto t0 = std::chrono::steady_clock::now();
     // default_civ() is thread_local (model.hpp:344), so no mutex needed for parallel construction.
     // gen_map_size is set once in run_rl_train before any threads start.
@@ -602,21 +650,21 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
     std::string named = task.map == "gen" ? "" : task.map;
     auto env = std::make_unique<MacroEnv>(task.seed, H, 0.5, false, k_mech, named, 1);
     env->enable_wonder(H);
+    env->sim.measure_gathering = evaluation;
 
     std::mt19937_64 rng64(seed);
     std::mt19937    rng(static_cast<uint32_t>(rng64()));
 
     std::vector<Step> traj;
-    std::vector<int> act_counts(A, 0);
+    std::vector<int> act_counts(action_count, 0);
     while (!ep_done(*env)) {
         auto phi   = observation(*env);
         const double time = env->sim.time;
         auto legal = env->legal_indices();
         int  prior = env->prior_index();
         int  act   = choose_action(kind, params, phi, legal, prior, rng, eps);
-        if (act >= 0 && act < A) act_counts[act]++;
-        double r   = 0;
-        try { r = env->step(act); } catch (...) { env->done = true; }
+        if (act >= 0 && act < action_count) act_counts[act]++;
+        const double r = env->step(act);
         if (record) {
             double step_r = (reward_mode == "fitness") ? 0.0 : r;
             traj.push_back({std::move(phi), std::move(legal), prior, act, step_r, time});
@@ -641,19 +689,33 @@ struct RoundResult {
 static std::vector<RoundResult>
 run_round(const std::vector<Task>& train, int done, int nb, PolicyType kind,
           const Params& params, double eps, bool record, const std::string& reward_mode,
-          int seed_base) {
+          int seed_base, bool evaluation = false) {
     std::vector<RoundResult> results(nb);
+    std::vector<std::exception_ptr> failures(nb);
     std::vector<std::thread> threads(nb);
     for (int i = 0; i < nb; i++) {
         const Task& task = train[(done + i) % train.size()];
         uint64_t seed = static_cast<uint64_t>(seed_base + done + i);
-        threads[i] = std::thread([&results, i, task, kind, &params, eps, record, &reward_mode, seed]() {
-            auto [traj, res] = run_episode(task, kind, params, eps, seed, record, reward_mode);
-            results[i].traj = std::move(traj);
-            results[i].res  = res;
+        threads[i] = std::thread([&, i, task, seed]() {
+            try {
+                auto [traj, res] = run_episode(task, kind, params, eps, seed, record, reward_mode, evaluation);
+                results[i].traj = std::move(traj);
+                results[i].res = std::move(res);
+            } catch (...) {
+                failures[i] = std::current_exception();
+            }
         });
     }
     for (auto& t : threads) t.join();
+    for (int i = 0; i < nb; ++i) {
+        if (!failures[i]) continue;
+        const Task& task = train[(done + i) % train.size()];
+        try {
+            std::rethrow_exception(failures[i]);
+        } catch (const std::exception& error) {
+            throw std::runtime_error(task.map + "@" + std::to_string(task.seed) + ": " + error.what());
+        }
+    }
     return results;
 }
 
@@ -665,7 +727,7 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
     std::vector<RoundResult> all_res;
     for (int done = 0; done < n; ) {
         int nb = std::min(workers, n - done);
-        auto batch = run_round(test, done, nb, kind, ep, 0.0, trace_inputs, "cpp", 1000);
+        auto batch = run_round(test, done, nb, kind, ep, 0.0, trace_inputs, "cpp", 1000, true);
         for (auto& r : batch) all_res.push_back(std::move(r));
         done += nb;
     }
@@ -683,6 +745,8 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
         if (r.age >= 2) n_castle++;
         if (r.age >= 3) n_imperial++;
         JV g;
+        g["telemetry"]       = r.telemetry;
+        g["evaluation_wall_seconds"] = r.wall_s;
         g["map"]             = test[i].map;
         g["seed"]            = test[i].seed;
         g["civ"]             = test[i].civ;
@@ -742,7 +806,7 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
 static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& test,
                     int episodes, int workers, double lr, double eps,
                     const std::string& reward_mode) {
-    std::vector<double> Q(S * A, 0.0);
+    std::vector<double> Q(S * action_count, 0.0);
     double alpha = lr > 0 ? lr : 0.2;
     int done = 0;
     auto t0 = std::chrono::steady_clock::now();
@@ -764,10 +828,10 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
                 if (t + 1 < traj.size()) {
                     int s2 = agg_state(traj[t+1].phi);
                     double best = -1e18;
-                    for (int b : traj[t+1].legal) best = std::max(best, Q[s2*A+b]);
+                    for (int b : traj[t+1].legal) best = std::max(best, Q[s2*action_count+b]);
                     target = r + best;
                 }
-                Q[s*A+a] += alpha * (target - Q[s*A+a]);
+                Q[s*action_count+a] += alpha * (target - Q[s*action_count+a]);
             }
         }
 
@@ -797,7 +861,7 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
 
     int visited = 0;
     for (int s = 0; s < S; s++)
-        for (int a = 0; a < A; a++) if (std::abs(Q[s*A+a]) > 0) { visited++; break; }
+        for (int a = 0; a < action_count; a++) if (std::abs(Q[s*action_count+a]) > 0) { visited++; break; }
 
     double total_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     JV out; out["algo"] = "q_tab"; out["episodes"] = episodes; out["wall_s"] = total_wall;
@@ -809,7 +873,7 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
 static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                   const std::vector<Task>& test, int episodes, int workers,
                   double lr, double eps, const std::string& reward_mode) {
-    std::vector<double> W(A * feature_count, 0.0);
+    std::vector<double> W(action_count * feature_count, 0.0);
     double alpha = lr > 0 ? lr : 0.02;
     double lam   = 0.8;
     int done = 0;
@@ -835,7 +899,7 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                     for (int i = 0; i < feature_count; i++) W[a*feature_count+i] += alpha * delta * phi[i];
                 }
             } else {
-                std::vector<double> z(A * feature_count, 0.0);
+                std::vector<double> z(action_count * feature_count, 0.0);
                 for (size_t t = 0; t < traj.size(); t++) {
                     int a = traj[t].action;
                     const auto& phi = traj[t].phi;
@@ -857,7 +921,7 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                     double delta = traj[t].reward + nxt - q;
                     if (algo == "sarsa_lin") {
                         for (int i = 0; i < feature_count; i++) z[a*feature_count+i] = z[a*feature_count+i] * lam + phi[i];
-                        for (int ai = 0; ai < A*feature_count; ai++) W[ai] += alpha * delta * z[ai];
+                        for (int ai = 0; ai < action_count*feature_count; ai++) W[ai] += alpha * delta * z[ai];
                     } else {
                         for (int i = 0; i < feature_count; i++) W[a*feature_count+i] += alpha * delta * phi[i];
                     }
@@ -932,9 +996,9 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
     for (const auto& traj : trajs) {
         for (size_t t = 0; t < traj.size(); t++) {
             Trans tr;
-            tr.x.resize(feature_count + A);
+            tr.x.resize(feature_count + action_count);
             for (int i = 0; i < feature_count; i++) tr.x[i] = static_cast<float>(traj[t].phi[i]);
-            for (int i = 0; i < A; i++) tr.x[feature_count+i] = (i == traj[t].action) ? 1.0f : 0.0f;
+            for (int i = 0; i < action_count; i++) tr.x[feature_count+i] = (i == traj[t].action) ? 1.0f : 0.0f;
             tr.r = static_cast<float>(traj[t].reward);
             if (t + 1 < traj.size()) {
                 tr.terminal = false;
@@ -948,7 +1012,7 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
         }
     }
     int N = static_cast<int>(trans.size());
-    int nf = feature_count + A;
+    int nf = feature_count + action_count;
 
     std::vector<float> X(static_cast<size_t>(N) * nf);
     std::vector<float> y(N);
@@ -966,7 +1030,7 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
                 for (int b : trans[i].legal_next) {
                     std::vector<float> xnxt(nf);
                     for (int j = 0; j < feature_count; j++) xnxt[j] = trans[i].phi_next[j];
-                    for (int j = 0; j < A; j++) xnxt[feature_count+j] = (j == b) ? 1.0f : 0.0f;
+                    for (int j = 0; j < action_count; j++) xnxt[feature_count+j] = (j == b) ? 1.0f : 0.0f;
                     best_q = std::max(best_q, model->predict_one(xnxt.data()));
                 }
                 y[i] = trans[i].r + best_q;
@@ -1022,9 +1086,9 @@ static JV run_lspi(const std::vector<Task>& train, const std::vector<Task>& test
         }
     }
     int N = static_cast<int>(trans.size());
-    int d = A * feature_count;
+    int d = action_count * feature_count;
 
-    std::vector<double> Wl(A * feature_count, 0.0);
+    std::vector<double> Wl(action_count * feature_count, 0.0);
 
     for (int it = 0; it < 8; it++) {
         std::vector<double> A_mat((size_t)d * d, 0.0);
@@ -1098,7 +1162,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                          const std::vector<Task>& test, int episodes, int workers,
                          double lr_in, double gae_gamma, double gae_lambda,
                          const std::string& reward_mode, const std::string& potential_path) {
-    std::vector<double> W(A * feature_count, 0.0);
+    std::vector<double> W(action_count * feature_count, 0.0);
     std::vector<double> w(feature_count, 0.0);
     double beta = 2.0;
     double lr   = lr_in > 0 ? lr_in : 0.03;
@@ -1108,18 +1172,16 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
         beta = 0.0;
         std::mt19937 rng0(42);
         std::gamma_distribution<double> gam(1.0, 1.0);
-        std::vector<double> g(A);
+        std::vector<double> g(action_count);
         double gsum = 0;
-        for (int a = 0; a < A; a++) { g[a] = gam(rng0); gsum += g[a]; }
-        for (int a = 0; a < A; a++) W[a*feature_count+0] = std::log(g[a] / gsum);
+        for (int a = 0; a < action_count; a++) { g[a] = gam(rng0); gsum += g[a]; }
+        for (int a = 0; a < action_count; a++) W[a*feature_count+0] = std::log(g[a] / gsum);
     }
 
     PotentialModel pot_model;
-    bool use_potential = (algo == "ac_shaped");
-    if (use_potential && !pot_model.load(potential_path)) {
-        std::cerr << "WARNING: potential file not found at " << potential_path << "\n";
-        use_potential = false;
-    }
+    const bool use_potential = algo == "ac_shaped";
+    if (use_potential && !pot_model.load(potential_path))
+        throw std::runtime_error("Missing or incompatible shaping potential: " + potential_path);
     bool use_gae = (algo == "ac_gae");
 
     int done = 0;
@@ -1145,7 +1207,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                 for (int t = 0; t < T; t++) rews[t] += ps[t+1] - ps[t];
             }
 
-            std::vector<double> gW(A * feature_count, 0.0);
+            std::vector<double> gW(action_count * feature_count, 0.0);
             std::vector<double> gw(feature_count, 0.0);
             double gb = 0;
 
@@ -1224,7 +1286,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
             }
 
             double n_inv = 1.0 / std::max(1, T);
-            for (int i = 0; i < A*feature_count; i++) W[i] += lr * gW[i] * n_inv;
+            for (int i = 0; i < action_count*feature_count; i++) W[i] += lr * gW[i] * n_inv;
             if (algo != "reinforce")
                 for (int i = 0; i < feature_count; i++) w[i] += 0.05 * gw[i] * n_inv;
             beta += 0.03 * gb * n_inv;
@@ -1262,14 +1324,14 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
 }
 
 // --------------------------------------------------------------------- random-legal baseline
-static JV run_random_legal(const std::vector<Task>& test, int workers) {
+static JV run_baseline(const std::string& algo, const std::vector<Task>& test, int workers) {
     auto t0 = std::chrono::steady_clock::now();
     Params p;
-    JV ev = evaluate(test, PolicyType::Random, p, workers);
+    JV ev = evaluate(test, algo == "prior" ? PolicyType::Prior : PolicyType::Random, p, workers);
     double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ev["episodes"] = 0; ev["train_wall_s"] = 0.0;
     JV evs = JV::array(); evs.push_back(ev);
-    JV out; out["algo"] = "random_legal"; out["episodes"] = 0; out["wall_s"] = wall;
+    JV out; out["algo"] = algo; out["episodes"] = 0; out["wall_s"] = wall;
     out["evals"] = evs; out["train_curve"] = JV::array();
     return out;
 }
@@ -1331,10 +1393,11 @@ int run_rl_train(int argc, char** argv) {
         std::cerr << "Unknown observation version: " << observations << '\n';
         return 1;
     }
-    if (observations == "v2" && algo == "ac_shaped") {
+    if (algo == "ac_shaped") {
         PotentialModel model;
         if (!model.load(potential)) {
-            std::cerr << "ac_shaped with v2 requires a 32-input --potential model\n";
+            std::cerr << "ac_shaped requires a compatible --potential model (" << feature_count
+                      << " inputs): " << potential << '\n';
             return 1;
         }
     }
@@ -1347,6 +1410,12 @@ int run_rl_train(int argc, char** argv) {
         return 1;
     }
 
+    if (workers < 1 || episodes < 1 || train_tasks.empty() || test_tasks.empty()
+        || macro_action_names().empty()) {
+        std::cerr << "Invalid benchmark budget, task list, or action schema\n";
+        return 1;
+    }
+    action_count = static_cast<int>(macro_action_names().size());
     MacroEnv::gen_map_size = 120;  // set once; default_civ() is thread_local so no mutex needed
 
     std::cout << "rl_train algo=" << algo << " episodes=" << episodes
@@ -1369,14 +1438,17 @@ int run_rl_train(int argc, char** argv) {
     else if (ac_algos.count(algo))
         result = run_ac_family(algo, train_tasks, test_tasks, episodes, workers,
                                lr, gae_gamma, gae_lam, reward_mode, potential);
-    else if (algo == "random_legal")
-        result = run_random_legal(test_tasks, workers);
+    else if (algo == "random_legal" || algo == "prior")
+        result = run_baseline(algo, test_tasks, workers);
     else {
         std::cerr << "Unknown algo: " << algo << "\n";
         return 1;
     }
 
     result["observation_version"] = observation_version;
+    result["action_count"] = action_count;
+    result["horizon_game_seconds"] = H;
+    result["reward_mode"] = reward_mode;
     result["feature_names"] = JV::array();
     for (const char* name : feature_names) result["feature_names"].push_back(JV(name));
     if (trace_inputs) {
