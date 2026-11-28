@@ -1,0 +1,5200 @@
+{
+ "generated_by": "tools/scenario_manifest.py (manual run, 27 Nov 2026)",
+ "note": "Metadata only; no scenario file contents are included.",
+ "files": 649,
+ "maps": 144,
+ "entries": [
+  {
+   "map": "acclivity",
+   "seed": 0,
+   "file": "acclivity 1v1 seed 0.aoe2scenario",
+   "bytes": 32728,
+   "sha256": "89688e412a31b25fc086b6251b7eb85b8d99fba68b11d47178aa546d3ce0ec7c",
+   "mtime": "2026-11-18 03:21"
+  },
+  {
+   "map": "acclivity",
+   "seed": 1,
+   "file": "acclivity 1v1 seed 1.aoe2scenario",
+   "bytes": 32583,
+   "sha256": "a2ff7dd51084eff66dc97fe9fdeeddd1f1a18b9b59fd9ae0ef9a562b40cab8fd",
+   "mtime": "2026-11-18 13:10"
+  },
+  {
+   "map": "acclivity",
+   "seed": 2,
+   "file": "acclivity 1v1 seed 2.aoe2scenario",
+   "bytes": 32215,
+   "sha256": "a95c28e9dce2062bfb69c4914495b282edfa311d39302401d3eb19939ef47160",
+   "mtime": "2026-11-18 13:11"
+  },
+  {
+   "map": "acclivity",
+   "seed": 3,
+   "file": "acclivity 1v1 seed 3.aoe2scenario",
+   "bytes": 32128,
+   "sha256": "6a3c1862069397ba3049a3b37a9f3cbedac164ef1aae2148af0dbb725a0139f7",
+   "mtime": "2026-11-18 13:12"
+  },
+  {
+   "map": "acclivity",
+   "seed": 4,
+   "file": "acclivity 1v1 seed 4.aoe2scenario",
+   "bytes": 32788,
+   "sha256": "27ea2c17c3d36a0ae20e972e68c8fa63fd43f30688123c187c000d24506d550f",
+   "mtime": "2026-11-18 13:13"
+  },
+  {
+   "map": "acclivity",
+   "seed": 5,
+   "file": "acclivity 1v1 seed 5.aoe2scenario",
+   "bytes": 33144,
+   "sha256": "0f68a7480b7039a38cd1dcaad58324bc78ad344fa6c94bfa175f20899f712133",
+   "mtime": "2026-11-18 13:14"
+  },
+  {
+   "map": "acclivity",
+   "seed": 6,
+   "file": "acclivity 1v1 seed 6.aoe2scenario",
+   "bytes": 31800,
+   "sha256": "4a364534beb40bfeb4fdf348681486924ca431907ba1b8f41b229ca665e21ab2",
+   "mtime": "2026-11-18 13:15"
+  },
+  {
+   "map": "acclivity",
+   "seed": 7,
+   "file": "acclivity 1v1 seed 7.aoe2scenario",
+   "bytes": 32139,
+   "sha256": "03bfe3ab96555433c1b600f4c347f61be0ffbe62e178a2104cafe006308580a7",
+   "mtime": "2026-11-18 13:16"
+  },
+  {
+   "map": "acclivity",
+   "seed": 8,
+   "file": "acclivity 1v1 seed 8.aoe2scenario",
+   "bytes": 31802,
+   "sha256": "c48041f96f9fbe4a0d2243834e8ae9198d120fa76bf0060b161aa5c9d67b90ff",
+   "mtime": "2026-11-18 13:17"
+  },
+  {
+   "map": "acclivity",
+   "seed": 9,
+   "file": "acclivity 1v1 seed 9.aoe2scenario",
+   "bytes": 32047,
+   "sha256": "5240eeedff454c098757d4947ae8c94db137c0192b2e200852ece79ccff55241",
+   "mtime": "2026-11-18 13:18"
+  },
+  {
+   "map": "acropolis",
+   "seed": 0,
+   "file": "acropolis 1v1 seed 0.aoe2scenario",
+   "bytes": 59188,
+   "sha256": "f8f40095c95bc56936cbac2816844f87b52098d40813321a816f6d537dd90b0a",
+   "mtime": "2026-11-18 03:22"
+  },
+  {
+   "map": "acropolis",
+   "seed": 1,
+   "file": "acropolis 1v1 seed 1.aoe2scenario",
+   "bytes": 59297,
+   "sha256": "69017730b9f9bb60739dae3a138351ef3b74cf42735dd905f26a462163dd7856",
+   "mtime": "2026-11-18 13:19"
+  },
+  {
+   "map": "acropolis",
+   "seed": 2,
+   "file": "acropolis 1v1 seed 2.aoe2scenario",
+   "bytes": 61019,
+   "sha256": "e6865a84ceed5b42de87a817465627b39aa6a0466a9f08776d936bc57c4da322",
+   "mtime": "2026-11-18 13:21"
+  },
+  {
+   "map": "acropolis",
+   "seed": 3,
+   "file": "acropolis 1v1 seed 3.aoe2scenario",
+   "bytes": 62524,
+   "sha256": "b8d782874947d478f7206fefcb18b7e9240a6a27a0bbcd762c25d1b4c22102ac",
+   "mtime": "2026-11-18 13:22"
+  },
+  {
+   "map": "acropolis",
+   "seed": 4,
+   "file": "acropolis 1v1 seed 4.aoe2scenario",
+   "bytes": 65917,
+   "sha256": "31e978fc40d76d33444f46c14f9e7f9bd8cb15ab5dc70a81c6688b2c76c45208",
+   "mtime": "2026-11-18 13:23"
+  },
+  {
+   "map": "acropolis",
+   "seed": 5,
+   "file": "acropolis 1v1 seed 5.aoe2scenario",
+   "bytes": 67653,
+   "sha256": "984dae734a2fa9b79c74fe6ba1038769b71a835e485625656b66f7b8421f81a5",
+   "mtime": "2026-11-18 13:24"
+  },
+  {
+   "map": "acropolis",
+   "seed": 6,
+   "file": "acropolis 1v1 seed 6.aoe2scenario",
+   "bytes": 65413,
+   "sha256": "0478ca1f84aebf8aca2ecf8bf0c2c107f5b2c376bcfcac9597f26106091e590f",
+   "mtime": "2026-11-18 13:25"
+  },
+  {
+   "map": "acropolis",
+   "seed": 7,
+   "file": "acropolis 1v1 seed 7.aoe2scenario",
+   "bytes": 58860,
+   "sha256": "ec2411c8736e20cd43f3542b59086bc3d4ab1ea2d6c390394b037f9db15f139b",
+   "mtime": "2026-11-18 13:26"
+  },
+  {
+   "map": "acropolis",
+   "seed": 8,
+   "file": "acropolis 1v1 seed 8.aoe2scenario",
+   "bytes": 56958,
+   "sha256": "093b08ebb50768641cdfbc9550e3fb476e388cbb462416fbaf58565ecd8bb85c",
+   "mtime": "2026-11-18 13:27"
+  },
+  {
+   "map": "acropolis",
+   "seed": 9,
+   "file": "acropolis 1v1 seed 9.aoe2scenario",
+   "bytes": 62318,
+   "sha256": "33864cc035cb737503044105e1028afd8eabc5b518166d6acbf2acab59589938",
+   "mtime": "2026-11-18 13:28"
+  },
+  {
+   "map": "african clearing",
+   "seed": 0,
+   "file": "african clearing 1v1 seed 0.aoe2scenario",
+   "bytes": 39782,
+   "sha256": "fc6e82465de740113fdfe5624ac2bbbbcd05c8b291eb9654c9741e38622f531a",
+   "mtime": "2026-11-18 03:23"
+  },
+  {
+   "map": "african clearing",
+   "seed": 1,
+   "file": "african clearing 1v1 seed 1.aoe2scenario",
+   "bytes": 40145,
+   "sha256": "061daa666517660eb16226c61a87b6423fcc05958fcb3c79ff7be5c506ef0f97",
+   "mtime": "2026-11-18 13:31"
+  },
+  {
+   "map": "african clearing",
+   "seed": 2,
+   "file": "african clearing 1v1 seed 2.aoe2scenario",
+   "bytes": 39254,
+   "sha256": "79ffa2621dac7b3f38f2eba879a0ef7a7b6c7cd791884368b200361dd6eb3063",
+   "mtime": "2026-11-18 13:32"
+  },
+  {
+   "map": "african clearing",
+   "seed": 3,
+   "file": "african clearing 1v1 seed 3.aoe2scenario",
+   "bytes": 39623,
+   "sha256": "d8ad0172b6c780377197aa0e078de33c47ce016354fd2fd711fea98b96ec7cf5",
+   "mtime": "2026-11-18 13:33"
+  },
+  {
+   "map": "african clearing",
+   "seed": 4,
+   "file": "african clearing 1v1 seed 4.aoe2scenario",
+   "bytes": 40016,
+   "sha256": "a30e49b9d9d08b1b7624fb1d2292c877986b00ccf75531635eb7317caaa907cd",
+   "mtime": "2026-11-18 13:34"
+  },
+  {
+   "map": "african clearing",
+   "seed": 5,
+   "file": "african clearing 1v1 seed 5.aoe2scenario",
+   "bytes": 39669,
+   "sha256": "178dcde3e8223f3092c01758df44ea71760bfa96ebe743ed853de559cdc7b547",
+   "mtime": "2026-11-18 13:35"
+  },
+  {
+   "map": "african clearing",
+   "seed": 6,
+   "file": "african clearing 1v1 seed 6.aoe2scenario",
+   "bytes": 39739,
+   "sha256": "bbb17ef294aa5841ae9aee2ed0d58957c43c63edea3832967ea60e046ba25cac",
+   "mtime": "2026-11-18 13:36"
+  },
+  {
+   "map": "african clearing",
+   "seed": 7,
+   "file": "african clearing 1v1 seed 7.aoe2scenario",
+   "bytes": 40034,
+   "sha256": "dac5f7da3cedaf7725c82f9261ddd947404bbfc0dd67aeb3c058496cba953baa",
+   "mtime": "2026-11-18 13:37"
+  },
+  {
+   "map": "african clearing",
+   "seed": 8,
+   "file": "african clearing 1v1 seed 8.aoe2scenario",
+   "bytes": 39887,
+   "sha256": "0c08905fb594a5dbcf1f03084b045d93e51675f548f2693b2c1fd9f6830168e1",
+   "mtime": "2026-11-18 13:38"
+  },
+  {
+   "map": "african clearing",
+   "seed": 9,
+   "file": "african clearing 1v1 seed 9.aoe2scenario",
+   "bytes": 39055,
+   "sha256": "4a54ff537cf18fa00f7d0957fea781b7a3482ce91223b4250785c0f641a9c78c",
+   "mtime": "2026-11-18 13:39"
+  },
+  {
+   "map": "aftermath",
+   "seed": 0,
+   "file": "aftermath 1v1 seed 0.aoe2scenario",
+   "bytes": 49662,
+   "sha256": "a4c28cab6c2dec1ef96f09db37bf751f47f6276b17f33300f0b61542926c77a4",
+   "mtime": "2026-11-18 03:23"
+  },
+  {
+   "map": "aftermath",
+   "seed": 1,
+   "file": "aftermath 1v1 seed 1.aoe2scenario",
+   "bytes": 48873,
+   "sha256": "2e16543cfa207900bc05d7201c5c68b1023da670dda3e6277cf30ce305c76c6d",
+   "mtime": "2026-11-18 13:41"
+  },
+  {
+   "map": "aftermath",
+   "seed": 2,
+   "file": "aftermath 1v1 seed 2.aoe2scenario",
+   "bytes": 48169,
+   "sha256": "b0767b9eee5cafb86ca9f1c515c4214aaeb90c90065c01b78f538c7d889f1d48",
+   "mtime": "2026-11-18 14:17"
+  },
+  {
+   "map": "aftermath",
+   "seed": 3,
+   "file": "aftermath 1v1 seed 3.aoe2scenario",
+   "bytes": 49492,
+   "sha256": "253d49f318d9b3118b1d2bbe24cd678db5226a0c1ef8d19aa6d54a4e7a201d77",
+   "mtime": "2026-11-18 14:19"
+  },
+  {
+   "map": "aftermath",
+   "seed": 4,
+   "file": "aftermath 1v1 seed 4.aoe2scenario",
+   "bytes": 49070,
+   "sha256": "bb1d64cf698a2f3564c7e64fb987f03e9024b41426b8bb1f65fe8b21c8607dd5",
+   "mtime": "2026-11-18 14:20"
+  },
+  {
+   "map": "aftermath",
+   "seed": 5,
+   "file": "aftermath 1v1 seed 5.aoe2scenario",
+   "bytes": 48493,
+   "sha256": "20a2f9da5953f271747385d5cde6206f63dce5284a8f85bfd95d3cf169e8f070",
+   "mtime": "2026-11-18 14:21"
+  },
+  {
+   "map": "aftermath",
+   "seed": 6,
+   "file": "aftermath 1v1 seed 6.aoe2scenario",
+   "bytes": 48369,
+   "sha256": "bd22e552e13c3b338cfb3596d477fce4d9b193e617a255bd17e2666b44f667fc",
+   "mtime": "2026-11-18 14:22"
+  },
+  {
+   "map": "aftermath",
+   "seed": 7,
+   "file": "aftermath 1v1 seed 7.aoe2scenario",
+   "bytes": 49458,
+   "sha256": "c79514f88a0a5069e4bbaf02910931d13a4d968abc12f25f08e2940c2ec732be",
+   "mtime": "2026-11-18 14:23"
+  },
+  {
+   "map": "aftermath",
+   "seed": 8,
+   "file": "aftermath 1v1 seed 8.aoe2scenario",
+   "bytes": 48465,
+   "sha256": "ca422850d21f30b71d5dd79952304005aca8619823643f451074b55d93a10717",
+   "mtime": "2026-11-18 14:24"
+  },
+  {
+   "map": "aftermath",
+   "seed": 9,
+   "file": "aftermath 1v1 seed 9.aoe2scenario",
+   "bytes": 49264,
+   "sha256": "a8972bb7e39e6eb7fe88d2a0663679a54ca3ca5f7c3f6c6516a214bf1b876ed8",
+   "mtime": "2026-11-18 14:25"
+  },
+  {
+   "map": "alpine lakes",
+   "seed": 1,
+   "file": "alpine lakes 1v1 seed  1.aoe2scenario",
+   "bytes": 68177,
+   "sha256": "eafdfcb92963ea78efc2c2fa1af6f050763f113d3fb28b8ee7b4f1997139cef7",
+   "mtime": "2026-11-17 01:52"
+  },
+  {
+   "map": "alpine lakes",
+   "seed": 2,
+   "file": "alpine lakes 1v1 seed  2.aoe2scenario",
+   "bytes": 67507,
+   "sha256": "247636cd28b4ba503b27e02d70aad6397e90365e35ea911aeb4db85ffadfb270",
+   "mtime": "2026-11-17 01:52"
+  },
+  {
+   "map": "alpine lakes",
+   "seed": 3,
+   "file": "alpine lakes 1v1 seed  3.aoe2scenario",
+   "bytes": 69487,
+   "sha256": "f070262eac08c89864dd331d11f269d30646c9daa2984462ce1b1f9939533ec3",
+   "mtime": "2026-11-17 01:51"
+  },
+  {
+   "map": "alpine lakes",
+   "seed": 0,
+   "file": "alpine lakes 1v1 seed 0.aoe2scenario",
+   "bytes": 68446,
+   "sha256": "96b1549f62d31a86600f75038b1a64e7a2594bc22856a36b6c2da08d95e3354b",
+   "mtime": "2026-11-18 03:24"
+  },
+  {
+   "map": "alpine lakes",
+   "seed": 4,
+   "file": "alpine lakes 1v1 seed 4.aoe2scenario",
+   "bytes": 69234,
+   "sha256": "8f85e8b54c054affb9a94000b25c54ded61679f4d7ce589a81ffe67c05bb3ac1",
+   "mtime": "2026-11-18 12:47"
+  },
+  {
+   "map": "alpine lakes",
+   "seed": 5,
+   "file": "alpine lakes 1v1 seed 5.aoe2scenario",
+   "bytes": 70160,
+   "sha256": "9890af05b1bd675ecbe5c1c0d792144deca4cb51cd959ce8e64464c547dce8f1",
+   "mtime": "2026-11-18 12:48"
+  },
+  {
+   "map": "alpine lakes",
+   "seed": 6,
+   "file": "alpine lakes 1v1 seed 6.aoe2scenario",
+   "bytes": 68244,
+   "sha256": "982b3536194c61a7529a7ab18e74ecd4fc5480186c53e8ff2ad417e86fade7f5",
+   "mtime": "2026-11-18 12:50"
+  },
+  {
+   "map": "alpine lakes",
+   "seed": 7,
+   "file": "alpine lakes 1v1 seed 7.aoe2scenario",
+   "bytes": 67541,
+   "sha256": "5f85c60b96a004dc53352b9fcbb156ae258fd247ff89334b779035fd7ee58530",
+   "mtime": "2026-11-18 12:51"
+  },
+  {
+   "map": "alpine lakes",
+   "seed": 8,
+   "file": "alpine lakes 1v1 seed 8.aoe2scenario",
+   "bytes": 66330,
+   "sha256": "b82556018e357214e5ec0274303c7ecc04de7597e507b3a3b51e6b54c8d2b80a",
+   "mtime": "2026-11-18 12:52"
+  },
+  {
+   "map": "alpine lakes",
+   "seed": 9,
+   "file": "alpine lakes 1v1 seed 9.aoe2scenario",
+   "bytes": 67996,
+   "sha256": "f1feb02ce1ee96a0c0e9f4c2739299dc5d45f77929b0fb2e864bb7f01266da46",
+   "mtime": "2026-11-18 12:52"
+  },
+  {
+   "map": "amazon tunnel",
+   "seed": 0,
+   "file": "amazon tunnel 1v1 seed 0.aoe2scenario",
+   "bytes": 118782,
+   "sha256": "8c59e57448f13c2d01be8776f9a2b6a19184a711c82057c43112892facf34fb2",
+   "mtime": "2026-11-18 03:25"
+  },
+  {
+   "map": "amazon tunnel",
+   "seed": 1,
+   "file": "amazon tunnel 1v1 seed 1.aoe2scenario",
+   "bytes": 119986,
+   "sha256": "83235861b307b29fe7545ee16ffc45ac25978b148d78b607229de394f363f83c",
+   "mtime": "2026-11-18 14:33"
+  },
+  {
+   "map": "amazon tunnel",
+   "seed": 2,
+   "file": "amazon tunnel 1v1 seed 2.aoe2scenario",
+   "bytes": 115867,
+   "sha256": "1c43d35c8fa6ce4da61fd9e7845cb702ddae03c98815869a2824bc0b70130ad6",
+   "mtime": "2026-11-18 14:34"
+  },
+  {
+   "map": "amazon tunnel",
+   "seed": 3,
+   "file": "amazon tunnel 1v1 seed 3.aoe2scenario",
+   "bytes": 121376,
+   "sha256": "06c61127577bfd3c83c4e8e8b61061bbe3ed8bf3dac08f43e65ea0f435abb87e",
+   "mtime": "2026-11-18 14:35"
+  },
+  {
+   "map": "amazon tunnel",
+   "seed": 4,
+   "file": "amazon tunnel 1v1 seed 4.aoe2scenario",
+   "bytes": 120397,
+   "sha256": "8ea03ec236ccdc5a180cd62f755f7f79bec3232811ecaa97dc9d204a38074aba",
+   "mtime": "2026-11-18 14:36"
+  },
+  {
+   "map": "amazon tunnel",
+   "seed": 5,
+   "file": "amazon tunnel 1v1 seed 5.aoe2scenario",
+   "bytes": 115695,
+   "sha256": "49b56600ab3747c23166b0073a269fcb9931e42ac69ab625204909dc4d1ead43",
+   "mtime": "2026-11-18 14:37"
+  },
+  {
+   "map": "amazon tunnel",
+   "seed": 6,
+   "file": "amazon tunnel 1v1 seed 6.aoe2scenario",
+   "bytes": 117608,
+   "sha256": "59231c23845747d625992d9524430e6adf722cbf8b49a6a19fa43136767ad15d",
+   "mtime": "2026-11-18 14:38"
+  },
+  {
+   "map": "amazon tunnel",
+   "seed": 7,
+   "file": "amazon tunnel 1v1 seed 7.aoe2scenario",
+   "bytes": 118951,
+   "sha256": "0692b85ac29e40f5e83e7844ff6f6421c48b57039812bc3571db3b796e78e561",
+   "mtime": "2026-11-18 14:40"
+  },
+  {
+   "map": "amazon tunnel",
+   "seed": 8,
+   "file": "amazon tunnel 1v1 seed 8.aoe2scenario",
+   "bytes": 118558,
+   "sha256": "7087a73707a2628d6834b5a207981c615f7122d50de4bcb3ebb9ef900f5853fe",
+   "mtime": "2026-11-18 14:41"
+  },
+  {
+   "map": "amazon tunnel",
+   "seed": 9,
+   "file": "amazon tunnel 1v1 seed 9.aoe2scenario",
+   "bytes": 119227,
+   "sha256": "e5936f69f362c49000495394a72c80bc747c8221c662885b2abfe706005178de",
+   "mtime": "2026-11-18 14:31"
+  },
+  {
+   "map": "aquarena",
+   "seed": 0,
+   "file": "aquarena 1v1 seed 0.aoe2scenario",
+   "bytes": 78803,
+   "sha256": "fd268ddbb191fdc26e0a01ea86bdffe7c97d6189bd289669d472d51349198ba5",
+   "mtime": "2026-11-18 03:25"
+  },
+  {
+   "map": "aquarena",
+   "seed": 1,
+   "file": "aquarena 1v1 seed 1.aoe2scenario",
+   "bytes": 77930,
+   "sha256": "c5b5e86d3a3e3dd0f80f5edc36e83626f93aac329f0fd0569198042cf86fa68e",
+   "mtime": "2026-11-18 14:43"
+  },
+  {
+   "map": "aquarena",
+   "seed": 2,
+   "file": "aquarena 1v1 seed 2.aoe2scenario",
+   "bytes": 78720,
+   "sha256": "bed57bd9f34e9ee8a81d82885ec7e4c9071bb4ca8c5f2325b08325ed71f141ac",
+   "mtime": "2026-11-18 14:45"
+  },
+  {
+   "map": "aquarena",
+   "seed": 3,
+   "file": "aquarena 1v1 seed 3.aoe2scenario",
+   "bytes": 77400,
+   "sha256": "c5321dda4d68c4ef50860a553422620019dafcd47d9c423b62b6303a051bb1be",
+   "mtime": "2026-11-18 14:46"
+  },
+  {
+   "map": "aquarena",
+   "seed": 4,
+   "file": "aquarena 1v1 seed 4.aoe2scenario",
+   "bytes": 77876,
+   "sha256": "c1fcab04486b87c4ba35cbb4057e33a3aefcd9698b372f58c3929a3976f52303",
+   "mtime": "2026-11-18 14:47"
+  },
+  {
+   "map": "aquarena",
+   "seed": 5,
+   "file": "aquarena 1v1 seed 5.aoe2scenario",
+   "bytes": 79461,
+   "sha256": "cead685bbe85204fddc4c012c66b8964026821bf48cff904f9d95f6c33c21271",
+   "mtime": "2026-11-18 14:48"
+  },
+  {
+   "map": "aquarena",
+   "seed": 6,
+   "file": "aquarena 1v1 seed 6.aoe2scenario",
+   "bytes": 77546,
+   "sha256": "a9355c06dadafef2431ebc07149d205478c014f8669d255d92a88fafe4e8bcb2",
+   "mtime": "2026-11-18 14:49"
+  },
+  {
+   "map": "aquarena",
+   "seed": 7,
+   "file": "aquarena 1v1 seed 7.aoe2scenario",
+   "bytes": 76868,
+   "sha256": "9966f3ef842157608f2221b860278e4a251f9454efb6b5209834a4289fed037b",
+   "mtime": "2026-11-18 14:50"
+  },
+  {
+   "map": "aquarena",
+   "seed": 8,
+   "file": "aquarena 1v1 seed 8.aoe2scenario",
+   "bytes": 79853,
+   "sha256": "811a7c7fe79d12491ca5f0db6e0d34020c2f7549af842c2634775c4394fd2593",
+   "mtime": "2026-11-18 14:51"
+  },
+  {
+   "map": "aquarena",
+   "seed": 9,
+   "file": "aquarena 1v1 seed 9.aoe2scenario",
+   "bytes": 79211,
+   "sha256": "f21dba159e9c8b4b3ab172b8582bfe5941225668786d21e9c4ef325fded13132",
+   "mtime": "2026-11-18 14:52"
+  },
+  {
+   "map": "arabia",
+   "seed": 1,
+   "file": "arabia 1v1 seed  1.aoe2scenario",
+   "bytes": 51834,
+   "sha256": "de0030d57585b753d47053e7970e6ad06a9b5757b37f61281f5d87e13f8e2dbd",
+   "mtime": "2026-11-17 01:52"
+  },
+  {
+   "map": "arabia",
+   "seed": 2,
+   "file": "arabia 1v1 seed  2.aoe2scenario",
+   "bytes": 38627,
+   "sha256": "8e1d999457176b8df656917d88897edfcb7413d3bff9a5d31b09dcedf6985f12",
+   "mtime": "2026-11-17 01:53"
+  },
+  {
+   "map": "arabia",
+   "seed": 3,
+   "file": "arabia 1v1 seed  3.aoe2scenario",
+   "bytes": 34466,
+   "sha256": "4983ac264fc8d1c01b31670f052a7ce39af5f6c6a32813a99dea0adcabd5ca12",
+   "mtime": "2026-11-17 01:53"
+  },
+  {
+   "map": "arabia",
+   "seed": 0,
+   "file": "arabia 1v1 seed 0.aoe2scenario",
+   "bytes": 39826,
+   "sha256": "b58315a6f1c024876460a6526c187fc7f9f7dac23e5260398f8eca19381dc66d",
+   "mtime": "2026-11-18 03:26"
+  },
+  {
+   "map": "arabia",
+   "seed": 4,
+   "file": "arabia 1v1 seed 4.aoe2scenario",
+   "bytes": 48091,
+   "sha256": "9c6fdad11bdda7aed421dd6ef9564cb8ee2fe74aa12190d64195d8c76f8c1038",
+   "mtime": "2026-11-18 12:41"
+  },
+  {
+   "map": "arabia",
+   "seed": 5,
+   "file": "arabia 1v1 seed 5.aoe2scenario",
+   "bytes": 51125,
+   "sha256": "f2ad2d86b1299a7aac16270783c6503181d5e97f764402f93848cb065f8bd203",
+   "mtime": "2026-11-18 12:42"
+  },
+  {
+   "map": "arabia",
+   "seed": 6,
+   "file": "arabia 1v1 seed 6.aoe2scenario",
+   "bytes": 46546,
+   "sha256": "87888ee62c14349e16a63f47cb45c9c0cb3f342e2e93bd63b10b50043c26f9e3",
+   "mtime": "2026-11-18 12:42"
+  },
+  {
+   "map": "arabia",
+   "seed": 7,
+   "file": "arabia 1v1 seed 7.aoe2scenario",
+   "bytes": 48668,
+   "sha256": "ad41eee6d063c3096966807410c4c85c4d4f5e4d82dd92f9b729fde80c8c3187",
+   "mtime": "2026-11-18 12:43"
+  },
+  {
+   "map": "arabia",
+   "seed": 8,
+   "file": "arabia 1v1 seed 8.aoe2scenario",
+   "bytes": 50089,
+   "sha256": "43ccdab1571441b8819517ad26e1b296f457f4c85556c5b37bfefa884290ec5a",
+   "mtime": "2026-11-18 12:44"
+  },
+  {
+   "map": "arabia",
+   "seed": 9,
+   "file": "arabia 1v1 seed 9.aoe2scenario",
+   "bytes": 51375,
+   "sha256": "eeb64fd72ed633c701e43e21cd93dcf99c8f68b64ae0a6ad6bba87f56b0b2d5e",
+   "mtime": "2026-11-18 12:45"
+  },
+  {
+   "map": "arabian desert",
+   "seed": 0,
+   "file": "arabian desert 1v1 seed 0.aoe2scenario",
+   "bytes": 36958,
+   "sha256": "9b52bb026b6bcaf6f8f2ce661c9195b8c07ede44e8fc4d45207f9e678e50d10b",
+   "mtime": "2026-11-18 03:36"
+  },
+  {
+   "map": "arabian desert",
+   "seed": 1,
+   "file": "arabian desert 1v1 seed 1.aoe2scenario",
+   "bytes": 46238,
+   "sha256": "f8c9619f356b16540bdebc39b3a7726481a6ba7a4faceb6937da681175f49082",
+   "mtime": "2026-11-18 14:55"
+  },
+  {
+   "map": "arabian desert",
+   "seed": 2,
+   "file": "arabian desert 1v1 seed 2.aoe2scenario",
+   "bytes": 33917,
+   "sha256": "ff2ba9daeb17e0cd6aa7b71b7eade946d232264484de493f1246905e41badddc",
+   "mtime": "2026-11-18 18:11"
+  },
+  {
+   "map": "arabian desert",
+   "seed": 3,
+   "file": "arabian desert 1v1 seed 3.aoe2scenario",
+   "bytes": 31066,
+   "sha256": "7bf93c547379a88dbc0cba9ff55f5a262d15fda04165dd23724f697a1b7a4910",
+   "mtime": "2026-11-18 18:13"
+  },
+  {
+   "map": "arabian desert",
+   "seed": 4,
+   "file": "arabian desert 1v1 seed 4.aoe2scenario",
+   "bytes": 43183,
+   "sha256": "d3b80935eda325b050475c8e20fb48e43b3a26231c53dc270f59164687a95414",
+   "mtime": "2026-11-18 18:14"
+  },
+  {
+   "map": "arabian desert",
+   "seed": 5,
+   "file": "arabian desert 1v1 seed 5.aoe2scenario",
+   "bytes": 46399,
+   "sha256": "5db90b7b885a1fbac54fa1a669a8bf97fd923e0050af55a7d3e6a2a094b366c7",
+   "mtime": "2026-11-18 18:15"
+  },
+  {
+   "map": "arabian desert",
+   "seed": 6,
+   "file": "arabian desert 1v1 seed 6.aoe2scenario",
+   "bytes": 44815,
+   "sha256": "88dc23411b69e1e2cbf2c1984bf2f2eada232d63f4ce0ffd3c1ba0b5a4a7df3f",
+   "mtime": "2026-11-18 18:16"
+  },
+  {
+   "map": "arabian desert",
+   "seed": 7,
+   "file": "arabian desert 1v1 seed 7.aoe2scenario",
+   "bytes": 46695,
+   "sha256": "69bb4f067c1c32046a4d0ed14bcc3cd13610cc2a6f9202569234f8241067ebd1",
+   "mtime": "2026-11-18 18:18"
+  },
+  {
+   "map": "arabian desert",
+   "seed": 8,
+   "file": "arabian desert 1v1 seed 8.aoe2scenario",
+   "bytes": 45611,
+   "sha256": "d3c2a22cc090e996734a8cb71d103979f6e4f26d42be942a51dad7eb964b64a2",
+   "mtime": "2026-11-18 18:19"
+  },
+  {
+   "map": "arabian desert",
+   "seed": 9,
+   "file": "arabian desert 1v1 seed 9.aoe2scenario",
+   "bytes": 48510,
+   "sha256": "86e9e493dc7a7b3ac1f8a7766042acec6613a0ea146848cc61a85b9c12ea7f0e",
+   "mtime": "2026-11-18 18:20"
+  },
+  {
+   "map": "archipelago",
+   "seed": 0,
+   "file": "archipelago 1v1 seed 0.aoe2scenario",
+   "bytes": 53093,
+   "sha256": "b2cd17416b84ef53fcc3b73fe454ad62b17bcdb0df9ec868963147f9ed71e37b",
+   "mtime": "2026-11-18 03:38"
+  },
+  {
+   "map": "archipelago",
+   "seed": 1,
+   "file": "archipelago 1v1 seed 1.aoe2scenario",
+   "bytes": 57850,
+   "sha256": "b25dea606938ac03f20d77bb9ba4edf5dc6712d1a6957b616f0dcfef6899ba4d",
+   "mtime": "2026-11-18 18:22"
+  },
+  {
+   "map": "archipelago",
+   "seed": 2,
+   "file": "archipelago 1v1 seed 2.aoe2scenario",
+   "bytes": 52660,
+   "sha256": "5377c80c84434ddcb9b5149257f18e1110d72d86ea4a6568026678e2ce077b02",
+   "mtime": "2026-11-18 18:23"
+  },
+  {
+   "map": "archipelago",
+   "seed": 3,
+   "file": "archipelago 1v1 seed 3.aoe2scenario",
+   "bytes": 56293,
+   "sha256": "b2c24f0a82e2b7bfeadc567a7239eea3d3e97fca81ed33f25a84d565a99ed0a5",
+   "mtime": "2026-11-18 18:24"
+  },
+  {
+   "map": "archipelago",
+   "seed": 4,
+   "file": "archipelago 1v1 seed 4.aoe2scenario",
+   "bytes": 57891,
+   "sha256": "aad1515da5b9b0b3428b2542183b77ed2759d925d25b1b3fe2090ef28b80fd95",
+   "mtime": "2026-11-18 18:26"
+  },
+  {
+   "map": "archipelago",
+   "seed": 5,
+   "file": "archipelago 1v1 seed 5.aoe2scenario",
+   "bytes": 54797,
+   "sha256": "a2f1dc9f3ed6a7ac2f1713dbead7360d150ed990ccbc4259fdd510aedb12ad75",
+   "mtime": "2026-11-18 18:27"
+  },
+  {
+   "map": "archipelago",
+   "seed": 6,
+   "file": "archipelago 1v1 seed 6.aoe2scenario",
+   "bytes": 53789,
+   "sha256": "cbc555198173a1832b890d80e2125bb18976fd6c0a8f1395f7d6a552a1f9d0ef",
+   "mtime": "2026-11-18 18:29"
+  },
+  {
+   "map": "archipelago",
+   "seed": 7,
+   "file": "archipelago 1v1 seed 7.aoe2scenario",
+   "bytes": 52548,
+   "sha256": "0885b4592d786f8164359bb06c09aeece18bc35356c4d643cc764a3eaad84cf7",
+   "mtime": "2026-11-18 18:31"
+  },
+  {
+   "map": "archipelago",
+   "seed": 8,
+   "file": "archipelago 1v1 seed 8.aoe2scenario",
+   "bytes": 55580,
+   "sha256": "377c370b94353f6b9fd418d6ff13d768f0b01680dc14aaaeb899f04c4f168ebb",
+   "mtime": "2026-11-18 18:32"
+  },
+  {
+   "map": "archipelago",
+   "seed": 9,
+   "file": "archipelago 1v1 seed 9.aoe2scenario",
+   "bytes": 60001,
+   "sha256": "d852d3ac5ca63ca9ee763a594db0b42848b6f8d2b32189c526f77e09cb1dea74",
+   "mtime": "2026-11-19 01:02"
+  },
+  {
+   "map": "arena",
+   "seed": 0,
+   "file": "arena 1v1 seed 0.aoe2scenario",
+   "bytes": 79744,
+   "sha256": "a979995b1123632018819c1c142a3ee90e9e27750e7be3a89826df2a6d472689",
+   "mtime": "2026-11-18 03:39"
+  },
+  {
+   "map": "arena",
+   "seed": 1,
+   "file": "arena 1v1 seed 1.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "033f68cf03edcd268f2994a6d698f1262bee7a367c4059192aad8b677f02d187",
+   "mtime": "2026-11-25 00:59"
+  },
+  {
+   "map": "arena",
+   "seed": 2,
+   "file": "arena 1v1 seed 2.aoe2scenario",
+   "bytes": 44726,
+   "sha256": "eb10805afa382bbc22ce1d2fecad4b6bbe6ccbda2547a6b8a4c8e3c46a23999b",
+   "mtime": "2026-11-25 01:01"
+  },
+  {
+   "map": "arena",
+   "seed": 3,
+   "file": "arena 1v1 seed 3.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "a64e0cf1366642cc9d739c24cf57faa3e73c89a90b1f933b3ce8c476e8be378c",
+   "mtime": "2026-11-25 01:08"
+  },
+  {
+   "map": "arena",
+   "seed": 4,
+   "file": "arena 1v1 seed 4.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "bfcd7ee4549f2bb45d9e1fe0ff8700c19284213aa74ce0f62564c20c1633048c",
+   "mtime": "2026-11-25 01:09"
+  },
+  {
+   "map": "arena",
+   "seed": 5,
+   "file": "arena 1v1 seed 5.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "4e1e341b9bc70ee25ded4e2a565eae67af715b9db37f53f24ddf8e1ca78ddaa4",
+   "mtime": "2026-11-25 01:10"
+  },
+  {
+   "map": "arena",
+   "seed": 6,
+   "file": "arena 1v1 seed 6.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "2b9b6878d1bad4ca2e0aa945efbb240152e8fc8ad98844d3d71b6e9de9e6e2e0",
+   "mtime": "2026-11-25 01:12"
+  },
+  {
+   "map": "arena",
+   "seed": 7,
+   "file": "arena 1v1 seed 7.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "7eebe6297a65aa5c155cb294c3ed204a0d6c910facb772858f223828a20d1229",
+   "mtime": "2026-11-25 01:12"
+  },
+  {
+   "map": "arena",
+   "seed": 8,
+   "file": "arena 1v1 seed 8.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "5cde94a2e8cc2f7c8711b5223e2756ae30702782b1dc2243489c7956e09dd234",
+   "mtime": "2026-11-25 01:13"
+  },
+  {
+   "map": "arena",
+   "seed": 9,
+   "file": "arena 1v1 seed 9.aoe2scenario",
+   "bytes": 44725,
+   "sha256": "a85d246f1e86ab743fcf407fd3fb8e0e0078fcfc5d144207a1a0f02b245a51a2",
+   "mtime": "2026-11-25 01:06"
+  },
+  {
+   "map": "atacama",
+   "seed": 0,
+   "file": "atacama 1v1 seed 0.aoe2scenario",
+   "bytes": 53379,
+   "sha256": "000eda258fb4db469a887530925ad2850f785b029fa054c2a11efcaac912aa5a",
+   "mtime": "2026-11-18 03:39"
+  },
+  {
+   "map": "atacama",
+   "seed": 1,
+   "file": "atacama 1v1 seed 1.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "bc5d9951768fd4878549a9b7524eb90da51f5a44f7a6febc99c39ee5547430d2",
+   "mtime": "2026-11-25 01:15"
+  },
+  {
+   "map": "atacama",
+   "seed": 2,
+   "file": "atacama 1v1 seed 2.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "322f8b3c1684f557dbf8518ae7c2140c5819dcec3646ba5137b161edda7b91d4",
+   "mtime": "2026-11-25 01:16"
+  },
+  {
+   "map": "atacama",
+   "seed": 3,
+   "file": "atacama 1v1 seed 3.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "f86df5186840278637009ef419bc58ba3747eeb0c8fcd7cb42ed4bf445eec348",
+   "mtime": "2026-11-25 01:16"
+  },
+  {
+   "map": "atacama",
+   "seed": 4,
+   "file": "atacama 1v1 seed 4.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "d9661156727ed9ce1bc2be3b95b51b896b7a7765d946164600801dcf61253aa5",
+   "mtime": "2026-11-25 01:16"
+  },
+  {
+   "map": "atacama",
+   "seed": 5,
+   "file": "atacama 1v1 seed 5.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "4b8a20096480b8900f0e0a451b005da464c6159cc318adfc69b29f30490fce79",
+   "mtime": "2026-11-25 01:17"
+  },
+  {
+   "map": "atacama",
+   "seed": 6,
+   "file": "atacama 1v1 seed 6.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "874a01e8ba3a2161aec167f219d09232b9ec695f32ccdbb5e91742544f3d6816",
+   "mtime": "2026-11-25 01:17"
+  },
+  {
+   "map": "atacama",
+   "seed": 7,
+   "file": "atacama 1v1 seed 7.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "d13a9d7e0f3be9b716f9c9417b189c381b212ff526ad99c2321f384309d314e5",
+   "mtime": "2026-11-25 01:18"
+  },
+  {
+   "map": "atacama",
+   "seed": 8,
+   "file": "atacama 1v1 seed 8.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "5e41c52d97ddc8b34feb502d832ac47dd9d1247755db74d171b2b61908426633",
+   "mtime": "2026-11-25 01:18"
+  },
+  {
+   "map": "atacama",
+   "seed": 9,
+   "file": "atacama 1v1 seed 9.aoe2scenario",
+   "bytes": 44724,
+   "sha256": "be234e63c115619b1800659a5122509f78db4ee4622511e4ab0974e9a594d32d",
+   "mtime": "2026-11-25 01:18"
+  },
+  {
+   "map": "baltic",
+   "seed": 0,
+   "file": "baltic 1v1 seed 0.aoe2scenario",
+   "bytes": 43573,
+   "sha256": "1ad85e9618334b53745d5d9af7a85a912f585321579bc253799b6ff7ef3b68db",
+   "mtime": "2026-11-18 03:55"
+  },
+  {
+   "map": "baltic",
+   "seed": 1,
+   "file": "baltic 1v1 seed 1.aoe2scenario",
+   "bytes": 49908,
+   "sha256": "8de60459aa26d50d283089e3c9ea0426d0a42432a349f51f8a74162c9a382bd0",
+   "mtime": "2026-11-25 01:43"
+  },
+  {
+   "map": "baltic",
+   "seed": 2,
+   "file": "baltic 1v1 seed 2.aoe2scenario",
+   "bytes": 47143,
+   "sha256": "6b3624ce4a7750aa650e1f5b3ec9a91b008e04b7a1cef3c830f1edfeabf720bf",
+   "mtime": "2026-11-25 01:52"
+  },
+  {
+   "map": "baltic",
+   "seed": 3,
+   "file": "baltic 1v1 seed 3.aoe2scenario",
+   "bytes": 47136,
+   "sha256": "c77d95cc5f6199081fde778b4d0d7f4cc45eb1508ab43168e3a54beb3aa0c08c",
+   "mtime": "2026-11-25 15:07"
+  },
+  {
+   "map": "baltic",
+   "seed": 4,
+   "file": "baltic 1v1 seed 4.aoe2scenario",
+   "bytes": 47448,
+   "sha256": "41c30502a61e5481bbece6d278292e38eb629ae9f5ce6b0682189036bdf5fda2",
+   "mtime": "2026-11-25 15:09"
+  },
+  {
+   "map": "baltic",
+   "seed": 5,
+   "file": "baltic 1v1 seed 5.aoe2scenario",
+   "bytes": 57934,
+   "sha256": "b7080d487c19ba969005c55770f054fd54d91b00f7cc7bf85bf97362c37a9c2c",
+   "mtime": "2026-11-25 15:11"
+  },
+  {
+   "map": "baltic",
+   "seed": 6,
+   "file": "baltic 1v1 seed 6.aoe2scenario",
+   "bytes": 58288,
+   "sha256": "3a5db7efb544a6ae2c5df0d53d0ac628783833a92ec6d25a6fa61651cbb942b3",
+   "mtime": "2026-11-25 15:12"
+  },
+  {
+   "map": "baltic",
+   "seed": 7,
+   "file": "baltic 1v1 seed 7.aoe2scenario",
+   "bytes": 61176,
+   "sha256": "351487bbfd071e577b37b05b59c06d88eaae57a4e327f23381448b369690c893",
+   "mtime": "2026-11-25 15:13"
+  },
+  {
+   "map": "baltic",
+   "seed": 8,
+   "file": "baltic 1v1 seed 8.aoe2scenario",
+   "bytes": 53233,
+   "sha256": "90f3e60ae16b5cd6a44b3dc0af28b59d8c177b0f872262b1210cb1a7e143f751",
+   "mtime": "2026-11-25 15:14"
+  },
+  {
+   "map": "baltic",
+   "seed": 9,
+   "file": "baltic 1v1 seed 9.aoe2scenario",
+   "bytes": 44735,
+   "sha256": "2e88d0fb9b0403448e624bd8f7e50ae8822ec6de78f8109ba8ec46f681e2c31b",
+   "mtime": "2026-11-25 01:36"
+  },
+  {
+   "map": "black forest",
+   "seed": 0,
+   "file": "black forest 1v1 seed 0.aoe2scenario",
+   "bytes": 88383,
+   "sha256": "02be9b822516348888eadcb436b5bbf8cb7d27ba342f99a85320cfcacd2ed448",
+   "mtime": "2026-11-18 03:55"
+  },
+  {
+   "map": "black forest",
+   "seed": 1,
+   "file": "black forest 1v1 seed 1.aoe2scenario",
+   "bytes": 122551,
+   "sha256": "1c2b4ab886c2b91d73db51c3f3226948491f241299a6139364506d150701aeb2",
+   "mtime": "2026-11-25 15:18"
+  },
+  {
+   "map": "black forest",
+   "seed": 2,
+   "file": "black forest 1v1 seed 2.aoe2scenario",
+   "bytes": 122573,
+   "sha256": "609d4f144d654e59f857750e651b79cb625e5e5d8c9acd5a8da4248a0a440e21",
+   "mtime": "2026-11-25 15:19"
+  },
+  {
+   "map": "bog islands",
+   "seed": 0,
+   "file": "bog islands 1v1 seed 0.aoe2scenario",
+   "bytes": 58381,
+   "sha256": "a986202b4ee9a0417f04c349bc61a2512c2c51e0477e85edfb2a071b21b844f3",
+   "mtime": "2026-11-18 03:12"
+  },
+  {
+   "map": "bog islands",
+   "seed": 1,
+   "file": "bog islands 1v1 seed 1.aoe2scenario",
+   "bytes": 58974,
+   "sha256": "ffbda1d9999884304f58befcc725571df92408db5e85cebd36787dce80619fbc",
+   "mtime": "2026-11-18 03:13"
+  },
+  {
+   "map": "bog islands",
+   "seed": 2,
+   "file": "bog islands 1v1 seed 2.aoe2scenario",
+   "bytes": 58547,
+   "sha256": "96d0c61b62fa89a697174b23b6daa141042dec519cab6e950052b30d1f9ebcb8",
+   "mtime": "2026-11-18 03:13"
+  },
+  {
+   "map": "bog islands",
+   "seed": 3,
+   "file": "bog islands 1v1 seed 3.aoe2scenario",
+   "bytes": 57076,
+   "sha256": "510410b2f422244c1f448fc4ec708f560be4abeb6c28934352ffa262ae5f74e9",
+   "mtime": "2026-11-18 03:13"
+  },
+  {
+   "map": "bog islands",
+   "seed": 4,
+   "file": "bog islands 1v1 seed 4.aoe2scenario",
+   "bytes": 56336,
+   "sha256": "b802438fddfd9fc608b603ad600f73456c9ff3b7fd3a3e669a63252d1c62a233",
+   "mtime": "2026-11-18 12:54"
+  },
+  {
+   "map": "bog islands",
+   "seed": 5,
+   "file": "bog islands 1v1 seed 5.aoe2scenario",
+   "bytes": 58170,
+   "sha256": "5847bdfdda0adb7a37dbc07d0174222ab655216ec6e7a99437846ece02ae5405",
+   "mtime": "2026-11-18 12:55"
+  },
+  {
+   "map": "bog islands",
+   "seed": 6,
+   "file": "bog islands 1v1 seed 6.aoe2scenario",
+   "bytes": 57233,
+   "sha256": "f18948a28443162f2bcf69fd9e4b8c747d00aaf7c8e63d06959808b572a285e1",
+   "mtime": "2026-11-18 12:56"
+  },
+  {
+   "map": "bog islands",
+   "seed": 7,
+   "file": "bog islands 1v1 seed 7.aoe2scenario",
+   "bytes": 56470,
+   "sha256": "e4194048304e1eac052fbfb7d1e0a4671ebf2f598421126df21528d85b7034a4",
+   "mtime": "2026-11-18 12:57"
+  },
+  {
+   "map": "bog islands",
+   "seed": 8,
+   "file": "bog islands 1v1 seed 8.aoe2scenario",
+   "bytes": 58862,
+   "sha256": "75ca79f19b0ee77bbb17d75aeb431f8165121c5b5b30baa7cddf8bf7219a583d",
+   "mtime": "2026-11-18 12:57"
+  },
+  {
+   "map": "bog islands",
+   "seed": 9,
+   "file": "bog islands 1v1 seed 9.aoe2scenario",
+   "bytes": 58612,
+   "sha256": "cd0e65b8ed15964d24951f80e06b61906348d5396e71da825b2a4b63c9d77651",
+   "mtime": "2026-11-18 12:58"
+  },
+  {
+   "map": "bogland",
+   "seed": 0,
+   "file": "bogland 1v1 seed 0.aoe2scenario",
+   "bytes": 45722,
+   "sha256": "fcacb06a59a98f72ba3b39dbff1e38603d0add9fad46eab1702320d4e98e7748",
+   "mtime": "2026-11-18 03:59"
+  },
+  {
+   "map": "bogland",
+   "seed": 1,
+   "file": "bogland 1v1 seed 1.aoe2scenario",
+   "bytes": 71090,
+   "sha256": "20ef52fac57910d897f46bb6c587db0530d659fd6d2e2d0192810a1a35db26f5",
+   "mtime": "2026-11-25 15:21"
+  },
+  {
+   "map": "bogland",
+   "seed": 2,
+   "file": "bogland 1v1 seed 2.aoe2scenario",
+   "bytes": 75404,
+   "sha256": "583881e482840c3c2d2598f69b07ea5bae0a9f9b2c00479ff9117f03de8cb0df",
+   "mtime": "2026-11-25 15:21"
+  },
+  {
+   "map": "border dispute",
+   "seed": 1,
+   "file": "border dispute 1v1 seed  1.aoe2scenario",
+   "bytes": 40459,
+   "sha256": "783ac90b06b7bfab83e8cbc237afda794cdfec59b8367a0c52365d7a76c61001",
+   "mtime": "2026-11-17 01:57"
+  },
+  {
+   "map": "border dispute",
+   "seed": 2,
+   "file": "border dispute 1v1 seed  2.aoe2scenario",
+   "bytes": 39179,
+   "sha256": "a9722ab982c821b9ddaa7ad7c6e1bd520331a7a2efec0fa37138f944a5ae4a66",
+   "mtime": "2026-11-17 01:57"
+  },
+  {
+   "map": "border dispute",
+   "seed": 3,
+   "file": "border dispute 1v1 seed  3.aoe2scenario",
+   "bytes": 50091,
+   "sha256": "c53c540e8467ed8da02b0e6139453ed0a20e252699c58c9ead5ee715cb1ed8d6",
+   "mtime": "2026-11-17 01:56"
+  },
+  {
+   "map": "border dispute",
+   "seed": 0,
+   "file": "border dispute 1v1 seed 0.aoe2scenario",
+   "bytes": 45739,
+   "sha256": "a8f35e341ba7bb9bf836bdffa4a5e9e6d0e6c5c96c724f7e46e4fd7d2e6338da",
+   "mtime": "2026-11-18 03:59"
+  },
+  {
+   "map": "border dispute",
+   "seed": 4,
+   "file": "border dispute 1v1 seed 4.aoe2scenario",
+   "bytes": 51558,
+   "sha256": "c4a0575feb597947035c667a140890287fdd826ae8ef72b0b2ecbba4df3555ef",
+   "mtime": "2026-11-18 13:00"
+  },
+  {
+   "map": "border dispute",
+   "seed": 5,
+   "file": "border dispute 1v1 seed 5.aoe2scenario",
+   "bytes": 52646,
+   "sha256": "035674d9e2b6b5a6e306aedb91c99c7e569f323568fd93a184622f8de3d2dcfc",
+   "mtime": "2026-11-18 13:00"
+  },
+  {
+   "map": "border dispute",
+   "seed": 6,
+   "file": "border dispute 1v1 seed 6.aoe2scenario",
+   "bytes": 51836,
+   "sha256": "d07eba72c4c63317766c6caee747c70789f842c3fd24c40d8d4c266df549aea0",
+   "mtime": "2026-11-18 13:01"
+  },
+  {
+   "map": "border dispute",
+   "seed": 7,
+   "file": "border dispute 1v1 seed 7.aoe2scenario",
+   "bytes": 46421,
+   "sha256": "28f6ce6b3aa32a486800b984ef451d16b6c668700db8214cb9dc258ba43ac68d",
+   "mtime": "2026-11-18 13:02"
+  },
+  {
+   "map": "border dispute",
+   "seed": 8,
+   "file": "border dispute 1v1 seed 8.aoe2scenario",
+   "bytes": 47080,
+   "sha256": "190c24030adf7a853dea85831c5c4056ff85affe21d6be9fd9a1e150caf8d09f",
+   "mtime": "2026-11-18 13:03"
+  },
+  {
+   "map": "border dispute",
+   "seed": 9,
+   "file": "border dispute 1v1 seed 9.aoe2scenario",
+   "bytes": 40545,
+   "sha256": "99d1a43395dda18a52460e7de570848a266a6cfaf99695ffa66a7d03f3c9ee4c",
+   "mtime": "2026-11-18 13:04"
+  },
+  {
+   "map": "br battle on ice",
+   "seed": 0,
+   "file": "br battle on ice 1v1 seed 0.aoe2scenario",
+   "bytes": 48033,
+   "sha256": "ec94b6f3a46111ba2f09aad3021d954605f95be4f9f2fbfca4e6195d9a231215",
+   "mtime": "2026-11-18 03:39"
+  },
+  {
+   "map": "br battle on ice",
+   "seed": 1,
+   "file": "br battle on ice 1v1 seed 1.aoe2scenario",
+   "bytes": 71085,
+   "sha256": "b8ad7246443caaa5e61524b21ab018d78eb6fcaa461f0d800ce4f3bebbe5d47d",
+   "mtime": "2026-11-25 15:27"
+  },
+  {
+   "map": "br battle on ice",
+   "seed": 2,
+   "file": "br battle on ice 1v1 seed 2.aoe2scenario",
+   "bytes": 75417,
+   "sha256": "44e06f69fd7b278108788ce43b869f23a4329da7de45ccc64bb74514d9c3e6a0",
+   "mtime": "2026-11-25 15:28"
+  },
+  {
+   "map": "br el dorado",
+   "seed": 0,
+   "file": "br el dorado 1v1 seed 0.aoe2scenario",
+   "bytes": 30628,
+   "sha256": "3137e5d2dbbea13c6af5984a0d52d3e48b5bf963895f467b2adfcd4fbca71080",
+   "mtime": "2026-11-18 03:40"
+  },
+  {
+   "map": "br el dorado",
+   "seed": 1,
+   "file": "br el dorado 1v1 seed 1.aoe2scenario",
+   "bytes": 51660,
+   "sha256": "b54eb220659f360101bddf081dfd4930363705c09421a3e643487097e8a4b463",
+   "mtime": "2026-11-25 15:29"
+  },
+  {
+   "map": "br el dorado",
+   "seed": 2,
+   "file": "br el dorado 1v1 seed 2.aoe2scenario",
+   "bytes": 51648,
+   "sha256": "dbc09eacac6c0be0219627b0ba389a032885385b2ca0ac849acc65ff60bb96c2",
+   "mtime": "2026-11-25 15:30"
+  },
+  {
+   "map": "br fall of axum",
+   "seed": 0,
+   "file": "br fall of axum 1v1 seed 0.aoe2scenario",
+   "bytes": 34937,
+   "sha256": "1168c60198412f57e2679b9e9ae68ee2b0602442afac49948690680f8e368579",
+   "mtime": "2026-11-18 03:54"
+  },
+  {
+   "map": "br fall of axum",
+   "seed": 1,
+   "file": "br fall of axum 1v1 seed 1.aoe2scenario",
+   "bytes": 71091,
+   "sha256": "190949923e3ef7f60b513d60cf7fb6bb9ee769d93a6a6facd907b50e1c76042c",
+   "mtime": "2026-11-25 15:30"
+  },
+  {
+   "map": "br fall of axum",
+   "seed": 2,
+   "file": "br fall of axum 1v1 seed 2.aoe2scenario",
+   "bytes": 63014,
+   "sha256": "8e0a48e7d476ca0457d76ba9865920c348abc3368e4ae4ca585b5034958c8dab",
+   "mtime": "2026-11-25 15:31"
+  },
+  {
+   "map": "br fall of rome",
+   "seed": 0,
+   "file": "br fall of rome 1v1 seed 0.aoe2scenario",
+   "bytes": 29697,
+   "sha256": "c89d8cac7d23b1d08f8f4585ddb97ef0e08338d05c1829315427c1bfe5249fb1",
+   "mtime": "2026-11-18 03:54"
+  },
+  {
+   "map": "br fall of rome",
+   "seed": 1,
+   "file": "br fall of rome 1v1 seed 1.aoe2scenario",
+   "bytes": 71091,
+   "sha256": "b6b56d73c7a40e8f046fd88348a4ba15e3b44dbe416046b44e04e38fc5303482",
+   "mtime": "2026-11-25 15:32"
+  },
+  {
+   "map": "br fall of rome",
+   "seed": 2,
+   "file": "br fall of rome 1v1 seed 2.aoe2scenario",
+   "bytes": 63014,
+   "sha256": "aa18730e12907a5cf15b9fcf70263011a23d6eacf13a85563dda61664c042e3c",
+   "mtime": "2026-11-25 15:32"
+  },
+  {
+   "map": "br majapahit empire",
+   "seed": 0,
+   "file": "br majapahit empire 1v1 seed 0.aoe2scenario",
+   "bytes": 22914,
+   "sha256": "17951836bc7f166f504f82dc42e702f4cc41024f22ccfc73fbbfd00b682ef549",
+   "mtime": "2026-11-18 03:55"
+  },
+  {
+   "map": "br majapahit empire",
+   "seed": 1,
+   "file": "br majapahit empire 1v1 seed 1.aoe2scenario",
+   "bytes": 71093,
+   "sha256": "22347f502260d9ab3197419251582e396432465a78ee77396dc98159860e8b72",
+   "mtime": "2026-11-25 15:33"
+  },
+  {
+   "map": "br majapahit empire",
+   "seed": 2,
+   "file": "br majapahit empire 1v1 seed 2.aoe2scenario",
+   "bytes": 63015,
+   "sha256": "6b897c2a68ac920079c67146a68af11582264c83419fbebc3c642dc745dab38e",
+   "mtime": "2026-11-25 15:33"
+  },
+  {
+   "map": "budapest",
+   "seed": 0,
+   "file": "budapest 1v1 seed 0.aoe2scenario",
+   "bytes": 120721,
+   "sha256": "e7b2707af880035e739ab3c6a9beba9a8825c751080167235227873ec0370f39",
+   "mtime": "2026-11-27 13:23"
+  },
+  {
+   "map": "budapest",
+   "seed": 1,
+   "file": "budapest 1v1 seed 1.aoe2scenario",
+   "bytes": 71082,
+   "sha256": "d818f4300c3d7a5b92a51a7d11f901fa8c0dbc23ec615ba66bef24f4e69ae77b",
+   "mtime": "2026-11-25 15:35"
+  },
+  {
+   "map": "budapest",
+   "seed": 2,
+   "file": "budapest 1v1 seed 2.aoe2scenario",
+   "bytes": 63006,
+   "sha256": "78d9294bdb9d9ddbb85fb7f7277cc086b64b42e7858ac03aa30aa76b30e6aca3",
+   "mtime": "2026-11-25 15:35"
+  },
+  {
+   "map": "canals",
+   "seed": 0,
+   "file": "canals 1v1 seed 0.aoe2scenario",
+   "bytes": 69834,
+   "sha256": "cc9ba37ddf0e0479de79baf94ca9347c80f02f4b507cb543bf4cb64ad4de2781",
+   "mtime": "2026-11-18 04:00"
+  },
+  {
+   "map": "canals",
+   "seed": 1,
+   "file": "canals 1v1 seed 1.aoe2scenario",
+   "bytes": 71091,
+   "sha256": "dd414a4be4845e6716edd06860683c02d26e91c15bea9885fb1f21b6c72ca354",
+   "mtime": "2026-11-25 15:36"
+  },
+  {
+   "map": "canals",
+   "seed": 2,
+   "file": "canals 1v1 seed 2.aoe2scenario",
+   "bytes": 62994,
+   "sha256": "e34a92572656ec324f0982f347bfd7e585502ecdeb0c6a284145243b060aa874",
+   "mtime": "2026-11-25 15:36"
+  },
+  {
+   "map": "capricious",
+   "seed": 0,
+   "file": "capricious 1v1 seed 0.aoe2scenario",
+   "bytes": 43266,
+   "sha256": "fb95711253c7d66806f337535a2dada642d3ef22d8052c8069d800fe62ae958b",
+   "mtime": "2026-11-18 04:00"
+  },
+  {
+   "map": "capricious",
+   "seed": 1,
+   "file": "capricious 1v1 seed 1.aoe2scenario",
+   "bytes": 71079,
+   "sha256": "9a97b0df5edf06fc13b68812ec91d417f7d06a5beb9fef8448cc73f7a2c940ba",
+   "mtime": "2026-11-25 15:37"
+  },
+  {
+   "map": "capricious",
+   "seed": 2,
+   "file": "capricious 1v1 seed 2.aoe2scenario",
+   "bytes": 63007,
+   "sha256": "ab118a869b5e058f6878c8ddfbff7d20ee6df8935a981b651f916594aa4b269c",
+   "mtime": "2026-11-25 15:37"
+  },
+  {
+   "map": "cenotes",
+   "seed": 0,
+   "file": "cenotes 1v1 seed 0.aoe2scenario",
+   "bytes": 47621,
+   "sha256": "e75906a71ab803443149619d0e70ee0cf884253d07dff2a9ce898df06419b657",
+   "mtime": "2026-11-18 04:00"
+  },
+  {
+   "map": "cenotes",
+   "seed": 1,
+   "file": "cenotes 1v1 seed 1.aoe2scenario",
+   "bytes": 71089,
+   "sha256": "98ff22de1bd9256f90a9a1082680312bb7db41982ad10e0aa655f442546727a3",
+   "mtime": "2026-11-25 15:38"
+  },
+  {
+   "map": "cenotes",
+   "seed": 2,
+   "file": "cenotes 1v1 seed 2.aoe2scenario",
+   "bytes": 63000,
+   "sha256": "a8aa890045fe7822f5fa2573bc886652df8c659233b0b95d00945aba6d581a3f",
+   "mtime": "2026-11-25 15:39"
+  },
+  {
+   "map": "chaos pit",
+   "seed": 0,
+   "file": "chaos pit 1v1 seed 0.aoe2scenario",
+   "bytes": 41282,
+   "sha256": "4945a6dcdea88388269a84276993d2a414bdf4fc8bd9300fbf71c96e762f9a82",
+   "mtime": "2026-11-18 03:00"
+  },
+  {
+   "map": "chaos pit",
+   "seed": 1,
+   "file": "chaos pit 1v1 seed 1.aoe2scenario",
+   "bytes": 41436,
+   "sha256": "99b700025810773ff6a41467c9019e2077b413b027daad67d968a370627c8285",
+   "mtime": "2026-11-18 03:00"
+  },
+  {
+   "map": "chaos pit",
+   "seed": 2,
+   "file": "chaos pit 1v1 seed 2.aoe2scenario",
+   "bytes": 41416,
+   "sha256": "806eadc9f0d4fb96811a9f4236a34d34d7acb91804cccc0a43a4c4e04c1556e8",
+   "mtime": "2026-11-18 03:01"
+  },
+  {
+   "map": "chaos pit",
+   "seed": 3,
+   "file": "chaos pit 1v1 seed 3.aoe2scenario",
+   "bytes": 40828,
+   "sha256": "6d6ffc50fa9d5e250ce08075fbca17016869be8b9c5ff93bb55453a75bc33990",
+   "mtime": "2026-11-18 03:01"
+  },
+  {
+   "map": "chaos pit",
+   "seed": 4,
+   "file": "chaos pit 1v1 seed 4.aoe2scenario",
+   "bytes": 41359,
+   "sha256": "592092a5cc6e0085c4dee068316fef7c21427c70f5ac3d766ee433c015834f34",
+   "mtime": "2026-11-18 03:02"
+  },
+  {
+   "map": "chaos pit",
+   "seed": 5,
+   "file": "chaos pit 1v1 seed 5.aoe2scenario",
+   "bytes": 42089,
+   "sha256": "9bd3986e93298103ba43b0ddbfc899d7677589ae4d568e6842379ab3fa339ea5",
+   "mtime": "2026-11-18 03:02"
+  },
+  {
+   "map": "chaos pit",
+   "seed": 6,
+   "file": "chaos pit 1v1 seed 6.aoe2scenario",
+   "bytes": 41387,
+   "sha256": "97527e9472fc09f559caf47130345e1a471624ea6ad72ad0e69862839d71f9cc",
+   "mtime": "2026-11-18 03:02"
+  },
+  {
+   "map": "chaos pit",
+   "seed": 7,
+   "file": "chaos pit 1v1 seed 7.aoe2scenario",
+   "bytes": 41708,
+   "sha256": "81113d4a5236eb1545bc8c1e7913cf048af8bba7e1598e6b4fd0540c0815c60f",
+   "mtime": "2026-11-18 03:03"
+  },
+  {
+   "map": "chaos pit",
+   "seed": 8,
+   "file": "chaos pit 1v1 seed 8.aoe2scenario",
+   "bytes": 41809,
+   "sha256": "1407eca61118a075d2c6f7e2221e8e51e185231e2c8d227e010e85fc98651029",
+   "mtime": "2026-11-18 03:03"
+  },
+  {
+   "map": "chaos pit",
+   "seed": 9,
+   "file": "chaos pit 1v1 seed 9.aoe2scenario",
+   "bytes": 42145,
+   "sha256": "c3ddbe43e2482e24b17767c8f132b0af20ef4b1bd3a865e42aee263a63ee3fd0",
+   "mtime": "2026-11-18 03:03"
+  },
+  {
+   "map": "city of lakes",
+   "seed": 0,
+   "file": "city of lakes 1v1 seed 0.aoe2scenario",
+   "bytes": 52180,
+   "sha256": "8123fc541cfbd6550886c0c6274f53dd3ccfe05c9f2aa65cebace5c09d2f3894",
+   "mtime": "2026-11-18 04:01"
+  },
+  {
+   "map": "city of lakes",
+   "seed": 1,
+   "file": "city of lakes 1v1 seed 1.aoe2scenario",
+   "bytes": 71080,
+   "sha256": "c223ed246139cc7b9736b0e69ab5b968dc3141d2f9d0ac39d98445b2c35df81a",
+   "mtime": "2026-11-25 15:39"
+  },
+  {
+   "map": "city of lakes",
+   "seed": 2,
+   "file": "city of lakes 1v1 seed 2.aoe2scenario",
+   "bytes": 63009,
+   "sha256": "82c7fb6902b774faa59dcd7e46df41dbe4850253190da76f7e98a2b2566634fd",
+   "mtime": "2026-11-25 15:40"
+  },
+  {
+   "map": "cliffbound",
+   "seed": 0,
+   "file": "cliffbound 1v1 seed 0.aoe2scenario",
+   "bytes": 54168,
+   "sha256": "231174b2e4c30f178d389b5cff22b9859bf9513b023acd979a0884edcf3bcaab",
+   "mtime": "2026-11-18 04:02"
+  },
+  {
+   "map": "cliffbound",
+   "seed": 1,
+   "file": "cliffbound 1v1 seed 1.aoe2scenario",
+   "bytes": 74012,
+   "sha256": "30d587d9e1e0c177532b071720cc9bfaf63a1587d9b81f7eff9e460c19d32ebf",
+   "mtime": "2026-11-25 15:43"
+  },
+  {
+   "map": "cliffbound",
+   "seed": 2,
+   "file": "cliffbound 1v1 seed 2.aoe2scenario",
+   "bytes": 73477,
+   "sha256": "988dd34f90e7d0876fcb4dd3bf42e2d9195669e5af5e3524aea57a52edf0cf45",
+   "mtime": "2026-11-25 15:43"
+  },
+  {
+   "map": "coastal",
+   "seed": 0,
+   "file": "coastal 1v1 seed 0.aoe2scenario",
+   "bytes": 40501,
+   "sha256": "2957160d91186d1803d4c936018b827608744d3321b91fedda2d408583197de9",
+   "mtime": "2026-11-18 04:02"
+  },
+  {
+   "map": "coastal",
+   "seed": 1,
+   "file": "coastal 1v1 seed 1.aoe2scenario",
+   "bytes": 44897,
+   "sha256": "c20e442474b695fbdfaf88c6c05bcf2fc489907dedb50657b95f12225bc2959a",
+   "mtime": "2026-11-25 15:44"
+  },
+  {
+   "map": "coastal",
+   "seed": 2,
+   "file": "coastal 1v1 seed 2.aoe2scenario",
+   "bytes": 59837,
+   "sha256": "6399cc03f790084978af606d778b9153a53e223e78fdefff5c1ddf12594256fd",
+   "mtime": "2026-11-25 15:45"
+  },
+  {
+   "map": "coastal forest",
+   "seed": 0,
+   "file": "coastal forest 1v1 seed 0.aoe2scenario",
+   "bytes": 39782,
+   "sha256": "fbcdca5962a52ea7a67f9ccd1b23a0101cf34b43042c1133192d6b1ceaabd145",
+   "mtime": "2026-11-18 04:02"
+  },
+  {
+   "map": "coastal forest",
+   "seed": 1,
+   "file": "coastal forest 1v1 seed 1.aoe2scenario",
+   "bytes": 53142,
+   "sha256": "6b4cf24a519ce829c36a96675b6e8a7949fa8bdf3bc13a4cb87b9df17f0129aa",
+   "mtime": "2026-11-25 15:45"
+  },
+  {
+   "map": "coastal forest",
+   "seed": 2,
+   "file": "coastal forest 1v1 seed 2.aoe2scenario",
+   "bytes": 52019,
+   "sha256": "c75556df6cd998c7a38c349c9034e246b78ce3cbdc677e76d86f3f427fcb74ab",
+   "mtime": "2026-11-25 15:46"
+  },
+  {
+   "map": "continental",
+   "seed": 0,
+   "file": "continental 1v1 seed 0.aoe2scenario",
+   "bytes": 54587,
+   "sha256": "b20b25231f551d66e22757efbbada8bd70f7e25d9130daea9eb65eef75c7fa2b",
+   "mtime": "2026-11-18 04:03"
+  },
+  {
+   "map": "continental",
+   "seed": 1,
+   "file": "continental 1v1 seed 1.aoe2scenario",
+   "bytes": 52767,
+   "sha256": "5dc5db13c056cd26f52f6199aa924182b0e54edc77f290ebcc874e84d1ffc965",
+   "mtime": "2026-11-25 15:47"
+  },
+  {
+   "map": "continental",
+   "seed": 2,
+   "file": "continental 1v1 seed 2.aoe2scenario",
+   "bytes": 69303,
+   "sha256": "e80397a31c91a108589185608c1d561dd44dcff7c5e677cbb423cef96876e019",
+   "mtime": "2026-11-25 15:47"
+  },
+  {
+   "map": "crater",
+   "seed": 0,
+   "file": "crater 1v1 seed 0.aoe2scenario",
+   "bytes": 76811,
+   "sha256": "a37c2cec081318d13d7b538809e432de4b57e795290a9dbc59296e88548089aa",
+   "mtime": "2026-11-18 03:05"
+  },
+  {
+   "map": "crater",
+   "seed": 1,
+   "file": "crater 1v1 seed 1.aoe2scenario",
+   "bytes": 77471,
+   "sha256": "a094299a904ea5d054f0ff0797387b1832f7392fffb4fbc44fcac90dab6db191",
+   "mtime": "2026-11-18 03:05"
+  },
+  {
+   "map": "crater",
+   "seed": 2,
+   "file": "crater 1v1 seed 2.aoe2scenario",
+   "bytes": 75516,
+   "sha256": "b037a3c4e93fb471dfcbe2b9f481cafd0e36a3f1cc445791c3488791124ee893",
+   "mtime": "2026-11-18 03:05"
+  },
+  {
+   "map": "crater",
+   "seed": 3,
+   "file": "crater 1v1 seed 3.aoe2scenario",
+   "bytes": 76931,
+   "sha256": "ee4bcc7530c7804f2d9f01ec013c5bc5cb4b0392122f2c81e93ba0d4521c1fc9",
+   "mtime": "2026-11-18 03:05"
+  },
+  {
+   "map": "crater",
+   "seed": 4,
+   "file": "crater 1v1 seed 4.aoe2scenario",
+   "bytes": 75559,
+   "sha256": "112791ae3121020539533d7eaa316fa297379e92e770a3dd4a745e92acd94619",
+   "mtime": "2026-11-18 03:06"
+  },
+  {
+   "map": "crater",
+   "seed": 5,
+   "file": "crater 1v1 seed 5.aoe2scenario",
+   "bytes": 77283,
+   "sha256": "35ae0e85dd62d9d9b62d8afe33b526f8246dc48d049181e70eb33689054a978e",
+   "mtime": "2026-11-18 03:06"
+  },
+  {
+   "map": "crater",
+   "seed": 6,
+   "file": "crater 1v1 seed 6.aoe2scenario",
+   "bytes": 75352,
+   "sha256": "d195cd657dd08f48a327b8c6fc85e05fa0af53a281d708b3c22329a38dbce962",
+   "mtime": "2026-11-18 03:07"
+  },
+  {
+   "map": "crater",
+   "seed": 7,
+   "file": "crater 1v1 seed 7.aoe2scenario",
+   "bytes": 75194,
+   "sha256": "d9097324f60704a9834b5ef3679f72a493ce8c03a6767e420d6ccb9d3b0216e7",
+   "mtime": "2026-11-18 03:07"
+  },
+  {
+   "map": "crater",
+   "seed": 8,
+   "file": "crater 1v1 seed 8.aoe2scenario",
+   "bytes": 75417,
+   "sha256": "25e315cf8d36d0760a1871074efc8ac3617055086d3a92d8a9c1006e39462e65",
+   "mtime": "2026-11-18 03:07"
+  },
+  {
+   "map": "crater",
+   "seed": 9,
+   "file": "crater 1v1 seed 9.aoe2scenario",
+   "bytes": 77083,
+   "sha256": "2cf17e7d7953c98c99e60e1ef59d2a9ee62922e60ea6abc46e5b69e1128bd04f",
+   "mtime": "2026-11-18 03:07"
+  },
+  {
+   "map": "crater lake",
+   "seed": 0,
+   "file": "crater lake 1v1 seed 0.aoe2scenario",
+   "bytes": 60549,
+   "sha256": "eb5eff34961ec746a98c6a7af7fc80d3e80d88beb4f7ce7ae47bc7b824c45b4c",
+   "mtime": "2026-11-18 03:08"
+  },
+  {
+   "map": "crater lake",
+   "seed": 1,
+   "file": "crater lake 1v1 seed 1.aoe2scenario",
+   "bytes": 66038,
+   "sha256": "1a100f2e3ded27824ee40e54aba2ccab40706afba05a66b68d5e0a4e96630e18",
+   "mtime": "2026-11-18 03:09"
+  },
+  {
+   "map": "crater lake",
+   "seed": 2,
+   "file": "crater lake 1v1 seed 2.aoe2scenario",
+   "bytes": 59035,
+   "sha256": "bd8b7cc1c6ac85b930ae56c27ebcb309402bb9b95612b7ef22faa779651d848d",
+   "mtime": "2026-11-18 03:09"
+  },
+  {
+   "map": "crater lake",
+   "seed": 3,
+   "file": "crater lake 1v1 seed 3.aoe2scenario",
+   "bytes": 67267,
+   "sha256": "5d99eebf3af3f9b488472d3c00073a11377e96d8677958f009b1450441a3c986",
+   "mtime": "2026-11-18 03:09"
+  },
+  {
+   "map": "crater lake",
+   "seed": 4,
+   "file": "crater lake 1v1 seed 4.aoe2scenario",
+   "bytes": 65554,
+   "sha256": "38439bc98679f03cbbc3111f31e03275ae4de6107ffc218076dbe6d44263276e",
+   "mtime": "2026-11-18 03:09"
+  },
+  {
+   "map": "crater lake",
+   "seed": 5,
+   "file": "crater lake 1v1 seed 5.aoe2scenario",
+   "bytes": 65968,
+   "sha256": "5c18af610674c401d7ba170e012f9708f7f601463e7147df6c0cdc5c1226cb27",
+   "mtime": "2026-11-18 03:10"
+  },
+  {
+   "map": "crater lake",
+   "seed": 6,
+   "file": "crater lake 1v1 seed 6.aoe2scenario",
+   "bytes": 65139,
+   "sha256": "a6cd2a90a460d24bd986582d9d992c396fc524d34f4726c85d977d1f25ab2dfb",
+   "mtime": "2026-11-18 03:11"
+  },
+  {
+   "map": "crater lake",
+   "seed": 7,
+   "file": "crater lake 1v1 seed 7.aoe2scenario",
+   "bytes": 63893,
+   "sha256": "51a640f375121db6d1ba0bac240320e40311a40503f3b501181ca14a35b3aaaf",
+   "mtime": "2026-11-18 03:11"
+  },
+  {
+   "map": "crater lake",
+   "seed": 8,
+   "file": "crater lake 1v1 seed 8.aoe2scenario",
+   "bytes": 62322,
+   "sha256": "8da5482cf0e4cd08803bbebfa097534581e7fffd54fa37aab720e0b758c2d868",
+   "mtime": "2026-11-18 03:11"
+  },
+  {
+   "map": "crater lake",
+   "seed": 9,
+   "file": "crater lake 1v1 seed 9.aoe2scenario",
+   "bytes": 61095,
+   "sha256": "a557c97413dd13166372ed2cfc08a6eba3716240e49bc49cbf3d9a08922c93c7",
+   "mtime": "2026-11-18 03:11"
+  },
+  {
+   "map": "crossroads",
+   "seed": 0,
+   "file": "crossroads 1v1 seed 0.aoe2scenario",
+   "bytes": 58017,
+   "sha256": "5c64a8632f3c36a3b6b46d28d12b9f9921f8ca5ac5aee1fdf9a90b1e802f09a6",
+   "mtime": "2026-11-18 04:03"
+  },
+  {
+   "map": "crossroads",
+   "seed": 1,
+   "file": "crossroads 1v1 seed 1.aoe2scenario",
+   "bytes": 52927,
+   "sha256": "60f15649b113de238faa68d5bd7b005431b0e325e98ef9f9e105b27463b66f98",
+   "mtime": "2026-11-25 15:48"
+  },
+  {
+   "map": "crossroads",
+   "seed": 2,
+   "file": "crossroads 1v1 seed 2.aoe2scenario",
+   "bytes": 53461,
+   "sha256": "daaf5180845531d937dfde55eb14224df4f278b5bf7427ad37fda98323212b37",
+   "mtime": "2026-11-25 15:49"
+  },
+  {
+   "map": "crownwood",
+   "seed": 0,
+   "file": "crownwood 1v1 seed 0.aoe2scenario",
+   "bytes": 47099,
+   "sha256": "189ff87f160702028b30f27292555160b7a2e00e24ffa94d1ca4e8954be5c6bd",
+   "mtime": "2026-11-18 04:05"
+  },
+  {
+   "map": "crownwood",
+   "seed": 1,
+   "file": "crownwood 1v1 seed 1.aoe2scenario",
+   "bytes": 46236,
+   "sha256": "f9e2aa17d215f325fcc77ad0276a516b590afd00e68e932f64b0b0264215a7b2",
+   "mtime": "2026-11-25 15:50"
+  },
+  {
+   "map": "crownwood",
+   "seed": 2,
+   "file": "crownwood 1v1 seed 2.aoe2scenario",
+   "bytes": 45908,
+   "sha256": "0fe66e5187a0d95feec7ee494ec2271a1a0fb6de7e5a8fcd45515d36584bdfc8",
+   "mtime": "2026-11-25 15:50"
+  },
+  {
+   "map": "ctr monsoon",
+   "seed": 0,
+   "file": "ctr monsoon 1v1 seed 0.aoe2scenario",
+   "bytes": 6067,
+   "sha256": "b177dbe6b6e6289064fb338d27f9eb420b7b5347e2cd00d19be725b10e8e0974",
+   "mtime": "2026-11-18 04:06"
+  },
+  {
+   "map": "ctr monsoon",
+   "seed": 1,
+   "file": "ctr monsoon 1v1 seed 1.aoe2scenario",
+   "bytes": 4352,
+   "sha256": "01aca0ae56c0566121763138e17f425d6503cd903b62a70381754339aedbd299",
+   "mtime": "2026-11-25 15:51"
+  },
+  {
+   "map": "ctr monsoon",
+   "seed": 2,
+   "file": "ctr monsoon 1v1 seed 2.aoe2scenario",
+   "bytes": 5233,
+   "sha256": "81e0d687be5ba765ad5b3152c76a4118a5f7a19ca4fb4f645c269554ade5963c",
+   "mtime": "2026-11-25 15:51"
+  },
+  {
+   "map": "ctr pyramid descent",
+   "seed": 0,
+   "file": "ctr pyramid descent 1v1 seed 0.aoe2scenario",
+   "bytes": 27713,
+   "sha256": "0c64a33a81d7dadbf71daab0f597839f9bc9228bee914f2193fbc02d17d2e244",
+   "mtime": "2026-11-18 04:08"
+  },
+  {
+   "map": "ctr pyramid descent",
+   "seed": 1,
+   "file": "ctr pyramid descent 1v1 seed 1.aoe2scenario",
+   "bytes": 20398,
+   "sha256": "c790dc91bcbdbfb7f93f39ba3db9daec4573a1f3e3e6dd4bb8104f8d034648f8",
+   "mtime": "2026-11-25 15:52"
+  },
+  {
+   "map": "ctr pyramid descent",
+   "seed": 2,
+   "file": "ctr pyramid descent 1v1 seed 2.aoe2scenario",
+   "bytes": 20769,
+   "sha256": "796cd0938d0577ecbf3e8620111d6292f13fa48e1494bdb1d41a35f74ac3ddb0",
+   "mtime": "2026-11-25 15:53"
+  },
+  {
+   "map": "ctr random",
+   "seed": 0,
+   "file": "ctr random 1v1 seed 0.aoe2scenario",
+   "bytes": 26648,
+   "sha256": "c129469b2767c6c11c4e7ca91e6b143c7d4970c5ad89c5e6e7a84b1f5d47812e",
+   "mtime": "2026-11-18 04:08"
+  },
+  {
+   "map": "ctr random",
+   "seed": 1,
+   "file": "ctr random 1v1 seed 1.aoe2scenario",
+   "bytes": 9418,
+   "sha256": "359b1b14b8a1b5a04acc0b3727e939b084410ac8e86798fe6f4ce6d1a30099da",
+   "mtime": "2026-11-25 15:54"
+  },
+  {
+   "map": "ctr random",
+   "seed": 2,
+   "file": "ctr random 1v1 seed 2.aoe2scenario",
+   "bytes": 14859,
+   "sha256": "f41d650a03dee328ce790b89e612de4d755581373f067667380551e74656c222",
+   "mtime": "2026-11-25 15:54"
+  },
+  {
+   "map": "ctr spiral",
+   "seed": 0,
+   "file": "ctr spiral 1v1 seed 0.aoe2scenario",
+   "bytes": 26619,
+   "sha256": "30aefd1390ca5239ead930ffa22b6075f6b832555def84cdfec419c46c4ac8d4",
+   "mtime": "2026-11-18 04:09"
+  },
+  {
+   "map": "ctr spiral",
+   "seed": 1,
+   "file": "ctr spiral 1v1 seed 1.aoe2scenario",
+   "bytes": 16735,
+   "sha256": "8b99705202f9c258ea166da88db296e5e62affa1a7451ffb9fc3bfce5ad35a49",
+   "mtime": "2026-11-25 15:55"
+  },
+  {
+   "map": "ctr spiral",
+   "seed": 2,
+   "file": "ctr spiral 1v1 seed 2.aoe2scenario",
+   "bytes": 17161,
+   "sha256": "55d996f86afddc45ba1c3f4250dad7b19ea4c7f5ad513c225c8d991a152c7c46",
+   "mtime": "2026-11-25 15:55"
+  },
+  {
+   "map": "dingos",
+   "seed": 0,
+   "file": "dingos 1v1 seed 0.aoe2scenario",
+   "bytes": 40491,
+   "sha256": "2aaf175844ace8f2a00cf78a5000222978dbecfcb7ac8deee503651f9ff93be9",
+   "mtime": "2026-11-18 04:09"
+  },
+  {
+   "map": "dingos",
+   "seed": 1,
+   "file": "dingos 1v1 seed 1.aoe2scenario",
+   "bytes": 44415,
+   "sha256": "59327da5aa9f08ed0002f42b6278d7cdeb8c0ec748fecc0fc2cf34fdc0dd6b51",
+   "mtime": "2026-11-25 15:56"
+  },
+  {
+   "map": "dingos",
+   "seed": 2,
+   "file": "dingos 1v1 seed 2.aoe2scenario",
+   "bytes": 44738,
+   "sha256": "d50949ec6b7ce60cee25f7108deaec6e251907fb4f48c8e44977ca35068d991c",
+   "mtime": "2026-11-25 15:57"
+  },
+  {
+   "map": "dorathea quarry",
+   "seed": 1,
+   "file": "dorathea quarry 1v1 seed  1.aoe2scenario",
+   "bytes": 50950,
+   "sha256": "3e2229f66935a3e12c4f8f247cd29474dc5f39a68a343043d227683c9cf86f88",
+   "mtime": "2026-11-17 01:55"
+  },
+  {
+   "map": "dorathea quarry",
+   "seed": 2,
+   "file": "dorathea quarry 1v1 seed  2.aoe2scenario",
+   "bytes": 52369,
+   "sha256": "3ca5a4205e30e974b09718553508683a4505056063cdd9142d9be6c9f8d9fae8",
+   "mtime": "2026-11-17 01:56"
+  },
+  {
+   "map": "dorathea quarry",
+   "seed": 3,
+   "file": "dorathea quarry 1v1 seed  3.aoe2scenario",
+   "bytes": 51858,
+   "sha256": "730239dec229479cfe9926c009221c4217ec59458ef9722e24827ef3f33fdd62",
+   "mtime": "2026-11-17 01:56"
+  },
+  {
+   "map": "dorothea quarry",
+   "seed": 0,
+   "file": "dorothea quarry 1v1 seed 0.aoe2scenario",
+   "bytes": 52918,
+   "sha256": "748093c760def94022fa8b126db62c6282d6c1d1091d674fe8484609cbb1f5c3",
+   "mtime": "2026-11-18 04:09"
+  },
+  {
+   "map": "dorothea quarry",
+   "seed": 4,
+   "file": "dorothea quarry 1v1 seed 4.aoe2scenario",
+   "bytes": 50806,
+   "sha256": "495d71220c810491ef1081e45206a897dbf13374743a93061a510e2fb6674729",
+   "mtime": "2026-11-18 12:34"
+  },
+  {
+   "map": "dorothea quarry",
+   "seed": 5,
+   "file": "dorothea quarry 1v1 seed 5.aoe2scenario",
+   "bytes": 51373,
+   "sha256": "2b3da6d52d9b4d24196fde2b600ec5db28ff09ca92c5aef48fc70b294162674e",
+   "mtime": "2026-11-18 12:35"
+  },
+  {
+   "map": "dorothea quarry",
+   "seed": 6,
+   "file": "dorothea quarry 1v1 seed 6.aoe2scenario",
+   "bytes": 51287,
+   "sha256": "533ac7f8b4bf6f6a2348e7d5a2389f02045e4270a5bf4bc86d1c38ef48ea6cf1",
+   "mtime": "2026-11-18 12:36"
+  },
+  {
+   "map": "dorothea quarry",
+   "seed": 7,
+   "file": "dorothea quarry 1v1 seed 7.aoe2scenario",
+   "bytes": 50849,
+   "sha256": "5d5e03a1d9e2f1531a2591adb0c99f47dc3c06b1ba21f202ccae1f84fc61cb13",
+   "mtime": "2026-11-18 12:37"
+  },
+  {
+   "map": "dorothea quarry",
+   "seed": 8,
+   "file": "dorothea quarry 1v1 seed 8.aoe2scenario",
+   "bytes": 51056,
+   "sha256": "706be7ece2379658447580e08e57661dda8c3be83f9d85e518749c4fda0ecbb0",
+   "mtime": "2026-11-18 12:38"
+  },
+  {
+   "map": "dorothea quarry",
+   "seed": 9,
+   "file": "dorothea quarry 1v1 seed 9.aoe2scenario",
+   "bytes": 51264,
+   "sha256": "315e1f5abd3b7aec5de0d734e3519a272750e309e94561174b6daf89b4124f24",
+   "mtime": "2026-11-18 12:39"
+  },
+  {
+   "map": "dunesprings",
+   "seed": 0,
+   "file": "dunesprings 1v1 seed 0.aoe2scenario",
+   "bytes": 36319,
+   "sha256": "6adbe5c5b400ca047cc5c76c3bb76a24d854900b3504bb3c277d3c40265b468f",
+   "mtime": "2026-11-18 04:11"
+  },
+  {
+   "map": "dunesprings",
+   "seed": 1,
+   "file": "dunesprings 1v1 seed 1.aoe2scenario",
+   "bytes": 44404,
+   "sha256": "36dc934725e1e23e942eb6b3e9358b1518f251472b73fe4f898f0033324df494",
+   "mtime": "2026-11-25 16:00"
+  },
+  {
+   "map": "dunesprings",
+   "seed": 2,
+   "file": "dunesprings 1v1 seed 2.aoe2scenario",
+   "bytes": 44744,
+   "sha256": "b16c6d2fc5dae2127c4f956f1bd9ad3acbee7e525ee441cfe972bc25e6849af7",
+   "mtime": "2026-11-25 16:00"
+  },
+  {
+   "map": "enclosed",
+   "seed": 0,
+   "file": "enclosed 1v1 seed 0.aoe2scenario",
+   "bytes": 32589,
+   "sha256": "57d04bc5c2ec21dacfdc8564eaf5f252b731278ada32cf61aed2fcbbe69eece9",
+   "mtime": "2026-11-18 04:11"
+  },
+  {
+   "map": "enclosed",
+   "seed": 1,
+   "file": "enclosed 1v1 seed 1.aoe2scenario",
+   "bytes": 44406,
+   "sha256": "fae7de14ca84ef1aa847cbddd09e6ee0738a94f1d7aed29199dd870bfe05aa38",
+   "mtime": "2026-11-25 16:01"
+  },
+  {
+   "map": "enclosed",
+   "seed": 2,
+   "file": "enclosed 1v1 seed 2.aoe2scenario",
+   "bytes": 44743,
+   "sha256": "af78e7e6067f03d999a55dbd6addc87da7d1cd6ae679ff3353112bd64df2c64c",
+   "mtime": "2026-11-25 16:02"
+  },
+  {
+   "map": "eruption",
+   "seed": 0,
+   "file": "eruption 1v1 seed 0.aoe2scenario",
+   "bytes": 46979,
+   "sha256": "12c8193d421062e17c68971e84bfefc621d5feee3ea486af9632d7f82f41c69b",
+   "mtime": "2026-11-18 04:11"
+  },
+  {
+   "map": "eruption",
+   "seed": 1,
+   "file": "eruption 1v1 seed 1.aoe2scenario",
+   "bytes": 44409,
+   "sha256": "9a6a6e4f8b255ab71e7a6d634f6e7d77fbaff9e8eca8484789ebadad7eb17466",
+   "mtime": "2026-11-25 16:02"
+  },
+  {
+   "map": "eruption",
+   "seed": 2,
+   "file": "eruption 1v1 seed 2.aoe2scenario",
+   "bytes": 44745,
+   "sha256": "1864911e111b89c80c4b14925168c504a0a0932b1008a6d74f40daa854491e9c",
+   "mtime": "2026-11-25 16:03"
+  },
+  {
+   "map": "fortified clearing",
+   "seed": 0,
+   "file": "fortified clearing 1v1 seed 0.aoe2scenario",
+   "bytes": 54295,
+   "sha256": "42823c9b71ea9c0c4cc4462d55d1b337200ae1b434a3b3586f79006693faa4ef",
+   "mtime": "2026-11-18 04:12"
+  },
+  {
+   "map": "fortified clearing",
+   "seed": 1,
+   "file": "fortified clearing 1v1 seed 1.aoe2scenario",
+   "bytes": 44415,
+   "sha256": "f405035d6bf3d163cce3f67e3fa7d645f4550814074092ae21428a78b7633bd9",
+   "mtime": "2026-11-25 16:04"
+  },
+  {
+   "map": "fortified clearing",
+   "seed": 2,
+   "file": "fortified clearing 1v1 seed 2.aoe2scenario",
+   "bytes": 44754,
+   "sha256": "121fd6d265787633ae1276b7ca0721cd262e18356e4c893f30c8b0b1cb28ae25",
+   "mtime": "2026-11-25 16:04"
+  },
+  {
+   "map": "fortress",
+   "seed": 0,
+   "file": "fortress 1v1 seed 0.aoe2scenario",
+   "bytes": 72050,
+   "sha256": "3936374d7e6b4638d3f311b26cc055e47616e3fdce05e0928486e5212e347476",
+   "mtime": "2026-11-18 04:07"
+  },
+  {
+   "map": "fortress",
+   "seed": 1,
+   "file": "fortress 1v1 seed 1.aoe2scenario",
+   "bytes": 44409,
+   "sha256": "a4824494fbd1dc0f54eca079558a86bfbe2c844ac15f001b933cb25156d3a23e",
+   "mtime": "2026-11-25 16:05"
+  },
+  {
+   "map": "fortress",
+   "seed": 2,
+   "file": "fortress 1v1 seed 2.aoe2scenario",
+   "bytes": 44744,
+   "sha256": "250d30e5a056bc1492355eea0581c2ecd2eff4c4f761c3b4478d9aca8a0d2b97",
+   "mtime": "2026-11-25 16:05"
+  },
+  {
+   "map": "four lakes",
+   "seed": 0,
+   "file": "four lakes 1v1 seed 0.aoe2scenario",
+   "bytes": 62709,
+   "sha256": "9c4134438d6ceca979882f6254d48b0e14e612dcb46673807a9ab8d5846cf018",
+   "mtime": "2026-11-18 04:12"
+  },
+  {
+   "map": "four lakes",
+   "seed": 1,
+   "file": "four lakes 1v1 seed 1.aoe2scenario",
+   "bytes": 44411,
+   "sha256": "8e1e364fa2ab9490c6c351b6a9dc7d3d9689d5968b28da0fbb236105799bdbcb",
+   "mtime": "2026-11-25 16:06"
+  },
+  {
+   "map": "four lakes",
+   "seed": 2,
+   "file": "four lakes 1v1 seed 2.aoe2scenario",
+   "bytes": 44739,
+   "sha256": "c3463b3b04a5c76b0c0481bd8072831e50520de9a612320b1305f8f400d8a881",
+   "mtime": "2026-11-25 16:07"
+  },
+  {
+   "map": "frigid lake",
+   "seed": 0,
+   "file": "frigid lake 1v1 seed 0.aoe2scenario",
+   "bytes": 35470,
+   "sha256": "fe44c933a08792cb82c9fa23c1a96e4df4f55d636d3c6576994ac656b47f3680",
+   "mtime": "2026-11-18 04:13"
+  },
+  {
+   "map": "frigid lake",
+   "seed": 1,
+   "file": "frigid lake 1v1 seed 1.aoe2scenario",
+   "bytes": 35287,
+   "sha256": "9718f016c49b8cd4bf1b341a60c17ccfed3fbe504a5ea40d9dcf7675bd92ce6a",
+   "mtime": "2026-11-18 09:08"
+  },
+  {
+   "map": "frigid lake",
+   "seed": 2,
+   "file": "frigid lake 1v1 seed 2.aoe2scenario",
+   "bytes": 34728,
+   "sha256": "de22ac40f966ff22826745ede4d7e96f52edcf86c29a6d4431d2f99b28e481c1",
+   "mtime": "2026-11-18 09:08"
+  },
+  {
+   "map": "frigid lake",
+   "seed": 3,
+   "file": "frigid lake 1v1 seed 3.aoe2scenario",
+   "bytes": 35536,
+   "sha256": "6633d0b48941429bc70d5d210a703c76b915d0079d6c7e2357164ae68b6302c5",
+   "mtime": "2026-11-18 09:09"
+  },
+  {
+   "map": "frigid lake",
+   "seed": 4,
+   "file": "frigid lake 1v1 seed 4.aoe2scenario",
+   "bytes": 35657,
+   "sha256": "4ae4fa1a21b1770b32586ab547085c5e2471d0c76566985b66dccc58a6bcba1e",
+   "mtime": "2026-11-18 09:10"
+  },
+  {
+   "map": "frigid lake",
+   "seed": 5,
+   "file": "frigid lake 1v1 seed 5.aoe2scenario",
+   "bytes": 35517,
+   "sha256": "f6dda4d235dbf3aec141dc20555db601c83942d0f2a4c38b642f547ee09d7636",
+   "mtime": "2026-11-18 09:11"
+  },
+  {
+   "map": "frigid lake",
+   "seed": 6,
+   "file": "frigid lake 1v1 seed 6.aoe2scenario",
+   "bytes": 34904,
+   "sha256": "f198a663cb768d8940e4ca541a986c263593b0ef0eb55d5c7ce306b793edb860",
+   "mtime": "2026-11-18 09:11"
+  },
+  {
+   "map": "frigid lake",
+   "seed": 7,
+   "file": "frigid lake 1v1 seed 7.aoe2scenario",
+   "bytes": 34675,
+   "sha256": "aad21382c03388d2261567996f98f42c56340ed038d41c486d3874b158225df2",
+   "mtime": "2026-11-18 09:12"
+  },
+  {
+   "map": "frigid lake",
+   "seed": 8,
+   "file": "frigid lake 1v1 seed 8.aoe2scenario",
+   "bytes": 34810,
+   "sha256": "401708b858241e54ff47fa7768398ed0fb1e8b86b9d028fff5e8d1e69e7d5b77",
+   "mtime": "2026-11-18 09:13"
+  },
+  {
+   "map": "frigid lake",
+   "seed": 9,
+   "file": "frigid lake 1v1 seed 9.aoe2scenario",
+   "bytes": 35017,
+   "sha256": "c5ad06434a8fc9c51952896c37949e740cf0fbdfd61da95c39ecd253da7158cc",
+   "mtime": "2026-11-18 09:14"
+  },
+  {
+   "map": "ghost lake",
+   "seed": 0,
+   "file": "ghost lake 1v1 seed 0.aoe2scenario",
+   "bytes": 56966,
+   "sha256": "cd612c4bba7935070374573107ce09a07cf277f5a36f93a4a7606486239e765f",
+   "mtime": "2026-11-18 04:14"
+  },
+  {
+   "map": "ghost lake",
+   "seed": 1,
+   "file": "ghost lake 1v1 seed 1.aoe2scenario",
+   "bytes": 44411,
+   "sha256": "061c709cf578997e8bbc78f374778429d62307f5d61901234185a18d975068e7",
+   "mtime": "2026-11-25 16:07"
+  },
+  {
+   "map": "ghost lake",
+   "seed": 2,
+   "file": "ghost lake 1v1 seed 2.aoe2scenario",
+   "bytes": 44739,
+   "sha256": "4cedaae162bcd8cfdec7998e3ebb87e97caaad08b6be6cd0bb916216c26731ae",
+   "mtime": "2026-11-25 16:08"
+  },
+  {
+   "map": "glacis",
+   "seed": 0,
+   "file": "glacis 1v1 seed 0.aoe2scenario",
+   "bytes": 33098,
+   "sha256": "86a7ec80f9bf664a5d776632c4def5979bd2ac725db639646aa5421b9a60bfdb",
+   "mtime": "2026-11-18 04:14"
+  },
+  {
+   "map": "glacis",
+   "seed": 1,
+   "file": "glacis 1v1 seed 1.aoe2scenario",
+   "bytes": 44415,
+   "sha256": "eb7edcc624da6514f0e6a969fc61b77ee031293aecaa8a89c6559675c7ec0429",
+   "mtime": "2026-11-25 16:09"
+  },
+  {
+   "map": "glacis",
+   "seed": 2,
+   "file": "glacis 1v1 seed 2.aoe2scenario",
+   "bytes": 44738,
+   "sha256": "7102e33f85001241c3cb9f4a919f49c1a95d49f32858a4db9aec3a9745633423",
+   "mtime": "2026-11-25 16:09"
+  },
+  {
+   "map": "glade",
+   "seed": 0,
+   "file": "glade 1v1 seed 0.aoe2scenario",
+   "bytes": 45970,
+   "sha256": "8a0e64d215381069c5be932703b84a79f769fcada4d0b6c2c256dbb6bf9d591a",
+   "mtime": "2026-11-18 04:14"
+  },
+  {
+   "map": "glade",
+   "seed": 1,
+   "file": "glade 1v1 seed 1.aoe2scenario",
+   "bytes": 44412,
+   "sha256": "a218b38fda7003f7f73da67d45cc6ea30c3d2c702b06a556e50c0a901cab737c",
+   "mtime": "2026-11-25 16:10"
+  },
+  {
+   "map": "glade",
+   "seed": 2,
+   "file": "glade 1v1 seed 2.aoe2scenario",
+   "bytes": 44737,
+   "sha256": "cd20e1c2e4cfbfaa79b8cde59d04d1394eb0d5778250f987086f0b01d9aa4ccd",
+   "mtime": "2026-11-25 16:10"
+  },
+  {
+   "map": "gold rush",
+   "seed": 0,
+   "file": "gold rush 1v1 seed 0.aoe2scenario",
+   "bytes": 71549,
+   "sha256": "e089775a68dda5ff3092e345036ce88d3787a7df2f8590153c7e426086ac935a",
+   "mtime": "2026-11-18 04:15"
+  },
+  {
+   "map": "gold rush",
+   "seed": 1,
+   "file": "gold rush 1v1 seed 1.aoe2scenario",
+   "bytes": 44417,
+   "sha256": "f53828e3db3c8f08284c67c385b35da69709933a951be029752fd05de47001b0",
+   "mtime": "2026-11-25 16:11"
+  },
+  {
+   "map": "gold rush",
+   "seed": 2,
+   "file": "gold rush 1v1 seed 2.aoe2scenario",
+   "bytes": 44740,
+   "sha256": "3d28b188851f56b2923743f5f416a5333a060d6a7e8106c6457480d7c603c60f",
+   "mtime": "2026-11-25 16:12"
+  },
+  {
+   "map": "golden pit",
+   "seed": 0,
+   "file": "golden pit 1v1 seed 0.aoe2scenario",
+   "bytes": 67553,
+   "sha256": "c1e3cbbd788387272292a8c5ce13e7699fbb1c7ba2467dd33567035ddbc75de0",
+   "mtime": "2026-11-18 04:17"
+  },
+  {
+   "map": "golden pit",
+   "seed": 1,
+   "file": "golden pit 1v1 seed 1.aoe2scenario",
+   "bytes": 44411,
+   "sha256": "3309de588b0d0bd7677b08591600d13686217392b6be5bafb66e81e91fb31579",
+   "mtime": "2026-11-25 16:12"
+  },
+  {
+   "map": "golden pit",
+   "seed": 2,
+   "file": "golden pit 1v1 seed 2.aoe2scenario",
+   "bytes": 44738,
+   "sha256": "1714f5d95b07a27c778163e7aa1f0a4600b1e049f09c9728708613436576b615",
+   "mtime": "2026-11-25 16:13"
+  },
+  {
+   "map": "golden stream",
+   "seed": 0,
+   "file": "golden stream 1v1 seed 0.aoe2scenario",
+   "bytes": 40467,
+   "sha256": "640a70714032cf0baec022bc1b16602e681bcf668f4f558dcdf40a9b3dcbc2a2",
+   "mtime": "2026-11-18 04:17"
+  },
+  {
+   "map": "golden stream",
+   "seed": 1,
+   "file": "golden stream 1v1 seed 1.aoe2scenario",
+   "bytes": 42349,
+   "sha256": "42964f77adb9678ef81c89225e08439e726589dc5ffee83621b713f8305aafdb",
+   "mtime": "2026-11-18 09:14"
+  },
+  {
+   "map": "golden stream",
+   "seed": 2,
+   "file": "golden stream 1v1 seed 2.aoe2scenario",
+   "bytes": 41988,
+   "sha256": "94d22a5e457b83a0a9fbfb986ba2679fa6ae02a0ea4ad48629c11b63f0dd9c5b",
+   "mtime": "2026-11-18 09:15"
+  },
+  {
+   "map": "golden stream",
+   "seed": 3,
+   "file": "golden stream 1v1 seed 3.aoe2scenario",
+   "bytes": 42201,
+   "sha256": "81962e2b3ddb230c75635e3017785ec16e257d27399e28c106f6a29f4f6c033d",
+   "mtime": "2026-11-18 09:16"
+  },
+  {
+   "map": "golden stream",
+   "seed": 4,
+   "file": "golden stream 1v1 seed 4.aoe2scenario",
+   "bytes": 41527,
+   "sha256": "31cfb74b5e6d544af3afeb3f5bd52454bbd1b7425554d42dd2b96fb5a04a13c2",
+   "mtime": "2026-11-18 09:17"
+  },
+  {
+   "map": "golden stream",
+   "seed": 5,
+   "file": "golden stream 1v1 seed 5.aoe2scenario",
+   "bytes": 41890,
+   "sha256": "eaa8027aaf47ca4bf4e1e801a787d8ffc77c496498329ba98a0f4430ca03eeb8",
+   "mtime": "2026-11-18 09:18"
+  },
+  {
+   "map": "golden stream",
+   "seed": 6,
+   "file": "golden stream 1v1 seed 6.aoe2scenario",
+   "bytes": 41262,
+   "sha256": "005a472adb47b0b5927469d98e445b4a30ccef857650d07e578e1e1ea767c073",
+   "mtime": "2026-11-18 12:22"
+  },
+  {
+   "map": "golden stream",
+   "seed": 7,
+   "file": "golden stream 1v1 seed 7.aoe2scenario",
+   "bytes": 41110,
+   "sha256": "ff0e87960160d531107cc2ffd56b5c27b4921bcf01931af08ca5f96f34712165",
+   "mtime": "2026-11-18 12:24"
+  },
+  {
+   "map": "golden stream",
+   "seed": 8,
+   "file": "golden stream 1v1 seed 8.aoe2scenario",
+   "bytes": 41271,
+   "sha256": "ea2f4453489908918cd1bc0c0d2dcb71d7ad1499fbdbc0608b8e2085044205e8",
+   "mtime": "2026-11-18 12:25"
+  },
+  {
+   "map": "golden stream",
+   "seed": 9,
+   "file": "golden stream 1v1 seed 9.aoe2scenario",
+   "bytes": 41659,
+   "sha256": "41bffd264976c1573d2ef3b45a4faca9c97fc617f3b2454e29049a981b529637",
+   "mtime": "2026-11-18 12:26"
+  },
+  {
+   "map": "golden swamp",
+   "seed": 0,
+   "file": "golden swamp 1v1 seed 0.aoe2scenario",
+   "bytes": 57686,
+   "sha256": "eb5a2a7e4b30611d36e655a8be34d34f1d83a06e0af268a66c8f5d0757362725",
+   "mtime": "2026-11-18 04:18"
+  },
+  {
+   "map": "golden swamp",
+   "seed": 1,
+   "file": "golden swamp 1v1 seed 1.aoe2scenario",
+   "bytes": 67906,
+   "sha256": "0f447a531f4e515e1973ca1424d5b9f7b245f0a6461b51d087360da42f1ba9ad",
+   "mtime": "2026-11-27 05:42"
+  },
+  {
+   "map": "golden swamp",
+   "seed": 2,
+   "file": "golden swamp 1v1 seed 2.aoe2scenario",
+   "bytes": 67783,
+   "sha256": "26860e9d99fd54ca5f002363996f5c325f23319037b257c611208566adaa6072",
+   "mtime": "2026-11-27 05:50"
+  },
+  {
+   "map": "golden swamp",
+   "seed": 3,
+   "file": "golden swamp 1v1 seed 3.aoe2scenario",
+   "bytes": 65787,
+   "sha256": "9889fbf34b84a0eba763163eabb2c9999eca5fe1994b2de672b961d9430a0514",
+   "mtime": "2026-11-27 12:43"
+  },
+  {
+   "map": "graupel",
+   "seed": 2,
+   "file": "graupel 1v1 seed  2.aoe2scenario",
+   "bytes": 41703,
+   "sha256": "7839d7f2153babc8e287e443a870f27528f6b07d127e854f0cca50508f125df0",
+   "mtime": "2026-11-17 01:48"
+  },
+  {
+   "map": "graupel",
+   "seed": 3,
+   "file": "graupel 1v1 seed  3.aoe2scenario",
+   "bytes": 41704,
+   "sha256": "47caf71e7077277ec710629461905bde60e36266baca2ee0091681f9708e027c",
+   "mtime": "2026-11-17 01:49"
+  },
+  {
+   "map": "graupel",
+   "seed": 0,
+   "file": "graupel 1v1 seed 0.aoe2scenario",
+   "bytes": 42258,
+   "sha256": "5a55ccc1facda4732ae47e00fa23a94309cc8c5dcb7797d454aeec32308e8750",
+   "mtime": "2026-11-18 04:18"
+  },
+  {
+   "map": "graupel",
+   "seed": 1,
+   "file": "graupel 1v1 seed 1.aoe2scenario",
+   "bytes": 41608,
+   "sha256": "628ffca4de122135bbba38d4a2ba026ea0c70a8cdcd0b34e9e539f7c2122b53f",
+   "mtime": "2026-11-17 01:48"
+  },
+  {
+   "map": "graupel",
+   "seed": 2,
+   "file": "graupel 1v1 seed 2.aoe2scenario",
+   "bytes": 41747,
+   "sha256": "b2713e2d8ec04f6f0ba9e94b6bc769e6dc0bb5cc06a5eebe02cc45714b0dfa84",
+   "mtime": "2026-11-19 01:03"
+  },
+  {
+   "map": "graupel",
+   "seed": 3,
+   "file": "graupel 1v1 seed 3.aoe2scenario",
+   "bytes": 41574,
+   "sha256": "47d5e8a84868e42d8e8051fab0918719e6b0f183d2a85a7233ceaaae85cfc46e",
+   "mtime": "2026-11-19 01:04"
+  },
+  {
+   "map": "graupel",
+   "seed": 4,
+   "file": "graupel 1v1 seed 4.aoe2scenario",
+   "bytes": 41897,
+   "sha256": "028f4ba30fee0b54412bbc812dcdbfe52cb4704fe5aa1a1275d0123797ee026b",
+   "mtime": "2026-11-18 12:28"
+  },
+  {
+   "map": "graupel",
+   "seed": 5,
+   "file": "graupel 1v1 seed 5.aoe2scenario",
+   "bytes": 41871,
+   "sha256": "e593420672dd1f53243fca190700163582d15a2fb0014cf2b21a1e06ee1bd25c",
+   "mtime": "2026-11-18 12:29"
+  },
+  {
+   "map": "graupel",
+   "seed": 6,
+   "file": "graupel 1v1 seed 6.aoe2scenario",
+   "bytes": 42042,
+   "sha256": "29f9aef74390f16f46cdd2d99729c4807a23cca28c88053836ae4fe2c6ff610c",
+   "mtime": "2026-11-18 12:30"
+  },
+  {
+   "map": "graupel",
+   "seed": 7,
+   "file": "graupel 1v1 seed 7.aoe2scenario",
+   "bytes": 41576,
+   "sha256": "8336b132f2187ba5eb62b8adcfb5969dd905face86a8bfe8617b37022ffeacac",
+   "mtime": "2026-11-18 12:31"
+  },
+  {
+   "map": "graupel",
+   "seed": 8,
+   "file": "graupel 1v1 seed 8.aoe2scenario",
+   "bytes": 41454,
+   "sha256": "403cb29e11b59accbb0b4e5f578d03e145f6968de9ed9a19383cfb6cc1eb3837",
+   "mtime": "2026-11-18 12:31"
+  },
+  {
+   "map": "graupel",
+   "seed": 9,
+   "file": "graupel 1v1 seed 9.aoe2scenario",
+   "bytes": 41601,
+   "sha256": "6c4325e949bc6cb4953fbd233d333ac2fa193039188961d3dc2cd3d4a5a33b30",
+   "mtime": "2026-11-18 12:32"
+  },
+  {
+   "map": "graveyards",
+   "seed": 0,
+   "file": "graveyards 1v1 seed 0.aoe2scenario",
+   "bytes": 50102,
+   "sha256": "45f9b83cb202ad02f98c97fbcc4ecbcc8d3e04e62283f30141a008144185bda0",
+   "mtime": "2026-11-18 04:19"
+  },
+  {
+   "map": "graveyards",
+   "seed": 1,
+   "file": "graveyards 1v1 seed 1.aoe2scenario",
+   "bytes": 44411,
+   "sha256": "e6ce843221eb36f98c2a0564e581df65486e92ab57e3decda7301e0d70b75b75",
+   "mtime": "2026-11-25 16:14"
+  },
+  {
+   "map": "graveyards",
+   "seed": 2,
+   "file": "graveyards 1v1 seed 2.aoe2scenario",
+   "bytes": 44739,
+   "sha256": "18bf2f52fd7dac819eda182bf08b7e02f332ac439eb816dcae881785a0f4cb68",
+   "mtime": "2026-11-25 16:14"
+  },
+  {
+   "map": "greenland",
+   "seed": 0,
+   "file": "greenland 1v1 seed 0.aoe2scenario",
+   "bytes": 32251,
+   "sha256": "eea61deb7fcdcacdd600aa98de0251f5f556ca26ba5288b64b09b0f1203314bb",
+   "mtime": "2026-11-18 04:19"
+  },
+  {
+   "map": "greenland",
+   "seed": 1,
+   "file": "greenland 1v1 seed 1.aoe2scenario",
+   "bytes": 44414,
+   "sha256": "7dacaa86522c3ec527d607b23b6003d610ccb9162c47126d8c4bd6e6e488dd89",
+   "mtime": "2026-11-25 16:15"
+  },
+  {
+   "map": "greenland",
+   "seed": 2,
+   "file": "greenland 1v1 seed 2.aoe2scenario",
+   "bytes": 44740,
+   "sha256": "1a8896e6642d1095eae7eaeabe7e092cb4b82138b897918d3c86d3f02bb5ef11",
+   "mtime": "2026-11-25 16:16"
+  },
+  {
+   "map": "haboob",
+   "seed": 0,
+   "file": "haboob 1v1 seed 0.aoe2scenario",
+   "bytes": 39143,
+   "sha256": "9a286247dc54c6ee61fece105f2844ff412857ee376b82d1da2770d6c28c0961",
+   "mtime": "2026-11-18 04:20"
+  },
+  {
+   "map": "haboob",
+   "seed": 1,
+   "file": "haboob 1v1 seed 1.aoe2scenario",
+   "bytes": 44415,
+   "sha256": "f02484dacf6db7a6d0dc05ef522f9c918aa8871c19ba39b3d53f631fa29c6926",
+   "mtime": "2026-11-25 16:16"
+  },
+  {
+   "map": "haboob",
+   "seed": 2,
+   "file": "haboob 1v1 seed 2.aoe2scenario",
+   "bytes": 44738,
+   "sha256": "847d3616de3a722f0de050e52bc3a8c135a4570c8068c324ffea5cef8de892c4",
+   "mtime": "2026-11-25 16:17"
+  },
+  {
+   "map": "hamburger",
+   "seed": 0,
+   "file": "hamburger 1v1 seed 0.aoe2scenario",
+   "bytes": 62593,
+   "sha256": "14d27856c2d0ee0da7cb34d0c2613e1b7e04610e003eda778d221ce6813d8829",
+   "mtime": "2026-11-18 04:21"
+  },
+  {
+   "map": "hamburger",
+   "seed": 1,
+   "file": "hamburger 1v1 seed 1.aoe2scenario",
+   "bytes": 44417,
+   "sha256": "416941ceb3233efee79b6f9b8d287e27e0fb4872fc94cc0f2260693e97fd9952",
+   "mtime": "2026-11-25 16:18"
+  },
+  {
+   "map": "hamburger",
+   "seed": 2,
+   "file": "hamburger 1v1 seed 2.aoe2scenario",
+   "bytes": 44740,
+   "sha256": "048a6c1f92e7acb43ccf71bff7aa53e9f6a9e48eb684d433460558a725b3b287",
+   "mtime": "2026-11-25 16:18"
+  },
+  {
+   "map": "hengehold",
+   "seed": 0,
+   "file": "hengehold 1v1 seed 0.aoe2scenario",
+   "bytes": 62497,
+   "sha256": "f907b1c380d1d40d8c13605bdbc13c5176deb5a851c5123e0f7518475c6c615b",
+   "mtime": "2026-11-18 04:21"
+  },
+  {
+   "map": "hengehold",
+   "seed": 1,
+   "file": "hengehold 1v1 seed 1.aoe2scenario",
+   "bytes": 44415,
+   "sha256": "a877f6a81777544d90d96250364e5560ed47ea28e78b356963b2bed9ac6b4a0c",
+   "mtime": "2026-11-25 16:19"
+  },
+  {
+   "map": "hengehold",
+   "seed": 2,
+   "file": "hengehold 1v1 seed 2.aoe2scenario",
+   "bytes": 44739,
+   "sha256": "dbf019abb95f6f298642cecd69424dc51785478ac9280e1b18c505e111c2a05b",
+   "mtime": "2026-11-25 16:20"
+  },
+  {
+   "map": "hideout",
+   "seed": 0,
+   "file": "hideout 1v1 seed 0.aoe2scenario",
+   "bytes": 82983,
+   "sha256": "18f1d9edaeb08c126b99367a9afeceddcb3ab6814bc520c212dbf22a146c9dd2",
+   "mtime": "2026-11-18 04:21"
+  },
+  {
+   "map": "hideout",
+   "seed": 1,
+   "file": "hideout 1v1 seed 1.aoe2scenario",
+   "bytes": 44412,
+   "sha256": "7f3be739009237da7630652ce4c311f4368a3092cf981ed9bd24976f2aa92fc6",
+   "mtime": "2026-11-25 16:20"
+  },
+  {
+   "map": "hideout",
+   "seed": 2,
+   "file": "hideout 1v1 seed 2.aoe2scenario",
+   "bytes": 44743,
+   "sha256": "30868547b5b29779fa3f782b844b54f749f4ac79297bf0a47ef43b68fcdfd6bf",
+   "mtime": "2026-11-25 16:21"
+  },
+  {
+   "map": "highland",
+   "seed": 0,
+   "file": "highland 1v1 seed 0.aoe2scenario",
+   "bytes": 86536,
+   "sha256": "018acaf3a7f7232f936e2421ecd5ef33144caf357ee7121d25e3d25ebffe2b32",
+   "mtime": "2026-11-18 04:22"
+  },
+  {
+   "map": "highland",
+   "seed": 1,
+   "file": "highland 1v1 seed 1.aoe2scenario",
+   "bytes": 44408,
+   "sha256": "abfe8d066d03c86c25b89fa1a1708aa4bc297f04a3aaa676a95516eb76079693",
+   "mtime": "2026-11-25 16:22"
+  },
+  {
+   "map": "highland",
+   "seed": 2,
+   "file": "highland 1v1 seed 2.aoe2scenario",
+   "bytes": 44744,
+   "sha256": "36f2c166d8101be292586eed362ca520e2113e0bf1991488a85ac29280a6fbfc",
+   "mtime": "2026-11-25 16:22"
+  },
+  {
+   "map": "hill fort",
+   "seed": 0,
+   "file": "hill fort 1v1 seed 0.aoe2scenario",
+   "bytes": 69764,
+   "sha256": "fd1bd4dc328fcb806f41bb1474e04a50f1940e488d49e100865e244617af8135",
+   "mtime": "2026-11-18 04:23"
+  },
+  {
+   "map": "hill fort",
+   "seed": 1,
+   "file": "hill fort 1v1 seed 1.aoe2scenario",
+   "bytes": 44417,
+   "sha256": "72b7b781a81808d097042db13cdd15cbbfcfb1d426b8a191d57747143e2698a6",
+   "mtime": "2026-11-25 16:23"
+  },
+  {
+   "map": "hill fort",
+   "seed": 2,
+   "file": "hill fort 1v1 seed 2.aoe2scenario",
+   "bytes": 44740,
+   "sha256": "cd65ef03603b6038098bbcfcafdba072ff54dbb167da8b12f781c1829403cd9d",
+   "mtime": "2026-11-25 16:23"
+  },
+  {
+   "map": "hollow woodlands",
+   "seed": 0,
+   "file": "hollow woodlands 1v1 seed 0.aoe2scenario",
+   "bytes": 30024,
+   "sha256": "ba4392366cde58b452c27170a405870f2fa64650d21b70a6d16693c2ca1b0ea3",
+   "mtime": "2026-11-18 04:23"
+  },
+  {
+   "map": "hollow woodlands",
+   "seed": 1,
+   "file": "hollow woodlands 1v1 seed 1.aoe2scenario",
+   "bytes": 44415,
+   "sha256": "ae12edab29570ef75bfec1b64be892c40a5d24b2bcd69563fad7ad8c18bc49aa",
+   "mtime": "2026-11-25 16:24"
+  },
+  {
+   "map": "hollow woodlands",
+   "seed": 2,
+   "file": "hollow woodlands 1v1 seed 2.aoe2scenario",
+   "bytes": 44745,
+   "sha256": "22ca0636138d1ae38cee55a7a71b831e8f533f2724505fb291b0fda713bb6753",
+   "mtime": "2026-11-25 16:25"
+  },
+  {
+   "map": "islands",
+   "seed": 0,
+   "file": "islands 1v1 seed 0.aoe2scenario",
+   "bytes": 50228,
+   "sha256": "6ee949f79c88e33308c5c5624c8e01d054871f01b75817543bcf1a2526b14a7c",
+   "mtime": "2026-11-18 04:24"
+  },
+  {
+   "map": "islands",
+   "seed": 1,
+   "file": "islands 1v1 seed 1.aoe2scenario",
+   "bytes": 44412,
+   "sha256": "96f81b642175a32c324784194fa99330cd7389d43bfb205f1a954437863a0716",
+   "mtime": "2026-11-25 16:25"
+  },
+  {
+   "map": "islands",
+   "seed": 2,
+   "file": "islands 1v1 seed 2.aoe2scenario",
+   "bytes": 44743,
+   "sha256": "e3fdb959ce60304c04d52acd64eef87d82fd2e750ce29f8683fbeacb9a9ddbfc",
+   "mtime": "2026-11-25 16:26"
+  },
+  {
+   "map": "isthmus",
+   "seed": 0,
+   "file": "isthmus 1v1 seed 0.aoe2scenario",
+   "bytes": 34842,
+   "sha256": "60b69dfed43a446da98a43f24585b30e3c31404dfbf74682f1c87f266e688e25",
+   "mtime": "2026-11-18 04:24"
+  },
+  {
+   "map": "isthmus",
+   "seed": 1,
+   "file": "isthmus 1v1 seed 1.aoe2scenario",
+   "bytes": 44412,
+   "sha256": "7f782f0e765bb8b315ea04961b9d0542d83392839cad4b0a8515c2e7879dea40",
+   "mtime": "2026-11-25 16:27"
+  },
+  {
+   "map": "isthmus",
+   "seed": 2,
+   "file": "isthmus 1v1 seed 2.aoe2scenario",
+   "bytes": 44743,
+   "sha256": "c5869bb6ccf1182d29ccec114feaa84e6d383e31f808a38949556e313ebcf448",
+   "mtime": "2026-11-25 16:27"
+  },
+  {
+   "map": "karsts",
+   "seed": 0,
+   "file": "karsts 1v1 seed 0.aoe2scenario",
+   "bytes": 34878,
+   "sha256": "6fe354a277aae8d80ccec1c70ed79ef4bf1e5b63386209f0221c62bdbf987483",
+   "mtime": "2026-11-18 04:25"
+  },
+  {
+   "map": "karsts",
+   "seed": 1,
+   "file": "karsts 1v1 seed 1.aoe2scenario",
+   "bytes": 44414,
+   "sha256": "25893713b725913b3753c08eb10bb4e6a90178fb2289474756f4f61930f8b9c5",
+   "mtime": "2026-11-25 16:28"
+  },
+  {
+   "map": "karsts",
+   "seed": 2,
+   "file": "karsts 1v1 seed 2.aoe2scenario",
+   "bytes": 44739,
+   "sha256": "8f44fd2aa71f3b44e0532d48f0eae086663ac5d7c9f37b53197640463d02f481",
+   "mtime": "2026-11-25 16:28"
+  },
+  {
+   "map": "kawasan",
+   "seed": 0,
+   "file": "kawasan 1v1 seed 0.aoe2scenario",
+   "bytes": 41267,
+   "sha256": "a773dd1a384d2ca2224b4cf6a102761cc2442faa3fd5b9f15dce37eaf32c9e69",
+   "mtime": "2026-11-18 04:25"
+  },
+  {
+   "map": "kawasan",
+   "seed": 1,
+   "file": "kawasan 1v1 seed 1.aoe2scenario",
+   "bytes": 44412,
+   "sha256": "f155fe6fc03efdd6e61f3f289f9c8b5e7758cc0242765c05e9beac443983a924",
+   "mtime": "2026-11-25 16:29"
+  },
+  {
+   "map": "kawasan",
+   "seed": 2,
+   "file": "kawasan 1v1 seed 2.aoe2scenario",
+   "bytes": 44744,
+   "sha256": "0bc9b4f43bbea274f509871b2ab892f4188886a48f3b87c7c1d22a458076ee6c",
+   "mtime": "2026-11-25 16:30"
+  },
+  {
+   "map": "kilimanjaro",
+   "seed": 0,
+   "file": "kilimanjaro 1v1 seed 0.aoe2scenario",
+   "bytes": 45675,
+   "sha256": "73a669224149ba8f08df4b20e990744bf35146b351ae76d4c55c72e2a689dcc5",
+   "mtime": "2026-11-18 04:26"
+  },
+  {
+   "map": "kilimanjaro",
+   "seed": 1,
+   "file": "kilimanjaro 1v1 seed 1.aoe2scenario",
+   "bytes": 44404,
+   "sha256": "eae8975c1ed5599272246263668f44facf16ea04e1152881811743bde4660ade",
+   "mtime": "2026-11-25 16:30"
+  },
+  {
+   "map": "kilimanjaro",
+   "seed": 2,
+   "file": "kilimanjaro 1v1 seed 2.aoe2scenario",
+   "bytes": 44744,
+   "sha256": "f14a8d6ca32d69585ea68d9b89de29455285fb9cc86644dd4d7154133de74ecc",
+   "mtime": "2026-11-25 16:31"
+  },
+  {
+   "map": "land madness",
+   "seed": 0,
+   "file": "land madness 1v1 seed 0.aoe2scenario",
+   "bytes": 22429,
+   "sha256": "3c36fd05de816f14395f203315577f5a2dc176c2748e284cc8e8763a6e2b01c1",
+   "mtime": "2026-11-18 04:26"
+  },
+  {
+   "map": "land madness",
+   "seed": 1,
+   "file": "land madness 1v1 seed 1.aoe2scenario",
+   "bytes": 44416,
+   "sha256": "42c691bfe03b1e0ce7cb4e7bb2b9ce9703d345e075047395db5e68f1c6560e5f",
+   "mtime": "2026-11-25 16:32"
+  },
+  {
+   "map": "land madness",
+   "seed": 2,
+   "file": "land madness 1v1 seed 2.aoe2scenario",
+   "bytes": 44745,
+   "sha256": "0cc33c2a6c33c05d19859a0db11946c3dc20ddb4eebf1c1078f3f970631989cb",
+   "mtime": "2026-11-25 16:32"
+  },
+  {
+   "map": "land nomad",
+   "seed": 0,
+   "file": "land nomad 1v1 seed 0.aoe2scenario",
+   "bytes": 38421,
+   "sha256": "eab1f892b07633117ff6a410ed1879876da1044c17e9ea587ebc389f6adbb2ee",
+   "mtime": "2026-11-18 04:27"
+  },
+  {
+   "map": "land nomad",
+   "seed": 1,
+   "file": "land nomad 1v1 seed 1.aoe2scenario",
+   "bytes": 44409,
+   "sha256": "7ef4b87023c750b6676915c061549f9aa81bff0129a3850b6ec28d06b2c8ff53",
+   "mtime": "2026-11-25 16:33"
+  },
+  {
+   "map": "land nomad",
+   "seed": 2,
+   "file": "land nomad 1v1 seed 2.aoe2scenario",
+   "bytes": 44738,
+   "sha256": "cf8cec90dcc303abbeb8f446b44f2e1a462817970c5a675631847b42dbf4a0c5",
+   "mtime": "2026-11-25 16:33"
+  },
+  {
+   "map": "loch ness",
+   "seed": 0,
+   "file": "loch ness 1v1 seed 0.aoe2scenario",
+   "bytes": 43133,
+   "sha256": "1ffe3c8c14a247763826c905b4f944233f68cf75f74c2c18afe85ce07c8014d3",
+   "mtime": "2026-11-18 04:28"
+  },
+  {
+   "map": "loch ness",
+   "seed": 1,
+   "file": "loch ness 1v1 seed 1.aoe2scenario",
+   "bytes": 44417,
+   "sha256": "05ababad913b3fa295bb22fe0c257a2465db1486e55b00b7b4935d6435ff190f",
+   "mtime": "2026-11-25 16:34"
+  },
+  {
+   "map": "loch ness",
+   "seed": 2,
+   "file": "loch ness 1v1 seed 2.aoe2scenario",
+   "bytes": 44740,
+   "sha256": "72839d37ab80add183a11af5f95a886c913ddada7fb5a0a28c2d164f83ab2522",
+   "mtime": "2026-11-25 16:35"
+  },
+  {
+   "map": "lombardia",
+   "seed": 0,
+   "file": "lombardia 1v1 seed 0.aoe2scenario",
+   "bytes": 68603,
+   "sha256": "c68aea3521769a63ec605687a6ba0b8d50c5b4dbef4f4e6845fc577fe77f9983",
+   "mtime": "2026-11-18 04:28"
+  },
+  {
+   "map": "lombardia",
+   "seed": 1,
+   "file": "lombardia 1v1 seed 1.aoe2scenario",
+   "bytes": 44417,
+   "sha256": "5f87519820521067d3324944caa0d7e4f5256eea1ee45e32a77a004e892d1950",
+   "mtime": "2026-11-25 16:35"
+  },
+  {
+   "map": "lombardia",
+   "seed": 2,
+   "file": "lombardia 1v1 seed 2.aoe2scenario",
+   "bytes": 44740,
+   "sha256": "3a7090d6bde88e127cf8669c050a041ada4836e57cb7003d5588562eafce086c",
+   "mtime": "2026-11-25 16:36"
+  },
+  {
+   "map": "lowland",
+   "seed": 0,
+   "file": "lowland 1v1 seed 0.aoe2scenario",
+   "bytes": 32299,
+   "sha256": "f6264cfbfd665d73daaeae63faa4a78c37732d0cb86d6d01fee04ccebaa05bc0",
+   "mtime": "2026-11-18 04:29"
+  },
+  {
+   "map": "lowland",
+   "seed": 1,
+   "file": "lowland 1v1 seed 1.aoe2scenario",
+   "bytes": 44410,
+   "sha256": "d9b6d1469463150c96a2a312b25b4cdf78ea6d33706c067d3c06b623ea90248f",
+   "mtime": "2026-11-25 16:37"
+  },
+  {
+   "map": "lowland",
+   "seed": 2,
+   "file": "lowland 1v1 seed 2.aoe2scenario",
+   "bytes": 44743,
+   "sha256": "d0f59f4d9233d33d94dc65b5c2e2ad869a0fc5221eb2fbf4bf2d0adc7a2cc97e",
+   "mtime": "2026-11-25 16:37"
+  },
+  {
+   "map": "mangrove jungle",
+   "seed": 0,
+   "file": "mangrove jungle 1v1 seed 0.aoe2scenario",
+   "bytes": 83108,
+   "sha256": "00362ad5ef90e75bfb36664aacdcdf4d5df3495cf7d85daa39c7584d1cf4215a",
+   "mtime": "2026-11-18 04:29"
+  },
+  {
+   "map": "mangrove jungle",
+   "seed": 1,
+   "file": "mangrove jungle 1v1 seed 1.aoe2scenario",
+   "bytes": 44412,
+   "sha256": "a347d81809cb136e34caf981c03334142c6f0aa4ab4f0115d0ed465a56e68df2",
+   "mtime": "2026-11-25 16:38"
+  },
+  {
+   "map": "mangrove jungle",
+   "seed": 2,
+   "file": "mangrove jungle 1v1 seed 2.aoe2scenario",
+   "bytes": 44748,
+   "sha256": "aa1584e1f4473056d14025430425183a13fd4b650146a1d791cd1c9b5ad24022",
+   "mtime": "2026-11-25 16:39"
+  },
+  {
+   "map": "marketplace",
+   "seed": 0,
+   "file": "marketplace 1v1 seed 0.aoe2scenario",
+   "bytes": 39654,
+   "sha256": "ded9a79d267dd67109941fe0400bd52068e38e65b483a6e17fd3b91bd9fdc28d",
+   "mtime": "2026-11-18 04:30"
+  },
+  {
+   "map": "marketplace",
+   "seed": 1,
+   "file": "marketplace 1v1 seed 1.aoe2scenario",
+   "bytes": 44404,
+   "sha256": "73c6b1f19a057799201ed6435d89a1e33baa36ca4bd5885db614288294125898",
+   "mtime": "2026-11-25 16:39"
+  },
+  {
+   "map": "marketplace",
+   "seed": 2,
+   "file": "marketplace 1v1 seed 2.aoe2scenario",
+   "bytes": 48236,
+   "sha256": "f17ab9d1be46aceccd4d4ff1f7fd469869e828d576d6ec8ed44467c614ab4899",
+   "mtime": "2026-11-25 16:53"
+  },
+  {
+   "map": "meadow",
+   "seed": 1,
+   "file": "meadow 1v1 seed  1.aoe2scenario",
+   "bytes": 48242,
+   "sha256": "7b8e54e5ab1c7e74349ab793ac6daa1e08e4e3f7abbbc7ebdb37d2b2ff91d79c",
+   "mtime": "2026-11-25 17:04"
+  },
+  {
+   "map": "meadow",
+   "seed": 2,
+   "file": "meadow 1v1 seed  2.aoe2scenario",
+   "bytes": 47267,
+   "sha256": "52bd00d0cee77bbcf4fd950dd3c1b5d6f36061be60d71ac6084cb53e56602a2e",
+   "mtime": "2026-11-25 17:07"
+  },
+  {
+   "map": "meadow",
+   "seed": 0,
+   "file": "meadow 1v1 seed 0.aoe2scenario",
+   "bytes": 45114,
+   "sha256": "50bf0028f625e84216bc30f560413b4a5ace9306787750fedd2f7361e209c812",
+   "mtime": "2026-11-18 04:30"
+  },
+  {
+   "map": "mediterranean",
+   "seed": 1,
+   "file": "mediterranean 1v1 seed  1.aoe2scenario",
+   "bytes": 65337,
+   "sha256": "d2e3ea37997239856096c619e96515a2705b98e78580ffa0469b1b4ac16f0700",
+   "mtime": "2026-11-25 17:11"
+  },
+  {
+   "map": "mediterranean",
+   "seed": 2,
+   "file": "mediterranean 1v1 seed  2.aoe2scenario",
+   "bytes": 54985,
+   "sha256": "8d2dd797abbdb917c08265a5e24c75a416a4ad5190646ffbbf884061671cdff1",
+   "mtime": "2026-11-25 17:12"
+  },
+  {
+   "map": "mediterranean",
+   "seed": 0,
+   "file": "mediterranean 1v1 seed 0.aoe2scenario",
+   "bytes": 58017,
+   "sha256": "a0bd83812a10afdb99af4948158fd14df015142fc777d799b5cedf15533b0c3b",
+   "mtime": "2026-11-18 04:31"
+  },
+  {
+   "map": "megarandom",
+   "seed": 1,
+   "file": "megarandom 1v1 seed  1.aoe2scenario",
+   "bytes": 66481,
+   "sha256": "7b5b0be1d4a25ea017b125a51288de7151dec3947aba3d3e500911e2162c5435",
+   "mtime": "2026-11-25 17:13"
+  },
+  {
+   "map": "megarandom",
+   "seed": 2,
+   "file": "megarandom 1v1 seed  2.aoe2scenario",
+   "bytes": 102125,
+   "sha256": "da881cb93aeba0e2ef897ddc4fa9aa54e554010ad9306c47a6067fa814f85e6a",
+   "mtime": "2026-11-25 17:15"
+  },
+  {
+   "map": "megarandom",
+   "seed": 0,
+   "file": "megarandom 1v1 seed 0.aoe2scenario",
+   "bytes": 53242,
+   "sha256": "b9209f1653c4ea793fd950a710a399a74351b9421d4721cf7f2fa709a07a2a78",
+   "mtime": "2026-11-18 04:32"
+  },
+  {
+   "map": "metropolis",
+   "seed": 0,
+   "file": "metropolis 1v1 seed 0.aoe2scenario",
+   "bytes": 77217,
+   "sha256": "c61ac38abc9aa08367f9b45c6757405f62cbed2e85ba0289d0a0fb9794601957",
+   "mtime": "2026-11-18 04:33"
+  },
+  {
+   "map": "metropolis",
+   "seed": 1,
+   "file": "metropolis 1v1 seed 1.aoe2scenario",
+   "bytes": 86185,
+   "sha256": "95af0e09f2f518963e6190a03f95e88c8740771a44135954bc30d437e79783cd",
+   "mtime": "2026-11-27 13:33"
+  },
+  {
+   "map": "metropolis",
+   "seed": 2,
+   "file": "metropolis 1v1 seed 2.aoe2scenario",
+   "bytes": 82964,
+   "sha256": "ce5510bbc449879513bea7c5e0d34dbf46dbfed7d24909a3569bf78d4462f85d",
+   "mtime": "2026-11-27 13:34"
+  },
+  {
+   "map": "michi",
+   "seed": 1,
+   "file": "michi 1v1 seed  1.aoe2scenario",
+   "bytes": 47547,
+   "sha256": "b736c1a514032c7a3b76143932bb6b1cdce604c7717ace4b46401b7d27b6bd31",
+   "mtime": "2026-11-25 17:17"
+  },
+  {
+   "map": "michi",
+   "seed": 2,
+   "file": "michi 1v1 seed  2.aoe2scenario",
+   "bytes": 93596,
+   "sha256": "34faa0b031f9c6873f31e7dafd55b3bdadbf466f60b1599f083ca6092301d5c3",
+   "mtime": "2026-11-25 17:17"
+  },
+  {
+   "map": "michi",
+   "seed": 0,
+   "file": "michi 1v1 seed 0.aoe2scenario",
+   "bytes": 79252,
+   "sha256": "b2a14b541eba55402f31552f115ce430b3d697f3956c593592633a76fefb9ade",
+   "mtime": "2026-11-18 04:33"
+  },
+  {
+   "map": "migration",
+   "seed": 0,
+   "file": "migration 1v1 seed 0.aoe2scenario",
+   "bytes": 44180,
+   "sha256": "ee65be550ca0f6f0ea15b2b02bb70378e1a524cb7da376b63d60ccb76bfcc253",
+   "mtime": "2026-11-18 04:34"
+  },
+  {
+   "map": "migration",
+   "seed": 1,
+   "file": "migration 1v1 seed 1.aoe2scenario",
+   "bytes": 44160,
+   "sha256": "31ab495f32ca52a8b6d9438e4ca942c5a0202f2a09002a068c7eb9b61e926ce6",
+   "mtime": "2026-11-18 08:37"
+  },
+  {
+   "map": "migration",
+   "seed": 2,
+   "file": "migration 1v1 seed 2.aoe2scenario",
+   "bytes": 43968,
+   "sha256": "4dd6796f74631f43fa8eb0e0fe17943ce303071ff8599355ec2f2afa3e588be0",
+   "mtime": "2026-11-18 08:37"
+  },
+  {
+   "map": "migration",
+   "seed": 3,
+   "file": "migration 1v1 seed 3.aoe2scenario",
+   "bytes": 38788,
+   "sha256": "68f9a93b5b0842a1438d23cbb346b35412e8fe6d0e2d378218663239e6fb9db4",
+   "mtime": "2026-11-18 08:38"
+  },
+  {
+   "map": "migration",
+   "seed": 4,
+   "file": "migration 1v1 seed 4.aoe2scenario",
+   "bytes": 38104,
+   "sha256": "25db84bd4df1c90c0235d3dc04df239cbb9e0d36983968c7f46d758d4ae9a87d",
+   "mtime": "2026-11-18 08:39"
+  },
+  {
+   "map": "migration",
+   "seed": 5,
+   "file": "migration 1v1 seed 5.aoe2scenario",
+   "bytes": 37895,
+   "sha256": "1cf6ec056f78c3985a7c469cd0792590d94e5d65e5ce927ebf1ace2a41d0dbc4",
+   "mtime": "2026-11-18 08:40"
+  },
+  {
+   "map": "migration",
+   "seed": 6,
+   "file": "migration 1v1 seed 6.aoe2scenario",
+   "bytes": 38536,
+   "sha256": "f55c5b35501f3eb4bba3c36a8f60812bf6350e4497f069784b2b4c717e968cc1",
+   "mtime": "2026-11-18 08:41"
+  },
+  {
+   "map": "migration",
+   "seed": 7,
+   "file": "migration 1v1 seed 7.aoe2scenario",
+   "bytes": 43842,
+   "sha256": "0949d678373461aae44d53ee779a2f6332327c8672ea539ce230a33cba95a0bb",
+   "mtime": "2026-11-18 08:41"
+  },
+  {
+   "map": "migration",
+   "seed": 8,
+   "file": "migration 1v1 seed 8.aoe2scenario",
+   "bytes": 43230,
+   "sha256": "c1bc49e35c88791f1fce55c2ca9134e2ffcfd9bc6b4d5fbd379fd9f84143b17d",
+   "mtime": "2026-11-18 08:42"
+  },
+  {
+   "map": "migration",
+   "seed": 9,
+   "file": "migration 1v1 seed 9.aoe2scenario",
+   "bytes": 45234,
+   "sha256": "69c77958971abf559e91fbcece035b9f729685989f5892abc4e58a85107789fd",
+   "mtime": "2026-11-18 08:43"
+  },
+  {
+   "map": "mired",
+   "seed": 0,
+   "file": "mired 1v1 seed 0.aoe2scenario",
+   "bytes": 63130,
+   "sha256": "7f71eb53e2d2bc8797b201a97d5244635a926a1caf439dca219ba20faef880ea",
+   "mtime": "2026-11-18 04:34"
+  },
+  {
+   "map": "mired",
+   "seed": 1,
+   "file": "mired 1v1 seed 1.aoe2scenario",
+   "bytes": 70211,
+   "sha256": "d71da038f2532b24905debeb169f1b35a810409b1561ead257d9bc8cea6a3f2a",
+   "mtime": "2026-11-18 08:44"
+  },
+  {
+   "map": "mired",
+   "seed": 2,
+   "file": "mired 1v1 seed 2.aoe2scenario",
+   "bytes": 70886,
+   "sha256": "2eee4ffc77bb9b6c1068064a777e0a05989f15805addc3dd6f3f245065fab589",
+   "mtime": "2026-11-18 08:44"
+  },
+  {
+   "map": "mired",
+   "seed": 3,
+   "file": "mired 1v1 seed 3.aoe2scenario",
+   "bytes": 69517,
+   "sha256": "b6eeca23eeeda6eea1976609f5ce64e4e5806a0e65b68fd8c1aa24024dd8234a",
+   "mtime": "2026-11-18 08:45"
+  },
+  {
+   "map": "mired",
+   "seed": 4,
+   "file": "mired 1v1 seed 4.aoe2scenario",
+   "bytes": 71071,
+   "sha256": "3454b319fc727965c1bc88b7df92408dce223896d5fd08c6e904cf697ba52ddc",
+   "mtime": "2026-11-18 08:46"
+  },
+  {
+   "map": "mired",
+   "seed": 5,
+   "file": "mired 1v1 seed 5.aoe2scenario",
+   "bytes": 70343,
+   "sha256": "9ba7a15576a34338fddd67352076b8759ed5fa7ddae076dc3d686603a1ccd7c7",
+   "mtime": "2026-11-18 08:47"
+  },
+  {
+   "map": "mired",
+   "seed": 6,
+   "file": "mired 1v1 seed 6.aoe2scenario",
+   "bytes": 70437,
+   "sha256": "5fe209544ef76bd9acb84762d8f6f7b9a215f6fa6b8bc09d114023515a21a572",
+   "mtime": "2026-11-18 08:47"
+  },
+  {
+   "map": "mired",
+   "seed": 7,
+   "file": "mired 1v1 seed 7.aoe2scenario",
+   "bytes": 70685,
+   "sha256": "8e237c0f6a7beb058883ea168af1595d628673c48bd5ed52fbd0b2634e0d0053",
+   "mtime": "2026-11-18 08:48"
+  },
+  {
+   "map": "mired",
+   "seed": 8,
+   "file": "mired 1v1 seed 8.aoe2scenario",
+   "bytes": 69734,
+   "sha256": "f94967ca1df4e82dffd0fc5b770e4fed95036130eb71c57efa39758456995383",
+   "mtime": "2026-11-18 08:49"
+  },
+  {
+   "map": "mired",
+   "seed": 9,
+   "file": "mired 1v1 seed 9.aoe2scenario",
+   "bytes": 71571,
+   "sha256": "167824627bcec2869ff9011b8717f7ba44f858f6838a8edc903d1edb5fbf0339",
+   "mtime": "2026-11-18 08:50"
+  },
+  {
+   "map": "moats",
+   "seed": 1,
+   "file": "moats 1v1 seed  1.aoe2scenario",
+   "bytes": 87389,
+   "sha256": "d0d72460a469ed16353c9e1adb7db1fa4cdc966806bdd18bfa0aabb9eaef26a3",
+   "mtime": "2026-11-25 17:19"
+  },
+  {
+   "map": "moats",
+   "seed": 2,
+   "file": "moats 1v1 seed  2.aoe2scenario",
+   "bytes": 76960,
+   "sha256": "74dd3a027d18315fcba6c94f41d33ed24a8ecf429bc7ebbe436e403778c21787",
+   "mtime": "2026-11-25 17:20"
+  },
+  {
+   "map": "moats",
+   "seed": 0,
+   "file": "moats 1v1 seed 0.aoe2scenario",
+   "bytes": 60080,
+   "sha256": "1092c04a118e6b71f33dcc9d25014d378ce724abdab19f73dcd86aa46824296a",
+   "mtime": "2026-11-18 04:35"
+  },
+  {
+   "map": "mongolia",
+   "seed": 1,
+   "file": "mongolia 1v1 seed  1.aoe2scenario",
+   "bytes": 27569,
+   "sha256": "45ad2348ec02c8d4076183e91a82887a89b298f0428117859b799053fd3179ed",
+   "mtime": "2026-11-25 17:21"
+  },
+  {
+   "map": "mongolia",
+   "seed": 2,
+   "file": "mongolia 1v1 seed  2.aoe2scenario",
+   "bytes": 43383,
+   "sha256": "54e09c4ec1bc40904d2715e56708ac5e4120c4e935dd63418829af14b2c56faf",
+   "mtime": "2026-11-25 17:22"
+  },
+  {
+   "map": "mongolia",
+   "seed": 0,
+   "file": "mongolia 1v1 seed 0.aoe2scenario",
+   "bytes": 27486,
+   "sha256": "a4c8c98364baba509136ca9d4dec26b35a79efd6093e87193488adb79e20f86a",
+   "mtime": "2026-11-18 04:35"
+  },
+  {
+   "map": "morass",
+   "seed": 1,
+   "file": "morass 1v1 seed  1.aoe2scenario",
+   "bytes": 46867,
+   "sha256": "887dad730589e6f943b071ba58869ca4bc4b642e20e1c4233f9c48d38110a437",
+   "mtime": "2026-11-25 17:23"
+  },
+  {
+   "map": "morass",
+   "seed": 2,
+   "file": "morass 1v1 seed  2.aoe2scenario",
+   "bytes": 46700,
+   "sha256": "d633b3d835d458bacd2cddfc3858bce7b0336e2de161e5a6ce09fc13e6044cd8",
+   "mtime": "2026-11-25 17:23"
+  },
+  {
+   "map": "morass",
+   "seed": 0,
+   "file": "morass 1v1 seed 0.aoe2scenario",
+   "bytes": 41935,
+   "sha256": "69c3706d3c72eb2a73c56f057e9288d034c84d415a176f20e182676aca769b67",
+   "mtime": "2026-11-18 04:36"
+  },
+  {
+   "map": "mountain dunes",
+   "seed": 1,
+   "file": "mountain dunes 1v1 seed  1.aoe2scenario",
+   "bytes": 34307,
+   "sha256": "b8fc0b2c3445a0ebd983a9cade6230a2055597eedc3af03ec624c2277afac006",
+   "mtime": "2026-11-25 17:24"
+  },
+  {
+   "map": "mountain dunes",
+   "seed": 2,
+   "file": "mountain dunes 1v1 seed  2.aoe2scenario",
+   "bytes": 34482,
+   "sha256": "8b94d499d5aaa950d5997eee13a6e219d5a2616469db57e2cfdb36f0091950ed",
+   "mtime": "2026-11-25 17:25"
+  },
+  {
+   "map": "mountain dunes",
+   "seed": 0,
+   "file": "mountain dunes 1v1 seed 0.aoe2scenario",
+   "bytes": 27578,
+   "sha256": "a26a350f5ac47a2a6abf98eb6700af686b9e1f3271fea87724e05519e615d9ab",
+   "mtime": "2026-11-18 04:37"
+  },
+  {
+   "map": "mountain pass",
+   "seed": 1,
+   "file": "mountain pass 1v1 seed  1.aoe2scenario",
+   "bytes": 79150,
+   "sha256": "a06dbb0df760ef4aa5a52017af675e18f17009e57acda0246303be273cdcc421",
+   "mtime": "2026-11-25 17:26"
+  },
+  {
+   "map": "mountain pass",
+   "seed": 2,
+   "file": "mountain pass 1v1 seed  2.aoe2scenario",
+   "bytes": 79353,
+   "sha256": "346eac477f3e893a44eb755c31b577f1418fab97024a8f33010b1688c0a1734c",
+   "mtime": "2026-11-25 17:27"
+  },
+  {
+   "map": "mountain pass",
+   "seed": 0,
+   "file": "mountain pass 1v1 seed 0.aoe2scenario",
+   "bytes": 55494,
+   "sha256": "a353c9f8c318df8e64564d517553a5800542941c1e0f06d3219c652afbc2a696",
+   "mtime": "2026-11-18 04:37"
+  },
+  {
+   "map": "mountain range",
+   "seed": 1,
+   "file": "mountain range 1v1 seed  1.aoe2scenario",
+   "bytes": 31857,
+   "sha256": "b4b017d7b56ebc09169da5e4bc5834fdd456ca2563aeac7ae373d94985e0438a",
+   "mtime": "2026-11-25 17:28"
+  },
+  {
+   "map": "mountain range",
+   "seed": 2,
+   "file": "mountain range 1v1 seed  2.aoe2scenario",
+   "bytes": 32105,
+   "sha256": "9d7aacaef2cf5076f174bee9fd36c77336f18e467e14aefbe3c94a0f5746cc82",
+   "mtime": "2026-11-25 17:29"
+  },
+  {
+   "map": "mountain range",
+   "seed": 0,
+   "file": "mountain range 1v1 seed 0.aoe2scenario",
+   "bytes": 30810,
+   "sha256": "691c2d956a5aac16d5d6c138abf92241bab2b3e023699462ccd6220a0f65b3c9",
+   "mtime": "2026-11-18 04:37"
+  },
+  {
+   "map": "mountain ridge",
+   "seed": 1,
+   "file": "mountain ridge 1v1 seed  1.aoe2scenario",
+   "bytes": 65109,
+   "sha256": "5bf520325e35cb9a1c3d6fdaf4924b6595b835ac03a9900041532afefbc16e70",
+   "mtime": "2026-11-25 17:30"
+  },
+  {
+   "map": "mountain ridge",
+   "seed": 2,
+   "file": "mountain ridge 1v1 seed  2.aoe2scenario",
+   "bytes": 77027,
+   "sha256": "c421c69a892a825314e276eaf1251eed2da0317e080508f5b0c3cc62ef612d78",
+   "mtime": "2026-11-25 17:31"
+  },
+  {
+   "map": "mountain ridge",
+   "seed": 0,
+   "file": "mountain ridge 1v1 seed 0.aoe2scenario",
+   "bytes": 57254,
+   "sha256": "caf2bda38221c161ab1ef20082f58495c8757709611b67418fdf25fc5084cbfb",
+   "mtime": "2026-11-18 04:38"
+  },
+  {
+   "map": "murkwood",
+   "seed": 1,
+   "file": "murkwood 1v1 seed  1.aoe2scenario",
+   "bytes": 81853,
+   "sha256": "4c6dda993d70cc6b7aee5ca887df3187fff4a3075543c8444d4e19df47fc4a84",
+   "mtime": "2026-11-25 17:32"
+  },
+  {
+   "map": "murkwood",
+   "seed": 2,
+   "file": "murkwood 1v1 seed  2.aoe2scenario",
+   "bytes": 82438,
+   "sha256": "2733facddd46cbb50572a38433adc4bee2fb4caaff1edf9cb9f99cfebdacb44d",
+   "mtime": "2026-11-25 17:33"
+  },
+  {
+   "map": "murkwood",
+   "seed": 0,
+   "file": "murkwood 1v1 seed 0.aoe2scenario",
+   "bytes": 56715,
+   "sha256": "67962101bde0a65f215767320c8a68d0bdc491d02aac9a228aee2825db80c2af",
+   "mtime": "2026-11-18 04:39"
+  },
+  {
+   "map": "nile delta",
+   "seed": 1,
+   "file": "nile delta 1v1 seed  1.aoe2scenario",
+   "bytes": 25817,
+   "sha256": "0574efdba6b8294feedf535fb4e2d0b59784af27d1dc6bc3b2ab60b24c72bdae",
+   "mtime": "2026-11-25 17:34"
+  },
+  {
+   "map": "nile delta",
+   "seed": 2,
+   "file": "nile delta 1v1 seed  2.aoe2scenario",
+   "bytes": 26270,
+   "sha256": "b14a51d8ec2db5723a340fb0507831a8a7a07eb57ea7979ced447a08e4ab2301",
+   "mtime": "2026-11-25 17:35"
+  },
+  {
+   "map": "nile delta",
+   "seed": 0,
+   "file": "nile delta 1v1 seed 0.aoe2scenario",
+   "bytes": 19005,
+   "sha256": "bbf960961c99c9eb4b7cea3b2699d556bd2f463ad3421be837b56918412dee6f",
+   "mtime": "2026-11-18 04:39"
+  },
+  {
+   "map": "nomad",
+   "seed": 1,
+   "file": "nomad 1v1 seed  1.aoe2scenario",
+   "bytes": 41966,
+   "sha256": "86757926857a5a56b9025659ea64688c480aa134976becf7988667eb3a504b99",
+   "mtime": "2026-11-25 17:36"
+  },
+  {
+   "map": "nomad",
+   "seed": 2,
+   "file": "nomad 1v1 seed  2.aoe2scenario",
+   "bytes": 40829,
+   "sha256": "c0baf5f56f6b9a16cc9f199bd4355935fa5e7949b58ea9fffc93f1be924323f2",
+   "mtime": "2026-11-25 17:37"
+  },
+  {
+   "map": "nomad",
+   "seed": 0,
+   "file": "nomad 1v1 seed 0.aoe2scenario",
+   "bytes": 38639,
+   "sha256": "89d5746957c33c9eca9138aa81a1b0a925afb289b1503aba7e0198d1664729ef",
+   "mtime": "2026-11-18 04:40"
+  },
+  {
+   "map": "northern isles",
+   "seed": 1,
+   "file": "northern isles 1v1 seed  1.aoe2scenario",
+   "bytes": 41977,
+   "sha256": "5de2f36215c87ffc912a9d082f013bacb7a2da319bf373dd14cbf3dd56d36069",
+   "mtime": "2026-11-25 17:38"
+  },
+  {
+   "map": "northern isles",
+   "seed": 2,
+   "file": "northern isles 1v1 seed  2.aoe2scenario",
+   "bytes": 40843,
+   "sha256": "23e2e20df143b6c362d4c51e98af9ee9571d85884dbb5a61b0d786bae065546b",
+   "mtime": "2026-11-25 17:39"
+  },
+  {
+   "map": "northern isles",
+   "seed": 0,
+   "file": "northern isles 1v1 seed 0.aoe2scenario",
+   "bytes": 33221,
+   "sha256": "8a702efaebb5bf7167db31ebee0b4d871866eedd138085139191c745242eead1",
+   "mtime": "2026-11-18 04:41"
+  },
+  {
+   "map": "oasis",
+   "seed": 1,
+   "file": "oasis 1v1 seed  1.aoe2scenario",
+   "bytes": 79609,
+   "sha256": "47b61b505e96d903647f1d19b3a23f9b144eb80dc779ff72e8c2628d8d72594e",
+   "mtime": "2026-11-25 17:40"
+  },
+  {
+   "map": "oasis",
+   "seed": 2,
+   "file": "oasis 1v1 seed  2.aoe2scenario",
+   "bytes": 76678,
+   "sha256": "794875bd943d7ca482c26a32423ff361791d44265deb152d73c620ccdfd545ee",
+   "mtime": "2026-11-25 17:41"
+  },
+  {
+   "map": "oasis",
+   "seed": 0,
+   "file": "oasis 1v1 seed 0.aoe2scenario",
+   "bytes": 70739,
+   "sha256": "30eabea18ceaff5c46ca71310460aecf15cddef9bffdc6ca7bf40d69b7b5d280",
+   "mtime": "2026-11-18 04:41"
+  },
+  {
+   "map": "pacific islands",
+   "seed": 0,
+   "file": "pacific islands 1v1 seed 0.aoe2scenario",
+   "bytes": 59907,
+   "sha256": "b9fb9bab7bd176695df9097f8292ed494d84c2228c2d114b92184cc5a731688a",
+   "mtime": "2026-11-18 04:41"
+  },
+  {
+   "map": "pacific islands",
+   "seed": 1,
+   "file": "pacific islands 1v1 seed 1.aoe2scenario",
+   "bytes": 59324,
+   "sha256": "6ec58a35a79dcedb95a059d65263d86e5168936aa58b4d8578091a30a23a900c",
+   "mtime": "2026-11-18 08:50"
+  },
+  {
+   "map": "pacific islands",
+   "seed": 2,
+   "file": "pacific islands 1v1 seed 2.aoe2scenario",
+   "bytes": 60023,
+   "sha256": "7e01c550091c263b1a4449e6e5d948321fb6051d7e78d28534a01df60b309e6e",
+   "mtime": "2026-11-18 08:51"
+  },
+  {
+   "map": "pacific islands",
+   "seed": 3,
+   "file": "pacific islands 1v1 seed 3.aoe2scenario",
+   "bytes": 61688,
+   "sha256": "87d1cbd49ca8aca46f0c53db7ee3baf784a6d859199547717d6b1ef846c6fd35",
+   "mtime": "2026-11-18 08:52"
+  },
+  {
+   "map": "pacific islands",
+   "seed": 4,
+   "file": "pacific islands 1v1 seed 4.aoe2scenario",
+   "bytes": 60922,
+   "sha256": "50c1de1286db83615842dcb94f21b8b7df2e9a1f66e1f639da618480870b475d",
+   "mtime": "2026-11-18 08:53"
+  },
+  {
+   "map": "pacific islands",
+   "seed": 5,
+   "file": "pacific islands 1v1 seed 5.aoe2scenario",
+   "bytes": 61385,
+   "sha256": "b62a9e58273032346a21c7733cd46c29c936d6c89f605e28922f76846ec301a9",
+   "mtime": "2026-11-18 08:53"
+  },
+  {
+   "map": "pacific islands",
+   "seed": 6,
+   "file": "pacific islands 1v1 seed 6.aoe2scenario",
+   "bytes": 59733,
+   "sha256": "d8810e484b98c1e95069d92af625a0dba2ad9f0b480bac9753497634170d1531",
+   "mtime": "2026-11-18 08:54"
+  },
+  {
+   "map": "pacific islands",
+   "seed": 7,
+   "file": "pacific islands 1v1 seed 7.aoe2scenario",
+   "bytes": 59300,
+   "sha256": "1582a8eb7633e34aca8a64cf3f8d1cd9b3ca286f0720c4ee1fc51b53f204fbb6",
+   "mtime": "2026-11-18 08:55"
+  },
+  {
+   "map": "pacific islands",
+   "seed": 8,
+   "file": "pacific islands 1v1 seed 8.aoe2scenario",
+   "bytes": 60626,
+   "sha256": "f5365fe727bc0c94cc7ead2aa472c16f3829ef207a6d88c10993d3a35f364acc",
+   "mtime": "2026-11-18 08:55"
+  },
+  {
+   "map": "pacific islands",
+   "seed": 9,
+   "file": "pacific islands 1v1 seed 9.aoe2scenario",
+   "bytes": 61356,
+   "sha256": "ff62ba94ea23c917f9e6eb40d6eb915635f269c3b3f48224fc26464b121c9c6c",
+   "mtime": "2026-11-18 08:56"
+  },
+  {
+   "map": "paradise island",
+   "seed": 1,
+   "file": "paradise island 1v1 seed  1.aoe2scenario",
+   "bytes": 55721,
+   "sha256": "3092340422f887d82da72a47588c5a494a60688bb371fa093f392b840e96c99b",
+   "mtime": "2026-11-25 17:42"
+  },
+  {
+   "map": "paradise island",
+   "seed": 2,
+   "file": "paradise island 1v1 seed  2.aoe2scenario",
+   "bytes": 54946,
+   "sha256": "b4fb56cfb917ab8ebd352066909e07b005619d4519929ad2407d35e5ebd20312",
+   "mtime": "2026-11-25 17:43"
+  },
+  {
+   "map": "paradise island",
+   "seed": 0,
+   "file": "paradise island 1v1 seed 0.aoe2scenario",
+   "bytes": 39432,
+   "sha256": "3235274582d70095b145c50bdb1977bef38a8a31514a819dff01b8bab1b39491",
+   "mtime": "2026-11-18 04:42"
+  },
+  {
+   "map": "pilgrims",
+   "seed": 0,
+   "file": "pilgrims 1v1 seed 0.aoe2scenario",
+   "bytes": 43859,
+   "sha256": "6ed0c46c3a9b32f346cdbb063a336272a5ba9d2db7aa3ef5f92166139509bcc6",
+   "mtime": "2026-11-18 04:43"
+  },
+  {
+   "map": "pilgrims",
+   "seed": 1,
+   "file": "pilgrims 1v1 seed 1.aoe2scenario",
+   "bytes": 47827,
+   "sha256": "e87a88dc68a4dfe698131fbc6ed03e1a8a0856cf86b5d4a473e865b2e152efcf",
+   "mtime": "2026-11-18 08:57"
+  },
+  {
+   "map": "pilgrims",
+   "seed": 2,
+   "file": "pilgrims 1v1 seed 2.aoe2scenario",
+   "bytes": 45691,
+   "sha256": "b67a105490790f3edc45c88ea9284e27fd43c7719b3c69d365571306dda20080",
+   "mtime": "2026-11-18 08:58"
+  },
+  {
+   "map": "pilgrims",
+   "seed": 3,
+   "file": "pilgrims 1v1 seed 3.aoe2scenario",
+   "bytes": 46725,
+   "sha256": "e199f18d341428bc24f66e1d970c8c9d77fa047e659655a0897353373f7e19dc",
+   "mtime": "2026-11-18 08:59"
+  },
+  {
+   "map": "pilgrims",
+   "seed": 4,
+   "file": "pilgrims 1v1 seed 4.aoe2scenario",
+   "bytes": 46556,
+   "sha256": "c0c5f498bd69355a8d976dc47bde1676bfdb0bd11e9911d99fa41506ffc34a2e",
+   "mtime": "2026-11-18 08:59"
+  },
+  {
+   "map": "pilgrims",
+   "seed": 5,
+   "file": "pilgrims 1v1 seed 5.aoe2scenario",
+   "bytes": 46072,
+   "sha256": "5435329305f89bc00471a853a35c63222a6f059ef24a4c7034f6f5be96173790",
+   "mtime": "2026-11-18 09:00"
+  },
+  {
+   "map": "pilgrims",
+   "seed": 6,
+   "file": "pilgrims 1v1 seed 6.aoe2scenario",
+   "bytes": 46595,
+   "sha256": "3cdbacb100a019474f7e8db4789cc1b1f52b3a48937146dd01673bb28a32d266",
+   "mtime": "2026-11-18 09:01"
+  },
+  {
+   "map": "pilgrims",
+   "seed": 7,
+   "file": "pilgrims 1v1 seed 7.aoe2scenario",
+   "bytes": 41956,
+   "sha256": "59bfcce3b5b0cdf76f8acb4ca3fad8fadf2c540f6d6cd6a5c6e755fffe7d9b47",
+   "mtime": "2026-11-18 09:01"
+  },
+  {
+   "map": "pilgrims",
+   "seed": 8,
+   "file": "pilgrims 1v1 seed 8.aoe2scenario",
+   "bytes": 48653,
+   "sha256": "c3942136677d3f436e3a9db65a3e4e1879a77b377141f64c41bab4710aa996a4",
+   "mtime": "2026-11-18 09:02"
+  },
+  {
+   "map": "pilgrims",
+   "seed": 9,
+   "file": "pilgrims 1v1 seed 9.aoe2scenario",
+   "bytes": 45659,
+   "sha256": "e021c64ffbf390bc0875b8ca0c7ad08a48c8adec6cca128c04243db3d452eaf9",
+   "mtime": "2026-11-18 09:03"
+  },
+  {
+   "map": "prairie",
+   "seed": 1,
+   "file": "prairie 1v1 seed  1.aoe2scenario",
+   "bytes": 52117,
+   "sha256": "f71255aabd1bf7ed8f0f9824955a07cecbb9aaa80579d8b5c217906bd64fab3f",
+   "mtime": "2026-11-25 17:44"
+  },
+  {
+   "map": "prairie",
+   "seed": 2,
+   "file": "prairie 1v1 seed  2.aoe2scenario",
+   "bytes": 50277,
+   "sha256": "5898c3afe833206df7bdf07dc1edae1a8a34a7d07529d29dd9c3442bb226ef6e",
+   "mtime": "2026-11-25 17:45"
+  },
+  {
+   "map": "prairie",
+   "seed": 0,
+   "file": "prairie 1v1 seed 0.aoe2scenario",
+   "bytes": 37370,
+   "sha256": "8d230a9c75ed4a882b971071eb0c8c588b36283dc9fc2edd9f6d9743926c1f33",
+   "mtime": "2026-11-18 04:43"
+  },
+  {
+   "map": "qs arabia",
+   "seed": 1,
+   "file": "qs arabia 1v1 seed  1.aoe2scenario",
+   "bytes": 67390,
+   "sha256": "126f9fc6d5b26c257dd711cf78adf0d4c720a4fff2ae16601d0e20b4f9f0e725",
+   "mtime": "2026-11-25 17:46"
+  },
+  {
+   "map": "qs arabia",
+   "seed": 2,
+   "file": "qs arabia 1v1 seed  2.aoe2scenario",
+   "bytes": 52091,
+   "sha256": "88f7815984fdb8985c69699f426bcc66fe12bd6426651c1fd8b4c59dc0a9ef4b",
+   "mtime": "2026-11-25 17:47"
+  },
+  {
+   "map": "qs arabia",
+   "seed": 0,
+   "file": "qs arabia 1v1 seed 0.aoe2scenario",
+   "bytes": 39944,
+   "sha256": "905b90f2bb5ffe7287ce346d34ad8f5331aedf5450ae7faed5a7ab9c7b55d9be",
+   "mtime": "2026-11-18 04:44"
+  },
+  {
+   "map": "qs arena",
+   "seed": 1,
+   "file": "qs arena 1v1 seed  1.aoe2scenario",
+   "bytes": 106371,
+   "sha256": "e295f155463e5401d30d899bc9be70000da9049d670d51cc385ab384a930ad12",
+   "mtime": "2026-11-25 17:48"
+  },
+  {
+   "map": "qs arena",
+   "seed": 2,
+   "file": "qs arena 1v1 seed  2.aoe2scenario",
+   "bytes": 128397,
+   "sha256": "83784c9fd98700a21be0ab03dee5330c1345acc03e0d675dbfa759187854a6a6",
+   "mtime": "2026-11-25 17:48"
+  },
+  {
+   "map": "qs arena",
+   "seed": 0,
+   "file": "qs arena 1v1 seed 0.aoe2scenario",
+   "bytes": 79680,
+   "sha256": "47702c613ce216d16908bc0deb3439dfb1f02dc80120c870b1af2954ae04a250",
+   "mtime": "2026-11-18 04:44"
+  },
+  {
+   "map": "qs black forest",
+   "seed": 1,
+   "file": "qs black forest 1v1 seed  1.aoe2scenario",
+   "bytes": 118653,
+   "sha256": "8f4ef4435a9db01b57118237ed878ff9456b3d76ec686bce783823f269eb1aae",
+   "mtime": "2026-11-25 17:50"
+  },
+  {
+   "map": "qs black forest",
+   "seed": 2,
+   "file": "qs black forest 1v1 seed  2.aoe2scenario",
+   "bytes": 120916,
+   "sha256": "f3810576d70da5ff3f5f5431a1e5c96b1cad609a4a87d8a41890a8b634e3e438",
+   "mtime": "2026-11-25 17:50"
+  },
+  {
+   "map": "qs black forest",
+   "seed": 0,
+   "file": "qs black forest 1v1 seed 0.aoe2scenario",
+   "bytes": 88119,
+   "sha256": "4d13a16babb801781f02f97f174947dff21a44d7facfea94c7e2a90386a4fa9f",
+   "mtime": "2026-11-18 04:45"
+  },
+  {
+   "map": "qs fortified clearing",
+   "seed": 1,
+   "file": "qs fortified clearing 1v1 seed  1.aoe2scenario",
+   "bytes": 66159,
+   "sha256": "560ad64d3b942bcdc44f4fe5192bed46357117631faaee28b48cdcbda2edfde9",
+   "mtime": "2026-11-25 17:51"
+  },
+  {
+   "map": "qs fortified clearing",
+   "seed": 2,
+   "file": "qs fortified clearing 1v1 seed  2.aoe2scenario",
+   "bytes": 77409,
+   "sha256": "e25bac14f44db963db9ddd1c832deced46b34cc4eb776b3872302cab10097af4",
+   "mtime": "2026-11-25 17:52"
+  },
+  {
+   "map": "qs fortified clearing",
+   "seed": 0,
+   "file": "qs fortified clearing 1v1 seed 0.aoe2scenario",
+   "bytes": 58312,
+   "sha256": "762612de20e8ff19337884e65672e62bd8f684c1f98a5c1daa89e0c74529cf15",
+   "mtime": "2026-11-18 04:49"
+  },
+  {
+   "map": "qs glade",
+   "seed": 1,
+   "file": "qs glade 1v1 seed  1.aoe2scenario",
+   "bytes": 109856,
+   "sha256": "903513c05dc223b9cff7ab2fca6c6ae2c5174d13aa14e71df30a0a3d995639b1",
+   "mtime": "2026-11-25 17:53"
+  },
+  {
+   "map": "qs glade",
+   "seed": 2,
+   "file": "qs glade 1v1 seed  2.aoe2scenario",
+   "bytes": 114400,
+   "sha256": "d37fab104f850c4e5afc221cf164685a09d80c2832c2b64b6d3f1b1f62fa213a",
+   "mtime": "2026-11-25 17:54"
+  },
+  {
+   "map": "qs glade",
+   "seed": 0,
+   "file": "qs glade 1v1 seed 0.aoe2scenario",
+   "bytes": 84263,
+   "sha256": "9073606e7aa919dbe1fdc26a2b9a74d662a51fd74075c59c5b44a1056224e689",
+   "mtime": "2026-11-18 04:49"
+  },
+  {
+   "map": "qs nomad",
+   "seed": 1,
+   "file": "qs nomad 1v1 seed  1.aoe2scenario",
+   "bytes": 51567,
+   "sha256": "51495d3b8f2510511eaf1a86e31094e5a42e25721603283c3da95049e73c5f1d",
+   "mtime": "2026-11-25 17:55"
+  },
+  {
+   "map": "qs nomad",
+   "seed": 0,
+   "file": "qs nomad 1v1 seed 0.aoe2scenario",
+   "bytes": 40447,
+   "sha256": "8f15e1cb77f3f26d06a9717a0ab173de7f9bda0f57fcd0079578ce1978a968d8",
+   "mtime": "2026-11-18 04:50"
+  },
+  {
+   "map": "qs nomad",
+   "seed": 2,
+   "file": "qs nomad 1v1 seed 2.aoe2scenario",
+   "bytes": 37634,
+   "sha256": "0ea5daa1bcd562f88110e7fa8c67396694d4bf3b49b5267f5a9bd8f58f36140b",
+   "mtime": "2026-11-27 17:58"
+  },
+  {
+   "map": "qs runestones",
+   "seed": 1,
+   "file": "qs runestones 1v1 seed  1.aoe2scenario",
+   "bytes": 46233,
+   "sha256": "a2c7c3cb2c5b98615bc0d1b14678640274643e25301398fa380cb2c33e245620",
+   "mtime": "2026-11-25 18:15"
+  },
+  {
+   "map": "qs runestones",
+   "seed": 0,
+   "file": "qs runestones 1v1 seed 0.aoe2scenario",
+   "bytes": 35790,
+   "sha256": "089e0d64b7499eed0f867071d350f84e7f5eafed6a4a8fde1509e6e77a4a13cb",
+   "mtime": "2026-11-18 04:48"
+  },
+  {
+   "map": "qs runestones",
+   "seed": 2,
+   "file": "qs runestones 1v1 seed 2.aoe2scenario",
+   "bytes": 35361,
+   "sha256": "8ed9dca395cf603eac96e1f0cee6ac59b06d8c901f256562dd4155315453ffbf",
+   "mtime": "2026-11-27 18:02"
+  },
+  {
+   "map": "rampart",
+   "seed": 0,
+   "file": "rampart 1v1 seed 0.aoe2scenario",
+   "bytes": 42982,
+   "sha256": "a35f5e843cd836de997df285bdad1a3718c404af00df82ba0534b9c3b812af95",
+   "mtime": "2026-11-18 04:51"
+  },
+  {
+   "map": "rampart",
+   "seed": 1,
+   "file": "rampart 1v1 seed 1.aoe2scenario",
+   "bytes": 40642,
+   "sha256": "e08cfc95035fa1e8f7e675e996e9b7e2c195dc48dbffce8f16da2a3e35e5af8c",
+   "mtime": "2026-11-27 13:35"
+  },
+  {
+   "map": "rampart",
+   "seed": 2,
+   "file": "rampart 1v1 seed 2.aoe2scenario",
+   "bytes": 40203,
+   "sha256": "9956fb2c5461f653e5a0014308df0a072b9ab35943de9b1c5f4300086e8b33e4",
+   "mtime": "2026-11-27 13:36"
+  },
+  {
+   "map": "ravines",
+   "seed": 0,
+   "file": "ravines 1v1 seed 0.aoe2scenario",
+   "bytes": 66723,
+   "sha256": "09cda5dca48496bf15526b75b8a81b47490b3111a52fab59c4316d0f4f796f39",
+   "mtime": "2026-11-18 04:52"
+  },
+  {
+   "map": "ravines",
+   "seed": 1,
+   "file": "ravines 1v1 seed 1.aoe2scenario",
+   "bytes": 69352,
+   "sha256": "32520d3b9e41d87a44d0a7ec46fc268f15e6bb98342c792583e622b59798e59e",
+   "mtime": "2026-11-27 15:04"
+  },
+  {
+   "map": "ravines",
+   "seed": 2,
+   "file": "ravines 1v1 seed 2.aoe2scenario",
+   "bytes": 67500,
+   "sha256": "e976dd8938181b6358c3d2f55d1c66887b3f3317b7a8052239f2e99e886312d2",
+   "mtime": "2026-11-27 15:05"
+  },
+  {
+   "map": "ring fortress",
+   "seed": 0,
+   "file": "ring fortress 1v1 seed 0.aoe2scenario",
+   "bytes": 53828,
+   "sha256": "0eb39921b97ec81f20bc2c2817116b2ab0f2280cf402b84d7257104a8b295623",
+   "mtime": "2026-11-18 04:52"
+  },
+  {
+   "map": "ring fortress",
+   "seed": 1,
+   "file": "ring fortress 1v1 seed 1.aoe2scenario",
+   "bytes": 52805,
+   "sha256": "2c94bbd9958b41f51730051eacebcc5e3f1b9955b1b3da02d74ed79b236fcafd",
+   "mtime": "2026-11-27 15:21"
+  },
+  {
+   "map": "ring fortress",
+   "seed": 2,
+   "file": "ring fortress 1v1 seed 2.aoe2scenario",
+   "bytes": 53150,
+   "sha256": "315b8596987547f1b0f18a1a1a5d17b19218c0ec6b3005a46a73f34bef40820d",
+   "mtime": "2026-11-27 15:22"
+  },
+  {
+   "map": "river divide",
+   "seed": 0,
+   "file": "river divide 1v1 seed 0.aoe2scenario",
+   "bytes": 48799,
+   "sha256": "a584666b4cd1e73866ec0d2101a958ac79a7c6c7d5b9fc168757141a62d169b7",
+   "mtime": "2026-11-18 04:53"
+  },
+  {
+   "map": "river divide",
+   "seed": 1,
+   "file": "river divide 1v1 seed 1.aoe2scenario",
+   "bytes": 47987,
+   "sha256": "b52e6744ae501a240e0f11467c901465cda87f50906990b5479400eace07e43f",
+   "mtime": "2026-11-27 15:42"
+  },
+  {
+   "map": "river divide",
+   "seed": 2,
+   "file": "river divide 1v1 seed 2.aoe2scenario",
+   "bytes": 47204,
+   "sha256": "3bb08a11a1855e1b8b59768802664c656aee4f3fdb6ff6253baed20c22a79ec4",
+   "mtime": "2026-11-27 15:43"
+  },
+  {
+   "map": "rivers",
+   "seed": 0,
+   "file": "rivers 1v1 seed 0.aoe2scenario",
+   "bytes": 54320,
+   "sha256": "fc5f9a9a17ae00fd856bd9cc042f55bbd24e76a7acb83308fa833d74f5dcf72a",
+   "mtime": "2026-11-18 04:54"
+  },
+  {
+   "map": "rivers",
+   "seed": 1,
+   "file": "rivers 1v1 seed 1.aoe2scenario",
+   "bytes": 64961,
+   "sha256": "664113208a46d58d75009b3196f4d742b699e695b1a880e61873f3a447741468",
+   "mtime": "2026-11-27 15:45"
+  },
+  {
+   "map": "rivers",
+   "seed": 2,
+   "file": "rivers 1v1 seed 2.aoe2scenario",
+   "bytes": 64568,
+   "sha256": "34c6a1e79ba04fb85c668a641ef1f9378b36440ab518ad6feacbd1b69e860629",
+   "mtime": "2026-11-27 15:46"
+  },
+  {
+   "map": "runestones",
+   "seed": 0,
+   "file": "runestones 1v1 seed 0.aoe2scenario",
+   "bytes": 35951,
+   "sha256": "555f2918d3696bb40c54d4bd9d35827dd6aeb1866bcc2d1079338c00fc9bc9e5",
+   "mtime": "2026-11-18 04:55"
+  },
+  {
+   "map": "runestones",
+   "seed": 1,
+   "file": "runestones 1v1 seed 1.aoe2scenario",
+   "bytes": 34963,
+   "sha256": "8f04169a70283c19a27c5a8879bcd07cb3e4ed7465d3188d9ada5b42baef8b2d",
+   "mtime": "2026-11-27 15:47"
+  },
+  {
+   "map": "runestones",
+   "seed": 2,
+   "file": "runestones 1v1 seed 2.aoe2scenario",
+   "bytes": 34817,
+   "sha256": "06efc79b364b32a795d56e39510c9b510b00983993bd7d4ba91bc5e0c358023a",
+   "mtime": "2026-11-27 15:49"
+  },
+  {
+   "map": "sacred springs",
+   "seed": 0,
+   "file": "sacred springs 1v1 seed 0.aoe2scenario",
+   "bytes": 34493,
+   "sha256": "175969e1a23f6b3bc815810e6eaa4dcedec47f1a1dff72cabae98fdabd551cc9",
+   "mtime": "2026-11-18 04:55"
+  },
+  {
+   "map": "sacred springs",
+   "seed": 1,
+   "file": "sacred springs 1v1 seed 1.aoe2scenario",
+   "bytes": 42023,
+   "sha256": "e0c23c62de973541923fdcd4fabbdcdea2b96cc156226d69f696187e66f7219d",
+   "mtime": "2026-11-27 15:50"
+  },
+  {
+   "map": "sacred springs",
+   "seed": 2,
+   "file": "sacred springs 1v1 seed 2.aoe2scenario",
+   "bytes": 41933,
+   "sha256": "407480c03d4e969965b3f540a8fdc3ec1a7068cd98d29aa985e452771b93ed68",
+   "mtime": "2026-11-27 15:51"
+  },
+  {
+   "map": "salt marsh",
+   "seed": 0,
+   "file": "salt marsh 1v1 seed 0.aoe2scenario",
+   "bytes": 63370,
+   "sha256": "178dd47a7b136e7f568e04f34dd95e712050ab14052a2c6c65e8b6e7e81dcf3a",
+   "mtime": "2026-11-18 04:56"
+  },
+  {
+   "map": "salt marsh",
+   "seed": 1,
+   "file": "salt marsh 1v1 seed 1.aoe2scenario",
+   "bytes": 62608,
+   "sha256": "0a8d568d1deda7a72564f97bb00b1f168bc69cccf0b986581f04f67d40567b21",
+   "mtime": "2026-11-18 07:48"
+  },
+  {
+   "map": "salt marsh",
+   "seed": 2,
+   "file": "salt marsh 1v1 seed 2.aoe2scenario",
+   "bytes": 62743,
+   "sha256": "522c75e284567ddf7e215d8f68e553d0cd7a17de3cb8d470653ac891b7a6aa0a",
+   "mtime": "2026-11-18 07:48"
+  },
+  {
+   "map": "salt marsh",
+   "seed": 3,
+   "file": "salt marsh 1v1 seed 3.aoe2scenario",
+   "bytes": 65201,
+   "sha256": "e0b4daa9db7e9524292be00a56da3dbc16a808d5b32697e1c21037abc20303fc",
+   "mtime": "2026-11-18 07:49"
+  },
+  {
+   "map": "salt marsh",
+   "seed": 4,
+   "file": "salt marsh 1v1 seed 4.aoe2scenario",
+   "bytes": 63995,
+   "sha256": "0400797b18a7ad155886d9dc3ff6c955718c69f3f81330abb937a22c893a084d",
+   "mtime": "2026-11-18 07:50"
+  },
+  {
+   "map": "salt marsh",
+   "seed": 5,
+   "file": "salt marsh 1v1 seed 5.aoe2scenario",
+   "bytes": 64352,
+   "sha256": "d6c7f349648a2c38774c242d3b8449719b8e40f14a49cb192686c0bbef9d14d3",
+   "mtime": "2026-11-18 07:51"
+  },
+  {
+   "map": "salt marsh",
+   "seed": 6,
+   "file": "salt marsh 1v1 seed 6.aoe2scenario",
+   "bytes": 61939,
+   "sha256": "427aea9d02072700e1678f71aac46e234432fb138ea6bbfd3366d5adaa5278fa",
+   "mtime": "2026-11-18 07:51"
+  },
+  {
+   "map": "salt marsh",
+   "seed": 7,
+   "file": "salt marsh 1v1 seed 7.aoe2scenario",
+   "bytes": 63394,
+   "sha256": "b6c08a57674d9185618b2ca847bbd0a398f3d988816c2a473baa26108d6fd4f6",
+   "mtime": "2026-11-18 07:52"
+  },
+  {
+   "map": "salt marsh",
+   "seed": 8,
+   "file": "salt marsh 1v1 seed 8.aoe2scenario",
+   "bytes": 63605,
+   "sha256": "74ab9a74bd0f6bed7b8aad507b1f62ebc4ddbb416fc34937acd81ad59140eaa3",
+   "mtime": "2026-11-18 07:53"
+  },
+  {
+   "map": "salt marsh",
+   "seed": 9,
+   "file": "salt marsh 1v1 seed 9.aoe2scenario",
+   "bytes": 63898,
+   "sha256": "1c7232ddb5ee9a0484b65412afe952090e9d1382ba1fb848b78cd066ddc76510",
+   "mtime": "2026-11-18 07:53"
+  },
+  {
+   "map": "sandbank",
+   "seed": 0,
+   "file": "sandbank 1v1 seed 0.aoe2scenario",
+   "bytes": 60282,
+   "sha256": "5a6fa949c46250cea38655830465afd0cbf9765c147034718acb0ce2e1dc17f8",
+   "mtime": "2026-11-18 04:57"
+  },
+  {
+   "map": "sandbank",
+   "seed": 1,
+   "file": "sandbank 1v1 seed 1.aoe2scenario",
+   "bytes": 56991,
+   "sha256": "8f2a389abe27ea78e012b1ff86741d9c5f8b17c2e2c4c6a8a341734fc5f98a62",
+   "mtime": "2026-11-27 15:53"
+  },
+  {
+   "map": "sandbank",
+   "seed": 2,
+   "file": "sandbank 1v1 seed 2.aoe2scenario",
+   "bytes": 55555,
+   "sha256": "21d301332f789583c4356c460fe75c5a9cfe9935766f813cfac1ad0bcf03e803",
+   "mtime": "2026-11-27 15:55"
+  },
+  {
+   "map": "sandrift",
+   "seed": 0,
+   "file": "sandrift 1v1 seed 0.aoe2scenario",
+   "bytes": 32586,
+   "sha256": "b9c3236c68965b25f6366ee498b6c50f63eea0028e6e0d3f62664de75965593d",
+   "mtime": "2026-11-18 04:57"
+  },
+  {
+   "map": "sandrift",
+   "seed": 1,
+   "file": "sandrift 1v1 seed 1.aoe2scenario",
+   "bytes": 31969,
+   "sha256": "01f9f6338c8e1b15a97e17f86a108a5943d58513f68bb8d89a38aef680a97cd0",
+   "mtime": "2026-11-27 15:56"
+  },
+  {
+   "map": "sandrift",
+   "seed": 2,
+   "file": "sandrift 1v1 seed 2.aoe2scenario",
+   "bytes": 31079,
+   "sha256": "79b5281484fde16cde1e6077762ecf925cfa3648ca2a14e1cd4ba9ddb0eac7ee",
+   "mtime": "2026-11-27 15:57"
+  },
+  {
+   "map": "sardis",
+   "seed": 0,
+   "file": "sardis 1v1 seed 0.aoe2scenario",
+   "bytes": 64169,
+   "sha256": "53081e3c5476b38e0654d78808fb54f5ae25ff6c1be31b13c1bfee8757691e42",
+   "mtime": "2026-11-18 07:25"
+  },
+  {
+   "map": "sardis",
+   "seed": 1,
+   "file": "sardis 1v1 seed 1.aoe2scenario",
+   "bytes": 63853,
+   "sha256": "a7c4ecee888487c7096a29806af080e44f8d9fc8893bb00a6104a4abe2eeda2d",
+   "mtime": "2026-11-27 15:59"
+  },
+  {
+   "map": "sardis",
+   "seed": 2,
+   "file": "sardis 1v1 seed 2.aoe2scenario",
+   "bytes": 63290,
+   "sha256": "93245e8148fd216bd2af534bc2cae69eeeb1856ab9d19f238ed8ff5ad440a6dc",
+   "mtime": "2026-11-27 16:00"
+  },
+  {
+   "map": "scandinavia",
+   "seed": 0,
+   "file": "scandinavia 1v1 seed 0.aoe2scenario",
+   "bytes": 50528,
+   "sha256": "503efb8c79286e9edf32577192f278dd0ba7a785d7a6e1a9f94b1fe61ed03921",
+   "mtime": "2026-11-18 07:26"
+  },
+  {
+   "map": "scandinavia",
+   "seed": 1,
+   "file": "scandinavia 1v1 seed 1.aoe2scenario",
+   "bytes": 50067,
+   "sha256": "8ab3779408eed044879cccd031a01aa5e2acb82737ba19456c225edd380b1264",
+   "mtime": "2026-11-27 16:02"
+  },
+  {
+   "map": "scandinavia",
+   "seed": 2,
+   "file": "scandinavia 1v1 seed 2.aoe2scenario",
+   "bytes": 49585,
+   "sha256": "ac8738af331d9439c9a3741ce75d6e283f7a90e7e1150edbb1255ddf19f123f7",
+   "mtime": "2026-11-27 16:03"
+  },
+  {
+   "map": "seasons",
+   "seed": 0,
+   "file": "seasons 1v1 seed 0.aoe2scenario",
+   "bytes": 38091,
+   "sha256": "8d71908223e5bd11905129b42f57da08b0c396f81f9721b5dc6fd9f935242e87",
+   "mtime": "2026-11-18 07:27"
+  },
+  {
+   "map": "seasons",
+   "seed": 1,
+   "file": "seasons 1v1 seed 1.aoe2scenario",
+   "bytes": 39220,
+   "sha256": "592da14d8f9a87645536edaeddadfd6e2326c5311dd780190f1828374c554a1f",
+   "mtime": "2026-11-27 16:04"
+  },
+  {
+   "map": "seasons",
+   "seed": 2,
+   "file": "seasons 1v1 seed 2.aoe2scenario",
+   "bytes": 40805,
+   "sha256": "a5d81dc976a918157bbe237f014b28a522735c809fefe511425abe32320c3ea7",
+   "mtime": "2026-11-27 16:06"
+  },
+  {
+   "map": "seize the mountain",
+   "seed": 0,
+   "file": "seize the mountain 1v1 seed 0.aoe2scenario",
+   "bytes": 50132,
+   "sha256": "7b50754630bf17ea00ece84840a006e6c89aa64214be7e34083e43bdcfec28ac",
+   "mtime": "2026-11-18 07:27"
+  },
+  {
+   "map": "seize the mountain",
+   "seed": 1,
+   "file": "seize the mountain 1v1 seed 1.aoe2scenario",
+   "bytes": 56504,
+   "sha256": "fed8b7dcc56030070e957bed663b1d914072807b627e89652217d9a21b00ae25",
+   "mtime": "2026-11-27 16:07"
+  },
+  {
+   "map": "seize the mountain",
+   "seed": 2,
+   "file": "seize the mountain 1v1 seed 2.aoe2scenario",
+   "bytes": 48335,
+   "sha256": "1cfab933215b1616582e49f36adc134781cc2da9969483553393d420171f6914",
+   "mtime": "2026-11-27 16:09"
+  },
+  {
+   "map": "serengeti",
+   "seed": 0,
+   "file": "serengeti 1v1 seed 0.aoe2scenario",
+   "bytes": 62340,
+   "sha256": "778172e2fb0e1e8abfe32de6b1a8d4e6e738d669414f652e394d6b947d0b4561",
+   "mtime": "2026-11-18 07:28"
+  },
+  {
+   "map": "serengeti",
+   "seed": 1,
+   "file": "serengeti 1v1 seed 1.aoe2scenario",
+   "bytes": 62871,
+   "sha256": "2ef204590253ced404dc808dadd7f92a3e6940bb0183c4414c19fc5b27b19bbf",
+   "mtime": "2026-11-27 16:10"
+  },
+  {
+   "map": "serengeti",
+   "seed": 2,
+   "file": "serengeti 1v1 seed 2.aoe2scenario",
+   "bytes": 61953,
+   "sha256": "606c3af2ee894dede2f450fb53db2d95b3905da8d444a4347fa36e7673c2a149",
+   "mtime": "2026-11-27 16:13"
+  },
+  {
+   "map": "sherwood forest",
+   "seed": 0,
+   "file": "sherwood forest 1v1 seed 0.aoe2scenario",
+   "bytes": 47183,
+   "sha256": "9466bdb2057eca59c9e88ba7ca7b2928c650ad8967a86fa2185bcf29e01d778f",
+   "mtime": "2026-11-18 07:29"
+  },
+  {
+   "map": "sherwood forest",
+   "seed": 1,
+   "file": "sherwood forest 1v1 seed 1.aoe2scenario",
+   "bytes": 46776,
+   "sha256": "805c873fb0d7c66d6748e31c4e8338692b4ef2eb12f85aecc1cfc31c337c9f80",
+   "mtime": "2026-11-27 16:15"
+  },
+  {
+   "map": "sherwood forest",
+   "seed": 2,
+   "file": "sherwood forest 1v1 seed 2.aoe2scenario",
+   "bytes": 46626,
+   "sha256": "1dfa7f8bffecf159d6897b574b703f754c12e09ea09428d970d64b26e9eb05f6",
+   "mtime": "2026-11-27 17:55"
+  },
+  {
+   "map": "shipwreck",
+   "seed": 0,
+   "file": "shipwreck 1v1 seed 0.aoe2scenario",
+   "bytes": 57720,
+   "sha256": "30163ac0119a7e67c8f473f9f7be9af71f8c43bcd9ad57a3c84630fbb487e004",
+   "mtime": "2026-11-18 07:29"
+  },
+  {
+   "map": "shipwreck",
+   "seed": 1,
+   "file": "shipwreck 1v1 seed 1.aoe2scenario",
+   "bytes": 61220,
+   "sha256": "9d5d840b553adbdac3f138d53c1c89e59f5c10d8984936937661d687a0f3396f",
+   "mtime": "2026-11-18 07:55"
+  },
+  {
+   "map": "shipwreck",
+   "seed": 2,
+   "file": "shipwreck 1v1 seed 2.aoe2scenario",
+   "bytes": 54216,
+   "sha256": "096ef29ce2730e83500cdcfa5635ff89464db6a81ee1be9ccfa29ff7f067939a",
+   "mtime": "2026-11-18 07:56"
+  },
+  {
+   "map": "shipwreck",
+   "seed": 3,
+   "file": "shipwreck 1v1 seed 3.aoe2scenario",
+   "bytes": 61447,
+   "sha256": "c6c4f6113f8b77cd26b85f65cb76d513852c8776295a648eb4d0fcdcf34506b4",
+   "mtime": "2026-11-18 07:57"
+  },
+  {
+   "map": "shipwreck",
+   "seed": 4,
+   "file": "shipwreck 1v1 seed 4.aoe2scenario",
+   "bytes": 61576,
+   "sha256": "fef1f7a438a228a8a0bb1eeee8750fec95a30e9ecaf5efd3ace0b688aa07854e",
+   "mtime": "2026-11-18 07:58"
+  },
+  {
+   "map": "shipwreck",
+   "seed": 5,
+   "file": "shipwreck 1v1 seed 5.aoe2scenario",
+   "bytes": 62413,
+   "sha256": "a859c55bdc9b2e1cd614834149bede7dfc8908d097909646538087cd99eb1083",
+   "mtime": "2026-11-18 07:59"
+  },
+  {
+   "map": "shipwreck",
+   "seed": 6,
+   "file": "shipwreck 1v1 seed 6.aoe2scenario",
+   "bytes": 61750,
+   "sha256": "ec3f3e9df1204991abca03ac4a69d88b238091f3562a427961415aea76d712c1",
+   "mtime": "2026-11-18 07:59"
+  },
+  {
+   "map": "shipwreck",
+   "seed": 7,
+   "file": "shipwreck 1v1 seed 7.aoe2scenario",
+   "bytes": 57686,
+   "sha256": "99e06870a0eab3b62bd746a0f4d398f356b4c2f28c841fc5fbda92e198226547",
+   "mtime": "2026-11-18 08:00"
+  },
+  {
+   "map": "shipwreck",
+   "seed": 8,
+   "file": "shipwreck 1v1 seed 8.aoe2scenario",
+   "bytes": 64520,
+   "sha256": "da10a05636f5b586dd056a75392d205494451eb2e61182868df648c626e6282a",
+   "mtime": "2026-11-18 08:01"
+  },
+  {
+   "map": "shipwreck",
+   "seed": 9,
+   "file": "shipwreck 1v1 seed 9.aoe2scenario",
+   "bytes": 53567,
+   "sha256": "853ff09269ad11e20f9842867af0a0f23c770098ff53e96bd537b2fa7c05b99f",
+   "mtime": "2026-11-18 08:01"
+  },
+  {
+   "map": "shoals",
+   "seed": 0,
+   "file": "shoals 1v1 seed 0.aoe2scenario",
+   "bytes": 39470,
+   "sha256": "7493f3a0ecd3760b91d076a0686a7ead84b0685e8f5098632d1cb7bd07637ce5",
+   "mtime": "2026-11-18 07:30"
+  },
+  {
+   "map": "shoals",
+   "seed": 1,
+   "file": "shoals 1v1 seed 1.aoe2scenario",
+   "bytes": 39218,
+   "sha256": "58a5282a7dd37967efe8e4d0f4aef787399c228af6eadaf382b665fd8dd4891e",
+   "mtime": "2026-11-27 17:49"
+  },
+  {
+   "map": "shoals",
+   "seed": 2,
+   "file": "shoals 1v1 seed 2.aoe2scenario",
+   "bytes": 38815,
+   "sha256": "01e5b42ada1915f4270592814ab6a6f54e098ecd69152a14ec1dc99e89e4ff27",
+   "mtime": "2026-11-27 17:52"
+  },
+  {
+   "map": "shrubland",
+   "seed": 0,
+   "file": "shrubland 1v1 seed 0.aoe2scenario",
+   "bytes": 48046,
+   "sha256": "5256000316b681a1e218f4559102f54883964fd74585b237958a2f4fdd1d7721",
+   "mtime": "2026-11-18 07:30"
+  },
+  {
+   "map": "shrubland",
+   "seed": 1,
+   "file": "shrubland 1v1 seed 1.aoe2scenario",
+   "bytes": 48419,
+   "sha256": "3ae089acf6a5576ca0fe5713e3daea2e9c378bee0cf80461b317a782e1ff3e2b",
+   "mtime": "2026-11-27 18:05"
+  },
+  {
+   "map": "shrubland",
+   "seed": 2,
+   "file": "shrubland 1v1 seed 2.aoe2scenario",
+   "bytes": 47698,
+   "sha256": "7391b283cf9f7b4040f69f56c2746b111702004b36ce947cab8cb93457ea0928",
+   "mtime": "2026-11-27 18:07"
+  },
+  {
+   "map": "socotra",
+   "seed": 0,
+   "file": "socotra 1v1 seed 0.aoe2scenario",
+   "bytes": 57773,
+   "sha256": "57a98f045799e601abf59d693b4b4c3f76ae77a978ea07ef2e7bdccd0ac6394e",
+   "mtime": "2026-11-18 07:31"
+  },
+  {
+   "map": "socotra",
+   "seed": 1,
+   "file": "socotra 1v1 seed 1.aoe2scenario",
+   "bytes": 58411,
+   "sha256": "d83b13913c556e80e99801cec39c69eb5f06172193cc58799f391a837bb6589f",
+   "mtime": "2026-11-18 08:02"
+  },
+  {
+   "map": "socotra",
+   "seed": 2,
+   "file": "socotra 1v1 seed 2.aoe2scenario",
+   "bytes": 54256,
+   "sha256": "f708c459a58bcf1b34a70436e26f4f876968af5de97fbd919ff1a41363afe6b6",
+   "mtime": "2026-11-18 08:03"
+  },
+  {
+   "map": "socotra",
+   "seed": 3,
+   "file": "socotra 1v1 seed 3.aoe2scenario",
+   "bytes": 55580,
+   "sha256": "a3b5e6ad8d4ca7b928725d7c9423f679c506ed16cef5422eb6aaa757aedd3213",
+   "mtime": "2026-11-18 08:03"
+  },
+  {
+   "map": "socotra",
+   "seed": 4,
+   "file": "socotra 1v1 seed 4.aoe2scenario",
+   "bytes": 56651,
+   "sha256": "016e0b2d6b5802ff27209024abdf501ab8520d70abbf56e02d043ffd5f0e5858",
+   "mtime": "2026-11-18 08:04"
+  },
+  {
+   "map": "socotra",
+   "seed": 5,
+   "file": "socotra 1v1 seed 5.aoe2scenario",
+   "bytes": 61259,
+   "sha256": "69fa6987a43509c7972aca953c88f7e589834d542392b5b733e5763312da1451",
+   "mtime": "2026-11-18 08:05"
+  },
+  {
+   "map": "socotra",
+   "seed": 6,
+   "file": "socotra 1v1 seed 6.aoe2scenario",
+   "bytes": 57425,
+   "sha256": "00bed6d0d038ed3be902a5b76ba0919ebe50d6520d93eb43e83c2a74b4227e4c",
+   "mtime": "2026-11-18 08:05"
+  },
+  {
+   "map": "socotra",
+   "seed": 7,
+   "file": "socotra 1v1 seed 7.aoe2scenario",
+   "bytes": 56223,
+   "sha256": "14c1ee780794c322a629e92e1fa8f880aa76acecf4e41c1aa060d1429f4a6bd5",
+   "mtime": "2026-11-18 08:06"
+  },
+  {
+   "map": "socotra",
+   "seed": 8,
+   "file": "socotra 1v1 seed 8.aoe2scenario",
+   "bytes": 54422,
+   "sha256": "8f789dd3486f16e11177d6f3e052d20d24ec6b8594c017238cb61dfa20593246",
+   "mtime": "2026-11-18 08:07"
+  },
+  {
+   "map": "socotra",
+   "seed": 9,
+   "file": "socotra 1v1 seed 9.aoe2scenario",
+   "bytes": 56317,
+   "sha256": "c30f5ea9d93a569063fb1fb5ac5fccde3739c4e83726e715c9950d6cb0ecb25d",
+   "mtime": "2026-11-18 08:07"
+  },
+  {
+   "map": "steppe",
+   "seed": 0,
+   "file": "steppe 1v1 seed 0.aoe2scenario",
+   "bytes": 56539,
+   "sha256": "0c70ca785b7b777480c8f4c004331c0e7b12aae225c6c8ae248a96aa08c7d558",
+   "mtime": "2026-11-18 07:32"
+  },
+  {
+   "map": "steppe",
+   "seed": 1,
+   "file": "steppe 1v1 seed 1.aoe2scenario",
+   "bytes": 56775,
+   "sha256": "6755dfa0861dbac972a4fcd4a6cadc001edcf01930ff4960c675ab4ddacfddf1",
+   "mtime": "2026-11-27 18:11"
+  },
+  {
+   "map": "steppe",
+   "seed": 2,
+   "file": "steppe 1v1 seed 2.aoe2scenario",
+   "bytes": 56418,
+   "sha256": "79d170638625254fc1890d436b44b16cb0b05be679759d9a849709efb3265b7f",
+   "mtime": "2026-11-27 18:13"
+  },
+  {
+   "map": "stonefront",
+   "seed": 0,
+   "file": "stonefront 1v1 seed 0.aoe2scenario",
+   "bytes": 46072,
+   "sha256": "266ed72240e72b392a2a0bf7e7e1d0d3984b0b68e350fe230eb96a99453aa537",
+   "mtime": "2026-11-18 07:32"
+  },
+  {
+   "map": "stonefront",
+   "seed": 1,
+   "file": "stonefront 1v1 seed 1.aoe2scenario",
+   "bytes": 45579,
+   "sha256": "0e35d0a770bd2786890263094bbaafaeee78907ba8ae07cdaa57e4193526ce22",
+   "mtime": "2026-11-27 18:17"
+  },
+  {
+   "map": "stonefront",
+   "seed": 2,
+   "file": "stonefront 1v1 seed 2.aoe2scenario",
+   "bytes": 45897,
+   "sha256": "da647641ca924cbafdae7a02f1403115c442da9ff32ce7a00d0d4d932ae1bc70",
+   "mtime": "2026-11-27 18:20"
+  },
+  {
+   "map": "stranded",
+   "seed": 0,
+   "file": "stranded 1v1 seed 0.aoe2scenario",
+   "bytes": 43373,
+   "sha256": "5ab60cbb8f54505dc2fa37be44826c545843f16985c1ed6032bda4c66675226f",
+   "mtime": "2026-11-18 07:33"
+  },
+  {
+   "map": "stranded",
+   "seed": 1,
+   "file": "stranded 1v1 seed 1.aoe2scenario",
+   "bytes": 43403,
+   "sha256": "c11fa520288b72348875d45cd1f94efb0a290fd1bcef7edf3450035e3abcb58d",
+   "mtime": "2026-11-27 18:37"
+  },
+  {
+   "map": "stranded",
+   "seed": 2,
+   "file": "stranded 1v1 seed 2.aoe2scenario",
+   "bytes": 43167,
+   "sha256": "64c900c031bb23bf981dd6d2dfdd01d2b032ed9f08aad4bb71a41288ba9fa0dc",
+   "mtime": "2026-11-27 18:40"
+  },
+  {
+   "map": "team glaciers",
+   "seed": 0,
+   "file": "team glaciers 1v1 seed 0.aoe2scenario",
+   "bytes": 21857,
+   "sha256": "0c27467028d1bcba329c7ccdfeab03129228e2d9f837669844c5eca9327b02d1",
+   "mtime": "2026-11-18 07:33"
+  },
+  {
+   "map": "team glaciers",
+   "seed": 1,
+   "file": "team glaciers 1v1 seed 1.aoe2scenario",
+   "bytes": 22591,
+   "sha256": "14dc77bad70d1abf82e75d3e2216fc16876fea3a304655306b47706d5e89a889",
+   "mtime": "2026-11-27 18:23"
+  },
+  {
+   "map": "team glaciers",
+   "seed": 2,
+   "file": "team glaciers 1v1 seed 2.aoe2scenario",
+   "bytes": 21408,
+   "sha256": "5279cd7f20b373a336e0b079ba2b6865b02e04ccdbf42d641f8fecc33022dade",
+   "mtime": "2026-11-27 18:26"
+  },
+  {
+   "map": "team islands",
+   "seed": 0,
+   "file": "team islands 1v1 seed 0.aoe2scenario",
+   "bytes": 40837,
+   "sha256": "fe6a619562ccfcde56b8c09d1f6ac1cc2bc4272f7579d0f773c57751f213b68c",
+   "mtime": "2026-11-18 07:34"
+  },
+  {
+   "map": "team islands",
+   "seed": 1,
+   "file": "team islands 1v1 seed 1.aoe2scenario",
+   "bytes": 38607,
+   "sha256": "ae3697334aca02332a9d670a7a21eaf6752a4a6118b2f94a601f1b89e5b37ca2",
+   "mtime": "2026-11-27 18:30"
+  },
+  {
+   "map": "team islands",
+   "seed": 2,
+   "file": "team islands 1v1 seed 2.aoe2scenario",
+   "bytes": 39864,
+   "sha256": "4818786a9399d21fc581c932ff270217fdabe31fdee0a4633a7eefa8d40c0cbd",
+   "mtime": "2026-11-27 18:33"
+  },
+  {
+   "map": "team moats",
+   "seed": 0,
+   "file": "team moats 1v1 seed 0.aoe2scenario",
+   "bytes": 58218,
+   "sha256": "696aae229428a3e70af37fe0d09f4cfd7d8e2b40d0c986946b4cf9d52129d6ee",
+   "mtime": "2026-11-18 07:35"
+  },
+  {
+   "map": "team moats",
+   "seed": 1,
+   "file": "team moats 1v1 seed 1.aoe2scenario",
+   "bytes": 67653,
+   "sha256": "d34f3fdb99bdde69a9ce309970f1ac9ce3ffe246f5599ceb8816400e517588e4",
+   "mtime": "2026-11-27 18:43"
+  },
+  {
+   "map": "team moats",
+   "seed": 2,
+   "file": "team moats 1v1 seed 2.aoe2scenario",
+   "bytes": 57753,
+   "sha256": "46c04aecea412c6a6d1c68020d7d11db12795efff2fc6de71b03522f37ac1154",
+   "mtime": "2026-11-27 18:46"
+  },
+  {
+   "map": "thames",
+   "seed": 0,
+   "file": "thames 1v1 seed 0.aoe2scenario",
+   "bytes": 43791,
+   "sha256": "cae865b0f39bdcff905b7726ef81bda4e2d76bc4b2493bd5d248a6418a937fa9",
+   "mtime": "2026-11-18 07:35"
+  },
+  {
+   "map": "thames",
+   "seed": 1,
+   "file": "thames 1v1 seed 1.aoe2scenario",
+   "bytes": 43147,
+   "sha256": "7113d9f65e7ed40953d8458bec08df34bad9642d6bdbdbace2cb2596741f82de",
+   "mtime": "2026-11-27 18:50"
+  },
+  {
+   "map": "thames",
+   "seed": 2,
+   "file": "thames 1v1 seed 2.aoe2scenario",
+   "bytes": 43151,
+   "sha256": "04bdf3e8f6d37742ccfd84878552ebc641b94a390f88777239b2418303ac3ed8",
+   "mtime": "2026-11-27 18:53"
+  },
+  {
+   "map": "the passage",
+   "seed": 0,
+   "file": "the passage 1v1 seed 0.aoe2scenario",
+   "bytes": 43858,
+   "sha256": "a463ee38b2dc39e4780e3692b2d38f782aa01ac5182301d9e5de90d13996bf3e",
+   "mtime": "2026-11-18 07:36"
+  },
+  {
+   "map": "the passage",
+   "seed": 1,
+   "file": "the passage 1v1 seed 1.aoe2scenario",
+   "bytes": 44460,
+   "sha256": "63a73c097911d0403df7d95753a06f2fa5d51e341175d6cbe9f9174ef15b2940",
+   "mtime": "2026-11-27 18:57"
+  },
+  {
+   "map": "the passage",
+   "seed": 2,
+   "file": "the passage 1v1 seed 2.aoe2scenario",
+   "bytes": 43757,
+   "sha256": "5b50ec4ca20e426ca2754288c31b3739a0ae26f56b54b3c3ec9effdd7c543552",
+   "mtime": "2026-11-27 18:59"
+  },
+  {
+   "map": "valley",
+   "seed": 0,
+   "file": "valley 1v1 seed 0.aoe2scenario",
+   "bytes": 83777,
+   "sha256": "8940234078ece824753b0d048666fda2f46f415f945fe5cd2752b7cc0478d295",
+   "mtime": "2026-11-18 07:37"
+  },
+  {
+   "map": "valley",
+   "seed": 1,
+   "file": "valley 1v1 seed 1.aoe2scenario",
+   "bytes": 75239,
+   "sha256": "80abe0aeaa5efc76bfc2006eb2b264c65acb10af08298d98503ad338053b439a",
+   "mtime": "2026-11-27 19:03"
+  },
+  {
+   "map": "valley",
+   "seed": 2,
+   "file": "valley 1v1 seed 2.aoe2scenario",
+   "bytes": 81026,
+   "sha256": "67c3a72949e8b2d968b97907d41932d53c217add8565fa1e71e66249c2bee1a4",
+   "mtime": "2026-11-27 19:06"
+  },
+  {
+   "map": "volcanic island",
+   "seed": 0,
+   "file": "volcanic island 1v1 seed 0.aoe2scenario",
+   "bytes": 51851,
+   "sha256": "0bf9c24d501abbb37ac489a59b703d7175197528bee4e4d2dd71db8d949ee3c6",
+   "mtime": "2026-11-18 07:37"
+  },
+  {
+   "map": "volcanic island",
+   "seed": 1,
+   "file": "volcanic island 1v1 seed 1.aoe2scenario",
+   "bytes": 54120,
+   "sha256": "8a6b42408d953a3fef12c02ccd65314e5d7edf30c1c2854757069be02af92b17",
+   "mtime": "2026-11-18 08:20"
+  },
+  {
+   "map": "volcanic island",
+   "seed": 2,
+   "file": "volcanic island 1v1 seed 2.aoe2scenario",
+   "bytes": 52187,
+   "sha256": "47b6087a4cbb56a54aaa9ec5764f7c5db6e08b7fe6150784ae83450c79cc700b",
+   "mtime": "2026-11-18 08:20"
+  },
+  {
+   "map": "volcanic island",
+   "seed": 3,
+   "file": "volcanic island 1v1 seed 3.aoe2scenario",
+   "bytes": 51984,
+   "sha256": "6676566c88706da7df80959a39006c8db9ea443ecb126a392ef16f52c34f7d5c",
+   "mtime": "2026-11-18 08:21"
+  },
+  {
+   "map": "volcanic island",
+   "seed": 4,
+   "file": "volcanic island 1v1 seed 4.aoe2scenario",
+   "bytes": 54966,
+   "sha256": "ff9dd90afe182309b4c1d9a068c8e3a9be84329c7073c06d9475047d51f02165",
+   "mtime": "2026-11-18 08:22"
+  },
+  {
+   "map": "volcanic island",
+   "seed": 5,
+   "file": "volcanic island 1v1 seed 5.aoe2scenario",
+   "bytes": 54224,
+   "sha256": "365d21801dcb2d9c87e40d9e01a3b8f1f32fba102efc96323afe218bfd3b6184",
+   "mtime": "2026-11-18 08:22"
+  },
+  {
+   "map": "volcanic island",
+   "seed": 6,
+   "file": "volcanic island 1v1 seed 6.aoe2scenario",
+   "bytes": 52764,
+   "sha256": "148d9e5b23fec39cb8e9a9ef0204b7474d57545080ea29b4d03122c06f62fdb7",
+   "mtime": "2026-11-18 08:23"
+  },
+  {
+   "map": "volcanic island",
+   "seed": 7,
+   "file": "volcanic island 1v1 seed 7.aoe2scenario",
+   "bytes": 51830,
+   "sha256": "dd8429faef1e4c21638afb4789b6c57655b3866cde856b647bfeb5c2f5a739af",
+   "mtime": "2026-11-18 08:24"
+  },
+  {
+   "map": "volcanic island",
+   "seed": 8,
+   "file": "volcanic island 1v1 seed 8.aoe2scenario",
+   "bytes": 52693,
+   "sha256": "085a6a7da28980da6a019110228ca11142bf915f80580dce50d76c0ec87afa26",
+   "mtime": "2026-11-18 08:24"
+  },
+  {
+   "map": "volcanic island",
+   "seed": 9,
+   "file": "volcanic island 1v1 seed 9.aoe2scenario",
+   "bytes": 54571,
+   "sha256": "1b893407a58a2455e6b5afcf36d802902a58cc8fdb79ef944c1b1e6d2f3337a8",
+   "mtime": "2026-11-18 08:25"
+  },
+  {
+   "map": "vulpine",
+   "seed": 0,
+   "file": "vulpine 1v1 seed 0.aoe2scenario",
+   "bytes": 55627,
+   "sha256": "e606c3aaefc4a5ed77e70005faabfe5464949fb5b3bd468bc17de2ca9222f9c7",
+   "mtime": "2026-11-18 07:38"
+  },
+  {
+   "map": "vulpine",
+   "seed": 1,
+   "file": "vulpine 1v1 seed 1.aoe2scenario",
+   "bytes": 56267,
+   "sha256": "b2828cfa21ae0611c060888ab2ec990379f234959c85b54c6670a2ea8d3607ef",
+   "mtime": "2026-11-27 19:09"
+  },
+  {
+   "map": "vulpine",
+   "seed": 2,
+   "file": "vulpine 1v1 seed 2.aoe2scenario",
+   "bytes": 55072,
+   "sha256": "8a9203582b67a20af7b4352d582748da2ecc376dc74271f543767b6f716b8bef",
+   "mtime": "2026-11-27 19:12"
+  },
+  {
+   "map": "wade",
+   "seed": 0,
+   "file": "wade 1v1 seed 0.aoe2scenario",
+   "bytes": 47368,
+   "sha256": "f886c483acbfbec084c957e5f65f91b9bc29c24f7586e482b98657ad6c314a12",
+   "mtime": "2026-11-18 07:39"
+  },
+  {
+   "map": "wade",
+   "seed": 1,
+   "file": "wade 1v1 seed 1.aoe2scenario",
+   "bytes": 45937,
+   "sha256": "f6bac300b9fd417cb0b268a65dadd0bc8583c0bc05879f9b1e108f51a92efb0f",
+   "mtime": "2026-11-27 19:16"
+  },
+  {
+   "map": "wade",
+   "seed": 2,
+   "file": "wade 1v1 seed 2.aoe2scenario",
+   "bytes": 45588,
+   "sha256": "0ae2ff6ea6750394f8422eeed219998ffd84bc0f18fb5d4bb5bca7fa9b7fc45e",
+   "mtime": "2026-11-27 19:18"
+  },
+  {
+   "map": "water nomad",
+   "seed": 0,
+   "file": "water nomad 1v1 seed 0.aoe2scenario",
+   "bytes": 18233,
+   "sha256": "0c0d9ebce4ecb0c60e786602d447a51242440247065cb1e580451ad76dac3a1b",
+   "mtime": "2026-11-18 07:39"
+  },
+  {
+   "map": "water nomad",
+   "seed": 1,
+   "file": "water nomad 1v1 seed 1.aoe2scenario",
+   "bytes": 18163,
+   "sha256": "ecd545fe36de313a0326430385b2bcb6f4dc643b47ff6b4f6ae9c522730e1fa8",
+   "mtime": "2026-11-18 08:26"
+  },
+  {
+   "map": "water nomad",
+   "seed": 2,
+   "file": "water nomad 1v1 seed 2.aoe2scenario",
+   "bytes": 18098,
+   "sha256": "ec0b8d3c87575b41f224d286d346c3fd57a853dc79b882ff060481fe8b17bf0b",
+   "mtime": "2026-11-18 08:27"
+  },
+  {
+   "map": "water nomad",
+   "seed": 3,
+   "file": "water nomad 1v1 seed 3.aoe2scenario",
+   "bytes": 17980,
+   "sha256": "20a67cc6d337622950ae5858cea06794645c3a9875947bd3e666968b13b333bd",
+   "mtime": "2026-11-18 08:27"
+  },
+  {
+   "map": "water nomad",
+   "seed": 4,
+   "file": "water nomad 1v1 seed 4.aoe2scenario",
+   "bytes": 18129,
+   "sha256": "81735954821891a927223b9586c80d1568736512ce7f5de75aac19db99ca9ee1",
+   "mtime": "2026-11-18 08:28"
+  },
+  {
+   "map": "water nomad",
+   "seed": 5,
+   "file": "water nomad 1v1 seed 5.aoe2scenario",
+   "bytes": 18043,
+   "sha256": "343ea9cfd21058f74721492bd0b3b6315fd57427772fbf0a754654f57c8b2063",
+   "mtime": "2026-11-18 08:29"
+  },
+  {
+   "map": "water nomad",
+   "seed": 6,
+   "file": "water nomad 1v1 seed 6.aoe2scenario",
+   "bytes": 18132,
+   "sha256": "7eb37abbe5b090b487647f7a8abaafc8f58d1710088711024ba40be5ee849db4",
+   "mtime": "2026-11-18 08:30"
+  },
+  {
+   "map": "water nomad",
+   "seed": 7,
+   "file": "water nomad 1v1 seed 7.aoe2scenario",
+   "bytes": 17804,
+   "sha256": "5e8fb8f8455a999973caa6789c41950ff308aefc08ac7896e3e3f233406ba7e4",
+   "mtime": "2026-11-18 08:30"
+  },
+  {
+   "map": "water nomad",
+   "seed": 8,
+   "file": "water nomad 1v1 seed 8.aoe2scenario",
+   "bytes": 18297,
+   "sha256": "ff05b5138dc7173685474a83c44910a2a387fbb22547fa9ff5fc321cd5868b5b",
+   "mtime": "2026-11-18 08:31"
+  },
+  {
+   "map": "water nomad",
+   "seed": 9,
+   "file": "water nomad 1v1 seed 9.aoe2scenario",
+   "bytes": 18242,
+   "sha256": "5ee78d271ab5b295ac5ea5caef0637ec35b73dc678891bcc768424ae7d91836b",
+   "mtime": "2026-11-18 08:32"
+  },
+  {
+   "map": "wolf hill",
+   "seed": 0,
+   "file": "wolf hill 1v1 seed 0.aoe2scenario",
+   "bytes": 83792,
+   "sha256": "206bb6da9f1e62f263af9df811e7c2b7c7f31a1d47fae136ccf23c8e37c91122",
+   "mtime": "2026-11-18 07:40"
+  },
+  {
+   "map": "wolf hill",
+   "seed": 1,
+   "file": "wolf hill 1v1 seed 1.aoe2scenario",
+   "bytes": 84896,
+   "sha256": "d0cb6845f91d27aebe0e2b42e9d1e3d8ce1dcd72c967fb7762db753ab55ceeb7",
+   "mtime": "2026-11-27 19:21"
+  },
+  {
+   "map": "wolf hill",
+   "seed": 2,
+   "file": "wolf hill 1v1 seed 2.aoe2scenario",
+   "bytes": 90482,
+   "sha256": "cda3c3bc64d8be117081c4eab047a86e117515151154fcc258b98eeaec9c7e18",
+   "mtime": "2026-11-27 19:24"
+  },
+  {
+   "map": "yucatan",
+   "seed": 0,
+   "file": "yucatan 1v1 seed 0.aoe2scenario",
+   "bytes": 73177,
+   "sha256": "24f48d976b6c32cd285da26c3884c6bb683ded9cb1fcb304433af2ae9d42c701",
+   "mtime": "2026-11-18 07:41"
+  },
+  {
+   "map": "yucatan",
+   "seed": 1,
+   "file": "yucatan 1v1 seed 1.aoe2scenario",
+   "bytes": 74223,
+   "sha256": "7cc48b1eb42d9c0d523195df8557201f3cf486590f3232509a35c08687a7cf46",
+   "mtime": "2026-11-27 19:28"
+  },
+  {
+   "map": "yucatan",
+   "seed": 2,
+   "file": "yucatan 1v1 seed 2.aoe2scenario",
+   "bytes": 73997,
+   "sha256": "d227df26ee39387ddbaf939da72adeb068281cf061585e1fe76eac86498a5346",
+   "mtime": "2026-11-27 19:31"
+  }
+ ]
+}
