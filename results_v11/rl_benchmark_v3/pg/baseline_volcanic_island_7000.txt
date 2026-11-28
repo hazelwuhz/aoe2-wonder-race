@@ -1,0 +1,14 @@
+method baseline
+age feudal
+villagers 70
+population 76
+pop_cap 80
+wonder_done none
+town_center 1
+wonder_buildings 0
+update baseline
+grad_norm 0.00483254
+step_norm 0.00483254
+update_note likelihood-ratio ascent step_size 1
+steps 120
+wall_s 70.7157

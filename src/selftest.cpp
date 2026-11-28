@@ -1,6 +1,8 @@
 #include "map_particles.hpp"
+#include "online_ch9.hpp"
 #include "paths.hpp"
 #include "policy.hpp"
+#include "pomcp_scout.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -8,6 +10,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 using namespace aoe;
 
@@ -649,6 +652,115 @@ static int test_scout_target_under_fog_legacy(const std::string& mechanics, bool
         }
     }
     std::cout << "scout destination independent of hidden land or water\n";
+    return 0;
+}
+
+// Sheep scouting and the no-scout villager walk name the nearest unexplored tile.
+// One world has hidden land there and the other hidden water. Both orders must match.
+static int test_walk_explore_ignores_hidden_terrain(const std::string& mechanics) {
+    const Point origin{48, 48};
+    const Point near{49, 48};
+    const Point far{51, 48};
+    auto index = [](const Simulation& sim, Point p) {
+        return static_cast<int>(p.y) * sim.players[1].fog.width + static_cast<int>(p.x);
+    };
+    auto fail = [](const char* msg) {
+        std::cerr << msg << "\n";
+        return 1;
+    };
+    auto prepare = [&](bool hidden_water) {
+        Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+        sim.world.resources = {};
+        sim.world.buildings = {};
+        sim.units = {};
+        sim.world.unbuildable.clear();
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        if (hidden_water)
+            sim.world.water[static_cast<int>(near.y) * sim.world.width + static_cast<int>(near.x)] = 1;
+        sim.world.invalidate();
+
+        Building town;
+        town.id = sim.next_entity_id++;
+        town.kind = "town_center";
+        town.owner = 1;
+        town.position = {8, 8};
+        town.width = town.height = 4;
+        town.progress = 1;
+        sim.world.buildings.set(town.id, town);
+        sim.players[1].tc_id = town.id;
+
+        FogMap& fog = sim.players[1].fog;
+        std::fill(fog.explored.begin(), fog.explored.end(), 1);
+        std::fill(fog.visible.begin(), fog.visible.end(), 0);
+        if (!fog.explored.empty()) {
+            fog.explored[index(sim, near)] = 0;
+            fog.explored[index(sim, far)] = 0;
+        }
+
+        if (sim.villagers.order.empty()) {
+            Villager worker;
+            worker.id = sim.next_entity_id++;
+            worker.owner = 1;
+            worker.position = origin;
+            worker.mode = VMode::Idle;
+            sim.villagers.set(worker.id, worker);
+        } else {
+            bool first = true;
+            for (int id : sim.villagers.order) {
+                Villager* v = sim.villagers.get(id);
+                if (!v) continue;
+                v->path.clear();
+                if (first) {
+                    v->position = origin;
+                    v->mode = VMode::Idle;
+                    v->owner = 1;
+                    first = false;
+                } else {
+                    v->mode = VMode::Build;
+                }
+            }
+        }
+
+        ResourceNode sheep;
+        sheep.id = sim.next_entity_id++;
+        sheep.kind = "sheep";
+        sheep.owner = 1;
+        sheep.alive = true;
+        sheep.amount = 100;
+        sheep.passable = true;
+        sheep.position = origin;
+        sim.world.resources.set(sheep.id, sheep);
+        return sim;
+    };
+
+    for (bool hidden_water : {false, true}) {
+        Simulation sim = prepare(hidden_water);
+        if (sim.players[1].fog.explored.empty()) return fail("fog missing");
+        const int near_i = index(sim, near);
+        const int far_i = index(sim, far);
+        Policy sheep_pol = Policy::prior_rule();
+        if (!sheep_pol.execute(sim, "sheep_scout")) return fail("sheep scout refused");
+        if (!sheep_pol.attempted_explore_tiles.count(near_i) || sheep_pol.attempted_explore_tiles.count(far_i))
+            return fail("sheep scout used hidden terrain");
+        bool goal_ok = false;
+        for (int id : sim.owned_sheep(1)) {
+            const ResourceNode* node = sim.world.resources.get(id);
+            if (node && node->has_goal && node->goal.x == near.x && node->goal.y == near.y) goal_ok = true;
+        }
+        if (!goal_ok) return fail("sheep goal is not the nearest unexplored tile");
+
+        Simulation walk = prepare(hidden_water);
+        Policy walk_pol = Policy::prior_rule();
+        walk_pol.initialized = true;
+        walk_pol.prospect_rule = 0;
+        walk_pol.prospect_needed = 0;
+        walk_pol.auto_macro = false;
+        walk_pol.update(walk);
+        if (!walk_pol.attempted_explore_tiles.count(index(walk, near)) ||
+            walk_pol.attempted_explore_tiles.count(index(walk, far)))
+            return fail("villager scout used hidden terrain");
+    }
+    std::cout << "sheep and villager explore targets ignore hidden walkability\n";
     return 0;
 }
 
@@ -1831,6 +1943,611 @@ static int test_map_particles(const std::string& mechanics_path) {
     return 0;
 }
 
+static int scout_fail(const std::string& message) {
+    std::cerr << message << "\n";
+    return 1;
+}
+
+static std::string dump(const ScoutPlan& plan) {
+    std::string out = scout_action_name(plan.action);
+    out += plan.expanded ? " expanded" : " fresh";
+    for (int i = 0; i < kScoutActionCount; ++i) {
+        double mean = plan.visits[i] ? plan.total[i] / plan.visits[i] : 0;
+        out += " ";
+        out += scout_action_name(static_cast<ScoutAction>(i));
+        out += " n=" + std::to_string(plan.visits[i]) + " m=" + std::to_string(mean);
+    }
+    return out;
+}
+
+static bool same_plan(const ScoutPlan& a, const ScoutPlan& b) {
+    if (a.action != b.action || a.expanded != b.expanded) return false;
+    for (int i = 0; i < kScoutActionCount; ++i)
+        if (a.visits[i] != b.visits[i] || a.total[i] != b.total[i]) return false;
+    return true;
+}
+
+static int visit_sum(const ScoutPlan& plan) {
+    int sum = 0;
+    for (int visits : plan.visits) sum += visits;
+    return sum;
+}
+
+static double mean_of(const ScoutPlan& plan, ScoutAction action) {
+    int i = static_cast<int>(action);
+    if (plan.visits[i] <= 0) return -1.0e300;
+    return plan.total[i] / plan.visits[i];
+}
+
+static std::vector<ScoutParticle> mixed_particles(int west, int east) {
+    std::vector<ScoutParticle> particles;
+    particles.reserve(static_cast<size_t>(west + east));
+    for (int i = 0; i < west; ++i) particles.push_back(ScoutParticle{true});
+    for (int i = 0; i < east; ++i) particles.push_back(ScoutParticle{false});
+    return particles;
+}
+
+static bool particles_equal(const std::vector<ScoutParticle>& a, const std::vector<ScoutParticle>& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (a[i].west != b[i].west) return false;
+    return true;
+}
+
+static ScoutAction exact_action(const ScoutModel& model, int horizon) {
+    const double belief = model.west_probability;
+    auto value = [&](auto&& self, int intervals, double p) -> double {
+        double west = model.both_routes_work ? 1.0 : p;
+        double east = model.both_routes_work ? 1.0 : 1.0 - p;
+        if (intervals <= 1) return std::max(west, east);
+        double best = std::max(west, east);
+        best = std::max(best, self(self, intervals - 1, p) - model.wait_cost);
+        double scout = -model.scout_cost;
+        for (int hint = 0; hint < 2; ++hint) {
+            bool hint_west = hint == 0;
+            double like_west = hint_west ? model.scout_accuracy : 1.0 - model.scout_accuracy;
+            double like_east = hint_west ? 1.0 - model.scout_accuracy : model.scout_accuracy;
+            double probability = p * like_west + (1.0 - p) * like_east;
+            if (!(probability > 0)) continue;
+            scout += probability * self(self, intervals - 1, p * like_west / probability);
+        }
+        return std::max(best, scout);
+    };
+    double west = model.both_routes_work ? 1.0 : belief;
+    double east = model.both_routes_work ? 1.0 : 1.0 - belief;
+    ScoutAction best = ScoutAction::West;
+    double best_value = west;
+    auto consider = [&](ScoutAction action, double action_value) {
+        if (action_value > best_value) {
+            best_value = action_value;
+            best = action;
+        }
+    };
+    consider(ScoutAction::East, east);
+    if (horizon > 1) {
+        consider(ScoutAction::Wait, value(value, horizon - 1, belief) - model.wait_cost);
+        double scout = -model.scout_cost;
+        for (int hint = 0; hint < 2; ++hint) {
+            bool hint_west = hint == 0;
+            double like_west = hint_west ? model.scout_accuracy : 1.0 - model.scout_accuracy;
+            double like_east = hint_west ? 1.0 - model.scout_accuracy : model.scout_accuracy;
+            double probability = belief * like_west + (1.0 - belief) * like_east;
+            if (!(probability > 0)) continue;
+            scout += probability * value(value, horizon - 1, belief * like_west / probability);
+        }
+        consider(ScoutAction::Scout, scout);
+    }
+    return best;
+}
+
+static int test_pomcp_scout() {
+    {
+        ScoutModel model;
+        model.scout_accuracy = 1;
+        ScoutPomcp pomcp(model);
+        pomcp.set_particles({ScoutParticle{true}});
+        std::mt19937_64 rng(1);
+        pomcp.search(2, 1, rng);
+        ScoutPlan rollout = pomcp.plan();
+        if (!rollout.expanded || visit_sum(rollout) != 0)
+            return scout_fail("first simulation should expand and roll out, got " + dump(rollout));
+        pomcp.search(2, 4, rng);
+        ScoutPlan opened = pomcp.plan();
+        if (opened.visits[(int)ScoutAction::West] != 1 || opened.total[(int)ScoutAction::West] != 1.0)
+            return scout_fail("west commitment " + dump(opened));
+        if (opened.visits[(int)ScoutAction::East] != 1 || opened.total[(int)ScoutAction::East] != 0.0)
+            return scout_fail("east commitment " + dump(opened));
+        if (opened.visits[(int)ScoutAction::Wait] != 1 ||
+            opened.total[(int)ScoutAction::Wait] != 1.0 - model.wait_cost)
+            return scout_fail("wait " + dump(opened));
+        if (opened.visits[(int)ScoutAction::Scout] != 1 ||
+            opened.total[(int)ScoutAction::Scout] != 1.0 - model.scout_cost)
+            return scout_fail("scout " + dump(opened));
+        ScoutPlan hinted = pomcp.child_plan(ScoutAction::Scout, ScoutObs::HintWest);
+        ScoutPlan other = pomcp.child_plan(ScoutAction::Scout, ScoutObs::HintEast);
+        if (!hinted.expanded || hinted.visits[(int)ScoutAction::West] != 0 || other.expanded)
+            return scout_fail("scout rollout child " + dump(hinted) + " / " + dump(other));
+    }
+
+    const int budget = 800;
+    ScoutModel uncertain;
+    uncertain.west_probability = 0.5;
+    uncertain.scout_accuracy = 0.9;
+    auto blind = [&](std::uint64_t seed) {
+        ScoutPomcp pomcp(uncertain);
+        pomcp.set_particles(mixed_particles(100, 100));
+        std::mt19937_64 rng(seed);
+        pomcp.search(2, budget, rng);
+        return pomcp.plan();
+    };
+    // No hint has arrived, and the search is not given a hidden route.
+    ScoutPlan uninformed = blind(7000);
+    ScoutPlan uninformed_again = blind(7000);
+    if (!same_plan(uninformed, uninformed_again))
+        return scout_fail("same history diverged " + dump(uninformed) + " vs " + dump(uninformed_again));
+    if (visit_sum(uninformed) != budget - 1)
+        return scout_fail("blind budget " + std::to_string(visit_sum(uninformed)));
+    if (uninformed.action != ScoutAction::Scout ||
+        !(mean_of(uninformed, ScoutAction::Scout) > mean_of(uninformed, ScoutAction::West) + 0.1))
+        return scout_fail("uncertain root " + dump(uninformed));
+
+    // Each hidden route can emit the western hint. The planner receives that
+    // hint and not the route, so both seeds make the same commitment.
+    auto hint_of = [&](bool route, std::uint64_t seed) {
+        std::mt19937_64 rng(seed);
+        return step_scout(uncertain, ScoutParticle{route}, ScoutAction::Scout, rng).observation;
+    };
+    std::uint64_t west_seed = 0;
+    std::uint64_t east_seed = 0;
+    for (std::uint64_t seed = 1; seed < 400; ++seed) {
+        if (west_seed == 0 && hint_of(true, seed) == ScoutObs::HintWest) west_seed = seed;
+        if (east_seed == 0 && hint_of(false, seed) == ScoutObs::HintWest) east_seed = seed;
+    }
+    if (west_seed == 0 || east_seed == 0 || west_seed == east_seed)
+        return scout_fail("the two routes never produced the same west hint");
+    auto from_hint = [&](ScoutObs seen) {
+        ScoutPomcp pomcp(uncertain);
+        pomcp.set_particles(mixed_particles(100, 100));
+        std::mt19937_64 filter(19);
+        pomcp.observe(ScoutAction::Scout, seen, 100, filter);
+        std::mt19937_64 rng(7000);
+        pomcp.search(1, 200, rng);
+        return pomcp.plan();
+    };
+    ScoutObs seen_west = hint_of(true, west_seed);
+    ScoutObs seen_east = hint_of(false, east_seed);
+    if (seen_west != ScoutObs::HintWest || seen_east != ScoutObs::HintWest)
+        return scout_fail("shared hint was not the western region");
+    ScoutPlan from_west_route = from_hint(seen_west);
+    ScoutPlan from_east_route = from_hint(seen_east);
+    if (!same_plan(from_west_route, from_east_route) || from_west_route.action != ScoutAction::West)
+        return scout_fail("shared hint " + dump(from_west_route) + " vs " + dump(from_east_route));
+
+    // Same simulation budget, with the true route supplied as the only particle.
+    auto privileged = [&](bool route) {
+        ScoutPomcp pomcp(uncertain);
+        pomcp.set_particles(std::vector<ScoutParticle>(40, ScoutParticle{route}));
+        std::mt19937_64 rng(7000);
+        pomcp.search(2, budget, rng);
+        return pomcp.plan();
+    };
+    ScoutPlan known_west = privileged(true);
+    ScoutPlan known_east = privileged(false);
+    if (visit_sum(known_west) != budget - 1 || visit_sum(known_east) != budget - 1)
+        return scout_fail("privileged budget " + std::to_string(visit_sum(known_west)) + " " +
+                    std::to_string(visit_sum(known_east)));
+    if (known_west.action != ScoutAction::West || known_east.action != ScoutAction::East)
+        return scout_fail("privileged " + dump(known_west) + " / " + dump(known_east));
+    if (!(mean_of(known_west, ScoutAction::West) > mean_of(known_west, ScoutAction::Scout) + 0.02))
+        return scout_fail("privileged value " + dump(known_west));
+
+    auto after_hint = [&](ScoutObs hint) {
+        ScoutModel perfect = uncertain;
+        perfect.scout_accuracy = 1;
+        ScoutPomcp pomcp(perfect);
+        pomcp.set_particles(mixed_particles(40, 40));
+        std::mt19937_64 filter(8);
+        pomcp.observe(ScoutAction::Scout, hint, 60, filter);
+        std::mt19937_64 rng(9);
+        pomcp.search(1, 40, rng);
+        return pomcp;
+    };
+    ScoutPomcp saw_west = after_hint(ScoutObs::HintWest);
+    ScoutPomcp saw_east = after_hint(ScoutObs::HintEast);
+    if (saw_west.plan().action != ScoutAction::West || saw_east.plan().action != ScoutAction::East)
+        return scout_fail("hints " + dump(saw_west.plan()) + " / " + dump(saw_east.plan()));
+    for (const auto& particle : saw_west.particles())
+        if (!particle.west) return scout_fail("west hint kept an eastern particle");
+    for (const auto& particle : saw_east.particles())
+        if (particle.west) return scout_fail("east hint kept a western particle");
+    ScoutPomcp same_hint_other_label = after_hint(ScoutObs::HintWest);
+    if (!same_plan(saw_west.plan(), same_hint_other_label.plan()))
+        return scout_fail("identical hint diverged " + dump(saw_west.plan()) + " vs " +
+                    dump(same_hint_other_label.plan()));
+
+    {
+        ScoutModel model;
+        model.scout_accuracy = 1;
+        ScoutPomcp pomcp(model);
+        pomcp.set_particles(mixed_particles(30, 30));
+        std::mt19937_64 rng(12);
+        pomcp.search(2, 400, rng);
+        ScoutPlan west_branch = pomcp.child_plan(ScoutAction::Scout, ScoutObs::HintWest);
+        ScoutPlan east_branch = pomcp.child_plan(ScoutAction::Scout, ScoutObs::HintEast);
+        if (west_branch.visits[(int)ScoutAction::West] <= 0 || east_branch.visits[(int)ScoutAction::West] <= 0)
+            return scout_fail("hint branches " + dump(west_branch) + " / " + dump(east_branch));
+        if (west_branch.total[(int)ScoutAction::West] == east_branch.total[(int)ScoutAction::West] &&
+            west_branch.visits[(int)ScoutAction::West] == east_branch.visits[(int)ScoutAction::West])
+            return scout_fail("hint branches were not distinct");
+        std::mt19937_64 filter(13);
+        pomcp.observe(ScoutAction::Scout, ScoutObs::HintWest, 40, filter);
+        if (!same_plan(pomcp.plan(), west_branch))
+            return scout_fail("reused " + dump(pomcp.plan()) + " wanted " + dump(west_branch));
+        for (const auto& particle : pomcp.particles())
+            if (!particle.west) return scout_fail("reused west hint kept an eastern particle");
+        ScoutPomcp discarded(model);
+        discarded.set_particles(mixed_particles(30, 30));
+        std::mt19937_64 again(12);
+        discarded.search(2, 400, again);
+        std::mt19937_64 filter_east(14);
+        discarded.observe(ScoutAction::Scout, ScoutObs::HintEast, 40, filter_east);
+        if (!same_plan(discarded.plan(), east_branch))
+            return scout_fail("other branch " + dump(discarded.plan()) + " wanted " + dump(east_branch));
+    }
+
+    {
+        ScoutModel model;
+        model.west_probability = 0.5;
+        model.scout_accuracy = 1;
+        ScoutPomcp pomcp(model);
+        std::vector<ScoutParticle> stuck(25, ScoutParticle{true});
+        pomcp.set_particles(stuck);
+        std::mt19937_64 rng(5);
+        pomcp.observe(ScoutAction::Scout, ScoutObs::HintEast, 25, rng);
+        if (pomcp.particles().size() != 25) return scout_fail("depleted set was not refilled");
+        for (const auto& particle : pomcp.particles())
+            if (particle.west) return scout_fail("depleted refill kept the impossible route");
+        std::mt19937_64 search_rng(6);
+        pomcp.search(1, 20, search_rng);
+        if (pomcp.plan().action != ScoutAction::East) return scout_fail("depleted plan " + dump(pomcp.plan()));
+
+        ScoutModel impossible;
+        impossible.west_probability = 1;
+        impossible.scout_accuracy = 1;
+        ScoutPomcp empty(impossible);
+        empty.set_particles(std::vector<ScoutParticle>(10, ScoutParticle{true}));
+        std::mt19937_64 rng_empty(5);
+        empty.observe(ScoutAction::Scout, ScoutObs::HintEast, 10, rng_empty);
+        if (!empty.particles().empty() || empty.plan().expanded || empty.plan().action != ScoutAction::West)
+            return scout_fail("impossible observation " + dump(empty.plan()) + " particles " +
+                        std::to_string(empty.particles().size()));
+    }
+
+    {
+        ScoutModel model;
+        ScoutPomcp pomcp(model);
+        auto original = mixed_particles(2, 1);
+        pomcp.set_particles(original);
+        std::mt19937_64 rng(1);
+        pomcp.observe(ScoutAction::Wait, ScoutObs::None, static_cast<int>(original.size()), rng);
+        if (!particles_equal(pomcp.particles(), original)) return scout_fail("wait changed the belief");
+    }
+
+    {
+        ScoutModel model;
+        model.west_probability = 1;
+        ScoutPomcp first(model);
+        ScoutPomcp second(model);
+        std::mt19937_64 first_rng(3);
+        std::mt19937_64 second_rng(3);
+        first.sample_prior(16, first_rng);
+        second.sample_prior(16, second_rng);
+        if (first.particles().size() != 16 || !particles_equal(first.particles(), second.particles()))
+            return scout_fail("prior draws diverged");
+        for (const auto& particle : first.particles())
+            if (!particle.west) return scout_fail("prior ignored a certain western route");
+    }
+
+    struct OracleCase {
+        const char* name;
+        ScoutModel model;
+        int west;
+        int east;
+        int horizon;
+    };
+    ScoutModel useful;
+    useful.west_probability = 0.5;
+    useful.scout_accuracy = 0.9;
+    ScoutModel both;
+    both.both_routes_work = true;
+    both.west_probability = 0.5;
+    both.scout_accuracy = 0.9;
+    ScoutModel immediate;
+    immediate.west_probability = 0.8;
+    immediate.scout_accuracy = 0.9;
+    ScoutModel strong;
+    strong.west_probability = 97.0 / 100.0;
+    strong.scout_accuracy = 0.9;
+    const OracleCase cases[] = {
+        {"useful scouting", useful, 100, 100, 2},
+        {"both routes", both, 10, 10, 2},
+        {"commit now", immediate, 80, 20, 1},
+        {"strong prior", strong, 97, 3, 2},
+    };
+    for (int i = 0; i < 4; ++i) {
+        const OracleCase& item = cases[i];
+        ScoutAction expected = exact_action(item.model, item.horizon);
+        ScoutPomcp pomcp(item.model);
+        pomcp.set_particles(mixed_particles(item.west, item.east));
+        std::mt19937_64 rng(static_cast<std::uint64_t>(7100 + i));
+        const int sims = 4000;
+        pomcp.search(item.horizon, sims, rng);
+        ScoutPlan plan = pomcp.plan();
+        if (plan.action != expected || visit_sum(plan) != sims - 1)
+            return scout_fail(std::string(item.name) + " expected " + scout_action_name(expected) + " got " + dump(plan));
+        std::cout << item.name << " " << scout_action_name(plan.action) << "\n";
+    }
+
+    std::cout << "root-sampled pomcp scouts from the belief and commits after a hint\n";
+    return 0;
+}
+
+// Near completion: the second macro step finishes a Wonder (+20) and reaches
+// Imperial (+8 from Dark in the toy, +3 from Castle in the simulator). A sale
+// on the first step is worth another sale on the second. score+23 prunes that
+// first sale; an admissible ceiling keeps it, matching exhaustive search.
+static int test_branch_bound(const std::string& mechanics) {
+    struct Near {
+        int t = 0;
+        int sales = 0;
+    };
+    auto score = [](const Near& state) {
+        double value = state.sales * 30.0;
+        if (state.t >= 2) value += 28;
+        return value;
+    };
+    auto step = [](Near state, int action) {
+        state.t += 1;
+        if (action == 1 && state.sales < 2) state.sales += 1;
+        return state;
+    };
+    auto legal = [](Near&) { return std::vector<int>{0, 1}; };
+    auto done = [](const Near& state) { return state.t >= 2; };
+    auto infinite = [](const Near&) { return 1.0e300; };
+    auto plus_23 = [&](const Near& state) { return score(state) + 23.0; };
+    auto proven = [&](const Near& state) {
+        if (state.t >= 2) return score(state);
+        double value = (state.sales + (state.sales < 2 ? 1 : 0)) * 30.0;
+        if (state.t + 1 >= 2) value += 28;
+        return value;
+    };
+    const std::vector<int> actions{0, 1};
+    int exhaustive = best_branch_and_bound(actions, Near{}, legal, step, done, score, infinite);
+    int capped = best_branch_and_bound(actions, Near{}, legal, step, done, score, plus_23);
+    int kept = best_branch_and_bound(actions, Near{}, legal, step, done, score, proven);
+    if (exhaustive != 1 || capped != 0 || kept != 1) {
+        std::cerr << "toy search exhaustive " << exhaustive << " +23 " << capped << " ceiling " << kept << "\n";
+        return 1;
+    }
+
+    MacroEnv sale(1, 60, 1.0, true, mechanics);
+    Player& seller = sale.sim.players[1];
+    seller.stock[(int)Resource::Stone] = 5000;
+    const Json& trade = sale.sim.mechanics["extensions"]["market_trade"];
+    sale.sim.market_price["stone"] = trade["ceiling"].n;
+    Building market;
+    market.id = sale.sim.next_entity_id++;
+    market.kind = "market";
+    market.owner = 1;
+    market.progress = 1;
+    market.width = market.height = 4;
+    sale.sim.world.buildings.set(market.id, market);
+    double before = macro_score_state(sale);
+    double ceiling = macro_score_ceiling(sale);
+    if (!sale.sim.market_exchange(1, "stone", "sell", 10)) {
+        std::cerr << "stone sale was refused\n";
+        return 1;
+    }
+    sale.sim.players[1].wonder_done_at = 0;
+    double after = macro_score_state(sale);
+    if (!(after > before + 23.0) || ceiling + 1e-6 < after) {
+        std::cerr << "wonder sale gain " << (after - before) << " ceiling " << ceiling << " score " << after << "\n";
+        return 1;
+    }
+
+    MacroEnv env(2, 60, 1.0, true, mechanics);
+    env.interval = 4;
+    env.sim.fog_enabled = false;
+    env.pol.initialized = true;
+    env.pol.go_wonder = false;
+    env.pol.wonder_started = true;
+    // Short wood would pull the builder off the Wonder. Build orders stay illegal
+    // because the stock is zero; this only keeps the villager on the foundation.
+    env.pol.pull_builders_when_wood_short = 0;
+    Player& player = env.sim.players[1];
+    player.age = "castle";
+    player.stock[(int)Resource::Food] = 0;
+    player.stock[(int)Resource::Wood] = 0;
+    player.stock[(int)Resource::Gold] = 50000;
+    player.stock[(int)Resource::Stone] = 20000;
+    player.techs.erase("imperial_age");
+    player.queue.clear();
+    player.queue.push_back({"imperial_age", 6.0});
+    env.sim.market_price["stone"] = trade["ceiling"].n;
+
+    Building yard;
+    yard.id = env.sim.next_entity_id++;
+    yard.kind = "market";
+    yard.owner = 1;
+    yard.progress = 1;
+    yard.width = yard.height = 4;
+    yard.position = {8, 8};
+    env.sim.world.buildings.set(yard.id, yard);
+
+    Building monastery;
+    monastery.id = env.sim.next_entity_id++;
+    monastery.kind = "monastery";
+    monastery.owner = 1;
+    monastery.progress = 1;
+    monastery.width = monastery.height = 3;
+    monastery.position = {16, 8};
+    env.sim.world.buildings.set(monastery.id, monastery);
+
+    ResourceNode relic;
+    relic.id = env.sim.next_entity_id++;
+    relic.kind = "relic";
+    relic.mode = "garrisoned";
+    relic.alive = true;
+    relic.amount = 1;
+    relic.target_id = monastery.id;
+    relic.position = monastery.center();
+    env.sim.world.resources.set(relic.id, relic);
+
+    // One builder, four seconds per decision. Remaining build time is six
+    // seconds, so the Wonder and Imperial research both finish on step two.
+    Building wonder;
+    wonder.id = env.sim.next_entity_id++;
+    wonder.kind = "wonder";
+    wonder.owner = 1;
+    wonder.progress = 1.0 - 6.0 / 3500.0;
+    wonder.width = wonder.height = 5;
+    wonder.position = {24, 24};
+    env.sim.world.buildings.set(wonder.id, wonder);
+    Villager* builder = nullptr;
+    for (int id : env.sim.villagers.order) {
+        Villager* villager = env.sim.villagers.get(id);
+        if (villager && villager->owner == 1) {
+            builder = villager;
+            break;
+        }
+    }
+    if (!builder) return 1;
+    builder->mode = VMode::Build;
+    builder->target_id = wonder.id;
+    builder->position = {24, 30};
+    // Construction counts villagers recorded on the foundation, not every Build order.
+    env.sim.world.buildings.get(wonder.id)->builders.add(builder->id);
+    // Construction only counts villagers listed on the building.
+    env.sim.world.buildings.get(wonder.id)->builders.add(builder->id);
+
+    int sell = -1;
+    const auto& names = macro_action_names();
+    for (int i = 0; i < static_cast<int>(names.size()); ++i)
+        if (names[i] == "market_sell_stone_1000") sell = i;
+    if (sell < 0 || !env.pol.legal(env.sim, "market_sell_stone_1000")) {
+        std::cerr << "market_sell_stone_1000 is not legal\n";
+        return 1;
+    }
+
+    MacroEnv probe = env;
+    probe.step(0);
+    const Player& mid = probe.sim.players[1];
+    if (mid.wonder_done_at >= 0 || mid.age != "castle") {
+        std::cerr << "step 1 age " << mid.age << " wonder " << mid.wonder_done_at << "\n";
+        return 1;
+    }
+    MacroEnv finish = probe;
+    finish.step(sell);
+    const Player& end = finish.sim.players[1];
+    double gain = macro_score_state(finish) - macro_score_state(probe);
+    if (end.wonder_done_at < 0 || end.age != "imperial" || !(gain > 23.0)) {
+        std::cerr << "step 2 age " << end.age << " wonder " << end.wonder_done_at << " gain " << gain << "\n";
+        return 1;
+    }
+
+    int exact = plan_online_action("forward_search", env);
+    int bounded = plan_online_action("branch_and_bound", env);
+    if (exact != sell || bounded != exact) {
+        std::cerr << "planner exact " << exact << " bounded " << bounded << " sell " << sell << "\n";
+        return 1;
+    }
+    std::cout << "branch-and-bound keeps the wonder sale that +23 would prune\n";
+    return 0;
+}
+
+// Hand-enumerated depth-two problem. Sequences from the fixed list {0, 1}:
+// (0,0)=1, (0,1)=5, (1,0)=4, (1,1)=3. Open-loop therefore starts with 0.
+// Continuing every candidate with the prior action 0 prefers (1,0). A search
+// that reads the state after action 1 and adds action 2 there scores 100 and
+// also starts with 1. Neither of those menus is available to open-loop.
+static int test_open_loop_sequences() {
+    struct Toy {
+        int steps = 0;
+        int first = -1;
+        int second = -1;
+    };
+    const std::vector<int> actions{0, 1};
+    auto score = [](const Toy& state) {
+        if (state.first == 0 && state.second == 0) return 1.0;
+        if (state.first == 0 && state.second == 1) return 5.0;
+        if (state.first == 1 && state.second == 0) return 4.0;
+        if (state.first == 1 && state.second == 1) return 3.0;
+        return -1.0;
+    };
+    int leaves = 0;
+    int open = best_open_loop_first(
+        actions, 2, Toy{},
+        [](const Toy& state, int action) {
+            Toy next = state;
+            if (next.steps == 0) next.first = action;
+            else next.second = action;
+            next.steps += 1;
+            return next;
+        },
+        [](const Toy&) { return false; },
+        [&](const Toy& state) {
+            ++leaves;
+            return score(state);
+        });
+    if (open != 0 || leaves != 4) return 1;
+
+    int prior_first = actions.front();
+    double prior_best = -1.0e300;
+    for (int action : actions) {
+        Toy rolled;
+        rolled.first = action;
+        rolled.second = 0;
+        double value = score(rolled);
+        if (value > prior_best) {
+            prior_best = value;
+            prior_first = action;
+        }
+    }
+    if (prior_first != 1) return 1;
+
+    int closed_first = actions.front();
+    double closed_best = -1.0e300;
+    for (int first : actions) {
+        std::vector<int> future = actions;
+        if (first == 1) future.push_back(2);
+        for (int second : future) {
+            double value = second == 2 ? 100.0 : score(Toy{2, first, second});
+            if (value > closed_best) {
+                closed_best = value;
+                closed_first = first;
+            }
+        }
+    }
+    if (closed_first != 1) return 1;
+
+    int continued = 0;
+    int stopped = best_open_loop_first(
+        actions, 2, Toy{},
+        [&](const Toy& state, int action) {
+            if (state.first == 0) ++continued;
+            Toy next = state;
+            if (next.steps == 0) next.first = action;
+            else next.second = action;
+            next.steps += 1;
+            return next;
+        },
+        [](const Toy& state) { return state.first == 0; },
+        [](const Toy& state) { return state.first == 0 ? 7.0 : (state.second == 0 ? 4.0 : 3.0); });
+    if (stopped != 0 || continued != 0) return 1;
+    std::cout << "open-loop search scores fixed sequences and ignores later action sets\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1841,6 +2558,7 @@ int main(int argc, char** argv) {
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
     if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
+    if (cmd == "explore-hidden" && argc == 3) return test_walk_explore_ignores_hidden_terrain(argv[2]);
     if (cmd == "scout-resume" && argc == 3) return test_scout_resumes_for_unseen_stone(argv[2]);
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
@@ -1859,5 +2577,8 @@ int main(int argc, char** argv) {
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
     if (cmd == "map-particles" && argc == 3) return test_map_particles(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
+    if (cmd == "open-loop") return test_open_loop_sequences();
+    if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
+    if (cmd == "pomcp-scout") return test_pomcp_scout();
     return 2;
 }
