@@ -1480,6 +1480,101 @@ static int test_editor_map_keys(const std::string& mechanics_path) {
     return 0;
 }
 
+static int test_imported_town_centers(const std::string& mechanics_path) {
+    constexpr int side = 16;
+    const std::string land(side * side, '0');
+    const std::string cache_path = "/tmp/aoe2-imported-town-centers.json";
+    struct CacheFile {
+        std::string path;
+        bool restore = false;
+        bool had = false;
+        std::string saved;
+        ~CacheFile() {
+            if (!path.empty()) std::remove(path.c_str());
+            if (!restore) return;
+            if (had) setenv("AOE_REAL_MAP_CACHE", saved.c_str(), 1);
+            else unsetenv("AOE_REAL_MAP_CACHE");
+        }
+    } cache;
+    cache.path = cache_path;
+    if (const char* old = std::getenv("AOE_REAL_MAP_CACHE")) {
+        cache.had = true;
+        cache.saved = old;
+    }
+    {
+        std::ofstream out(cache_path);
+        out << R"({"1":{"arabia#0":{"water":")" << land
+            << R"(","resources":[],"buildings":[[1,"house",8,8,1,2,2],[1000,"town_center",2,2,1,4,4]],"starts":[[1,2,2]]}},"2":{"arabia#0":{"water":")"
+            << land
+            << R"(","resources":[],"buildings":[[1,"house",8,8,1,2,2],[2,"house",8,12,2,2,2],[1000,"town_center",2,2,1,4,4],[1001,"town_center",10,2,2,4,4]],"starts":[[1,2,2],[2,10,2]]},"nomad#0":{"water":")"
+            << land
+            << R"(","resources":[],"buildings":[],"starts":[[1,4,4],[2,12,4]]}}})";
+        if (!out) {
+            std::cerr << "could not write imported town center fixture\n";
+            return 1;
+        }
+    }
+    if (setenv("AOE_REAL_MAP_CACHE", cache_path.c_str(), 1) != 0) return 1;
+    cache.restore = true;
+
+    auto wood = [](const Simulation& sim, int pid) {
+        return sim.players[pid].stock[static_cast<int>(Resource::Wood)];
+    };
+    auto stone = [](const Simulation& sim, int pid) {
+        return sim.players[pid].stock[static_cast<int>(Resource::Stone)];
+    };
+
+    Simulation generated(7000, 0.5, 96, 2, "none", 0, false, false, mechanics_path);
+    if (generated.players[1].tc_id != 1 || generated.players[2].tc_id != 2 || !generated.tc(1) ||
+        generated.tc(1)->id != 1 || !generated.tc(2) || generated.tc(2)->id != 2) {
+        std::cerr << "generated map should keep Town Center ids 1 and 2\n";
+        return 1;
+    }
+    const double wood_with_tc = wood(generated, 1);
+    const double stone_with_tc = stone(generated, 1);
+    if (wood(generated, 2) != wood_with_tc || stone(generated, 2) != stone_with_tc) return 1;
+
+    auto expect_tc = [&](Simulation& sim, int pid, int id, const char* label) {
+        Building* selected = sim.world.buildings.get(sim.players[pid].tc_id);
+        if (!selected || selected->id != id || selected->kind != "town_center" || selected->owner != pid ||
+            !sim.tc(pid) || sim.tc(pid)->id != id || sim.time != 0 || !sim.players[pid].queue.empty() ||
+            wood(sim, pid) != wood_with_tc || stone(sim, pid) != stone_with_tc) {
+            std::cerr << label << " player " << pid << " selected " << sim.players[pid].tc_id << " wood "
+                      << wood(sim, pid) << " stone " << stone(sim, pid) << "\n";
+            return false;
+        }
+        return true;
+    };
+
+    Simulation two(7000, 0.5, 120, 2, "none", 0, false, false, mechanics_path, "arabia#0");
+    const Building* decoy = two.world.buildings.get(1);
+    const Building* other = two.world.buildings.get(2);
+    if (!decoy || decoy->kind != "house" || !other || other->kind != "house" || !two.world.buildings.get(1000) ||
+        !two.world.buildings.get(1001) || two.villagers.order.empty()) {
+        std::cerr << "fixture did not load imported Town Centers\n";
+        return 1;
+    }
+    if (!expect_tc(two, 1, 1000, "imported") || !expect_tc(two, 2, 1001, "imported")) return 1;
+
+    Simulation one(7000, 0.5, 120, 1, "none", 0, false, false, mechanics_path, "arabia#0");
+    if (!one.world.buildings.get(1) || one.world.buildings.get(1)->kind != "house" ||
+        !expect_tc(one, 1, 1000, "one-player imported"))
+        return 1;
+
+    Simulation nomad(7000, 0.5, 120, 2, "none", 0, false, false, mechanics_path, "nomad#0");
+    for (int pid = 1; pid <= 2; ++pid) {
+        Building* selected = nomad.world.buildings.get(nomad.players[pid].tc_id);
+        if (nomad.tc(pid) || (selected && selected->kind == "town_center") || nomad.time != 0 ||
+            wood(nomad, pid) != wood_with_tc + 275 || stone(nomad, pid) != stone_with_tc + 100) {
+            std::cerr << "nomad player " << pid << " wood " << wood(nomad, pid) << " stone " << stone(nomad, pid)
+                      << "\n";
+            return 1;
+        }
+    }
+    std::cout << "imported Town Centers 1000 and 1001 are selected and skip the no-Town-Center bonus\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1505,6 +1600,7 @@ int main(int argc, char** argv) {
         return test_satellite_dropoffs(argv[2], true);
     }
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
+    if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }
