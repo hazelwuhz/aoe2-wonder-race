@@ -163,7 +163,6 @@ static std::vector<double> observation(MacroEnv& env) {
     if (feature_count == static_cast<int>(feature_names_v1.size())) return values;
     auto& sim = env.sim;
     std::fill(values.begin() + 18, values.begin() + 22, 0.0);
-    int towns = 0;
     int active_ships = 0;
     for (int id : sim.world.buildings.order) {
         const auto* b = sim.world.buildings.get(id);
@@ -172,7 +171,6 @@ static std::vector<double> observation(MacroEnv& env) {
         else if (b->kind == "mill") ++values[19];
         else if (b->kind == "mining_camp") ++values[20];
         else if (b->kind == "barracks") ++values[21];
-        else if (b->kind == "town_center") ++towns;
     }
     for (int id : sim.units.order) {
         const auto* u = sim.units.get(id);
@@ -180,10 +178,10 @@ static std::vector<double> observation(MacroEnv& env) {
             ++active_ships;
     }
     values[12] = sim.workers_on(1, {"sheep"});
-    // The simulator currently runs one production queue per player. Only its
-    // owning completed Town Center can be counted as busy.
-    const Building* town = sim.tc(1);
-    values[23] = town && town->complete() && !sim.players[1].queue.empty() ? 1 : 0;
+    // Attach the primary queue to the current Town Center, then count every
+    // completed center that has its own production or research.
+    sim.tc(1);
+    values[23] = sim.busy_town_centers(1);
     if (!values[23]) values[24] = 0;
     values.pop_back();
     values.push_back(sim.workers_on(1, {"boar"}));
@@ -191,7 +189,7 @@ static std::vector<double> observation(MacroEnv& env) {
     values.push_back(sim.workers_on(1, {"stone"}));
     values.push_back(sim.workers_on(1, {"fish"}));
     values.push_back(active_ships);
-    values.push_back(towns);
+    values.push_back(sim.completed_town_centers(1));
     if (std::string(observation_version) == "v3") {
         for (double distance : dropoff_access_features(sim, 1)) values.push_back(distance);
     }

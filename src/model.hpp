@@ -294,7 +294,9 @@ struct Player {
     double gathered[4] = {0, 0, 0, 0};
     std::string age = "dark";
     std::unordered_set<std::string> techs;
+    // `queue` is the primary Town Center (tc_id). Every other Town Center keeps its own queue.
     std::vector<ProdItem> queue, side_queue, dock_queue;
+    std::unordered_map<int, std::vector<ProdItem>> town_queues;
     int tc_id = 0;
     FogMap fog;
     OMap<KnownNode> known;

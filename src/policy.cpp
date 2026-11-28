@@ -80,6 +80,9 @@ static bool research_if_ready(Simulation& sim, const std::string& name, int play
     if (p.techs.count(name)) return false;
     for (auto& it : p.queue)
         if (it.kind == name) return false;
+    for (const auto& kv : p.town_queues)
+        for (const auto& it : kv.second)
+            if (it.kind == name) return false;
     for (auto& it : p.side_queue)
         if (it.kind == name) return false;
     if (sim.mechanics["research"].has(name) && !sim.can_afford(sim.research_cost(name, player), player)) return false;

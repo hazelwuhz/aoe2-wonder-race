@@ -2735,6 +2735,183 @@ static int test_open_loop_sequences() {
     return 0;
 }
 
+// Each completed Town Center owns the production and research queued there.
+// An unfinished center, another player's center, and a non-center queue do not count as busy.
+// v1 still reports only whether the primary center's queue is nonempty.
+static int test_town_center_queues(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
+    Player& player = sim.players[1];
+    const int primary_id = player.tc_id;
+    const Building* primary = sim.world.buildings.get(primary_id);
+    if (!primary || !primary->complete() || sim.completed_town_centers(1) != 1 || sim.busy_town_centers(1) != 0 ||
+        !player.queue.empty()) {
+        std::cerr << "town queues: expected one idle primary Town Center\n";
+        return 1;
+    }
+
+    auto place = [&](const std::string& kind, int w, int h, int owner, double progress, bool need_spawn) {
+        for (int y = 1; y < sim.world.height - h - 1; ++y) {
+            for (int x = 1; x < sim.world.width - w - 1; ++x) {
+                double dx = x - primary->position.x;
+                double dy = y - primary->position.y;
+                if (dx * dx + dy * dy < 24.0 * 24.0) continue;
+                if (!sim.world.footprint_free({double(x), double(y)}, w, h, false)) continue;
+                Building b;
+                b.id = sim.next_entity_id++;
+                b.kind = kind;
+                b.position = {double(x), double(y)};
+                b.width = w;
+                b.height = h;
+                b.owner = owner;
+                b.progress = progress;
+                b.hp = 1;
+                sim.world.buildings.set(b.id, std::move(b));
+                sim.world.invalidate();
+                if (need_spawn) {
+                    const Building* placed = sim.world.buildings.get(sim.next_entity_id - 1);
+                    bool open = false;
+                    for (Point pt : adjacent_tiles(building_tiles(*placed))) {
+                        int tx = static_cast<int>(pt.x), ty = static_cast<int>(pt.y);
+                        if (sim.world.in_bounds_xy(tx, ty) && !sim.world.blocked_at(tx, ty)) open = true;
+                    }
+                    if (!open) {
+                        sim.world.buildings.erase(sim.next_entity_id - 1);
+                        sim.world.invalidate();
+                        continue;
+                    }
+                }
+                return sim.next_entity_id - 1;
+            }
+        }
+        return -1;
+    };
+
+    const int extra = place("town_center", 4, 4, 1, 1, true);
+    const int foundation = place("town_center", 4, 4, 1, 0, false);
+    const int enemy = place("town_center", 4, 4, 2, 1, false);
+    const int house = place("house", 2, 2, 1, 1, false);
+    if (extra < 0 || foundation < 0 || enemy < 0 || house < 0) {
+        std::cerr << "town queues: could not place the fixture buildings\n";
+        return 1;
+    }
+    if (player.tc_id != primary_id || sim.completed_town_centers(1) != 2 || sim.busy_town_centers(1) != 0) {
+        std::cerr << "town queues: completed count includes an unfinished or enemy center\n";
+        return 1;
+    }
+    player.town_queues[foundation].push_back(ProdItem{"villager", 10});
+    player.side_queue.push_back(ProdItem{"wheelbarrow", 10});
+    if (sim.busy_town_centers(1) != 0) {
+        std::cerr << "town queues: an unfinished center or a side queue counted as busy\n";
+        return 1;
+    }
+    player.town_queues.erase(foundation);
+    player.side_queue.clear();
+
+    player.stock[static_cast<int>(Resource::Food)] = 500;
+    player.stock[static_cast<int>(Resource::Gold)] = 200;
+    if (sim.queue_villager_at(1, foundation) || sim.queue_villager_at(1, enemy) ||
+        player.stock[static_cast<int>(Resource::Food)] != 500) {
+        std::cerr << "town queues: refused centers must not take payment\n";
+        return 1;
+    }
+
+    MacroEnv env(7000, 600, 0.5, false, mechanics);
+    auto v1_primary_flag = [&](Simulation& source) {
+        env.sim = source;
+        std::vector<double> features = macro_features(env);
+        if (features.size() != 27) return -1.0;
+        return features[23];
+    };
+    if (v1_primary_flag(sim) != 0) {
+        std::cerr << "town queues: v1 primary flag should start clear\n";
+        return 1;
+    }
+
+    const int pop_before = sim.population(1);
+    const int villagers_before = static_cast<int>(sim.villagers.order.size());
+    if (!sim.queue_villager(1) || player.queue.size() != 1 || !player.town_queues.empty()) {
+        std::cerr << "town queues: the primary order still uses the primary queue\n";
+        return 1;
+    }
+    if (!sim.queue_villager_at(1, extra) || player.town_queues[extra].size() != 1 || player.queue.size() != 1) {
+        std::cerr << "town queues: the second center did not keep its own villager\n";
+        return 1;
+    }
+    if (sim.pop_reserved(1) != pop_before + 2 || sim.busy_town_centers(1) != 2 || sim.completed_town_centers(1) != 2 ||
+        v1_primary_flag(sim) != 1) {
+        std::cerr << "town queues: two busy centers collapsed into the primary flag\n";
+        return 1;
+    }
+    player.queue.front().remaining = 10;
+    player.town_queues[extra].front().remaining = 10;
+    const double idle_before = player.tc_idle_seconds;
+    sim.step();
+    if (player.queue.size() != 1 || player.town_queues[extra].size() != 1 ||
+        player.queue.front().remaining != 9.5 || player.town_queues[extra].front().remaining != 9.5 ||
+        player.tc_idle_seconds != idle_before || static_cast<int>(sim.villagers.order.size()) != villagers_before) {
+        std::cerr << "town queues: the two centers did not train in parallel\n";
+        return 1;
+    }
+    if (sim.pop_cap(1) < pop_before + 2) {
+        std::cerr << "town queues: housing cannot receive both villagers\n";
+        return 1;
+    }
+    player.queue.front().remaining = 0.2;
+    player.town_queues[extra].front().remaining = 0.2;
+    std::vector<int> known = sim.villagers.order;
+    sim.step();
+    if (!player.queue.empty() || player.town_queues.count(extra) || sim.busy_town_centers(1) != 0 ||
+        static_cast<int>(sim.villagers.order.size()) != villagers_before + 2) {
+        std::cerr << "town queues: both villagers should finish on the same step\n";
+        return 1;
+    }
+    const Building* extra_b = sim.world.buildings.get(extra);
+    auto near_center = [](Point p, const Building& b) {
+        double dx = p.x - b.center().x;
+        double dy = p.y - b.center().y;
+        return dx * dx + dy * dy <= 64;
+    };
+    int near_primary = 0, near_extra = 0;
+    for (int id : sim.villagers.order) {
+        if (std::find(known.begin(), known.end(), id) != known.end()) continue;
+        const Villager* v = sim.villagers.get(id);
+        if (!v) return 1;
+        if (near_center(v->position, *primary)) ++near_primary;
+        if (near_center(v->position, *extra_b)) ++near_extra;
+    }
+    if (near_primary != 1 || near_extra != 1) {
+        std::cerr << "town queues: a villager appeared beside the wrong Town Center\n";
+        return 1;
+    }
+
+    const double gold_before_loom = player.stock[static_cast<int>(Resource::Gold)];
+    if (!sim.queue_research_at("loom", 1, extra) || player.queue.size() != 0 || player.town_queues[extra].size() != 1 ||
+        sim.busy_town_centers(1) != 1 || sim.completed_town_centers(1) != 2 || v1_primary_flag(sim) != 0) {
+        std::cerr << "town queues: research at the second center should leave the primary idle\n";
+        return 1;
+    }
+    const double idle_at_loom = player.tc_idle_seconds;
+    player.town_queues[extra].front().remaining = 10;
+    sim.step();
+    if (player.town_queues[extra].front().remaining != 9.5 || player.tc_idle_seconds != idle_at_loom + sim.tick_seconds) {
+        std::cerr << "town queues: primary idle time should keep moving while only the other center works\n";
+        return 1;
+    }
+    if (sim.queue_research("loom", 1) || player.stock[static_cast<int>(Resource::Gold)] != gold_before_loom - sim.mechanics["research"]["loom"]["cost"]["gold"].n) {
+        std::cerr << "town queues: loom was paid twice\n";
+        return 1;
+    }
+    player.town_queues[extra].front().remaining = 0.2;
+    sim.step();
+    if (player.techs.count("loom") != 1 || player.town_queues.count(extra) || sim.busy_town_centers(1) != 0 ||
+        sim.completed_town_centers(1) != 2) {
+        std::cerr << "town queues: loom should finish at its own center\n";
+        return 1;
+    }
+    std::cout << "each Town Center trains and researches on its own queue\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -2768,6 +2945,7 @@ int main(int argc, char** argv) {
     if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
     if (cmd == "pomcp-scout") return test_pomcp_scout();
+    if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
     return 2;
 }
