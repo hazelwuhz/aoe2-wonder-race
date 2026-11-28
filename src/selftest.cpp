@@ -1575,6 +1575,55 @@ static int test_imported_town_centers(const std::string& mechanics_path) {
     return 0;
 }
 
+static int test_mdp_actions(const std::string& mechanics) {
+    static const char* pinned[] = {
+        "noop", "lumber_camp", "mill", "mining_camp", "barracks", "farm", "loom", "eco_tech",
+        "age_building", "age_up", "priority_food", "priority_wood", "priority_gold", "priority_balanced",
+        "priority_hunt", "priority_boar", "priority_berries", "priority_farm", "priority_fish",
+        "train_villager", "house", "dock", "scout", "water_scout", "push_deer", "sheep_scout",
+        "sheep_to_tc", "sheep_away", "garrison", "ungarrison", "attack_animal", "extra_tc",
+        "delete_building", "fishing_ship", "transport_ship", "board_transport", "unload_transport",
+        "trade_cart", "market_buy_food", "market_sell_food", "market_buy_wood", "market_sell_wood",
+        "market_buy_stone", "market_sell_stone", "market_buy_food_500", "market_sell_food_500",
+        "market_buy_wood_500", "market_sell_wood_500", "market_buy_stone_500", "market_sell_stone_500",
+        "market_buy_food_1000", "market_sell_food_1000", "market_buy_wood_1000", "market_sell_wood_1000",
+        "market_buy_stone_1000", "market_sell_stone_1000", "stone_wall", "closer_dropoff", "wonder",
+    };
+    const auto& names = macro_action_names();
+    if (names.size() != 59) {
+        std::cerr << "macro catalog has " << names.size() << " names\n";
+        return 1;
+    }
+    for (int i = 0; i < 59; ++i) {
+        if (names[i] != pinned[i]) {
+            std::cerr << "macro catalog[" << i << "] is " << names[i] << "\n";
+            return 1;
+        }
+    }
+    MacroEnv env(7000, 1800, 0.5, true, mechanics);
+    const auto features = macro_features(env);
+    if (env.interval != 20 || features.size() != 27 || features[0] != 1) return 1;
+    const auto legal = env.legal_indices();
+    if (legal.empty() || std::find(legal.begin(), legal.end(), 0) == legal.end()) return 1;
+    for (int index : legal)
+        if (index < 0 || index >= 59) return 1;
+    Policy policy = Policy::prior_rule();
+    if (policy.legal(env.sim, "not_in_catalog")) return 1;
+
+    MacroEnv start(7000, 20, 0.5, true, mechanics, "", 2);
+    start.enable_wonder(20);
+    if (start.sim.victory_mode != "wonder_race" || !start.play_to_wonder || start.horizon != 20) return 1;
+    for (int result : {-1, 0, 1}) {
+        MacroEnv race = start;
+        race.sim.players[1].age_completed_at[0] = 1;
+        if (result >= 0) race.sim.players[1].wonder_done_at = 0;
+        if (result <= 0) race.sim.players[2].wonder_done_at = 0;
+        if (race.step(0) != result || !race.done || race.ret != result) return 1;
+    }
+    std::cout << "wonder race mdp revision pins 59 actions, 27 features, and race returns\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1601,6 +1650,7 @@ int main(int argc, char** argv) {
     }
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
+    if (cmd == "mdp-actions" && argc == 3) return test_mdp_actions(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }

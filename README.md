@@ -30,7 +30,7 @@ cmake --build build-local -j2
 ./build-local/aoe2sim prior --seed 7000 --seconds 300 --tick 0.5 --legacy 1
 ```
 
-The data directory must contain `mechanics.json` and `macro_actions.json`. Record the reference package revision or hashes of those two files with benchmark results. CMake defaults to a sibling `aoe2_revised` and resolves the package path at configure time. An existing `build/` may contain a cache from the older checkout.
+The data directory must contain `mechanics.json` and `macro_actions.json`. `WONDER_RACE_MDP.md` records revision `wonder-race-mdp-1` of the Wonder Race decision process and those 59 actions. Record the reference package revision or hashes of those two files with benchmark results. CMake defaults to a sibling `aoe2_revised` and resolves the package path at configure time. An existing `build/` may contain a cache from the older checkout.
 
 Set the same package path in the environment when building without CMake or
 running the Python checks. For example, from the repository root:
