@@ -1,3 +1,4 @@
+#include "online_ch9.hpp"
 #include "paths.hpp"
 #include "policy.hpp"
 
@@ -1575,6 +1576,89 @@ static int test_imported_town_centers(const std::string& mechanics_path) {
     return 0;
 }
 
+// Hand-enumerated depth-two problem. Sequences from the fixed list {0, 1}:
+// (0,0)=1, (0,1)=5, (1,0)=4, (1,1)=3. Open-loop therefore starts with 0.
+// Continuing every candidate with the prior action 0 prefers (1,0). A search
+// that reads the state after action 1 and adds action 2 there scores 100 and
+// also starts with 1. Neither of those menus is available to open-loop.
+static int test_open_loop_sequences() {
+    struct Toy {
+        int steps = 0;
+        int first = -1;
+        int second = -1;
+    };
+    const std::vector<int> actions{0, 1};
+    auto score = [](const Toy& state) {
+        if (state.first == 0 && state.second == 0) return 1.0;
+        if (state.first == 0 && state.second == 1) return 5.0;
+        if (state.first == 1 && state.second == 0) return 4.0;
+        if (state.first == 1 && state.second == 1) return 3.0;
+        return -1.0;
+    };
+    int leaves = 0;
+    int open = best_open_loop_first(
+        actions, 2, Toy{},
+        [](const Toy& state, int action) {
+            Toy next = state;
+            if (next.steps == 0) next.first = action;
+            else next.second = action;
+            next.steps += 1;
+            return next;
+        },
+        [](const Toy&) { return false; },
+        [&](const Toy& state) {
+            ++leaves;
+            return score(state);
+        });
+    if (open != 0 || leaves != 4) return 1;
+
+    int prior_first = actions.front();
+    double prior_best = -1.0e300;
+    for (int action : actions) {
+        Toy rolled;
+        rolled.first = action;
+        rolled.second = 0;
+        double value = score(rolled);
+        if (value > prior_best) {
+            prior_best = value;
+            prior_first = action;
+        }
+    }
+    if (prior_first != 1) return 1;
+
+    int closed_first = actions.front();
+    double closed_best = -1.0e300;
+    for (int first : actions) {
+        std::vector<int> future = actions;
+        if (first == 1) future.push_back(2);
+        for (int second : future) {
+            double value = second == 2 ? 100.0 : score(Toy{2, first, second});
+            if (value > closed_best) {
+                closed_best = value;
+                closed_first = first;
+            }
+        }
+    }
+    if (closed_first != 1) return 1;
+
+    int continued = 0;
+    int stopped = best_open_loop_first(
+        actions, 2, Toy{},
+        [&](const Toy& state, int action) {
+            if (state.first == 0) ++continued;
+            Toy next = state;
+            if (next.steps == 0) next.first = action;
+            else next.second = action;
+            next.steps += 1;
+            return next;
+        },
+        [](const Toy& state) { return state.first == 0; },
+        [](const Toy& state) { return state.first == 0 ? 7.0 : (state.second == 0 ? 4.0 : 3.0); });
+    if (stopped != 0 || continued != 0) return 1;
+    std::cout << "open-loop search scores fixed sequences and ignores later action sets\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1602,5 +1686,6 @@ int main(int argc, char** argv) {
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
+    if (cmd == "open-loop") return test_open_loop_sequences();
     return 2;
 }
