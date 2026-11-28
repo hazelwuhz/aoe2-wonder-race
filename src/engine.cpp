@@ -1973,23 +1973,15 @@ void Simulation::advance_ship(Unit& unit, double dt) {
             unit.mode = "idle";
             return;
         }
-        if (fog_enabled && !players[unit.owner].fog.explored.empty()) {
-            while (!unit.path.empty() && dist(unit.position, unit.path.front()) < 0.3)
-                unit.path.erase(unit.path.begin());
-            if (dist(unit.position, unit.sail_to) >= 0.8 && unit.path.empty() &&
-                world.sail_at(tile_coord(unit.sail_to.x), tile_coord(unit.sail_to.y))) {
-                unit.path = water_path(world, unit.position, unit.sail_to);
-            }
-            if (!unit.path.empty()) {
-                ship_toward(unit, unit.path.front(), speed, dt);
-            } else {
-                unit.mode = "idle";
-                unit.has_sail = false;
-            }
-            return;
+        while (!unit.path.empty() && dist(unit.position, unit.path.front()) < 0.3)
+            unit.path.erase(unit.path.begin());
+        if (dist(unit.position, unit.sail_to) >= 0.8 && unit.path.empty() &&
+            world.sail_at(tile_coord(unit.sail_to.x), tile_coord(unit.sail_to.y))) {
+            unit.path = water_path(world, unit.position, unit.sail_to);
         }
-        if (dist(unit.position, unit.sail_to) >= 0.6) ship_toward(unit, unit.sail_to, speed, dt);
-        if (dist(unit.position, unit.sail_to) < 0.8) {
+        if (!unit.path.empty()) {
+            ship_toward(unit, unit.path.front(), speed, dt);
+        } else {
             unit.mode = "idle";
             unit.has_sail = false;
         }
@@ -2252,9 +2244,9 @@ bool Simulation::order_water_scout_impl(int unit_id) {
     if (observed_only && unit->mode == "explore" && unit->has_sail) return true;
     Point best{-1, -1};
     double best_d = 1e300;
-    for (int y = 0; y < world.height; ++y) {
-        for (int x = 0; x < world.width; ++x) {
-            if (observed_only) {
+    if (observed_only) {
+        for (int y = 0; y < world.height; ++y) {
+            for (int x = 0; x < world.width; ++x) {
                 if (x >= fog.width || y >= fog.height) continue;
                 const int index = y * fog.width + x;
                 if (fog.explored[index] || unit->water_scout_attempts.count(index)) continue;
@@ -2268,28 +2260,49 @@ bool Simulation::order_water_scout_impl(int unit_id) {
                     }
                 }
                 if (!borders_known_water) continue;
-            } else {
-                if (!world.sail_at(x, y)) continue;
-                if (use_fog && y < fog.height && x < fog.width && fog.explored[y * fog.width + x]) continue;
-            }
-            double dx = x - unit->position.x, dy = y - unit->position.y;
-            double d = dx * dx + dy * dy;
-            if (d < best_d) {
-                best_d = d;
-                best = {static_cast<double>(x), static_cast<double>(y)};
-            }
-        }
-    }
-    if (best.x < 0 && !observed_only) {
-        best_d = -1;
-        for (int y = 0; y < world.height; ++y) {
-            for (int x = 0; x < world.width; ++x) {
-                if (!world.sail_at(x, y)) continue;
                 double dx = x - unit->position.x, dy = y - unit->position.y;
                 double d = dx * dx + dy * dy;
-                if (d > best_d) {
+                if (d < best_d) {
                     best_d = d;
                     best = {static_cast<double>(x), static_cast<double>(y)};
+                }
+            }
+        }
+    } else {
+        const int W = world.width, H = world.height;
+        const Point start_tile = tile_of(unit->position);
+        const int sx = static_cast<int>(start_tile.x), sy = static_cast<int>(start_tile.y);
+        std::vector<uint8_t> vis;
+        if (world.in_bounds_xy(sx, sy) && world.sail_at(sx, sy)) {
+            vis.assign(static_cast<size_t>(W * H), 0);
+            std::vector<int> q;
+            vis[static_cast<size_t>(sy * W + sx)] = 1;
+            q.push_back(sy * W + sx);
+            const int dx8[8] = {1, -1, 0, 0, 1, 1, -1, -1}, dy8[8] = {0, 0, 1, -1, 1, -1, 1, -1};
+            for (size_t h = 0; h < q.size(); ++h) {
+                const int cur = q[h], cx = cur % W, cy = cur / W;
+                for (int k = 0; k < 8; ++k) {
+                    const int nx = cx + dx8[k], ny = cy + dy8[k];
+                    if (!world.in_bounds_xy(nx, ny) || vis[static_cast<size_t>(ny * W + nx)]) continue;
+                    if (!world.sail_at(nx, ny)) continue;
+                    if (k >= 4 && (!world.sail_at(cx + dx8[k], cy) || !world.sail_at(cx, cy + dy8[k]))) continue;
+                    vis[static_cast<size_t>(ny * W + nx)] = 1;
+                    q.push_back(ny * W + nx);
+                }
+            }
+        }
+        best_d = -1;
+        for (int pass = 0; pass < 2 && best.x < 0; ++pass) {
+            for (int y = 0; y < H; ++y) {
+                for (int x = 0; x < W; ++x) {
+                    if (!world.sail_at(x, y)) continue;
+                    if (pass == 0 && (vis.empty() || !vis[static_cast<size_t>(y * W + x)])) continue;
+                    double dx = x - unit->position.x, dy = y - unit->position.y;
+                    double d = dx * dx + dy * dy;
+                    if (d > best_d) {
+                        best_d = d;
+                        best = {static_cast<double>(x), static_cast<double>(y)};
+                    }
                 }
             }
         }

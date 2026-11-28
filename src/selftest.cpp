@@ -785,7 +785,7 @@ static int test_water_scout_under_fog_legacy(const std::string& mechanics, bool 
     std::fill(fog.explored.begin(), fog.explored.end(), 1);
     std::fill(fog.visible.begin(), fog.visible.end(), 0);
     fog.explored[index(49, 48)] = fog.explored[index(51, 48)] = 0;
-    land.world.water[index(48, 48)] = land.world.water[index(51, 48)] = 1;
+    land.world.water[index(48, 48)] = land.world.water[index(50, 48)] = land.world.water[index(51, 48)] = 1;
     land.world.water[index(49, 48)] = 0;
     land.world.invalidate();
     Simulation water = land;
@@ -811,6 +811,73 @@ static int test_water_scout_under_fog_legacy(const std::string& mechanics, bool 
                 (state == &water && position.x <= start.x)) return 1;
         }
     }
+
+    // Second-order progression beyond ship LOS (los=5) and full-visibility (fog_enabled=false) behavior.
+    Simulation frontier_land(7000, 0.5, 96, 1, "none", 0, true, legacy, mechanics);
+    frontier_land.units = {};
+    frontier_land.villagers = {};
+    frontier_land.world.buildings = {};
+    std::fill(frontier_land.world.water.begin(), frontier_land.world.water.end(), 0);
+    for (int x = 48; x <= 56; ++x) frontier_land.world.water[index(x, 48)] = 1;
+    for (int x = 53; x <= 55; ++x) frontier_land.world.water[index(x, 47)] = 1;
+    frontier_land.world.water[index(54, 48)] = 0;  // hidden land blocking the nearer unexplored candidate
+    frontier_land.world.invalidate();
+    FogMap& ffog = frontier_land.players[1].fog;
+    std::fill(ffog.explored.begin(), ffog.explored.end(), 1);
+    std::fill(ffog.visible.begin(), ffog.visible.end(), 0);
+    ffog.explored[index(54, 48)] = ffog.explored[index(56, 48)] = 0;
+
+    Simulation frontier_water = frontier_land;
+    frontier_water.world.water[index(54, 48)] = 1;
+    frontier_water.world.invalidate();
+
+    for (const char* kind : {"transport_ship", "fishing_ship"}) {
+        for (const Simulation* state : {&frontier_land, &frontier_water}) {
+            Simulation sim = *state;
+            Unit ship;
+            ship.id = sim.next_entity_id++;
+            ship.kind = kind;
+            ship.owner = 1;
+            ship.hp = 60;
+            ship.position = start;
+            sim.units.set(ship.id, ship);
+            if (!sim.order_water_scout(ship.id)) return 1;
+            const Point first_dest = sim.units.get(ship.id)->sail_to;
+            if (first_dest.x != 54 || first_dest.y != 48) return 1;
+            sim.step();
+            const Unit* after_first = sim.units.get(ship.id);
+            if (state == &frontier_land) {
+                if (after_first->position.x != start.x || after_first->has_sail || after_first->mode != "idle") return 1;
+                if (sim.players[1].fog.explored[index(54, 48)] || sim.players[1].fog.explored[index(56, 48)]) return 1;
+                if (!sim.order_water_scout(ship.id)) return 1;
+                const Point second_dest = sim.units.get(ship.id)->sail_to;
+                if (second_dest.x != 56 || second_dest.y != 48) return 1;
+                sim.step();
+                if (sim.units.get(ship.id)->position.x <= start.x) return 1;
+            } else {
+                if (after_first->position.x <= start.x) return 1;
+            }
+        }
+
+        // Fog-off check: full visibility selects a reachable sailable tile and moves toward it.
+        Simulation full_vis = frontier_land;
+        full_vis.fog_enabled = false;
+        std::fill(full_vis.players[1].fog.explored.begin(), full_vis.players[1].fog.explored.end(), 1);
+        Unit ship;
+        ship.id = full_vis.next_entity_id++;
+        ship.kind = kind;
+        ship.owner = 1;
+        ship.hp = 60;
+        ship.position = start;
+        full_vis.units.set(ship.id, ship);
+        if (!full_vis.order_water_scout(ship.id)) return 1;
+        const Point fv_dest = full_vis.units.get(ship.id)->sail_to;
+        if (!full_vis.world.sail_at(tile_coord(fv_dest.x), tile_coord(fv_dest.y))) return 1;
+        if (fv_dest.x != 56 || fv_dest.y != 48) return 1;
+        full_vis.step();
+        if (full_vis.units.get(ship.id)->position.x <= start.x) return 1;
+    }
+
     std::cout << "water scout destination independent of hidden terrain; movement respects terrain\n";
     return 0;
 }
