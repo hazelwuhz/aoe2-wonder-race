@@ -64,8 +64,13 @@ def spec(tasks):
 
 
 def vectors():
-    lines = [l.split() for l in open(VEC_FILE) if l.strip()]
-    return np.array([float(v) for v in lines[0]]), np.array([float(v) for v in lines[1]])
+    if os.path.exists(VEC_FILE):
+        lines = [l.split() for l in open(VEC_FILE) if l.strip()]
+        return np.array([float(v) for v in lines[0]]), np.array([float(v) for v in lines[1]])
+    vdir = os.path.join(OUT, "vectors")
+    s_vals = open(os.path.join(vdir, "start.vec")).read().split()
+    f_vals = open(os.path.join(vdir, "all_fixes.vec")).read().split()
+    return np.array([float(v) for v in s_vals]), np.array([float(v) for v in f_vals])
 
 
 class Engine:
