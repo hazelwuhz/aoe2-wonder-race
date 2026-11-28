@@ -1108,38 +1108,70 @@ static int test_transport_reachable_unload(const std::string& mechanics) {
 }
 
 static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for_wonder) {
+    auto setup_island = [&](Simulation& sim) -> std::pair<int, int> {
+        sim.world.resources = {};
+        auto* town = sim.tc(1);
+        if (!town || sim.villagers.order.size() < 2) return {-1, -1};
+        town->position = {20, 40};
+        for (int y = 0; y < sim.world.height; ++y)
+            for (int x = 0; x < sim.world.width; ++x)
+                sim.world.water[y * sim.world.width + x] = x >= 44 && x <= 47;
+        const int first = sim.villagers.order[0];
+        const int second = sim.villagers.order[1];
+        sim.villagers.get(first)->position = {60, 40};
+        sim.villagers.get(second)->position = {61, 40};
+
+        Building mine;
+        mine.id = sim.next_entity_id++;
+        mine.kind = "mining_camp";
+        mine.position = {58, 44};
+        mine.width = mine.height = 2;
+        sim.world.buildings.set(mine.id, mine);
+
+        ResourceNode tree;
+        tree.id = sim.next_entity_id++;
+        tree.kind = "wood";
+        tree.position = {62, 43};
+        tree.amount = 100;
+        tree.passable = false;
+        sim.world.resources.set(tree.id, tree);
+        sim.players[1].known.set(tree.id, {tree.id, tree.kind, tree.position.x, tree.position.y, tree.amount, true});
+
+        ResourceNode berry;
+        berry.id = sim.next_entity_id++;
+        berry.kind = "berries";
+        berry.position = {54, 43};
+        berry.amount = 125;
+        berry.passable = false;
+        sim.world.resources.set(berry.id, berry);
+        sim.players[1].known.set(berry.id, {berry.id, berry.kind, berry.position.x, berry.position.y, berry.amount, true});
+
+        sim.players[1].stock[static_cast<int>(Resource::Wood)] = 500;
+        if (saving_for_wonder) sim.players[1].age = "imperial";
+        sim.world.invalidate();
+        return {first, second};
+    };
+
+    if (!saving_for_wonder) {
+        Simulation off_sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+        if (off_sim.v16_camps) {
+            std::cerr << "Expected v16_camps to default to false\n";
+            return 1;
+        }
+        if (setup_island(off_sim).first < 0) return 1;
+        Policy off_pol = Policy::prior_rule();
+        off_pol.initialized = true;
+        off_pol.update(off_sim);
+        if (off_sim.probes["v16_satellite:lumber_camp"] != 0 || off_sim.probes["v16_satellite:mill"] != 0) {
+            std::cerr << "Default v16_camps=false should not order satellite camps\n";
+            return 1;
+        }
+    }
+
     Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
     sim.v16_camps = true;
-    sim.world.resources = {};
-    auto* town = sim.tc(1);
-    if (!town || sim.villagers.order.size() < 2) return 1;
-    town->position = {20, 40};
-    for (int y = 0; y < sim.world.height; ++y)
-        for (int x = 0; x < sim.world.width; ++x)
-            sim.world.water[y * sim.world.width + x] = x >= 44 && x <= 47;
-    const int first = sim.villagers.order[0];
-    const int second = sim.villagers.order[1];
-    sim.villagers.get(first)->position = {60, 40};
-    sim.villagers.get(second)->position = {61, 40};
-
-    Building mine;
-    mine.id = sim.next_entity_id++;
-    mine.kind = "mining_camp";
-    mine.position = {58, 44};
-    mine.width = mine.height = 2;
-    sim.world.buildings.set(mine.id, mine);
-
-    ResourceNode tree;
-    tree.id = sim.next_entity_id++;
-    tree.kind = "wood";
-    tree.position = {62, 43};
-    tree.amount = 100;
-    tree.passable = false;
-    sim.world.resources.set(tree.id, tree);
-    sim.players[1].known.set(tree.id, {tree.id, tree.kind, tree.position.x, tree.position.y, tree.amount, true});
-    sim.players[1].stock[static_cast<int>(Resource::Wood)] = 500;
-    if (saving_for_wonder) sim.players[1].age = "imperial";
-    sim.world.invalidate();
+    auto [first, second] = setup_island(sim);
+    if (first < 0) return 1;
 
     Policy policy = Policy::prior_rule();
     policy.initialized = true;
@@ -1148,25 +1180,34 @@ static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for
         policy.wonder_reserve = true;
     }
     policy.update(sim);
-    const auto built_lumber_camps = sim.probes["v16_satellite:lumber_camp"];
-    if (built_lumber_camps != 1) {
-        std::cerr << "Expected a lumber camp on the island with a mining camp\n";
+    if (sim.probes["v16_satellite:lumber_camp"] != 1 || sim.probes["v16_satellite:mill"] != 0) {
+        std::cerr << "Expected exactly one lumber camp first on the island with a mining camp\n";
         return 1;
     }
-    for (int id : {first, second}) {
-        auto* worker = sim.villagers.get(id);
-        worker->mode = VMode::Idle;
-        worker->target_id = -1;
-        worker->path.clear();
-    }
+    auto reset_workers = [&]() {
+        for (int id : {first, second}) {
+            auto* worker = sim.villagers.get(id);
+            worker->mode = VMode::Idle;
+            worker->target_id = -1;
+            worker->path.clear();
+        }
+    };
+    reset_workers();
     sim.time += 10;
     policy.update(sim);
-    if (sim.probes["v16_satellite:lumber_camp"] != 1) {
-        std::cerr << "A pending lumber camp should prevent a duplicate order\n";
+    if (sim.probes["v16_satellite:lumber_camp"] != 1 || sim.probes["v16_satellite:mill"] != 1) {
+        std::cerr << "Expected pending lumber camp to block duplicate lumber camp and next visit to order one mill\n";
+        return 1;
+    }
+    reset_workers();
+    sim.time += 10;
+    policy.update(sim);
+    if (sim.probes["v16_satellite:lumber_camp"] != 1 || sim.probes["v16_satellite:mill"] != 1) {
+        std::cerr << "Pending lumber camp and mill foundations should prevent duplicate orders\n";
         return 1;
     }
     if (saving_for_wonder) std::cout << "satellite camp can help fund an unaffordable Wonder\n";
-    else std::cout << "satellite camps cover their own resource types\n";
+    else std::cout << "satellite camps cover lumber and mill resource types without duplicates\n";
     return 0;
 }
 
