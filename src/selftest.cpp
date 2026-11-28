@@ -2735,6 +2735,153 @@ static int test_open_loop_sequences() {
     return 0;
 }
 
+static int test_monk_known_relics(const std::string& mechanics) {
+    auto prepare = [&](bool fog) {
+        Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+        sim.world.resources = {};
+        sim.players[1].known = {};
+        sim.units = {};
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        sim.world.unbuildable.clear();
+        sim.world.invalidate();
+        for (double& stock : sim.players[1].stock) stock = 0;
+        sim.players[1].age = "castle";
+        if (!sim.players[1].fog.explored.empty()) {
+            std::fill(sim.players[1].fog.explored.begin(), sim.players[1].fog.explored.end(), 1);
+            std::fill(sim.players[1].fog.visible.begin(), sim.players[1].fog.visible.end(), 0);
+        }
+        Building monastery;
+        monastery.id = sim.next_entity_id++;
+        monastery.kind = "monastery";
+        monastery.position = {8, 12};
+        monastery.width = monastery.height = 3;
+        sim.world.buildings.set(monastery.id, monastery);
+        return sim;
+    };
+    auto add_relic = [](Simulation& sim, double x, double y) {
+        ResourceNode relic;
+        relic.id = sim.next_entity_id++;
+        relic.kind = "relic";
+        relic.position = {x, y};
+        relic.amount = 1;
+        relic.alive = true;
+        relic.mode = "idle";
+        sim.world.resources.set(relic.id, relic);
+        return relic;
+    };
+    auto remember = [](Simulation& sim, const ResourceNode& relic) {
+        sim.players[1].known.set(relic.id, {relic.id, relic.kind, relic.position.x, relic.position.y, relic.amount, true});
+    };
+    auto hide = [](Simulation& sim, const ResourceNode& relic) {
+        FogMap& fog = sim.players[1].fog;
+        if (fog.explored.empty()) return;
+        const int x = static_cast<int>(relic.position.x);
+        const int y = static_cast<int>(relic.position.y);
+        if (x < 0 || y < 0 || x >= fog.width || y >= fog.height) return;
+        fog.explored[static_cast<size_t>(y * fog.width + x)] = 0;
+    };
+    auto add_monk = [](Simulation& sim) {
+        Unit monk;
+        monk.id = sim.next_entity_id++;
+        monk.kind = "monk";
+        monk.owner = 1;
+        monk.hp = monk.max_hp = 30;
+        monk.position = {14, 14};
+        monk.mode = "idle";
+        sim.units.set(monk.id, monk);
+        return monk.id;
+    };
+    auto decide = [](Simulation& sim) {
+        Policy policy = Policy::boom_rule();
+        policy.initialized = true;
+        policy.update(sim);
+    };
+
+    Simulation base = prepare(true);
+    ResourceNode near = add_relic(base, 18, 14);
+    ResourceNode far = add_relic(base, 48, 14);
+    hide(base, near);
+    remember(base, far);
+    const int monk_id = add_monk(base);
+
+    Simulation hidden = base;
+    decide(hidden);
+    const Unit* sent = hidden.units.get(monk_id);
+    const ResourceNode* hidden_relic = hidden.world.resources.get(near.id);
+    if (!sent || sent->mode != "fetch" || sent->target != far.id || !hidden_relic || hidden_relic->mode != "idle") {
+        std::cerr << "monk followed a relic the player has not seen\n";
+        return 1;
+    }
+
+    Simulation without = base;
+    without.world.resources.erase(near.id);
+    decide(without);
+    const Unit* same = without.units.get(monk_id);
+    if (!same || same->mode != "fetch" || same->target != far.id) {
+        std::cerr << "removing the hidden relic changed the monk's target\n";
+        return 1;
+    }
+
+    Simulation chasing = base;
+    chasing.world.resources.get(near.id)->mode = "claimed";
+    chasing.world.resources.get(near.id)->target_id = monk_id;
+    Unit* walker = chasing.units.get(monk_id);
+    walker->mode = "fetch";
+    walker->target = near.id;
+    decide(chasing);
+    walker = chasing.units.get(monk_id);
+    const ResourceNode* released = chasing.world.resources.get(near.id);
+    if (!walker || walker->mode != "fetch" || walker->target != far.id || !released || released->mode != "idle" ||
+        released->target_id != -1) {
+        std::cerr << "a monk already walking to a hidden relic did not switch to the known one\n";
+        return 1;
+    }
+
+    Simulation seen = base;
+    remember(seen, near);
+    FogMap& seen_fog = seen.players[1].fog;
+    seen_fog.explored[static_cast<size_t>(14 * seen_fog.width + 18)] = 1;
+    decide(seen);
+    const Unit* closer = seen.units.get(monk_id);
+    if (!closer || closer->mode != "fetch" || closer->target != near.id) {
+        std::cerr << "a seen relic should be preferred when it is closer\n";
+        return 1;
+    }
+
+    Simulation open = prepare(false);
+    ResourceNode open_near = add_relic(open, 18, 14);
+    add_relic(open, 48, 14);
+    const int open_monk = add_monk(open);
+    decide(open);
+    const Unit* nearest = open.units.get(open_monk);
+    if (!nearest || nearest->mode != "fetch" || nearest->target != open_near.id) {
+        std::cerr << "full vision should still take the nearest relic\n";
+        return 1;
+    }
+
+    Simulation unseen = prepare(true);
+    ResourceNode only = add_relic(unseen, 18, 14);
+    hide(unseen, only);
+    unseen.players[1].stock[static_cast<int>(Resource::Gold)] = unseen.mechanics["monk"]["cost"].num("gold");
+    const double gold = unseen.players[1].stock[static_cast<int>(Resource::Gold)];
+    decide(unseen);
+    bool queued_monk = false;
+    for (const auto& item : unseen.players[1].side_queue)
+        if (item.kind == "monk") queued_monk = true;
+    bool monk_unit = false;
+    for (int id : unseen.units.order) {
+        const Unit* unit = unseen.units.get(id);
+        if (unit && unit->kind == "monk") monk_unit = true;
+    }
+    if (queued_monk || monk_unit || unseen.players[1].stock[static_cast<int>(Resource::Gold)] != gold ||
+        unseen.world.resources.get(only.id)->mode != "idle") {
+        std::cerr << "an unseen relic caused a monk to be trained or claimed\n";
+        return 1;
+    }
+    std::cout << "monks take known relics and leave hidden ones\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -2752,6 +2899,7 @@ int main(int argc, char** argv) {
     if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);
     if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
     if (cmd == "relic-monk-housing" && argc == 3) return test_relic_monk_housing(argv[2]);
+    if (cmd == "monk-known-relic" && argc == 3) return test_monk_known_relics(argv[2]);
     if (cmd == "buy-age-building-wood" && argc == 3) return test_buy_age_building_wood(argv[2]);
     if (cmd == "ice-import" && argc == 3) return test_ice_import(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);

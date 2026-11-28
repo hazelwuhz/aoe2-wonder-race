@@ -3447,15 +3447,40 @@ void Policy::relic_monks(Simulation& sim) {
         if (b && b->owner == player && b->kind == "monastery" && b->complete()) monastery = b;
     }
     if (!monastery) return;
+    // Fog uses the same known-node list as villager gathering. An unseen relic
+    // is not a destination, and it does not justify training a monk.
+    auto seen_relic = [&](const ResourceNode& node) {
+        if (!sim.fog_enabled || pl(sim).fog.explored.empty()) return true;
+        const KnownNode* known = pl(sim).known.get(node.id);
+        return known && known->kind == "relic" && known->amount > 0;
+    };
+    auto stop_unseen_fetch = [&](Unit& monk) {
+        if (monk.mode != "fetch") return;
+        ResourceNode* target = monk.target >= 0 ? sim.world.resources.get(monk.target) : nullptr;
+        if (!target || target->kind != "relic" || target->mode == "carried" || seen_relic(*target)) return;
+        if (target->mode == "claimed" && target->target_id == monk.id) {
+            target->mode = "idle";
+            target->target_id = -1;
+        }
+        monk.mode = "idle";
+        monk.target = -1;
+        monk.path.clear();
+    };
     std::vector<ResourceNode*> idle;
     bool any_free = false;
     for (int id : sim.world.resources.order) {
         ResourceNode* n = sim.world.resources.get(id);
-        if (!n || n->kind != "relic" || n->mode == "garrisoned") continue;
+        if (!n || n->kind != "relic" || n->mode == "garrisoned" || !seen_relic(*n)) continue;
         any_free = true;
         if (n->mode == "idle") idle.push_back(n);
     }
-    if (!any_free) return;
+    if (!any_free) {
+        for (int id : sim.units.order) {
+            Unit* u = sim.units.get(id);
+            if (u && u->kind == "monk" && u->owner == player && u->hp > 0) stop_unseen_fetch(*u);
+        }
+        return;
+    }
     std::vector<Unit*> monks;
     for (int id : sim.units.order) {
         Unit* u = sim.units.get(id);
@@ -3480,6 +3505,7 @@ void Policy::relic_monks(Simulation& sim) {
         }
     }
     for (Unit* monk : monks) {
+        stop_unseen_fetch(*monk);
         if (monk->mode == "fetch" || monk->mode == "return") continue;
         ResourceNode* carried = nullptr;
         ResourceNode* claimed = nullptr;
@@ -3493,6 +3519,11 @@ void Policy::relic_monks(Simulation& sim) {
             monk->mode = "return";
             monk->target = carried->id;
             continue;
+        }
+        if (claimed && !seen_relic(*claimed)) {
+            claimed->mode = "idle";
+            claimed->target_id = -1;
+            claimed = nullptr;
         }
         if (claimed) {
             monk->mode = "fetch";
