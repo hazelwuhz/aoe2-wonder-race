@@ -4700,6 +4700,168 @@ static int test_known_site_resources(const std::string& mechanics) {
     return 0;
 }
 
+static int test_observation_v2(const std::string& mechanics) {
+    auto fail = [](const char* msg) {
+        std::cerr << "observation-v2: " << msg << "\n";
+        return 1;
+    };
+    const std::pair<const char*, size_t> expected[] = {
+        {"v1", 27}, {"v2", 32}, {"v2_priority", 36}, {"v3", 52}, {"v3_priority", 56}
+    };
+    MacroEnv env(7000, 600, 0.5, false, mechanics, "", 2);
+    for (const auto& [ver, width] : expected) {
+        if (!valid_macro_observation_version(ver)) return fail("valid version rejected");
+        auto names = macro_observation_names(ver);
+        auto scales = macro_observation_scales(ver);
+        auto vals = macro_observation(env, ver);
+        if (names.size() != width || scales.size() != width || vals.size() != width)
+            return fail("schema width mismatch");
+    }
+    if (valid_macro_observation_version("v0")) return fail("invalid version accepted");
+
+    auto idx_of = [](const std::vector<const char*>& names, const std::string& want) -> int {
+        for (size_t i = 0; i < names.size(); ++i)
+            if (want == names[i]) return static_cast<int>(i);
+        return -1;
+    };
+    const auto v2_names = macro_observation_names("v2");
+    if (idx_of(v2_names, "economy_priority") >= 0) return fail("economy_priority remained in default v2");
+
+    // Populate controlled resources, workers across WalkResource/Gather/Return/resume, fishing ships, and buildings.
+    Simulation& sim = env.sim;
+    sim.villagers = {};
+    sim.units = {};
+    auto add_res = [&](const std::string& kind, double x, double y) {
+        ResourceNode n;
+        n.id = sim.next_entity_id++;
+        n.kind = kind;
+        n.position = {x, y};
+        n.amount = 200;
+        n.alive = true;
+        sim.world.resources.set(n.id, n);
+        return n.id;
+    };
+    const int sheep_id = add_res("sheep", 10, 10);
+    const int boar_id  = add_res("boar", 11, 10);
+    const int deer_id  = add_res("deer", 12, 10);
+    const int stone_id = add_res("stone", 13, 10);
+    const int fish_id  = add_res("fish", 14, 10);
+
+    auto add_vil = [&](int owner, VMode mode, int target_id, int resume_id) {
+        Villager v;
+        v.id = sim.next_entity_id++;
+        v.owner = owner;
+        v.position = {10, 10};
+        v.mode = mode;
+        v.target_id = target_id;
+        v.resume_resource_id = resume_id;
+        sim.villagers.set(v.id, v);
+    };
+    add_vil(1, VMode::WalkResource, sheep_id, -1);
+    add_vil(1, VMode::Gather, sheep_id, -1);
+    add_vil(1, VMode::Return, -1, boar_id);       // returning worker via resume_resource_id
+    add_vil(1, VMode::Gather, deer_id, -1);
+    add_vil(1, VMode::WalkResource, stone_id, -1);
+    add_vil(1, VMode::Return, stone_id, -1);
+    add_vil(1, VMode::Gather, fish_id, -1);
+    add_vil(1, VMode::Idle, sheep_id, -1);        // idle must not count
+    add_vil(2, VMode::Gather, sheep_id, -1);      // opponent must not count for player 1
+
+    auto add_ship = [&](int owner, const std::string& mode, double hp) {
+        Unit u;
+        u.id = sim.next_entity_id++;
+        u.owner = owner;
+        u.kind = "fishing_ship";
+        u.mode = mode;
+        u.hp = hp;
+        u.position = {15, 15};
+        sim.units.set(u.id, u);
+    };
+    add_ship(1, "fish", 50);
+    add_ship(1, "fish", 50);
+    add_ship(1, "explore", 50);
+    add_ship(1, "fish", 0);
+    add_ship(2, "fish", 50);
+
+    auto add_bld = [&](int owner, const std::string& kind, double progress, double x, double y) {
+        Building b;
+        b.id = sim.next_entity_id++;
+        b.owner = owner;
+        b.kind = kind;
+        b.position = {x, y};
+        b.width = (kind == "town_center") ? 4 : 2;
+        b.height = b.width;
+        b.progress = progress;
+        b.hp = 100;
+        sim.world.buildings.set(b.id, b);
+        return b.id;
+    };
+    add_bld(1, "lumber_camp", 1.0, 20, 20);
+    add_bld(1, "lumber_camp", 1.0, 23, 20);
+    add_bld(1, "lumber_camp", 0.4, 26, 20);  // incomplete
+    add_bld(2, "lumber_camp", 1.0, 29, 20);  // enemy
+    add_bld(1, "mill", 1.0, 20, 24);
+    add_bld(1, "mining_camp", 1.0, 24, 24);
+    add_bld(1, "mining_camp", 1.0, 27, 24);
+    add_bld(1, "mining_camp", 1.0, 30, 24);
+    add_bld(1, "barracks", 1.0, 20, 28);
+    const int extra_tc = add_bld(1, "town_center", 1.0, 34, 34);
+    add_bld(1, "town_center", 0.2, 40, 34);  // incomplete TC
+    sim.players[1].queue.clear();
+    sim.players[1].town_queues.clear();
+    sim.players[1].town_queues[extra_tc].push_back(ProdItem{"feudal_age", 30});
+
+    env.pol.player = 1;
+    env.pol.priority = "wood";
+    const auto v1 = macro_observation(env, "v1");
+    const auto v2 = macro_observation(env, "v2");
+    const auto v2p = macro_observation(env, "v2_priority");
+    const auto v2p_names = macro_observation_names("v2_priority");
+
+    if (v1[12] != 4.0 / 10.0) return fail("v1 hunt_workers_over_10 changed");
+    if (v2[idx_of(v2_names, "sheep_workers")] != 2.0) return fail("sheep_workers count");
+    if (v2[idx_of(v2_names, "boar_workers")] != 1.0) return fail("boar_workers resume count");
+    if (v2[idx_of(v2_names, "deer_workers")] != 1.0) return fail("deer_workers count");
+    if (v2[idx_of(v2_names, "stone_workers")] != 2.0) return fail("stone_workers walk+return count");
+    if (v2[idx_of(v2_names, "shore_fish_workers")] != 1.0) return fail("shore_fish_workers count");
+    if (v2[idx_of(v2_names, "active_fishing_ships")] != 2.0) return fail("active_fishing_ships count");
+    if (v2[idx_of(v2_names, "completed_lumber_camps")] != 2.0) return fail("completed_lumber_camps count");
+    if (v2[idx_of(v2_names, "completed_mills")] != 1.0) return fail("completed_mills count");
+    if (v2[idx_of(v2_names, "completed_mining_camps")] != 3.0) return fail("completed_mining_camps count");
+    if (v2[idx_of(v2_names, "completed_barracks")] != 1.0) return fail("completed_barracks count");
+    if (v2[idx_of(v2_names, "completed_town_centers")] != 2.0) return fail("completed_town_centers count");
+    if (v2[idx_of(v2_names, "busy_town_centers")] != 1.0) return fail("busy_town_centers count");
+    if (v2[idx_of(v2_names, "tc_queued_age")] != 1.0) return fail("secondary TC age queue flag");
+
+    if (v2p[idx_of(v2p_names, "priority_balanced")] != 0.0 ||
+        v2p[idx_of(v2p_names, "priority_food")] != 0.0 ||
+        v2p[idx_of(v2p_names, "priority_wood")] != 1.0 ||
+        v2p[idx_of(v2p_names, "priority_gold")] != 0.0)
+        return fail("categorical priority ablation one-hot");
+
+    // Player-2 seat observation parity
+    env.pol.player = 2;
+    const auto p2_v2 = macro_observation(env, "v2");
+    if (p2_v2[idx_of(v2_names, "sheep_workers")] != 1.0 ||
+        p2_v2[idx_of(v2_names, "active_fishing_ships")] != 1.0 ||
+        p2_v2[idx_of(v2_names, "completed_lumber_camps")] != 1.0)
+        return fail("player-2 observation failed to isolate owner=2");
+
+    // Softmax logits + probabilities trace check
+    std::vector<double> w_soft{0.5, -0.25, 1.0, 0.5};
+    std::vector<double> phi_soft{1.0, 2.0};
+    std::vector<int> leg_soft{0, 1};
+    std::vector<double> logits, probs;
+    softmax_logits_and_probabilities(w_soft.data(), 2, phi_soft.data(), leg_soft, 0, 2.0, logits, probs);
+    auto tr = make_action_trace("ac@4", 7000, 20, 1, leg_soft, 0, ActionScoreKind::Probability, &probs, 0.0, &logits);
+    if (!tr.has_logits || tr.logits.size() != 2 || std::abs(tr.logits[0] - 2.0) > 1e-12 ||
+        std::abs(tr.logits[1] - 2.0) > 1e-12 || std::abs(tr.legal[0].value - 0.5) > 1e-12)
+        return fail("softmax trace logits and probabilities");
+
+    std::cout << "observation schemas v1/v2/v2_priority/v3/v3_priority and trace logits ok\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -4743,6 +4905,7 @@ int main(int argc, char** argv) {
     if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
     if (cmd == "wood-known" && argc == 3) return test_known_wood(argv[2]);
     if (cmd == "site-known" && argc == 3) return test_known_site_resources(argv[2]);
+    if (cmd == "observation-v2" && argc == 3) return test_observation_v2(argv[2]);
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
     return 2;
 }

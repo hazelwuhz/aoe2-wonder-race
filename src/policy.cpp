@@ -4864,17 +4864,18 @@ void Policy::rebalance(Simulation& sim, int k) {
 std::vector<double> macro_features(MacroEnv& env) {
     Simulation& sim = env.sim;
     const Policy& pol = env.pol;
-    const Player& pl = sim.players[1];
+    const int pid = pol.player;
+    const Player& pl = sim.players[pid];
     int n = 0;
     for (int id : sim.villagers.order)
-        if (const Villager* v = sim.villagers.get(id); v && v->owner == 1) ++n;
+        if (const Villager* v = sim.villagers.get(id); v && v->owner == pid) ++n;
     int age = pl.age == "feudal" ? 1 : pl.age == "castle" ? 2 : pl.age == "imperial" ? 3 : 0;
-    auto workers = [&](const std::vector<std::string>& kinds) { return sim.workers_on(1, kinds); };
+    auto workers = [&](const std::vector<std::string>& kinds) { return sim.workers_on(pid, kinds); };
     int farms = 0;
     bool lumber = false, mill = false, mine = false, barracks = false;
     for (int id : sim.world.buildings.order) {
         const Building* b = sim.world.buildings.get(id);
-        if (!b || b->owner != 1) continue;
+        if (!b || b->owner != pid) continue;
         if (b->kind == "farm") ++farms;
         if (!b->complete()) continue;
         if (b->kind == "lumber_camp") lumber = true;
@@ -4892,7 +4893,7 @@ std::vector<double> macro_features(MacroEnv& env) {
         1.0,
         pl.stock[0] / 500.0, pl.stock[1] / 500.0, pl.stock[2] / 500.0, pl.stock[3] / 500.0,
         n / 60.0,
-        (sim.pop_cap(1) - sim.pop_reserved(1)) / 10.0,
+        (sim.pop_cap(pid) - sim.pop_reserved(pid)) / 10.0,
         (age == 0) ? 1.0 : 0.0, (age == 1) ? 1.0 : 0.0, (age == 2) ? 1.0 : 0.0, (age == 3) ? 1.0 : 0.0,
         sim.time / env.horizon,
         workers({"sheep", "boar", "deer"}) / 10.0,
@@ -4905,9 +4906,135 @@ std::vector<double> macro_features(MacroEnv& env) {
         pl.techs.count("loom") ? 1.0 : 0.0,
         queued ? 1.0 : 0.0,
         age_q ? 1.0 : 0.0,
-        sim.idle_villagers(1).size() / 10.0,
+        sim.idle_villagers(pid).size() / 10.0,
         priority,
     };
+}
+
+bool valid_macro_observation_version(const std::string& version) {
+    return version == "v1" || version == "v2" || version == "v2_priority" ||
+           version == "v3" || version == "v3_priority";
+}
+
+std::vector<const char*> macro_observation_names(const std::string& version) {
+    if (!valid_macro_observation_version(version))
+        throw std::runtime_error("Unknown observation version: " + version);
+    std::vector<const char*> names = {
+        "intercept", "food_stock_over_500", "wood_stock_over_500", "gold_stock_over_500", "stone_stock_over_500",
+        "villagers_over_60", "free_pop_over_10", "dark", "feudal", "castle", "imperial", "elapsed_fraction",
+        "hunt_workers_over_10", "berry_workers_over_8", "wood_workers_over_20", "gold_workers_over_10",
+        "farm_workers_over_15", "farms_over_10", "has_lumber_camp", "has_mill", "has_mining_camp",
+        "has_barracks", "loom", "tc_queue_nonempty", "tc_queued_age", "idle_villagers_over_10", "economy_priority"
+    };
+    if (version == "v1") return names;
+    names[12] = "sheep_workers";
+    names[18] = "completed_lumber_camps";
+    names[19] = "completed_mills";
+    names[20] = "completed_mining_camps";
+    names[21] = "completed_barracks";
+    names[23] = "busy_town_centers";
+    names.pop_back();  // remove ordinal economy_priority
+    for (const char* name : {"boar_workers", "deer_workers", "stone_workers", "shore_fish_workers",
+                             "active_fishing_ships", "completed_town_centers"})
+        names.push_back(name);
+    if (version == "v3" || version == "v3_priority") {
+        for (const char* name : dropoff_access_feature_names()) names.push_back(name);
+    }
+    if (version == "v2_priority" || version == "v3_priority") {
+        for (const char* name : {"priority_balanced", "priority_food", "priority_wood", "priority_gold"})
+            names.push_back(name);
+    }
+    return names;
+}
+
+std::vector<double> macro_observation_scales(const std::string& version) {
+    if (!valid_macro_observation_version(version))
+        throw std::runtime_error("Unknown observation version: " + version);
+    std::vector<double> scales = {
+        1.0, 500.0, 500.0, 500.0, 500.0,
+        60.0, 10.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+        10.0, 8.0, 20.0, 10.0,
+        15.0, 10.0, 1.0, 1.0, 1.0,
+        1.0, 1.0, 1.0, 1.0, 10.0, 1.0
+    };
+    if (version == "v1") return scales;
+    scales[12] = 1.0;  // sheep_workers raw count
+    scales.pop_back(); // remove ordinal economy_priority
+    for (int i = 0; i < 6; ++i) scales.push_back(1.0);
+    if (version == "v3" || version == "v3_priority") {
+        scales.insert(scales.end(), dropoff_access_feature_names().size(), 1.0);
+    }
+    if (version == "v2_priority" || version == "v3_priority") {
+        scales.insert(scales.end(), 4, 1.0);
+    }
+    return scales;
+}
+
+std::vector<double> macro_observation(MacroEnv& env, const std::string& version) {
+    if (!valid_macro_observation_version(version))
+        throw std::runtime_error("Unknown observation version: " + version);
+    auto values = macro_features(env);
+    if (version == "v1") return values;
+    Simulation& sim = env.sim;
+    const int pid = env.pol.player;
+    std::fill(values.begin() + 18, values.begin() + 22, 0.0);
+    int active_ships = 0;
+    for (int id : sim.world.buildings.order) {
+        const auto* b = sim.world.buildings.get(id);
+        if (!b || b->owner != pid || !b->complete()) continue;
+        if (b->kind == "lumber_camp") ++values[18];
+        else if (b->kind == "mill") ++values[19];
+        else if (b->kind == "mining_camp") ++values[20];
+        else if (b->kind == "barracks") ++values[21];
+    }
+    for (int id : sim.units.order) {
+        const auto* u = sim.units.get(id);
+        if (u && u->owner == pid && u->hp > 0 && u->kind == "fishing_ship" && u->mode == "fish")
+            ++active_ships;
+    }
+    values[12] = sim.workers_on(pid, {"sheep"});
+    sim.tc(pid);
+    values[23] = sim.busy_town_centers(pid);
+    bool any_age_q = false;
+    const Player& pl = sim.players[pid];
+    auto has_age_front = [](const std::vector<ProdItem>& q) {
+        return !q.empty() && q.front().kind.size() >= 4 && q.front().kind.rfind("_age") == q.front().kind.size() - 4;
+    };
+    if (values[23] > 0) {
+        if (const Building* primary = sim.world.buildings.get(pl.tc_id);
+            primary && primary->owner == pid && primary->kind == "town_center" && primary->complete()) {
+            any_age_q = any_age_q || has_age_front(pl.queue);
+        }
+        for (const auto& kv : pl.town_queues) {
+            if (kv.first == pl.tc_id) continue;
+            const Building* center = sim.world.buildings.get(kv.first);
+            if (center && center->owner == pid && center->kind == "town_center" && center->complete())
+                any_age_q = any_age_q || has_age_front(kv.second);
+        }
+    }
+    values[24] = any_age_q ? 1.0 : 0.0;
+    values.pop_back();  // remove ordinal economy_priority
+    values.push_back(sim.workers_on(pid, {"boar"}));
+    values.push_back(sim.workers_on(pid, {"deer"}));
+    values.push_back(sim.workers_on(pid, {"stone"}));
+    values.push_back(sim.workers_on(pid, {"fish"}));
+    values.push_back(active_ships);
+    values.push_back(sim.completed_town_centers(pid));
+    if (version == "v3" || version == "v3_priority") {
+        for (double distance : dropoff_access_features(sim, pid)) values.push_back(distance);
+    }
+    if (version == "v2_priority" || version == "v3_priority") {
+        const std::string& pr = env.pol.priority;
+        const bool is_food = (pr == "food");
+        const bool is_wood = (pr == "wood");
+        const bool is_gold = (pr == "gold");
+        const bool is_bal  = (!is_food && !is_wood && !is_gold);
+        values.push_back(is_bal ? 1.0 : 0.0);
+        values.push_back(is_food ? 1.0 : 0.0);
+        values.push_back(is_wood ? 1.0 : 0.0);
+        values.push_back(is_gold ? 1.0 : 0.0);
+    }
+    return values;
 }
 
 const std::vector<const char*>& dropoff_access_feature_names() {

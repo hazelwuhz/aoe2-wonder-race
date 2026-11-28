@@ -125,82 +125,28 @@ private:
 namespace rl {
 
 // --------------------------------------------------------------------- constants
-static const char* observation_version = "v1";
+static std::string observation_version = "v1";
 static bool trace_inputs = false;
-static const std::vector<const char*> feature_names_v1 = {
-    "intercept", "food_stock_over_500", "wood_stock_over_500", "gold_stock_over_500", "stone_stock_over_500",
-    "villagers_over_60", "free_pop_over_10", "dark", "feudal", "castle", "imperial", "elapsed_fraction",
-    "hunt_workers_over_10", "berry_workers_over_8", "wood_workers_over_20", "gold_workers_over_10",
-    "farm_workers_over_15", "farms_over_10", "has_lumber_camp", "has_mill", "has_mining_camp",
-    "has_barracks", "loom", "tc_queue_nonempty", "tc_queued_age", "idle_villagers_over_10", "economy_priority"
-};
-static std::vector<const char*> feature_names = feature_names_v1;
+static std::vector<const char*> feature_names = macro_observation_names("v1");
+static std::vector<double> feature_scales = macro_observation_scales("v1");
 static int feature_count = static_cast<int>(feature_names.size());
+static double H = 3600.0;  // horizon (seconds)
 
-static void select_observation_v2() {
-    observation_version = "v2";
-    feature_names[12] = "sheep_workers";
-    feature_names[18] = "completed_lumber_camps";
-    feature_names[19] = "completed_mills";
-    feature_names[20] = "completed_mining_camps";
-    feature_names[21] = "completed_barracks";
-    feature_names[23] = "busy_town_centers";
-    feature_names.pop_back();
-    for (const char* name : {"boar_workers", "deer_workers", "stone_workers", "shore_fish_workers",
-                             "active_fishing_ships", "completed_town_centers"})
-        feature_names.push_back(name);
-    feature_count = static_cast<int>(feature_names.size());
-}
-
-static void select_observation_v3() {
-    select_observation_v2();
-    observation_version = "v3";
-    for (const char* name : dropoff_access_feature_names()) feature_names.push_back(name);
+static void select_observation_schema(const std::string& version) {
+    observation_version = version;
+    feature_names = macro_observation_names(version);
+    feature_scales = macro_observation_scales(version);
     feature_count = static_cast<int>(feature_names.size());
 }
 
 static std::vector<double> observation(MacroEnv& env) {
-    auto values = macro_features(env);
-    if (feature_count == static_cast<int>(feature_names_v1.size())) return values;
-    auto& sim = env.sim;
-    std::fill(values.begin() + 18, values.begin() + 22, 0.0);
-    int active_ships = 0;
-    for (int id : sim.world.buildings.order) {
-        const auto* b = sim.world.buildings.get(id);
-        if (!b || b->owner != 1 || !b->complete()) continue;
-        if (b->kind == "lumber_camp") ++values[18];
-        else if (b->kind == "mill") ++values[19];
-        else if (b->kind == "mining_camp") ++values[20];
-        else if (b->kind == "barracks") ++values[21];
-    }
-    for (int id : sim.units.order) {
-        const auto* u = sim.units.get(id);
-        if (u && u->owner == 1 && u->hp > 0 && u->kind == "fishing_ship" && u->mode == "fish")
-            ++active_ships;
-    }
-    values[12] = sim.workers_on(1, {"sheep"});
-    // Attach the primary queue to the current Town Center, then count every
-    // completed center that has its own production or research.
-    sim.tc(1);
-    values[23] = sim.busy_town_centers(1);
-    if (!values[23]) values[24] = 0;
-    values.pop_back();
-    values.push_back(sim.workers_on(1, {"boar"}));
-    values.push_back(sim.workers_on(1, {"deer"}));
-    values.push_back(sim.workers_on(1, {"stone"}));
-    values.push_back(sim.workers_on(1, {"fish"}));
-    values.push_back(active_ships);
-    values.push_back(sim.completed_town_centers(1));
-    if (std::string(observation_version) == "v3") {
-        for (double distance : dropoff_access_features(sim, 1)) values.push_back(distance);
-    }
+    auto values = macro_observation(env, observation_version);
     if (static_cast<int>(values.size()) != feature_count)
-        throw std::runtime_error("observation width does not match " + std::string(observation_version));
+        throw std::runtime_error("observation width does not match " + observation_version);
     return values;
 }
-static constexpr int    A  = 67;      // macro_action count
+static int              A  = 59;      // set from macro_action_names().size() at startup
 static constexpr int    S  = 672;     // agg state space: 4×7×2×6×2
-static constexpr double H  = 3600.0;  // horizon (seconds)
 static const char* k_mech = AOE2_REVISED_DIR "/data/mechanics.json";
 
 // --------------------------------------------------------------------- types
@@ -521,6 +467,8 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
 struct DefinedScores {
     ActionScoreKind kind = ActionScoreKind::Undefined;
     std::vector<double> values;
+    bool has_logits = false;
+    std::vector<double> logits;
 };
 
 static void tree_action_scores(const ExtraTreesModel& trees, const std::vector<double>& phi,
@@ -603,9 +551,10 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
 
     if (kind == PolicyType::Softmax) {
         if (scored) {
-            softmax_probabilities(params.W.data(), feature_count, phi.data(), legal, prior, params.beta,
-                                  scored->values);
+            softmax_logits_and_probabilities(params.W.data(), feature_count, phi.data(), legal, prior, params.beta,
+                                             scored->logits, scored->values);
             scored->kind = ActionScoreKind::Probability;
+            scored->has_logits = true;
         }
         if (explored >= 0) return explored;
         std::vector<double> z(legal.size());
@@ -667,8 +616,10 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
             if (with_scores) {
                 const std::vector<double>* values =
                     scored.kind == ActionScoreKind::Undefined ? nullptr : &scored.values;
+                const std::vector<double>* logits =
+                    scored.has_logits ? &scored.logits : nullptr;
                 step.trace = make_action_trace(checkpoint, map_seed, tick, player, step.legal, act,
-                                               scored.kind, values, eps);
+                                               scored.kind, values, eps, logits);
                 step.has_trace = true;
             }
             traj.push_back(std::move(step));
@@ -710,8 +661,69 @@ run_round(const std::vector<Task>& train, int done, int nb, PolicyType kind,
     return results;
 }
 
+static JV serialize_checkpoint(PolicyType kind, const Params& p) {
+    JV ck;
+    if (kind == PolicyType::QTab) {
+        ck["kind"] = "q_tab";
+        ck["agg_state_version"] = "v1_672";
+        ck["n_states"] = S;
+        ck["n_actions"] = A;
+        JV q = JV::array();
+        for (double v : p.Q) q.push_back(JV(v));
+        ck["Q"] = std::move(q);
+    } else if (kind == PolicyType::QLin) {
+        ck["kind"] = "q_lin";
+        ck["observation_version"] = observation_version;
+        ck["n_actions"] = A;
+        ck["n_features"] = feature_count;
+        JV w = JV::array();
+        for (double v : p.W) w.push_back(JV(v));
+        ck["W"] = std::move(w);
+    } else if (kind == PolicyType::Softmax) {
+        ck["kind"] = "softmax";
+        ck["observation_version"] = observation_version;
+        ck["critic_version"] = observation_version;
+        ck["n_actions"] = A;
+        ck["n_features"] = feature_count;
+        ck["beta"] = p.beta;
+        JV w = JV::array();
+        for (double v : p.W) w.push_back(JV(v));
+        ck["W"] = std::move(w);
+        if (!p.w.empty()) {
+            JV cw = JV::array();
+            for (double v : p.w) cw.push_back(JV(v));
+            ck["critic_w"] = std::move(cw);
+        }
+    } else if (kind == PolicyType::QTrees && p.trees) {
+        ck["kind"] = "extra_trees";
+        ck["observation_version"] = observation_version;
+        ck["n_features"] = p.trees->n_features;
+        ck["n_trees"] = static_cast<int>(p.trees->trees.size());
+        JV trees = JV::array();
+        for (const auto& t : p.trees->trees) {
+            JV nodes = JV::array();
+            for (const auto& nd : t.nodes) {
+                JV row = JV::array();
+                row.push_back(JV(nd.feature));
+                row.push_back(JV(static_cast<double>(nd.threshold)));
+                row.push_back(JV(static_cast<double>(nd.leaf_val)));
+                row.push_back(JV(nd.left));
+                row.push_back(JV(nd.right));
+                nodes.push_back(std::move(row));
+            }
+            trees.push_back(std::move(nodes));
+        }
+        ck["trees"] = std::move(trees);
+    } else if (kind == PolicyType::Prior) {
+        ck["kind"] = "prior_checklist";
+    } else {
+        ck["kind"] = "random_legal";
+    }
+    return ck;
+}
+
 static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params& eval_params,
-                   int workers, const std::string& checkpoint) {
+                   int workers, const std::string& checkpoint, int episode_num = 0) {
     Params ep = eval_params;
     ep.greedy = true;
     int n = static_cast<int>(test.size());
@@ -766,11 +778,19 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
         g["action_counts"]    = acounts;
         if (trace_inputs) {
             JV decisions = JV::array();
+            JV final_outcome;
+            final_outcome["wonder"] = (r.wonder >= 0) ? JV(r.wonder) : JV(nullptr);
+            final_outcome["fitness"] = r.fitness_val;
+            final_outcome["age"] = r.age;
             for (const auto& step : all_res[i].traj) {
                 JV row;
                 row["time"] = step.time;
                 row["action"] = step.action;
                 row["prior"] = step.prior_action;
+                row["map"] = test[i].map;
+                row["civ"] = test[i].civ;
+                row["episode"] = episode_num;
+                row["temperature"] = 0.0;
                 row["inputs"] = JV::array();
                 for (double value : step.phi) row["inputs"].push_back(JV(value));
                 row["legal"] = JV::array();
@@ -784,13 +804,21 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
                     if (step.trace.kind == ActionScoreKind::Undefined) {
                         row["score_kind"] = JV(nullptr);
                         row["scores"] = JV(nullptr);
+                        row["logits"] = JV(nullptr);
                     } else {
                         row["score_kind"] = action_score_kind_name(step.trace.kind);
                         row["scores"] = JV::array();
                         for (const auto& item : step.trace.legal)
                             row["scores"].push_back(JV(item.value));
+                        if (step.trace.has_logits) {
+                            row["logits"] = JV::array();
+                            for (double lg : step.trace.logits) row["logits"].push_back(JV(lg));
+                        } else {
+                            row["logits"] = JV(nullptr);
+                        }
                     }
                 }
+                row["outcome"] = final_outcome;
                 decisions.push_back(row);
             }
             g["decisions"] = std::move(decisions);
@@ -805,6 +833,7 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
     ev["castle_rate"]   = static_cast<double>(n_castle) / n;
     ev["imperial_rate"] = static_cast<double>(n_imperial) / n;
     ev["checkpoint"]    = checkpoint;
+    ev["checkpoint_params"] = serialize_checkpoint(kind, eval_params);
     ev["games"]         = games;
     return ev;
 }
@@ -858,7 +887,7 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
 
         if (ckpts.count(done)) {
             Params ep; ep.Q = Q;
-            JV ev = evaluate(test, PolicyType::QTab, ep, workers, "q_tab@" + std::to_string(done));
+            JV ev = evaluate(test, PolicyType::QTab, ep, workers, "q_tab@" + std::to_string(done), done);
             ev["episodes"]     = done;
             ev["train_wall_s"] = wall;
             log.push_back(ev);
@@ -952,7 +981,7 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
 
         if (ckpts.count(done)) {
             Params ep; ep.W = W;
-            JV ev = evaluate(test, PolicyType::QLin, ep, workers, algo + "@" + std::to_string(done));
+            JV ev = evaluate(test, PolicyType::QLin, ep, workers, algo + "@" + std::to_string(done), done);
             ev["episodes"] = done; ev["train_wall_s"] = wall;
             log.push_back(ev);
             std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
@@ -1049,7 +1078,7 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
     }
 
     Params ep; ep.trees = model.get();
-    JV ev = evaluate(test, PolicyType::QTrees, ep, workers, "fqi_trees@12");
+    JV ev = evaluate(test, PolicyType::QTrees, ep, workers, "fqi_trees@12", episodes);
     ev["episodes"]          = episodes;
     ev["train_wall_s"]      = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ev["batch_transitions"] = N;
@@ -1145,7 +1174,7 @@ static JV run_lspi(const std::vector<Task>& train, const std::vector<Task>& test
     }
 
     Params ep; ep.W = Wl;
-    JV ev = evaluate(test, PolicyType::QLin, ep, workers, "lspi@8");
+    JV ev = evaluate(test, PolicyType::QLin, ep, workers, "lspi@8", episodes);
     ev["episodes"]          = episodes;
     ev["train_wall_s"]      = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ev["batch_transitions"] = N;
@@ -1316,8 +1345,8 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                   << " beta " << beta << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
 
         if (ckpts.count(done)) {
-            Params ep; ep.W = W; ep.beta = beta; ep.greedy = true;
-            JV ev = evaluate(test, PolicyType::Softmax, ep, workers, algo + "@" + std::to_string(done));
+            Params ep; ep.W = W; ep.w = w; ep.beta = beta; ep.greedy = true;
+            JV ev = evaluate(test, PolicyType::Softmax, ep, workers, algo + "@" + std::to_string(done), done);
             ev["episodes"] = done; ev["train_wall_s"] = wall;
             log.push_back(ev);
             std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
@@ -1332,11 +1361,23 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
     return out;
 }
 
-// --------------------------------------------------------------------- random-legal baseline
+// --------------------------------------------------------------------- baselines
+static JV run_prior_baseline(const std::vector<Task>& test, int workers) {
+    auto t0 = std::chrono::steady_clock::now();
+    Params p;
+    JV ev = evaluate(test, PolicyType::Prior, p, workers, "prior@0", 0);
+    double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    ev["episodes"] = 0; ev["train_wall_s"] = 0.0;
+    JV evs = JV::array(); evs.push_back(ev);
+    JV out; out["algo"] = "prior"; out["episodes"] = 0; out["wall_s"] = wall;
+    out["evals"] = evs; out["train_curve"] = JV::array();
+    return out;
+}
+
 static JV run_random_legal(const std::vector<Task>& test, int workers) {
     auto t0 = std::chrono::steady_clock::now();
     Params p;
-    JV ev = evaluate(test, PolicyType::Random, p, workers, "random_legal@0");
+    JV ev = evaluate(test, PolicyType::Random, p, workers, "random_legal@0", 0);
     double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ev["episodes"] = 0; ev["train_wall_s"] = 0.0;
     JV evs = JV::array(); evs.push_back(ev);
@@ -1351,6 +1392,8 @@ static JV run_random_legal(const std::vector<Task>& test, int workers) {
 int run_rl_train(int argc, char** argv) {
     using namespace rl;
 
+    trace_inputs = false;
+    H = 3600.0;
     std::string algo        = "";
     std::string observations = "v1";
     std::string out_path    = "";
@@ -1382,28 +1425,30 @@ int run_rl_train(int argc, char** argv) {
         else if (a == "--eps")           eps         = std::stod(next());
         else if (a == "--gamma")         gae_gamma   = std::stod(next());
         else if (a == "--gae-lambda")    gae_lam     = std::stod(next());
+        else if (a == "--horizon")       H           = std::stod(next());
     }
 
     if (algo.empty()) {
         std::cerr << "usage: aoe2sim rl_train --algo ALGO [options]\n"
-                  << "  ALGO: q_tab|sarsa_lin|q_lin|mc_lin|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet\n"
+                  << "  ALGO: prior|random_legal|q_tab|sarsa_lin|q_lin|mc_lin|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet|reinforce\n"
                   << "  --episodes N    (default 128)\n"
                   << "  --workers N     (default 8)\n"
                   << "  --reward-mode   cpp|fitness|combined (default combined)\n"
                   << "  --tasks FILE    task JSON\n"
-                  << "  --observations v1|v2|v3 (default v1)\n"
+                  << "  --observations v1|v2|v2_priority|v3|v3_priority (default v1)\n"
                   << "  --trace-inputs   record legal actions, the choice, and model scores at each eval decision\n"
+                  << "  --horizon S     episode horizon in game seconds (default 3600)\n"
                   << "  --out FILE      output JSON\n";
         return 1;
     }
 
-    if (observations == "v2") select_observation_v2();
-    else if (observations == "v3") select_observation_v3();
-    else if (observations != "v1") {
+    if (!valid_macro_observation_version(observations)) {
         std::cerr << "Unknown observation version: " << observations << '\n';
         return 1;
     }
-    if ((observations == "v2" || observations == "v3") && algo == "ac_shaped") {
+    select_observation_schema(observations);
+    A = static_cast<int>(macro_action_names().size());
+    if (observations != "v1" && algo == "ac_shaped") {
         PotentialModel model;
         if (!model.load(potential)) {
             std::cerr << "ac_shaped with observation " << observations << " requires a " << feature_count
@@ -1424,6 +1469,7 @@ int run_rl_train(int argc, char** argv) {
 
     std::cout << "rl_train algo=" << algo << " episodes=" << episodes
               << " workers=" << workers << " reward=" << reward_mode
+              << " obs=" << observations
               << " train=" << train_tasks.size() << " test=" << test_tasks.size() << "\n"
               << std::flush;
 
@@ -1442,7 +1488,9 @@ int run_rl_train(int argc, char** argv) {
     else if (ac_algos.count(algo))
         result = run_ac_family(algo, train_tasks, test_tasks, episodes, workers,
                                lr, gae_gamma, gae_lam, reward_mode, potential);
-    else if (algo == "random_legal")
+    else if (algo == "prior")
+        result = run_prior_baseline(test_tasks, workers);
+    else if (algo == "random_legal" || algo == "random")
         result = run_random_legal(test_tasks, workers);
     else {
         std::cerr << "Unknown algo: " << algo << "\n";
@@ -1452,6 +1500,25 @@ int run_rl_train(int argc, char** argv) {
     result["observation_version"] = observation_version;
     result["feature_names"] = JV::array();
     for (const char* name : feature_names) result["feature_names"].push_back(JV(name));
+    result["feature_scales"] = JV::array();
+    for (double scale : feature_scales) result["feature_scales"].push_back(JV(scale));
+    result["worker_semantics"] = "owned villagers in WalkResource, Gather, or Return mode targeting the resource kind, or holding resume_resource_id of that kind; active_fishing_ships counts living owned fishing_ship units in fish mode";
+    if (algo == "q_tab") result["agg_state_version"] = "v1_672";
+    if (ac_algos.count(algo) && algo != "reinforce") result["critic_version"] = observation_version;
+    JV behavior;
+    behavior["algo"] = algo;
+    behavior["reward_mode"] = reward_mode;
+    behavior["horizon_s"] = H;
+    behavior["train_epsilon"] = ac_algos.count(algo) ? 0.0 : ((algo == "fqi_trees" || algo == "lspi") ? 0.3 : ((algo == "prior") ? 0.0 : ((algo == "random_legal" || algo == "random") ? 1.0 : eps)));
+    behavior["train_temperature"] = ac_algos.count(algo) ? 1.0 : 0.0;
+    behavior["eval_epsilon"] = 0.0;
+    behavior["eval_temperature"] = 0.0;
+    behavior["eval_greedy"] = (algo != "random_legal" && algo != "random");
+    behavior["lr"] = lr > 0 ? lr : (algo == "q_tab" ? 0.2 : (lin_algos.count(algo) ? 0.02 : (ac_algos.count(algo) ? 0.03 : 0.0)));
+    behavior["gamma"] = gae_gamma;
+    behavior["gae_lambda"] = gae_lam;
+    behavior["prior_bonus_init"] = (ac_algos.count(algo) && algo != "ac_dirichlet") ? 2.0 : 0.0;
+    result["behavior_policy"] = std::move(behavior);
     if (trace_inputs) {
         result["action_names"] = JV::array();
         for (const auto& name : macro_action_names()) result["action_names"].push_back(JV(name));

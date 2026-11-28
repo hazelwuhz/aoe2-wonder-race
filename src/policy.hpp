@@ -335,6 +335,13 @@ struct MacroEnv {
 const std::vector<std::string>& macro_action_names();
 std::vector<double> macro_features(MacroEnv& env);
 
+// Versioned observation schemas ("v1", "v2", "v2_priority", "v3", "v3_priority").
+// Scales record the divisor applied to raw counts/stocks (1.0 when unscaled or binary/fraction).
+bool valid_macro_observation_version(const std::string& version);
+std::vector<const char*> macro_observation_names(const std::string& version);
+std::vector<double> macro_observation_scales(const std::string& version);
+std::vector<double> macro_observation(MacroEnv& env, const std::string& version);
+
 // Walking distance from villagers assigned to a resource to a completed drop-off
 // that accepts it. Five values per food, wood, gold, and stone: assigned workers,
 // workers with no route, then mean, median, and nearest-rank p90 of the routes
