@@ -8,6 +8,75 @@
 #include <random>
 #include <string>
 
+namespace {
+
+int priced_lots(double stock, double lot) {
+    if (!(stock > 0) || !(lot > 0)) return 0;
+    double n = std::floor(stock / lot + 1e-9);
+    if (n > 1e9) n = 1e9;
+    if (!(n > 0)) return 0;
+    return static_cast<int>(n);
+}
+
+// Gold received from selling `lots` starting at `rate`, stepping down to `floor`.
+double sell_gold(int lots, double rate, double floor_price, double step, double sell_mult) {
+    if (lots <= 0) return 0;
+    if (!(step > 0)) return lots * sell_mult * rate;
+    double gold = 0;
+    for (int i = 0; i < lots; ++i) {
+        gold += sell_mult * rate;
+        if (rate <= floor_price + 1e-12) {
+            gold += sell_mult * rate * (lots - i - 1);
+            break;
+        }
+        rate = std::max(floor_price, rate - step);
+    }
+    return gold;
+}
+
+// Extra food+wood+gold from selling a scored commodity. The commodity itself stays
+// in the caller's stock sum, so only the gold above one lot is added, and only
+// when that trade increases the sum.
+double sell_profit(int lots, double rate, double floor_price, double step, double sell_mult, double lot) {
+    if (lots <= 0) return 0;
+    auto one = [&](double price) {
+        double gold = sell_mult * price;
+        return gold > lot ? gold - lot : 0.0;
+    };
+    if (!(step > 0)) return lots * one(rate);
+    double extra = 0;
+    for (int i = 0; i < lots; ++i) {
+        extra += one(rate);
+        if (rate <= floor_price + 1e-12) {
+            extra += one(rate) * (lots - i - 1);
+            break;
+        }
+        rate = std::max(floor_price, rate - step);
+    }
+    return extra;
+}
+
+// Net food+wood+gold from buying at the floor and walking the price up.
+// Clicks are capped: one macro order sells or buys at most ten lots, and the
+// policy trades at most once per simulation tick after that.
+double buy_profit(int clicks, double floor_price, double ceiling_price, double step, double buy_mult, double lot) {
+    if (clicks <= 0) return 0;
+    double rate = floor_price;
+    double profit = 0;
+    for (int i = 0; i < clicks; ++i) {
+        double cost = buy_mult * rate;
+        if (!(lot > cost)) break;
+        profit += lot - cost;
+        if (!(step > 0)) continue;
+        double next = std::min(ceiling_price, rate + step);
+        if (next <= rate) break;
+        rate = next;
+    }
+    return profit;
+}
+
+}  // namespace
+
 namespace aoe {
 namespace {
 
@@ -19,6 +88,125 @@ double score_state(const MacroEnv& env) {
     else if (p.age == "imperial") s += 8;
     if (p.wonder_done_at >= 0) s += 20;
     return s;
+}
+
+double market_rate(const Simulation& sim, const Json& spec, const char* name) {
+    auto it = sim.market_price.find(name);
+    if (it == sim.market_price.end()) return spec["start_rate"][name].n;
+    return it->second;
+}
+
+// Admissible ceiling on score_state after one MacroEnv::step.
+// Wonder completion adds 20 and Imperial adds 8, so no constant near 23 can
+// cover a market sale on top of those. Resource growth is capped from the
+// stocks, the price curve, population, and the step length instead.
+double score_ceiling(const MacroEnv& env) {
+    if (env.done) return score_state(env);
+    const Simulation& sim = env.sim;
+    const Player& p = sim.players[1];
+    double until = std::min(sim.time + env.interval, env.horizon);
+    double seconds = std::max(0.0, until - sim.time);
+
+    const Json& spec = sim.mechanics["extensions"]["market_trade"];
+    double lot = spec["lot"].n;
+    double sell_mult = spec["sell_multiplier"].n;
+    double buy_mult = spec["buy_multiplier"].n;
+    double step = spec["step"].n;
+    double floor_price = spec["floor"].n;
+    double ceiling_price = spec["ceiling"].n;
+    double food = p.stock[0], wood = p.stock[1], gold = p.stock[2], stone = p.stock[3];
+
+    for (int id : sim.world.buildings.order) {
+        const Building* building = sim.world.buildings.get(id);
+        if (!building || building->owner != 1 || building->complete()) continue;
+        double left = 1.0 - building->progress;
+        if (!(left > 0)) continue;
+        for (const auto& paid : building->cost_paid) {
+            if (paid.first != "food" && paid.first != "wood" && paid.first != "gold" && paid.first != "stone") continue;
+            double refund = paid.second * left;
+            if (paid.first == "food") food += refund;
+            else if (paid.first == "wood") wood += refund;
+            else if (paid.first == "gold") gold += refund;
+            else stone += refund;
+        }
+    }
+    for (int id : sim.villagers.order) {
+        const Villager* villager = sim.villagers.get(id);
+        if (!villager || villager->owner != 1 || !(villager->carried_amount > 0)) continue;
+        if (villager->carried_kind == Resource::Food) food += villager->carried_amount;
+        else if (villager->carried_kind == Resource::Wood) wood += villager->carried_amount;
+        else if (villager->carried_kind == Resource::Gold) gold += villager->carried_amount;
+        else if (villager->carried_kind == Resource::Stone) stone += villager->carried_amount;
+    }
+    for (int id : sim.units.order) {
+        const Unit* unit = sim.units.get(id);
+        if (!unit || unit->owner != 1 || unit->kind != "fishing_ship" || !(unit->carried_amount > 0)) continue;
+        food += unit->carried_amount;
+    }
+
+    int slots = 200;
+    if (sim.mechanics.has("population_ceiling")) slots = static_cast<int>(sim.mechanics["population_ceiling"].n);
+    slots += 10;  // Goths' Imperial population bonus
+    int alive = 0;
+    for (int id : sim.villagers.order)
+        if (const Villager* villager = sim.villagers.get(id); villager && villager->owner == 1) ++alive;
+    for (int id : sim.units.order)
+        if (const Unit* unit = sim.units.get(id); unit && unit->owner == 1) ++alive;
+    slots = std::max(slots, alive);
+
+    // 5/s is above villager work rates (max gather 0.43, build 1), civ multipliers
+    // (max 1.4), fishing with both tech bonuses (~0.5), and trade-cart gold (~1/s).
+    double max_d = std::hypot(static_cast<double>(sim.world.width), static_cast<double>(sim.world.height));
+    double width = std::max(1.0, static_cast<double>(sim.world.width));
+    double trip = spec["trade_cart_coefficient"].n * max_d * (max_d / width + spec["trade_cart_size_term"].n);
+    if (!(trip > 0)) trip = 0;
+    double per_slot = std::max(5.0 * seconds, trip);
+    double produced = slots * per_slot;
+
+    double relic_gold = 0;
+    if (sim.mechanics["resources"].has("relic") && sim.mechanics["resources"]["relic"].has("gold_per_second")) {
+        int relics = 0;
+        for (int id : sim.world.resources.order) {
+            const ResourceNode* node = sim.world.resources.get(id);
+            if (node && node->kind == "relic") ++relics;
+        }
+        relic_gold = relics * sim.mechanics["resources"]["relic"]["gold_per_second"].n * seconds;
+    }
+
+    double food_rate = market_rate(sim, spec, "food");
+    double wood_rate = market_rate(sim, spec, "wood");
+    double stone_rate = market_rate(sim, spec, "stone");
+    // Selling below the floor still clears at the floor after one click. Pricing every
+    // lot at the floor overestimates that first click and matches the rest.
+    double food_sell = std::max(food_rate, floor_price);
+    double wood_sell = std::max(wood_rate, floor_price);
+    double stone_sell = std::max(stone_rate, floor_price);
+    double resources = food + wood + gold + relic_gold;
+    resources += sell_gold(priced_lots(stone, lot), stone_sell, floor_price, step, sell_mult);
+    resources += sell_profit(priced_lots(food, lot), food_sell, floor_price, step, sell_mult, lot);
+    resources += sell_profit(priced_lots(wood, lot), wood_sell, floor_price, step, sell_mult, lot);
+
+    double unit = 1;
+    if (lot > 0) {
+        unit = std::max(unit, sell_mult * food_sell / lot);
+        unit = std::max(unit, sell_mult * wood_sell / lot);
+        unit = std::max(unit, sell_mult * stone_sell / lot);
+    }
+    resources += produced * unit;
+
+    double tick = sim.tick_seconds;
+    int clicks = 10;
+    if (seconds > 0 && tick > 0) clicks += static_cast<int>(std::ceil(seconds / tick));
+    // A price below the floor can be bought as posted. Otherwise the floor is the
+    // cheapest quote, after selling the commodity down. Clicks are shared across
+    // food and wood, so charging both curves is loose.
+    double buy_start = std::min(floor_price, std::min(food_rate, wood_rate));
+    resources += buy_profit(clicks, buy_start, ceiling_price, step, buy_mult, lot);
+    resources += buy_profit(clicks, buy_start, ceiling_price, step, buy_mult, lot);
+    resources += 1;  // one resource of slack for rounding
+
+    // Imperial is the largest age bonus. A Wonder adds 20 at most once.
+    return resources / 5000.0 + 8.0 + 20.0;
 }
 
 int rollout_lookahead(MacroEnv& env, int depth) {
@@ -71,24 +259,17 @@ int forward_search(MacroEnv& env) {
 int branch_and_bound(MacroEnv& env) {
     auto legal = env.legal_indices();
     if (legal.empty()) return env.prior_index();
-    int best_a = legal.front();
-    double best_s = -1e300;
-    // Upper bound: child score + max single-step gain. Dominant term is Wonder
-    // completion (+20); age-up adds at most +3; resources add at most +3 total.
-    // Using +23 keeps the bound admissible while still pruning hopeless branches.
-    static constexpr double MAX_STEP = 23.0;
-    for (int action : legal) {
-        MacroEnv copy = env;
-        copy.step(action);
-        double upper = score_state(copy) + MAX_STEP;
-        if (upper < best_s) continue;
-        double s = forward_value(copy, 1);
-        if (s > best_s) {
-            best_s = s;
-            best_a = action;
-        }
-    }
-    return best_a;
+    // A constant of +3 or +23 is not an upper bound: the next step can finish
+    // a Wonder (+20), reach Imperial (+8 from Dark), and sell stone at the
+    // market ceiling. score_ceiling accounts for those before a branch is cut.
+    return best_branch_and_bound(
+        legal, env, [](MacroEnv& state) { return state.legal_indices(); },
+        [](MacroEnv state, int action) {
+            state.step(action);
+            return state;
+        },
+        [](const MacroEnv& state) { return state.done; }, [](const MacroEnv& state) { return score_state(state); },
+        [](const MacroEnv& state) { return score_ceiling(state); });
 }
 
 int sparse_sampling(MacroEnv& env) {
@@ -160,39 +341,19 @@ int labeled_heuristic(MacroEnv& env) {
 }
 
 int open_loop(MacroEnv& env) {
-    // Open-loop planning: exhaustively search all 3-step action sequences and
-    // return the first action of the best sequence. All future steps are
-    // optimized jointly (not filled with the prior), so the sequence is a
-    // true open-loop plan rather than a one-step lookahead with prior rollout.
-    auto legal = env.legal_indices();
-    if (legal.empty()) return env.prior_index();
-    int best_first = env.prior_index();
-    double best_s = -1e300;
-    for (int a1 : legal) {
-        MacroEnv c1 = env;
-        c1.step(a1);
-        if (c1.done) {
-            double s = score_state(c1);
-            if (s > best_s) { best_s = s; best_first = a1; }
-            continue;
-        }
-        for (int a2 : c1.legal_indices()) {
-            MacroEnv c2 = c1;
-            c2.step(a2);
-            if (c2.done) {
-                double s = score_state(c2);
-                if (s > best_s) { best_s = s; best_first = a1; }
-                continue;
-            }
-            for (int a3 : c2.legal_indices()) {
-                MacroEnv c3 = c2;
-                c3.step(a3);
-                double s = score_state(c3);
-                if (s > best_s) { best_s = s; best_first = a1; }
-            }
-        }
-    }
-    return best_first;
+    // The sequences are fixed when the decision is made. Later simulated states
+    // still carry out those actions, but they do not choose the next action.
+    const std::vector<int> actions = env.legal_indices();
+    if (actions.empty()) return env.prior_index();
+    return best_open_loop_first(
+        actions, 3, env,
+        [](const MacroEnv& state, int action) {
+            MacroEnv next = state;
+            next.step(action);
+            return next;
+        },
+        [](const MacroEnv& state) { return state.done; },
+        [](const MacroEnv& state) { return score_state(state); });
 }
 
 int choose(const std::string& method, MacroEnv& env) {
@@ -220,6 +381,12 @@ void print_end(const Simulation& sim) {
 }
 
 }  // namespace
+
+double macro_score_state(const MacroEnv& env) { return score_state(env); }
+
+double macro_score_ceiling(const MacroEnv& env) { return score_ceiling(env); }
+
+int plan_online_action(const std::string& method, MacroEnv& env) { return choose(method, env); }
 
 void run_online_method(const std::string& method, int seed, double seconds, double tick, bool legacy,
                        const std::string& map, int n_players) {

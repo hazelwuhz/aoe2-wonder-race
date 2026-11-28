@@ -1,0 +1,11 @@
+method prioritized_sweeping
+age imperial
+villagers 70
+population 72
+pop_cap 75
+town_center 1
+wonder_done 3247
+steps 109
+states 57
+update prioritized_sweeping
+wall_s 55.279

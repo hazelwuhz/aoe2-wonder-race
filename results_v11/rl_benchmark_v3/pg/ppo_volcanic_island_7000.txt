@@ -1,0 +1,15 @@
+method ppo
+age feudal
+villagers 70
+population 76
+pop_cap 80
+wonder_done none
+town_center 1
+wonder_buildings 0
+update ppo
+grad_norm 0.00483254
+step_norm 2.77821
+update_note PPO clipped probability ratio, clip 0.2, Adam lr 0.03, 4 epochs
+ppo_fraction_clipped 0.7
+steps 120
+wall_s 57.6182
