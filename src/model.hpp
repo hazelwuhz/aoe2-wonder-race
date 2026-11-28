@@ -103,6 +103,8 @@ struct Building {
     ISet builders;
     int owner = 1;
     double hp = 0;
+    // Closed walls and gates block walking. An open gate stays on the map and does not.
+    bool blocks_movement = true;
     ISet garrison;
     std::unordered_map<std::string, double> cost_paid;
     double arrow_cd = 0;

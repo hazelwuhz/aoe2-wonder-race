@@ -17,7 +17,7 @@ Resource kind_resource(const std::string& k) {
     return Resource::Food;
 }
 bool drops(const Json& mech, const std::string& bkind, const std::string& nkind) {
-    for (auto& x : mech["buildings"][bkind]["dropoff"].a)
+    for (auto& x : building_mechanics(mech, bkind)["dropoff"].a)
         if (x.s == nkind) return true;
     return false;
 }
@@ -637,13 +637,13 @@ void Simulation::advance_construction(double dt) {
         }
         if (active.empty()) continue;
         if (building->progress <= 0) clear_footprint(*building);
-        double build_time = mechanics["buildings"][building->kind]["build_time"].n;
+        double build_time = building_mechanics(mechanics, building->kind)["build_time"].n;
         double n_build = static_cast<double>(active.size());
         if (v17_walk) n_build = std::min(n_build, static_cast<double>(build_spots(*building)));  // v17: one ring of builders
         double work_rate = (n_build + 2) / (3 * build_time);
         building->progress = std::min(1.0, building->progress + work_rate * dt);
         if (!building->complete()) continue;
-        building->hp = mechanics["buildings"][building->kind]["hp"].n;
+        building->hp = building_mechanics(mechanics, building->kind)["hp"].n;
         for (Villager* v : active) {
             v->mode = VMode::Idle;
             v->target_id = -1;
@@ -726,7 +726,7 @@ std::vector<std::tuple<double, double, double>> Simulation::los_sources(int pid)
         const Building* b = world.buildings.get(id);
         if (b && b->owner == pid && b->complete()) {
             Point c = b->center();
-            double los = mechanics["buildings"][b->kind]["los"].n;
+            double los = building_mechanics(mechanics, b->kind)["los"].n;
             if (b->kind == "town_center") los += civ_info(pid).tc_los_add;  // v10 Chinese +7
             src.emplace_back(c.x, c.y, los);
         }
