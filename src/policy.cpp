@@ -1352,11 +1352,12 @@ void Policy::micro(Simulation& sim) {
             if (pushing) {
                 scout_phase = "second";
                 push_distant_deer(*this, sim, unit);
-            } else if (unit->mode == "idle" && sim.fog_enabled) {
-                const bool seek_resources = !sim.legacy_gather_reach && unit->path.empty() &&
-                                            missing_known_resource(pl(sim));
-                const bool still_unexplored = !sim.legacy_gather_reach || pl(sim).fog.explored_fraction() < 1.0;
-                if ((ordered || seek_resources) && still_unexplored && order_safe_unexplored(*this, sim, unit))
+            } else if (unit->mode == "idle" && unit->path.empty() && sim.fog_enabled) {
+                // Resume before Imperial when a known checklist item is still missing.
+                // Legacy gather reach used to wait for the Imperial click.
+                const bool missing = missing_known_resource(pl(sim));
+                const bool still_unexplored = pl(sim).fog.explored_fraction() < 1.0;
+                if ((ordered || missing) && still_unexplored && order_safe_unexplored(*this, sim, unit))
                     scout_phase = "roam";
             }
         }

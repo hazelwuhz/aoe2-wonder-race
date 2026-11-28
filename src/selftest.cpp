@@ -843,6 +843,54 @@ static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for
     return 0;
 }
 
+static int test_scout_resumes_for_unseen_stone(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, true, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    sim.world.invalidate();
+    sim.units = {};
+    sim.time = 500;
+    Unit scout;
+    scout.id = sim.next_entity_id++;
+    scout.kind = "scout";
+    scout.owner = 1;
+    scout.hp = 45;
+    scout.position = {20, 20};
+    scout.mode = "idle";
+    sim.units.set(scout.id, scout);
+    FogMap& fog = sim.players[1].fog;
+    std::fill(fog.explored.begin(), fog.explored.end(), 1);
+    std::fill(fog.visible.begin(), fog.visible.end(), 0);
+    fog.explored[20 * fog.width + 21] = 0;
+    auto known = [&](int id, const char* kind) {
+        KnownNode node;
+        node.id = id;
+        node.kind = kind;
+        node.x = 12;
+        node.y = 12;
+        node.amount = 100;
+        node.alive = true;
+        node.owner = 1;
+        sim.players[1].known.set(id, node);
+    };
+    known(1, "berries");
+    known(2, "wood");
+    known(3, "gold");
+    Policy policy = Policy::boom_rule();
+    policy.initialized = true;
+    policy.scout_phase = "second";
+    policy.scout_started = 0;
+    policy.update(sim);
+    const Unit* ordered = sim.units.get(scout.id);
+    if (!ordered || ordered->mode != "explore" || (ordered->path.empty() && ordered->waypoints.empty())) {
+        std::cerr << "scout stayed idle while stone was still unseen\n";
+        return 1;
+    }
+    std::cout << "scout resumes before Imperial when stone is unseen\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -853,6 +901,7 @@ int main(int argc, char** argv) {
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
     if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
+    if (cmd == "scout-resume" && argc == 3) return test_scout_resumes_for_unseen_stone(argv[2]);
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
     if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);

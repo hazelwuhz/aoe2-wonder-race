@@ -56,3 +56,8 @@ target_compile_options(map_belief_probe PRIVATE -O2 -ffp-contract=off)
 add_executable(rollout_probe EXCLUDE_FROM_ALL tools/rollout_probe.cpp)
 target_link_libraries(rollout_probe PRIVATE aoe2live)
 target_compile_options(rollout_probe PRIVATE -O2 -ffp-contract=off)
+
+add_executable(aoe2selftest EXCLUDE_FROM_ALL src/selftest.cpp)
+target_link_libraries(aoe2selftest PRIVATE aoe2live)
+target_include_directories(aoe2selftest PRIVATE src)
+target_compile_options(aoe2selftest PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function)
