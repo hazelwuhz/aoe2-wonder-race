@@ -3057,6 +3057,265 @@ static int test_town_center_queues(const std::string& mechanics) {
     return 0;
 }
 
+static int test_hunt_known_animals(const std::string& mechanics) {
+    auto prepare = [&](bool fog) {
+        Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+        sim.world.resources = {};
+        sim.players[1].known = {};
+        sim.units = {};
+        sim.players[1].queue.clear();
+        sim.players[1].side_queue.clear();
+        for (double& stock : sim.players[1].stock) stock = 0;
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        sim.world.unbuildable.clear();
+        sim.world.invalidate();
+        sim.world.region_valid = false;
+        if (!sim.players[1].fog.explored.empty()) {
+            std::fill(sim.players[1].fog.explored.begin(), sim.players[1].fog.explored.end(), 1);
+            std::fill(sim.players[1].fog.visible.begin(), sim.players[1].fog.visible.end(), 0);
+        }
+        while (sim.villagers.order.size() > 1) sim.villagers.erase(sim.villagers.order.back());
+        Villager* worker = sim.villagers.order.empty() ? nullptr : sim.villagers.get(sim.villagers.order.front());
+        if (!worker) return sim;
+        worker->position = {34, 36};
+        worker->mode = VMode::Idle;
+        worker->target_id = -1;
+        worker->resume_resource_id = -1;
+        worker->path.clear();
+        worker->carried_amount = 0;
+        worker->has_carried = false;
+        worker->has_retreat = false;
+        auto building = [&](const char* kind, double x, double y) {
+            Building built;
+            built.id = sim.next_entity_id++;
+            built.kind = kind;
+            built.position = {x, y};
+            built.width = built.height = 2;
+            built.owner = 1;
+            built.progress = 1;
+            sim.world.buildings.set(built.id, built);
+        };
+        building("lumber_camp", 2, 2);
+        building("mill", 6, 2);
+        ResourceNode farm;
+        farm.id = sim.next_entity_id++;
+        farm.kind = "farm";
+        farm.owner = 1;
+        farm.amount = 0;
+        farm.passable = true;
+        farm.position = {2, 10};
+        sim.world.resources.set(farm.id, farm);
+        return sim;
+    };
+    auto add_animal = [](Simulation& sim, const char* kind, double x, double y) {
+        ResourceNode node;
+        node.id = sim.next_entity_id++;
+        node.kind = kind;
+        node.position = {x, y};
+        node.amount = 140;
+        node.alive = true;
+        node.passable = true;
+        node.mode = "idle";
+        sim.world.resources.set(node.id, node);
+        return node;
+    };
+    auto remember = [](Simulation& sim, const ResourceNode& node) {
+        KnownNode known;
+        known.id = node.id;
+        known.kind = node.kind;
+        known.x = node.position.x;
+        known.y = node.position.y;
+        known.amount = node.amount;
+        known.visible = true;
+        known.alive = node.alive;
+        known.owner = node.owner;
+        sim.players[1].known.set(node.id, known);
+    };
+    auto hide = [](Simulation& sim, const ResourceNode& node) {
+        FogMap& fog = sim.players[1].fog;
+        if (fog.explored.empty()) return;
+        const int x = static_cast<int>(node.position.x);
+        const int y = static_cast<int>(node.position.y);
+        if (x < 0 || y < 0 || x >= fog.width || y >= fog.height) return;
+        fog.explored[static_cast<size_t>(y * fog.width + x)] = 0;
+    };
+    auto show = [](Simulation& sim, const ResourceNode& node) {
+        FogMap& fog = sim.players[1].fog;
+        if (fog.explored.empty()) return;
+        const int x = static_cast<int>(node.position.x);
+        const int y = static_cast<int>(node.position.y);
+        if (x < 0 || y < 0 || x >= fog.width || y >= fog.height) return;
+        fog.explored[static_cast<size_t>(y * fog.width + x)] = 1;
+    };
+    auto decide = [](Simulation& sim) {
+        Policy policy = Policy::boom_rule();
+        policy.initialized = true;
+        policy.age_farm_cap = 0;
+        Villager* worker = sim.villagers.order.empty() ? nullptr : sim.villagers.get(sim.villagers.order.front());
+        if (worker && worker->mode == VMode::Attack && worker->target_id >= 0) {
+            policy.lure_on = true;
+            policy.lure_boar = worker->target_id;
+            policy.lure_lurer = worker->id;
+            policy.lure_phase = "shoot";
+            policy.lure_tries = 1;
+        }
+        policy.update(sim);
+    };
+    auto hunting = [](const Villager* worker, int target) {
+        return worker && worker->target_id == target &&
+               (worker->mode == VMode::Attack || worker->mode == VMode::WalkResource || worker->mode == VMode::Gather);
+    };
+
+    Simulation base = prepare(true);
+    if (base.villagers.order.empty() || !base.age_requirements_met("feudal_age", 1)) {
+        std::cerr << "hunt fixture is missing a villager or the feudal buildings\n";
+        return 1;
+    }
+    const int worker_id = base.villagers.order.front();
+    ResourceNode hidden = add_animal(base, "boar", 40, 32);
+    ResourceNode known = add_animal(base, "boar", 58, 32);
+    ResourceNode farther = add_animal(base, "boar", 62, 32);
+    hide(base, hidden);
+    remember(base, known);
+    remember(base, farther);
+    const Point town = base.tc_center(1);
+    const double hidden_d = dist(hidden.position, town);
+    const double known_d = dist(known.position, town);
+    const double farther_d = dist(farther.position, town);
+    if (!(hidden_d < 24 && known_d > 24 && farther_d > known_d)) {
+        std::cerr << "hunt fixture distances do not cross the lure radius\n";
+        return 1;
+    }
+
+    Simulation ordered = base;
+    decide(ordered);
+    const Villager* sent = ordered.villagers.get(worker_id);
+    if (!hunting(sent, known.id)) {
+        std::cerr << "hunter followed a boar the player has not seen\n";
+        return 1;
+    }
+
+    Simulation without = base;
+    without.world.resources.erase(hidden.id);
+    decide(without);
+    const Villager* same = without.villagers.get(worker_id);
+    if (!hunting(same, known.id)) {
+        std::cerr << "removing the hidden boar changed the hunter's target\n";
+        return 1;
+    }
+
+    Simulation chasing = base;
+    Villager* attacker = chasing.villagers.get(worker_id);
+    attacker->mode = VMode::Attack;
+    attacker->target_id = hidden.id;
+    decide(chasing);
+    attacker = chasing.villagers.get(worker_id);
+    if (!hunting(attacker, known.id)) {
+        std::cerr << "a villager already attacking a hidden boar did not switch to the known one\n";
+        return 1;
+    }
+
+    Simulation seen = base;
+    remember(seen, hidden);
+    show(seen, hidden);
+    decide(seen);
+    const Villager* closer = seen.villagers.get(worker_id);
+    if (!hunting(closer, hidden.id)) {
+        std::cerr << "a seen boar should be preferred when it is closer\n";
+        return 1;
+    }
+
+    Simulation open = prepare(false);
+    if (open.villagers.order.empty()) return 1;
+    const int open_worker = open.villagers.order.front();
+    ResourceNode open_near = add_animal(open, "boar", 40, 32);
+    add_animal(open, "boar", 58, 32);
+    decide(open);
+    const Villager* nearest = open.villagers.get(open_worker);
+    if (!hunting(nearest, open_near.id)) {
+        std::cerr << "full vision should still take the nearest boar\n";
+        return 1;
+    }
+
+    Simulation unseen = prepare(true);
+    if (unseen.villagers.order.empty()) return 1;
+    const int idle_id = unseen.villagers.order.front();
+    ResourceNode only = add_animal(unseen, "boar", 40, 32);
+    hide(unseen, only);
+    decide(unseen);
+    const Villager* idle = unseen.villagers.get(idle_id);
+    if (hunting(idle, only.id)) {
+        std::cerr << "hunter took a boar the player has not seen\n";
+        return 1;
+    }
+
+    Simulation deer_base = prepare(true);
+    if (deer_base.villagers.order.empty()) return 1;
+    const int deer_worker = deer_base.villagers.order.front();
+    ResourceNode hidden_deer = add_animal(deer_base, "deer", 40, 32);
+    ResourceNode known_deer = add_animal(deer_base, "deer", 58, 32);
+    ResourceNode farther_deer = add_animal(deer_base, "deer", 62, 32);
+    hide(deer_base, hidden_deer);
+    remember(deer_base, known_deer);
+    remember(deer_base, farther_deer);
+
+    Simulation deer_ordered = deer_base;
+    decide(deer_ordered);
+    const Villager* deer_sent = deer_ordered.villagers.get(deer_worker);
+    if (!deer_sent || deer_sent->target_id != known_deer.id ||
+        (deer_sent->mode != VMode::WalkResource && deer_sent->mode != VMode::Gather)) {
+        std::cerr << "hunter followed a deer the player has not seen\n";
+        return 1;
+    }
+
+    Simulation deer_without = deer_base;
+    deer_without.world.resources.erase(hidden_deer.id);
+    decide(deer_without);
+    const Villager* deer_same = deer_without.villagers.get(deer_worker);
+    if (!deer_same || deer_same->target_id != known_deer.id) {
+        std::cerr << "removing the hidden deer changed the hunter's target\n";
+        return 1;
+    }
+
+    Simulation deer_chasing = deer_base;
+    Villager* walker = deer_chasing.villagers.get(deer_worker);
+    walker->mode = VMode::WalkResource;
+    walker->target_id = hidden_deer.id;
+    decide(deer_chasing);
+    walker = deer_chasing.villagers.get(deer_worker);
+    if (!walker || walker->target_id != known_deer.id ||
+        (walker->mode != VMode::WalkResource && walker->mode != VMode::Gather)) {
+        std::cerr << "a villager already walking to a hidden deer did not switch to the known one\n";
+        return 1;
+    }
+
+    Simulation deer_seen = deer_base;
+    remember(deer_seen, hidden_deer);
+    show(deer_seen, hidden_deer);
+    decide(deer_seen);
+    const Villager* deer_closer = deer_seen.villagers.get(deer_worker);
+    if (!deer_closer || deer_closer->target_id != hidden_deer.id) {
+        std::cerr << "a seen deer should be preferred when it is closer\n";
+        return 1;
+    }
+
+    Simulation deer_unseen = prepare(true);
+    if (deer_unseen.villagers.order.empty()) return 1;
+    const int deer_idle_id = deer_unseen.villagers.order.front();
+    ResourceNode only_deer = add_animal(deer_unseen, "deer", 40, 32);
+    hide(deer_unseen, only_deer);
+    decide(deer_unseen);
+    const Villager* deer_idle = deer_unseen.villagers.get(deer_idle_id);
+    if (deer_idle && deer_idle->target_id == only_deer.id &&
+        (deer_idle->mode == VMode::WalkResource || deer_idle->mode == VMode::Gather)) {
+        std::cerr << "hunter took a deer the player has not seen\n";
+        return 1;
+    }
+
+    std::cout << "age-food hunts take known boars and deer and leave hidden ones\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -3069,6 +3328,7 @@ int main(int argc, char** argv) {
     if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
     if (cmd == "explore-hidden" && argc == 3) return test_walk_explore_ignores_hidden_terrain(argv[2]);
     if (cmd == "scout-resume" && argc == 3) return test_scout_resumes_for_unseen_stone(argv[2]);
+    if (cmd == "hunt-known" && argc == 3) return test_hunt_known_animals(argv[2]);
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
     if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);
