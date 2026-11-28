@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iostream>
 #include <memory>
 #include <random>
 #include <set>
@@ -5059,13 +5060,27 @@ static int ucb_pick(const MctsNode& node, double c) {
     return best;
 }
 
+struct MctsEdge {
+    MctsNode* node;
+    int action;
+    double reward;
+};
+
+// Credit the child reached by each edge once. Also incrementing the parent
+// gives an intermediate node a second visit for the same traversal, while its
+// return is stored only once, so the mean and the UCB bonus shrink with depth.
+static void backup_mcts(const std::vector<MctsEdge>& path, double tail) {
+    double running = tail;
+    for (auto it = path.rbegin(); it != path.rend(); ++it) {
+        running += it->reward;
+        MctsNode* child = it->node->child(it->action);
+        child->n += 1;
+        child->total += running;
+    }
+}
+
 static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root) {
-    struct Rec {
-        MctsNode* node;
-        int action;
-        double reward;
-    };
-    std::vector<Rec> path;
+    std::vector<MctsEdge> path;
     MctsNode* node = &root;
     int depth = 0;
     double ret = 0;
@@ -5105,17 +5120,35 @@ static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root)
     }
     double tail = 0;
     if (!env.done) tail = env.run_prior(t_root + search.lookahead);
-    // Each edge is updated once: credit the child node reached by that edge.
-    // The parent's visit count is NOT incremented here; only the traversed child is.
-    // Root visit count stays at sum of its children's visits (implicit).
-    double running = tail;
-    for (auto it = path.rbegin(); it != path.rend(); ++it) {
-        running += it->reward;
-        MctsNode* child = it->node->child(it->action);
-        child->n += 1;
-        child->total += running;
-    }
+    backup_mcts(path, tail);
     (void)ret;
+}
+
+int test_mcts_edge_visits() {
+    // One root→A→B traversal. A pays 0, B pays 3, and the rollout adds 7.
+    // Each node stores one visit and the return from its own action onward.
+    // The root is not an edge destination, so its counter stays at zero.
+    MctsNode root;
+    auto a_node = std::make_unique<MctsNode>();
+    auto b_node = std::make_unique<MctsNode>();
+    MctsNode* a = a_node.get();
+    MctsNode* b = b_node.get();
+    root.children.emplace_back(0, std::move(a_node));
+    a->children.emplace_back(1, std::move(b_node));
+    const std::vector<MctsEdge> path{{&root, 0, 0.0}, {a, 1, 3.0}};
+    backup_mcts(path, 7.0);
+    if (root.n != 0 || a->n != 1 || b->n != 1 || a->total != 10.0 || b->total != 10.0) {
+        std::cerr << "one traversal counted an edge twice\n";
+        return 1;
+    }
+    backup_mcts(path, 7.0);
+    if (root.n != 0 || a->n != 2 || b->n != 2 || a->total != 20.0 || b->total != 20.0 ||
+        a->total / a->n != 10.0) {
+        std::cerr << "a second traversal changed the mean\n";
+        return 1;
+    }
+    std::cout << "mcts backup counts each edge once\n";
+    return 0;
 }
 
 Mcts::Mcts(int sims, uint32_t seed) : n_sims(sims), rng(static_cast<long long>(seed)) {}

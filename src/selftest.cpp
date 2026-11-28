@@ -2580,5 +2580,6 @@ int main(int argc, char** argv) {
     if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
     if (cmd == "pomcp-scout") return test_pomcp_scout();
+    if (cmd == "mcts-visits") return test_mcts_edge_visits();
     return 2;
 }
