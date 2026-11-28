@@ -258,9 +258,11 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
         p.rate_multiplier = civ.rate;
         p.carry_bonus = civ.carry_bonus;
         if (fog) p.fog = FogMap(world.width, world.height);
-        Building* tcb = world.buildings.get(p.tc_id);
+        // Procedural maps store a Town Center at the player id. Imported editor buildings keep
+        // their own ids (1000, 1001, ...), so look the center up by owner instead of by that id.
+        Building* tcb = tc(pid);
         std::vector<Point> spawn;
-        if (tcb && tcb->kind == "town_center" && tcb->owner == pid) {
+        if (tcb) {
             auto adj = adjacent_tiles(building_tiles(*tcb));
             for (auto pt : adj) {
                 int x = static_cast<int>(pt.x), y = static_cast<int>(pt.y);

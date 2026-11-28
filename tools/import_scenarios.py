@@ -69,11 +69,15 @@ def load(job):
     from AoE2ScenarioParser.scenarios.aoe2_de_scenario import AoE2DEScenario
     from AoE2ScenarioParser.datasets.units import UnitInfo
     from AoE2ScenarioParser.datasets.other import OtherInfo
+    from AoE2ScenarioParser.datasets.buildings import BuildingInfo
     NAME = {}
     for E in (UnitInfo, OtherInfo):
         for m in E:
             try: NAME.setdefault(int(m.ID), m.name.lower())
             except Exception: pass
+    # Town Center is building 109. The unit and miscellaneous datasets do not list it,
+    # so a name lookup there dropped every starting Town Center.
+    NAME[int(BuildingInfo.TOWN_CENTER.ID)] = "town_center"
     s = AoE2DEScenario.from_file(path)
     size = s.map_manager.map_size
     ter = s.map_manager.terrain
@@ -87,9 +91,9 @@ def load(job):
     start_units = {1: {"v": 0, "scout": 0, "ship": 0, "fish": 0}, 2: {"v": 0, "scout": 0, "ship": 0, "fish": 0}}
     vpos = {1: [], 2: []}
     for u in units:
-        p = int(u.player); nm = NAME.get(int(u.unit_const), "")
+        p = int(u.player); uid = int(u.unit_const); nm = NAME.get(uid, "")
         if p in (1, 2):
-            if nm == "town_center":
+            if uid == int(BuildingInfo.TOWN_CENTER.ID) or nm == "town_center":
                 blds.append([p, "town_center", int(round(u.x)) - 2, int(round(u.y)) - 2, p, 4, 4]); starts[p] = [p, int(round(u.x)) - 2, int(round(u.y)) - 2]
             elif int(u.unit_const) in (83, 293): start_units[p]["v"] += 1; vpos[p].append((u.x, u.y))
             elif nm.startswith("scout"): start_units[p]["scout"] += 1
