@@ -1,6 +1,7 @@
 #include "online_ch9.hpp"
 #include "paths.hpp"
 #include "policy.hpp"
+#include "pomcp_scout.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -1686,6 +1687,355 @@ static int test_imported_town_centers(const std::string& mechanics_path) {
     return 0;
 }
 
+static int scout_fail(const std::string& message) {
+    std::cerr << message << "\n";
+    return 1;
+}
+
+static std::string dump(const ScoutPlan& plan) {
+    std::string out = scout_action_name(plan.action);
+    out += plan.expanded ? " expanded" : " fresh";
+    for (int i = 0; i < kScoutActionCount; ++i) {
+        double mean = plan.visits[i] ? plan.total[i] / plan.visits[i] : 0;
+        out += " ";
+        out += scout_action_name(static_cast<ScoutAction>(i));
+        out += " n=" + std::to_string(plan.visits[i]) + " m=" + std::to_string(mean);
+    }
+    return out;
+}
+
+static bool same_plan(const ScoutPlan& a, const ScoutPlan& b) {
+    if (a.action != b.action || a.expanded != b.expanded) return false;
+    for (int i = 0; i < kScoutActionCount; ++i)
+        if (a.visits[i] != b.visits[i] || a.total[i] != b.total[i]) return false;
+    return true;
+}
+
+static int visit_sum(const ScoutPlan& plan) {
+    int sum = 0;
+    for (int visits : plan.visits) sum += visits;
+    return sum;
+}
+
+static double mean_of(const ScoutPlan& plan, ScoutAction action) {
+    int i = static_cast<int>(action);
+    if (plan.visits[i] <= 0) return -1.0e300;
+    return plan.total[i] / plan.visits[i];
+}
+
+static std::vector<ScoutParticle> mixed_particles(int west, int east) {
+    std::vector<ScoutParticle> particles;
+    particles.reserve(static_cast<size_t>(west + east));
+    for (int i = 0; i < west; ++i) particles.push_back(ScoutParticle{true});
+    for (int i = 0; i < east; ++i) particles.push_back(ScoutParticle{false});
+    return particles;
+}
+
+static bool particles_equal(const std::vector<ScoutParticle>& a, const std::vector<ScoutParticle>& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (a[i].west != b[i].west) return false;
+    return true;
+}
+
+static ScoutAction exact_action(const ScoutModel& model, int horizon) {
+    const double belief = model.west_probability;
+    auto value = [&](auto&& self, int intervals, double p) -> double {
+        double west = model.both_routes_work ? 1.0 : p;
+        double east = model.both_routes_work ? 1.0 : 1.0 - p;
+        if (intervals <= 1) return std::max(west, east);
+        double best = std::max(west, east);
+        best = std::max(best, self(self, intervals - 1, p) - model.wait_cost);
+        double scout = -model.scout_cost;
+        for (int hint = 0; hint < 2; ++hint) {
+            bool hint_west = hint == 0;
+            double like_west = hint_west ? model.scout_accuracy : 1.0 - model.scout_accuracy;
+            double like_east = hint_west ? 1.0 - model.scout_accuracy : model.scout_accuracy;
+            double probability = p * like_west + (1.0 - p) * like_east;
+            if (!(probability > 0)) continue;
+            scout += probability * self(self, intervals - 1, p * like_west / probability);
+        }
+        return std::max(best, scout);
+    };
+    double west = model.both_routes_work ? 1.0 : belief;
+    double east = model.both_routes_work ? 1.0 : 1.0 - belief;
+    ScoutAction best = ScoutAction::West;
+    double best_value = west;
+    auto consider = [&](ScoutAction action, double action_value) {
+        if (action_value > best_value) {
+            best_value = action_value;
+            best = action;
+        }
+    };
+    consider(ScoutAction::East, east);
+    if (horizon > 1) {
+        consider(ScoutAction::Wait, value(value, horizon - 1, belief) - model.wait_cost);
+        double scout = -model.scout_cost;
+        for (int hint = 0; hint < 2; ++hint) {
+            bool hint_west = hint == 0;
+            double like_west = hint_west ? model.scout_accuracy : 1.0 - model.scout_accuracy;
+            double like_east = hint_west ? 1.0 - model.scout_accuracy : model.scout_accuracy;
+            double probability = belief * like_west + (1.0 - belief) * like_east;
+            if (!(probability > 0)) continue;
+            scout += probability * value(value, horizon - 1, belief * like_west / probability);
+        }
+        consider(ScoutAction::Scout, scout);
+    }
+    return best;
+}
+
+static int test_pomcp_scout() {
+    {
+        ScoutModel model;
+        model.scout_accuracy = 1;
+        ScoutPomcp pomcp(model);
+        pomcp.set_particles({ScoutParticle{true}});
+        std::mt19937_64 rng(1);
+        pomcp.search(2, 1, rng);
+        ScoutPlan rollout = pomcp.plan();
+        if (!rollout.expanded || visit_sum(rollout) != 0)
+            return scout_fail("first simulation should expand and roll out, got " + dump(rollout));
+        pomcp.search(2, 4, rng);
+        ScoutPlan opened = pomcp.plan();
+        if (opened.visits[(int)ScoutAction::West] != 1 || opened.total[(int)ScoutAction::West] != 1.0)
+            return scout_fail("west commitment " + dump(opened));
+        if (opened.visits[(int)ScoutAction::East] != 1 || opened.total[(int)ScoutAction::East] != 0.0)
+            return scout_fail("east commitment " + dump(opened));
+        if (opened.visits[(int)ScoutAction::Wait] != 1 ||
+            opened.total[(int)ScoutAction::Wait] != 1.0 - model.wait_cost)
+            return scout_fail("wait " + dump(opened));
+        if (opened.visits[(int)ScoutAction::Scout] != 1 ||
+            opened.total[(int)ScoutAction::Scout] != 1.0 - model.scout_cost)
+            return scout_fail("scout " + dump(opened));
+        ScoutPlan hinted = pomcp.child_plan(ScoutAction::Scout, ScoutObs::HintWest);
+        ScoutPlan other = pomcp.child_plan(ScoutAction::Scout, ScoutObs::HintEast);
+        if (!hinted.expanded || hinted.visits[(int)ScoutAction::West] != 0 || other.expanded)
+            return scout_fail("scout rollout child " + dump(hinted) + " / " + dump(other));
+    }
+
+    const int budget = 800;
+    ScoutModel uncertain;
+    uncertain.west_probability = 0.5;
+    uncertain.scout_accuracy = 0.9;
+    auto blind = [&](std::uint64_t seed) {
+        ScoutPomcp pomcp(uncertain);
+        pomcp.set_particles(mixed_particles(100, 100));
+        std::mt19937_64 rng(seed);
+        pomcp.search(2, budget, rng);
+        return pomcp.plan();
+    };
+    // No hint has arrived, and the search is not given a hidden route.
+    ScoutPlan uninformed = blind(7000);
+    ScoutPlan uninformed_again = blind(7000);
+    if (!same_plan(uninformed, uninformed_again))
+        return scout_fail("same history diverged " + dump(uninformed) + " vs " + dump(uninformed_again));
+    if (visit_sum(uninformed) != budget - 1)
+        return scout_fail("blind budget " + std::to_string(visit_sum(uninformed)));
+    if (uninformed.action != ScoutAction::Scout ||
+        !(mean_of(uninformed, ScoutAction::Scout) > mean_of(uninformed, ScoutAction::West) + 0.1))
+        return scout_fail("uncertain root " + dump(uninformed));
+
+    // Each hidden route can emit the western hint. The planner receives that
+    // hint and not the route, so both seeds make the same commitment.
+    auto hint_of = [&](bool route, std::uint64_t seed) {
+        std::mt19937_64 rng(seed);
+        return step_scout(uncertain, ScoutParticle{route}, ScoutAction::Scout, rng).observation;
+    };
+    std::uint64_t west_seed = 0;
+    std::uint64_t east_seed = 0;
+    for (std::uint64_t seed = 1; seed < 400; ++seed) {
+        if (west_seed == 0 && hint_of(true, seed) == ScoutObs::HintWest) west_seed = seed;
+        if (east_seed == 0 && hint_of(false, seed) == ScoutObs::HintWest) east_seed = seed;
+    }
+    if (west_seed == 0 || east_seed == 0 || west_seed == east_seed)
+        return scout_fail("the two routes never produced the same west hint");
+    auto from_hint = [&](ScoutObs seen) {
+        ScoutPomcp pomcp(uncertain);
+        pomcp.set_particles(mixed_particles(100, 100));
+        std::mt19937_64 filter(19);
+        pomcp.observe(ScoutAction::Scout, seen, 100, filter);
+        std::mt19937_64 rng(7000);
+        pomcp.search(1, 200, rng);
+        return pomcp.plan();
+    };
+    ScoutObs seen_west = hint_of(true, west_seed);
+    ScoutObs seen_east = hint_of(false, east_seed);
+    if (seen_west != ScoutObs::HintWest || seen_east != ScoutObs::HintWest)
+        return scout_fail("shared hint was not the western region");
+    ScoutPlan from_west_route = from_hint(seen_west);
+    ScoutPlan from_east_route = from_hint(seen_east);
+    if (!same_plan(from_west_route, from_east_route) || from_west_route.action != ScoutAction::West)
+        return scout_fail("shared hint " + dump(from_west_route) + " vs " + dump(from_east_route));
+
+    // Same simulation budget, with the true route supplied as the only particle.
+    auto privileged = [&](bool route) {
+        ScoutPomcp pomcp(uncertain);
+        pomcp.set_particles(std::vector<ScoutParticle>(40, ScoutParticle{route}));
+        std::mt19937_64 rng(7000);
+        pomcp.search(2, budget, rng);
+        return pomcp.plan();
+    };
+    ScoutPlan known_west = privileged(true);
+    ScoutPlan known_east = privileged(false);
+    if (visit_sum(known_west) != budget - 1 || visit_sum(known_east) != budget - 1)
+        return scout_fail("privileged budget " + std::to_string(visit_sum(known_west)) + " " +
+                    std::to_string(visit_sum(known_east)));
+    if (known_west.action != ScoutAction::West || known_east.action != ScoutAction::East)
+        return scout_fail("privileged " + dump(known_west) + " / " + dump(known_east));
+    if (!(mean_of(known_west, ScoutAction::West) > mean_of(known_west, ScoutAction::Scout) + 0.02))
+        return scout_fail("privileged value " + dump(known_west));
+
+    auto after_hint = [&](ScoutObs hint) {
+        ScoutModel perfect = uncertain;
+        perfect.scout_accuracy = 1;
+        ScoutPomcp pomcp(perfect);
+        pomcp.set_particles(mixed_particles(40, 40));
+        std::mt19937_64 filter(8);
+        pomcp.observe(ScoutAction::Scout, hint, 60, filter);
+        std::mt19937_64 rng(9);
+        pomcp.search(1, 40, rng);
+        return pomcp;
+    };
+    ScoutPomcp saw_west = after_hint(ScoutObs::HintWest);
+    ScoutPomcp saw_east = after_hint(ScoutObs::HintEast);
+    if (saw_west.plan().action != ScoutAction::West || saw_east.plan().action != ScoutAction::East)
+        return scout_fail("hints " + dump(saw_west.plan()) + " / " + dump(saw_east.plan()));
+    for (const auto& particle : saw_west.particles())
+        if (!particle.west) return scout_fail("west hint kept an eastern particle");
+    for (const auto& particle : saw_east.particles())
+        if (particle.west) return scout_fail("east hint kept a western particle");
+    ScoutPomcp same_hint_other_label = after_hint(ScoutObs::HintWest);
+    if (!same_plan(saw_west.plan(), same_hint_other_label.plan()))
+        return scout_fail("identical hint diverged " + dump(saw_west.plan()) + " vs " +
+                    dump(same_hint_other_label.plan()));
+
+    {
+        ScoutModel model;
+        model.scout_accuracy = 1;
+        ScoutPomcp pomcp(model);
+        pomcp.set_particles(mixed_particles(30, 30));
+        std::mt19937_64 rng(12);
+        pomcp.search(2, 400, rng);
+        ScoutPlan west_branch = pomcp.child_plan(ScoutAction::Scout, ScoutObs::HintWest);
+        ScoutPlan east_branch = pomcp.child_plan(ScoutAction::Scout, ScoutObs::HintEast);
+        if (west_branch.visits[(int)ScoutAction::West] <= 0 || east_branch.visits[(int)ScoutAction::West] <= 0)
+            return scout_fail("hint branches " + dump(west_branch) + " / " + dump(east_branch));
+        if (west_branch.total[(int)ScoutAction::West] == east_branch.total[(int)ScoutAction::West] &&
+            west_branch.visits[(int)ScoutAction::West] == east_branch.visits[(int)ScoutAction::West])
+            return scout_fail("hint branches were not distinct");
+        std::mt19937_64 filter(13);
+        pomcp.observe(ScoutAction::Scout, ScoutObs::HintWest, 40, filter);
+        if (!same_plan(pomcp.plan(), west_branch))
+            return scout_fail("reused " + dump(pomcp.plan()) + " wanted " + dump(west_branch));
+        for (const auto& particle : pomcp.particles())
+            if (!particle.west) return scout_fail("reused west hint kept an eastern particle");
+        ScoutPomcp discarded(model);
+        discarded.set_particles(mixed_particles(30, 30));
+        std::mt19937_64 again(12);
+        discarded.search(2, 400, again);
+        std::mt19937_64 filter_east(14);
+        discarded.observe(ScoutAction::Scout, ScoutObs::HintEast, 40, filter_east);
+        if (!same_plan(discarded.plan(), east_branch))
+            return scout_fail("other branch " + dump(discarded.plan()) + " wanted " + dump(east_branch));
+    }
+
+    {
+        ScoutModel model;
+        model.west_probability = 0.5;
+        model.scout_accuracy = 1;
+        ScoutPomcp pomcp(model);
+        std::vector<ScoutParticle> stuck(25, ScoutParticle{true});
+        pomcp.set_particles(stuck);
+        std::mt19937_64 rng(5);
+        pomcp.observe(ScoutAction::Scout, ScoutObs::HintEast, 25, rng);
+        if (pomcp.particles().size() != 25) return scout_fail("depleted set was not refilled");
+        for (const auto& particle : pomcp.particles())
+            if (particle.west) return scout_fail("depleted refill kept the impossible route");
+        std::mt19937_64 search_rng(6);
+        pomcp.search(1, 20, search_rng);
+        if (pomcp.plan().action != ScoutAction::East) return scout_fail("depleted plan " + dump(pomcp.plan()));
+
+        ScoutModel impossible;
+        impossible.west_probability = 1;
+        impossible.scout_accuracy = 1;
+        ScoutPomcp empty(impossible);
+        empty.set_particles(std::vector<ScoutParticle>(10, ScoutParticle{true}));
+        std::mt19937_64 rng_empty(5);
+        empty.observe(ScoutAction::Scout, ScoutObs::HintEast, 10, rng_empty);
+        if (!empty.particles().empty() || empty.plan().expanded || empty.plan().action != ScoutAction::West)
+            return scout_fail("impossible observation " + dump(empty.plan()) + " particles " +
+                        std::to_string(empty.particles().size()));
+    }
+
+    {
+        ScoutModel model;
+        ScoutPomcp pomcp(model);
+        auto original = mixed_particles(2, 1);
+        pomcp.set_particles(original);
+        std::mt19937_64 rng(1);
+        pomcp.observe(ScoutAction::Wait, ScoutObs::None, static_cast<int>(original.size()), rng);
+        if (!particles_equal(pomcp.particles(), original)) return scout_fail("wait changed the belief");
+    }
+
+    {
+        ScoutModel model;
+        model.west_probability = 1;
+        ScoutPomcp first(model);
+        ScoutPomcp second(model);
+        std::mt19937_64 first_rng(3);
+        std::mt19937_64 second_rng(3);
+        first.sample_prior(16, first_rng);
+        second.sample_prior(16, second_rng);
+        if (first.particles().size() != 16 || !particles_equal(first.particles(), second.particles()))
+            return scout_fail("prior draws diverged");
+        for (const auto& particle : first.particles())
+            if (!particle.west) return scout_fail("prior ignored a certain western route");
+    }
+
+    struct OracleCase {
+        const char* name;
+        ScoutModel model;
+        int west;
+        int east;
+        int horizon;
+    };
+    ScoutModel useful;
+    useful.west_probability = 0.5;
+    useful.scout_accuracy = 0.9;
+    ScoutModel both;
+    both.both_routes_work = true;
+    both.west_probability = 0.5;
+    both.scout_accuracy = 0.9;
+    ScoutModel immediate;
+    immediate.west_probability = 0.8;
+    immediate.scout_accuracy = 0.9;
+    ScoutModel strong;
+    strong.west_probability = 97.0 / 100.0;
+    strong.scout_accuracy = 0.9;
+    const OracleCase cases[] = {
+        {"useful scouting", useful, 100, 100, 2},
+        {"both routes", both, 10, 10, 2},
+        {"commit now", immediate, 80, 20, 1},
+        {"strong prior", strong, 97, 3, 2},
+    };
+    for (int i = 0; i < 4; ++i) {
+        const OracleCase& item = cases[i];
+        ScoutAction expected = exact_action(item.model, item.horizon);
+        ScoutPomcp pomcp(item.model);
+        pomcp.set_particles(mixed_particles(item.west, item.east));
+        std::mt19937_64 rng(static_cast<std::uint64_t>(7100 + i));
+        const int sims = 4000;
+        pomcp.search(item.horizon, sims, rng);
+        ScoutPlan plan = pomcp.plan();
+        if (plan.action != expected || visit_sum(plan) != sims - 1)
+            return scout_fail(std::string(item.name) + " expected " + scout_action_name(expected) + " got " + dump(plan));
+        std::cout << item.name << " " << scout_action_name(plan.action) << "\n";
+    }
+
+    std::cout << "root-sampled pomcp scouts from the belief and commits after a hint\n";
+    return 0;
+}
+
 // Near completion: the second macro step finishes a Wonder (+20) and reaches
 // Imperial (+8 from Dark in the toy, +3 from Castle in the simulator). A sale
 // on the first step is worth another sale on the second. score+23 prunes that
@@ -1972,5 +2322,6 @@ int main(int argc, char** argv) {
     if (cmd == "ships") return test_ships() ? 1 : 0;
     if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
+    if (cmd == "pomcp-scout") return test_pomcp_scout();
     return 2;
 }
