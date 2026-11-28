@@ -184,6 +184,8 @@ public:
     std::string scout_job;
     int exploring_scout = -1;
     std::unordered_set<int> attempted_scout_tiles;
+    // Explore orders already given. A tile stays a candidate until it is ordered or seen.
+    std::unordered_set<int> attempted_explore_tiles;
     bool lure_on = false;
     int lure_boar = -1, lure_lurer = -1, lure_tries = 0, lures_done = 0;
     double lure_t0 = 0;
@@ -352,5 +354,8 @@ struct Mcts {
     explicit Mcts(int sims, uint32_t seed = 0);
     int choose(MacroEnv& env);
 };
+
+// Depth-two deterministic backup: one visit and one return per traversed edge.
+int test_mcts_edge_visits();
 
 }  // namespace aoe
