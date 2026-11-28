@@ -1,5 +1,6 @@
 #pragma once
 // Policy search space shared by aoe2sim and the live viewer library (moved out of main.cpp 15 Nov 2026).
+// Revision search-space-119-1: SEARCH_SPACE.md, checked by analysis/check_search_space_spec.py.
 // Index order follows experiments.SEARCH_SPACE plus two C++-only coordinates (101, 102).
 #include "policy.hpp"
 #include <algorithm>
