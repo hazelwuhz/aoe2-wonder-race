@@ -1994,6 +1994,16 @@ bool Policy::place_over_resources(Simulation& sim, const std::string& kind, Poin
     if (sim.fog_enabled && player >= 0 && player < static_cast<int>(sim.players.size()) &&
         !sim.players[player].fog.explored.empty())
         fog = &sim.players[player].fog;
+    // A mill cleared onto a footprint under fog still requires every footprint tile to
+    // have been seen. The water test is true ground; do not read it on an unseen tile.
+    // An unseen spacing-ring tile is not a block and does not count as a way onto the
+    // site. Other buildings still read true water. Fog off is unchanged.
+    const bool fog_mill = kind == "mill" && fog != nullptr;
+    auto mill_seen = [&](int x, int y) {
+        if (!fog_mill) return true;
+        Point tile{static_cast<double>(x), static_cast<double>(y)};
+        return fog->is_explored(tile) || fog->is_visible(tile);
+    };
     auto scored = [&](const ResourceNode& node, int tx, int ty) {
         if (!fog) return true;
         Point tile{static_cast<double>(tx), static_cast<double>(ty)};
@@ -2019,7 +2029,9 @@ bool Policy::place_over_resources(Simulation& sim, const std::string& kind, Poin
             for (int dx = 0; dx < fw && !bad; ++dx)
                 for (int dy = 0; dy < fh && !bad; ++dy) {
                     int xx = x + dx, yy = y + dy;
-                    if (!sim.world.in_bounds_xy(xx, yy) || sim.world.water[yy * sim.world.width + xx]) bad = true;
+                    if (!sim.world.in_bounds_xy(xx, yy)) bad = true;
+                    else if (fog_mill && !mill_seen(xx, yy)) bad = true;
+                    else if (sim.world.water[yy * sim.world.width + xx]) bad = true;
                     else if (!sim.world.unbuildable.empty() && sim.world.unbuildable[yy * sim.world.width + xx]) bad = true;
                     else if (building_at(xx, yy)) bad = true;
                 }
@@ -2037,7 +2049,9 @@ bool Policy::place_over_resources(Simulation& sim, const std::string& kind, Poin
                     bool inside = dx >= 0 && dx < fw && dy >= 0 && dy < fh;
                     if (inside) continue;
                     int xx = x + dx, yy = y + dy;
-                    if (!sim.world.in_bounds_xy(xx, yy) || sim.world.water[yy * sim.world.width + xx]) continue;
+                    if (!sim.world.in_bounds_xy(xx, yy)) continue;
+                    if (fog_mill && !mill_seen(xx, yy)) continue;
+                    if (sim.world.water[yy * sim.world.width + xx]) continue;
                     if (building_at(xx, yy)) continue;
                     stand_x = xx;
                     stand_y = yy;
