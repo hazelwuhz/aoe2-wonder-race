@@ -1,6 +1,7 @@
 #include "paths.hpp"
 #include "online_ch9.hpp"
 #include "policy.hpp"
+#include "benchmark_telemetry.hpp"
 #include "policy_grad.hpp"
 #include "rl_chapter.hpp"
 #include "rl_train.hpp"
@@ -16,6 +17,7 @@
 #include <stdexcept>
 #include <iomanip>
 #include <iostream>
+#include <numeric>
 #include <string>
 #include <unordered_set>
 #include <atomic>
@@ -592,7 +594,9 @@ struct GameOut {
     std::map<std::string, std::array<long, 2>> commands;
     std::map<std::string, long> rejects, probes;  // "key|reason" counts (v5)
     double end_time = 0;
+    std::map<std::string, std::optional<double>> telemetry;
     std::string final_json, snaps_json, extra_json;  // v5: snapshot at the end, timeline, landing log
+    std::string decision_trace;
     int decisions = 0, disagree = 0;                   // v5: macro decisions, and ones where ac != prior
 };
 static bool g_keep_snaps = false;  // v5: keep snapshots in GameOut even without a dataset file
@@ -608,6 +612,8 @@ static std::string g_init_path;
 // Local step sizes in unit-box coordinates (fraction of each coordinate's range). The first
 // v3 runs used 0.12 / 0.25 / 0.1 / 0.15: with 103 coordinates every candidate was worse than
 // the start vector, so no method moved. 15 Nov 2026.
+static double g_vector_uct_c = 0.3;
+static int g_vector_uct_depth = 6;
 static double g_step = 0.04;  // transfer: start the search here instead of the start vector
 // legacy_gather_reach for transfer/playtasks games. true reproduces the saved Python runs
 // (villagers can stall off-centre and be re-tasked every tick); false is the fixed engine.
@@ -616,7 +622,7 @@ static std::string g_agg = "mean";
 
 static int age_stage(const std::string& a) { return a == "dark" ? 0 : a == "feudal" ? 1 : a == "castle" ? 2 : 3; }
 
-static void snapshot_json(std::ostream& o, Simulation& s) {
+static void snapshot_json(std::ostream& o, Simulation& s, bool with_commands = false) {
     const Player& p = s.players[1];
     int nv = 0;
     double walked = 0, idle = 0, crowd = 0, crowd_wait_total = 0;
@@ -641,7 +647,18 @@ static void snapshot_json(std::ostream& o, Simulation& s) {
       << "],\"walked_per_villager\":" << (nv ? walked / nv : 0) << ",\"idle_per_villager\":" << (nv ? idle / nv : 0)
       << ",\"crowd_per_villager\":" << (nv ? crowd / nv : 0) << ",\"stuck_per_villager\":" << (nv ? crowd_wait_total / nv : 0)
       << ",\"explored\":" << p.fog.explored_fraction() << ",\"tc_idle\":" << p.tc_idle_seconds
-      << ",\"pop_capped\":" << p.pop_capped_seconds << ",\"buildings\":{";
+      << ",\"pop_capped\":" << p.pop_capped_seconds;
+    if (with_commands) {
+        o << ",\"cumulative_commands\":{";
+        bool first = true;
+        for (const auto& [name, counts] : s.commands) {
+            if (!first) o << ",";
+            first = false;
+            o << '\"' << name << "\":[" << counts[0] << ',' << counts[1] << ']';
+        }
+        o << '}';
+    }
+    o << ",\"buildings\":{";
     bool first = true;
     for (auto& [k, n] : blds) {
         o << (first ? "" : ",") << "\"" << k << "\":" << n;
@@ -702,6 +719,19 @@ static void counts_json(std::ostream& o, const std::map<std::string, long>& c) {
         first = false;
     }
     o << "}";
+}
+
+static void telemetry_json(std::ostream& out, const std::map<std::string, std::optional<double>>& metrics) {
+    out << "{";
+    bool first = true;
+    for (const auto& [name, value] : metrics) {
+        if (!first) out << ",";
+        first = false;
+        out << '\"' << name << "\":";
+        if (value) out << *value;
+        else out << "null";
+    }
+    out << "}";
 }
 
 static void commands_json(std::ostream& o, const std::map<std::string, std::array<long, 2>>& c) {
@@ -837,6 +867,7 @@ static void score_and_log(const Task& task, const double* x, Simulation& sim, do
     g.rejects = sim.rejects;
     g.probes = sim.probes;
     g.end_time = sim.time;
+    if (sim.measure_gathering) g.telemetry = evaluation_telemetry(sim, horizon);
     if (g_keep_snaps) {
         std::ostringstream fs;
         fs << std::setprecision(8);
@@ -880,6 +911,8 @@ static void score_and_log(const Task& task, const double* x, Simulation& sim, do
         counts_json(line, g.rejects);
         line << ",\"probes\":";
         counts_json(line, g.probes);
+        line << ",\"telemetry\":";
+        telemetry_json(line, g.telemetry);
         line << ",\"final\":";
         snapshot_json(line, sim);
         line << ",\"snaps\":[" << snaps_str << "]}\n";
@@ -900,6 +933,7 @@ static GameOut play_task(const Task& task, const double* x, double horizon) {
     try {
         default_civ() = task.civ;
         Simulation sim(task.seed, 0.5, 120, 1, "none", -1, true, g_play_legacy, MECH, task.map == "gen" ? "" : task.map);
+        sim.measure_gathering = g_dataset || g_keep_snaps;
         sim.victory_mode = "wonder_race";
         Policy pol = Policy::boom_rule();
         apply_search_vector(pol, x);
@@ -935,7 +969,7 @@ static GameOut play_task(const Task& task, const double* x, double horizon) {
             }
             if ((g_dataset || g_keep_snaps) && s.time + 1e-9 >= next_snap) {
                 if (nsnap++) snaps << ",";
-                snapshot_json(snaps, s);
+                snapshot_json(snaps, s, true);
                 next_snap += g_snap_every;
             }
         }, true);
@@ -1078,6 +1112,52 @@ static SearchLog run_multimap(const std::string& method, const std::vector<int>&
             }
             consider(log, cands, eval_batch(cands, train, horizon));
         }
+    } else if (method == "vector_uct") {
+        // Depth levels split a fixed, seeded order of normalized coordinates. A
+        // rollout draws a full vector inside the chosen subregion and plays all
+        // training tasks. Each completed rollout updates its path once.
+        struct Region {
+            int visits = 0;
+            double total = 0;
+        };
+        if (g_vector_uct_depth < 1 || g_vector_uct_depth > 12 ||
+            !std::isfinite(g_vector_uct_c) || g_vector_uct_c < 0)
+            throw std::runtime_error("vector_uct needs depth 1–12 and nonnegative finite exploration");
+        const int depth = std::min(n, g_vector_uct_depth);
+        std::vector<int> coordinates(n);
+        std::iota(coordinates.begin(), coordinates.end(), 0);
+        rng.shuffle(coordinates);
+        std::vector<Region> tree(1u << (depth + 1));
+        while (log.candidates < budget) {
+            std::vector<double> low(n, 0.0), high(n, 1.0);
+            int node = 1;
+            for (int level = 0; level < depth; ++level) {
+                auto ucb = [&](int child) {
+                    const auto& region = tree[child];
+                    if (!region.visits) return std::numeric_limits<double>::infinity();
+                    return region.total / region.visits + g_vector_uct_c *
+                        std::sqrt(std::log1p(tree[node].visits) / region.visits);
+                };
+                const int left = 2 * node;
+                const double ls = ucb(left), rs = ucb(left + 1);
+                const bool upper = rs > ls || (rs == ls && rng.uniform(0, 1) >= 0.5);
+                const int coordinate = coordinates[level];
+                const double midpoint = (low[coordinate] + high[coordinate]) / 2.0;
+                if (upper) low[coordinate] = midpoint;
+                else high[coordinate] = midpoint;
+                node = left + upper;
+            }
+            std::vector<double> u(n);
+            for (int k = 0; k < n; ++k) u[k] = rng.uniform(low[k], high[k]);
+            std::vector<Vec> candidates{make(u)};
+            auto results = eval_batch(candidates, train, horizon);
+            const double value = mean_fit(results.front());
+            for (; node > 0; node /= 2) {
+                ++tree[node].visits;
+                tree[node].total += value;
+            }
+            consider(log, candidates, results);
+        }
     } else if (method == "hill") {
         std::vector<double> inc = u0;
         double inc_f = log.best_fit;
@@ -1184,7 +1264,7 @@ static SearchLog run_multimap(const std::string& method, const std::vector<int>&
             }
         }
     } else {
-        throw std::runtime_error("method must be random, hill, cem, spsa or reinforce");
+        throw std::runtime_error("method must be random, hill, cem, spsa, reinforce or vector_uct");
     }
     return log;
 }
@@ -1214,6 +1294,11 @@ static void json_game(std::ostream& o, const Task& t, const GameOut& g) {
     o << ",\"probes\":";
     counts_json(o, g.probes);
     o << ",\"decisions\":" << g.decisions << ",\"disagree\":" << g.disagree;
+    if (!g.telemetry.empty()) {
+        o << ",\"telemetry\":";
+        telemetry_json(o, g.telemetry);
+    }
+    if (!g.decision_trace.empty()) o << ",\"decision_trace\":[" << g.decision_trace << "]";
     if (!g.extra_json.empty()) o << ",\"extra\":" << g.extra_json;
     if (!g.final_json.empty()) o << ",\"final\":" << g.final_json << ",\"snaps\":[" << g.snaps_json << "]";
     o << "}";
@@ -1236,6 +1321,8 @@ static void run_transfer(const std::string& method, const std::string& coords, c
     SearchLog log = run_multimap(method, active, train, horizon, budget, rng_seed);
     Vec start;
     start_vector(start.data());
+    if (!g_init_path.empty() && !read_vector_file(g_init_path, start.data()))
+        throw std::runtime_error("cannot read " + g_init_path);
     std::vector<Vec> pair{start, log.best};
     auto tr = eval_batch(pair, train, horizon);
     std::vector<std::vector<GameOut>> te(2);
@@ -1456,6 +1543,9 @@ static void save_ac(const AcModel& m, const std::string& path) {
 }
 
 static int g_mcts_sims = 4;
+static int g_mcts_depth = 3;
+static double g_mcts_lookahead = 240;
+static double g_mcts_c = 0.3;
 
 // One test game of a macro algorithm. algo: prior | mcts | ac | acmcts.
 static GameOut play_macro_task(const Task& task, const std::string& algo, const double* micro, const AcModel* ac, double horizon) {
@@ -1464,6 +1554,7 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
     try {
         MacroEnv env = make_macro_env(task, horizon);
         if (micro) apply_micro(env.pol, micro);
+        env.sim.measure_gathering = g_keep_snaps || g_dataset;
         if ((algo == "ac" || algo == "acmcts") && !ac) throw std::runtime_error("ac model missing");
         if (algo == "acmcts") {
             const AcModel* model = ac;
@@ -1472,6 +1563,11 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             });
         }
         Mcts search(g_mcts_sims, static_cast<uint32_t>(task.seed));
+        search.max_depth = g_mcts_depth;
+        search.lookahead = g_mcts_lookahead;
+        search.c = g_mcts_c;
+        std::ostringstream trace;
+        trace << std::setprecision(10);
         std::ostringstream snaps;
         snaps << std::setprecision(8);
         double next_snap = g_snap_every;
@@ -1485,6 +1581,16 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
                 ++g.decisions;
                 if (prior >= 0 && a != prior) ++g.disagree;
             } else a = search.choose(env);  // mcts and acmcts
+            if (g_keep_snaps) {
+                if (trace.tellp() > 0) trace << ",";
+                trace << "{\"time\":" << env.sim.time << ",\"action\":" << a << ",\"inputs\":[";
+                const auto inputs = macro_features(env);
+                for (size_t i = 0; i < inputs.size(); ++i) trace << (i ? "," : "") << inputs[i];
+                trace << "],\"legal\":[";
+                const auto legal = env.legal_indices();
+                for (size_t i = 0; i < legal.size(); ++i) trace << (i ? "," : "") << legal[i];
+                trace << "]}";
+            }
             env.step(a);
             if (g.tc_idle_at_feudal < 0 && env.sim.players[1].age != "dark") g.tc_idle_at_feudal = env.sim.players[1].tc_idle_seconds;
             while ((g_dataset || g_keep_snaps) && env.sim.time + 1e-9 >= next_snap) {
@@ -1497,6 +1603,7 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
         start_vector(x);
         if (micro)
             for (int i = 0; i < NCOORD; ++i) x[i] = micro[i];
+        g.decision_trace = trace.str();
         score_and_log(task, x, env.sim, horizon, g, snaps.str(), algo + (micro ? "+micro" : ""));
     } catch (const std::exception& ex) {
         std::cerr << task.map << "@" << task.seed << " " << algo << " failed " << ex.what() << "\n";
@@ -1643,6 +1750,7 @@ int main(int argc, char** argv) {
     std::string events_path;
     std::string map_name;
     std::string split = "A", train_spec, test_spec, coords = "all", vector_path, civ = "generic", civs_mode, dataset_path, ac_out_path;
+    std::string ac_in_path;
     std::string vectors_path, tasks_spec, ac_ckpt_spec;  // v5: evalvecs and AC checkpoints
     int budget = 48;
     for (int i = 2; i < argc; ++i) {
@@ -1688,7 +1796,11 @@ int main(int argc, char** argv) {
         else if (a == "--fast-test") g_fast_test = true;
         else if (a == "--init") g_init_path = need("--init");
         else if (a == "--step") g_step = std::stod(need("--step"));
+        else if (a == "--uct-c") g_vector_uct_c = std::stod(need("--uct-c"));
+        else if (a == "--uct-depth") g_vector_uct_depth = std::stoi(need("--uct-depth"));
         else if (a == "--ac-out") ac_out_path = need("--ac-out");
+        else if (a == "--ac-in") ac_in_path = need("--ac-in");
+        else if (a == "--planning-c") g_mcts_c = std::stod(need("--planning-c"));
         else if (a == "--micro") vector_path = need("--micro");
         else if (a == "--reach") g_play_legacy = need("--reach") == "legacy";
         else if (a == "--train-all-maps") g_train_exclude_slow = false;
@@ -1727,6 +1839,7 @@ int main(int argc, char** argv) {
     std::ofstream dataset_file;
     if (!dataset_path.empty()) {
         dataset_file.open(dataset_path, std::ios::app);
+        if (!dataset_file) throw std::runtime_error("cannot open dataset " + dataset_path);
         g_dataset = &dataset_file;
     }
     if (g_tag.empty()) g_tag = cmd + ":" + search_method;
@@ -1856,6 +1969,7 @@ int main(int argc, char** argv) {
         }
         default_civ() = task.civ;
         Simulation sim(task.seed, 0.5, 120, 1, "none", -1, true, g_play_legacy, MECH, task.map == "gen" ? "" : task.map);
+        sim.measure_gathering = g_dataset || g_keep_snaps;
         sim.victory_mode = "wonder_race";
         Policy pol = Policy::boom_rule();
         apply_search_vector(pol, x.data());
@@ -2026,9 +2140,16 @@ int main(int argc, char** argv) {
             }
             test = keep;
         }
-        if (!tasks_spec.empty()) test = parse_tasks(tasks_spec);  // v5: explicit test tasks (map@seed:civ)
+        if (!train_spec.empty()) train = parse_tasks(train_spec);
+        if (!tasks_spec.empty()) test = parse_tasks(tasks_spec);
+        if (test.empty()) throw std::runtime_error("macroeval needs evaluation tasks");
         double horizon = seconds_set ? seconds : 3600;
         g_mcts_sims = sims;
+        g_mcts_depth = depth;
+        g_mcts_lookahead = lookahead;
+        if (sims < 0 || depth < 1 || !std::isfinite(lookahead) || lookahead <= 0 ||
+            !std::isfinite(g_mcts_c) || g_mcts_c < 0)
+            throw std::runtime_error("invalid macro planning settings");
         std::vector<double> micro;
         if (!vector_path.empty()) {
             micro.resize(NCOORD);
@@ -2045,7 +2166,18 @@ int main(int argc, char** argv) {
         std::vector<double> curve;
         bool need_ac = std::find(algos.begin(), algos.end(), "ac") != algos.end() || std::find(algos.begin(), algos.end(), "acmcts") != algos.end();
         double ac_wall = 0;
-        if (need_ac) {
+        if (need_ac && !ac_in_path.empty()) {
+            if (!load_ac(ac_in_path, ac) || ac.A != static_cast<int>(macro_action_names().size()) || ac.F != 27)
+                throw std::runtime_error("actor checkpoint does not match the macro schema");
+            const Json actor = load_json_file(ac_in_path);
+            const auto& names = macro_action_names();
+            if (actor["action_names"].a.size() != names.size())
+                throw std::runtime_error("actor checkpoint does not match the action ordering");
+            for (size_t i = 0; i < names.size(); ++i)
+                if (actor["action_names"].a[i].s != names[i])
+                    throw std::runtime_error("actor checkpoint does not match the action ordering");
+        } else if (need_ac) {
+            if (train.empty() || episodes < 1) throw std::runtime_error("actor training needs tasks and episodes");
             auto ta = std::chrono::steady_clock::now();
             ac = train_ac(train, episodes, horizon, mp, 2.0, &curve);
             ac_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - ta).count();
@@ -2053,7 +2185,9 @@ int main(int argc, char** argv) {
         }
         std::ofstream o(events_path.empty() ? "/dev/stdout" : events_path);
         o << std::setprecision(10) << "{\"engine\":\"aoe2_cpp\",\"split\":\"" << split << "\",\"micro\":\"" << vector_path << "\",\"sims\":" << sims
-          << ",\"ac_episodes\":" << (need_ac ? episodes : 0) << ",\"ac_train_wall_s\":" << ac_wall << ",\"ac_curve\":[";
+          << ",\"depth\":" << g_mcts_depth << ",\"lookahead\":" << g_mcts_lookahead
+          << ",\"planning_c\":" << g_mcts_c << ",\"decision_interval\":20"
+          << ",\"ac_episodes\":" << (need_ac && ac_in_path.empty() ? episodes : 0) << ",\"ac_train_wall_s\":" << ac_wall << ",\"ac_curve\":[";
         for (size_t i = 0; i < curve.size(); ++i) o << (i ? "," : "") << curve[i];
         o << "],\"train_tasks\":[";
         for (size_t t = 0; t < train.size(); ++t) o << (t ? "," : "") << "\"" << train[t].map << "@" << train[t].seed << ":" << train[t].civ << "\"";
@@ -2077,8 +2211,8 @@ int main(int argc, char** argv) {
         double horizon = seconds_set ? seconds : 3600;
         std::string cm = civs_mode.empty() ? civ : civs_mode;
         unsigned split_seed = split.rfind("rand:", 0) == 0 ? static_cast<unsigned>(std::stoul(split.substr(5))) : 1u;
-        assign_civs(train, cm, split_seed);
-        assign_civs(test, cm, split_seed + 1000);
+        if (train_spec.empty() || !civs_mode.empty() || civ != "generic") assign_civs(train, cm, split_seed);
+        if (test_spec.empty() || !civs_mode.empty() || civ != "generic") assign_civs(test, cm, split_seed + 1000);
         if (cmd == "transfer") {
             run_transfer(search_method == "all" ? "hill" : search_method, coords, train, test, horizon, budget,
                          static_cast<unsigned>(rng_seed ? rng_seed : 7100), events_path);
