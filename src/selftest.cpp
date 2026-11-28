@@ -651,6 +651,115 @@ static int test_scout_target_under_fog_legacy(const std::string& mechanics, bool
     return 0;
 }
 
+// Sheep scouting and the no-scout villager walk name the nearest unexplored tile.
+// One world has hidden land there and the other hidden water. Both orders must match.
+static int test_walk_explore_ignores_hidden_terrain(const std::string& mechanics) {
+    const Point origin{48, 48};
+    const Point near{49, 48};
+    const Point far{51, 48};
+    auto index = [](const Simulation& sim, Point p) {
+        return static_cast<int>(p.y) * sim.players[1].fog.width + static_cast<int>(p.x);
+    };
+    auto fail = [](const char* msg) {
+        std::cerr << msg << "\n";
+        return 1;
+    };
+    auto prepare = [&](bool hidden_water) {
+        Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+        sim.world.resources = {};
+        sim.world.buildings = {};
+        sim.units = {};
+        sim.world.unbuildable.clear();
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        if (hidden_water)
+            sim.world.water[static_cast<int>(near.y) * sim.world.width + static_cast<int>(near.x)] = 1;
+        sim.world.invalidate();
+
+        Building town;
+        town.id = sim.next_entity_id++;
+        town.kind = "town_center";
+        town.owner = 1;
+        town.position = {8, 8};
+        town.width = town.height = 4;
+        town.progress = 1;
+        sim.world.buildings.set(town.id, town);
+        sim.players[1].tc_id = town.id;
+
+        FogMap& fog = sim.players[1].fog;
+        std::fill(fog.explored.begin(), fog.explored.end(), 1);
+        std::fill(fog.visible.begin(), fog.visible.end(), 0);
+        if (!fog.explored.empty()) {
+            fog.explored[index(sim, near)] = 0;
+            fog.explored[index(sim, far)] = 0;
+        }
+
+        if (sim.villagers.order.empty()) {
+            Villager worker;
+            worker.id = sim.next_entity_id++;
+            worker.owner = 1;
+            worker.position = origin;
+            worker.mode = VMode::Idle;
+            sim.villagers.set(worker.id, worker);
+        } else {
+            bool first = true;
+            for (int id : sim.villagers.order) {
+                Villager* v = sim.villagers.get(id);
+                if (!v) continue;
+                v->path.clear();
+                if (first) {
+                    v->position = origin;
+                    v->mode = VMode::Idle;
+                    v->owner = 1;
+                    first = false;
+                } else {
+                    v->mode = VMode::Build;
+                }
+            }
+        }
+
+        ResourceNode sheep;
+        sheep.id = sim.next_entity_id++;
+        sheep.kind = "sheep";
+        sheep.owner = 1;
+        sheep.alive = true;
+        sheep.amount = 100;
+        sheep.passable = true;
+        sheep.position = origin;
+        sim.world.resources.set(sheep.id, sheep);
+        return sim;
+    };
+
+    for (bool hidden_water : {false, true}) {
+        Simulation sim = prepare(hidden_water);
+        if (sim.players[1].fog.explored.empty()) return fail("fog missing");
+        const int near_i = index(sim, near);
+        const int far_i = index(sim, far);
+        Policy sheep_pol = Policy::prior_rule();
+        if (!sheep_pol.execute(sim, "sheep_scout")) return fail("sheep scout refused");
+        if (!sheep_pol.attempted_explore_tiles.count(near_i) || sheep_pol.attempted_explore_tiles.count(far_i))
+            return fail("sheep scout used hidden terrain");
+        bool goal_ok = false;
+        for (int id : sim.owned_sheep(1)) {
+            const ResourceNode* node = sim.world.resources.get(id);
+            if (node && node->has_goal && node->goal.x == near.x && node->goal.y == near.y) goal_ok = true;
+        }
+        if (!goal_ok) return fail("sheep goal is not the nearest unexplored tile");
+
+        Simulation walk = prepare(hidden_water);
+        Policy walk_pol = Policy::prior_rule();
+        walk_pol.initialized = true;
+        walk_pol.prospect_rule = 0;
+        walk_pol.prospect_needed = 0;
+        walk_pol.auto_macro = false;
+        walk_pol.update(walk);
+        if (!walk_pol.attempted_explore_tiles.count(index(walk, near)) ||
+            walk_pol.attempted_explore_tiles.count(index(walk, far)))
+            return fail("villager scout used hidden terrain");
+    }
+    std::cout << "sheep and villager explore targets ignore hidden walkability\n";
+    return 0;
+}
+
 static int test_water_scout_under_fog(const std::string& mechanics) {
     for (bool legacy : {false, true}) {
         if (test_water_scout_under_fog_legacy(mechanics, legacy)) return 1;
@@ -1585,6 +1694,7 @@ int main(int argc, char** argv) {
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
     if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
+    if (cmd == "explore-hidden" && argc == 3) return test_walk_explore_ignores_hidden_terrain(argv[2]);
     if (cmd == "scout-resume" && argc == 3) return test_scout_resumes_for_unseen_stone(argv[2]);
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
