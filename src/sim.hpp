@@ -20,6 +20,18 @@ inline double score_resource_cost(const Json* record) {
     return cost ? cost->num("food") + cost->num("wood") + cost->num("gold") + cost->num("stone") : 0;
 }
 
+// Editor imports name fortified walls and gates even though mechanics.json only lists the
+// base wall. Those pieces share the base wall's cost, HP, LOS, and population.
+inline const Json& building_mechanics(const Json& mechanics, const std::string& kind) {
+    const Json& buildings = mechanics["buildings"];
+    if (const Json* found = buildings.find(kind)) return *found;
+    const char* alias = nullptr;
+    if (kind == "fortified_wall" || kind == "stone_gate") alias = "stone_wall";
+    else if (kind == "fortified_palisade_wall" || kind == "palisade_gate") alias = "palisade_wall";
+    if (alias) return buildings[alias];
+    return buildings[kind];
+}
+
 std::vector<Point> building_tiles(const Building& b);
 std::vector<Point> adjacent_tiles(const std::vector<Point>& pts);
 

@@ -110,7 +110,7 @@ void WorldMap::recompute_blocked() {
     }
     for (int id : buildings.order) {
         Building* b = buildings.get(id);
-        if (!b || b->kind == "farm") continue;
+        if (!b || b->kind == "farm" || !b->blocks_movement) continue;
         int x0 = static_cast<int>(b->position.x), y0 = static_cast<int>(b->position.y);
         for (int x = x0; x < x0 + b->width; ++x)
             for (int y = y0; y < y0 + b->height; ++y)
@@ -294,6 +294,14 @@ bool WorldMap::footprint_free(Point origin, int w, int h, bool on_water, bool fa
     for (int id : buildings.order) {
         const Building* b = buildings.get(id);
         if (!b || b->kind != "farm") continue;
+        for (auto& t : fp)
+            if (b->covers(t.first, t.second)) return false;
+    }
+    // Open gates are absent from the blocked grid so villagers can walk through. The gate still
+    // occupies the tile, so another building cannot be placed on it.
+    for (int id : buildings.order) {
+        const Building* b = buildings.get(id);
+        if (!b || b->blocks_movement || b->kind == "farm") continue;
         for (auto& t : fp)
             if (b->covers(t.first, t.second)) return false;
     }
