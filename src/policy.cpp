@@ -1171,53 +1171,31 @@ static bool order_safe_unexplored(Policy& pol, Simulation& sim, Unit* unit) {
     const FogMap& fog = sim.players[pol.player].fog;
     if (!sim.fog_enabled || fog.explored.empty()) return false;
     std::vector<uint8_t> buffer = deer_buffer(pol, sim);
-    if (!sim.legacy_gather_reach) {
-        if (pol.exploring_scout != unit->id) {
-            pol.exploring_scout = unit->id;
-            pol.attempted_scout_tiles.clear();
-        }
-        int selected = -1;
-        double best_distance = std::numeric_limits<double>::infinity();
-        for (int y = 0; y < fog.height; ++y) {
-            for (int x = 0; x < fog.width; ++x) {
-                const int tile = y * fog.width + x;
-                if (fog.explored[tile] || buffer[tile] || pol.attempted_scout_tiles.count(tile)) continue;
-                const double dx = x - unit->position.x;
-                const double dy = y - unit->position.y;
-                const double distance = dx * dx + dy * dy;
-                if (distance < best_distance) {
-                    best_distance = distance;
-                    selected = tile;
-                }
-            }
-        }
-        if (selected < 0) return false;
-        pol.attempted_scout_tiles.insert(selected);
-        const Point goal{double(selected % fog.width), double(selected / fog.width)};
-        // The policy issues its order before the engine consults the true terrain.
-        sim.scout_explore(unit->id, {goal});
-        return true;
+    if (pol.exploring_scout != unit->id) {
+        pol.exploring_scout = unit->id;
+        pol.attempted_scout_tiles.clear();
     }
     int selected = -1;
     double best_distance = std::numeric_limits<double>::infinity();
     for (int y = 0; y < fog.height; ++y) {
         for (int x = 0; x < fog.width; ++x) {
-            if (fog.explored[y * fog.width + x]) continue;
-            if (y < sim.world.height && x < sim.world.width && buffer[y * sim.world.width + x]) continue;
+            const int tile = y * fog.width + x;
+            if (fog.explored[tile] || buffer[tile] || pol.attempted_scout_tiles.count(tile)) continue;
             const double dx = x - unit->position.x;
             const double dy = y - unit->position.y;
             const double distance = dx * dx + dy * dy;
             if (distance < best_distance) {
                 best_distance = distance;
-                selected = y * fog.width + x;
+                selected = tile;
             }
         }
     }
     if (selected >= 0) {
-        // Hidden land and water must not change the ordered tile. The engine pathfinds while moving.
+        pol.attempted_scout_tiles.insert(selected);
         sim.scout_explore(unit->id, {Point{double(selected % fog.width), double(selected / fog.width)}});
         return true;
     }
+    if (!sim.legacy_gather_reach) return false;
     KnownNode* nearest = nullptr;
     double bd = 1e300;
     for (int id : sim.players[pol.player].known.order) {
