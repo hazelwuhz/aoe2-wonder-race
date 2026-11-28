@@ -2738,6 +2738,122 @@ static int test_open_loop_sequences() {
     return 0;
 }
 
+static int test_fishing_ship_known_fish(const std::string& mechanics) {
+    auto blank = [&](bool fog) {
+        Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+        sim.world.resources = {};
+        sim.players[1].known = {};
+        sim.units = {};
+        return sim;
+    };
+    auto add_fish = [](Simulation& sim, int id, const char* kind, double x, double y) {
+        ResourceNode fish;
+        fish.id = id;
+        fish.kind = kind;
+        fish.position = {x, y};
+        fish.amount = 200;
+        fish.alive = true;
+        sim.world.resources.set(id, fish);
+        return fish;
+    };
+    auto remember = [](Simulation& sim, const ResourceNode& fish) {
+        sim.players[1].known.set(fish.id, {fish.id, fish.kind, fish.position.x, fish.position.y, fish.amount, true});
+    };
+    auto add_ship = [](Simulation& sim) {
+        Unit ship;
+        ship.id = 50;
+        ship.kind = "fishing_ship";
+        ship.owner = 1;
+        ship.hp = 60;
+        ship.position = {10, 10};
+        ship.mode = "idle";
+        sim.units.set(ship.id, ship);
+    };
+    auto idle_workers = [](Simulation& sim) {
+        for (int id : sim.villagers.order) {
+            Villager* worker = sim.villagers.get(id);
+            if (!worker) continue;
+            worker->mode = VMode::Idle;
+            worker->target_id = -1;
+            worker->resume_resource_id = -1;
+            worker->path.clear();
+        }
+    };
+
+    Simulation hidden = blank(true);
+    for (int x = 0; x < hidden.world.width; ++x) hidden.world.water[10 * hidden.world.width + x] = 1;
+    hidden.world.invalidate();
+    ResourceNode near = add_fish(hidden, 101, "deep_fish", 12, 10);
+    ResourceNode far = add_fish(hidden, 202, "fish", 40, 10);
+    remember(hidden, far);
+    add_ship(hidden);
+    if (!hidden.task_fishing_ship(50) || hidden.units.get(50)->target != far.id) {
+        std::cerr << "fishing ship followed a hidden shoal\n";
+        return 1;
+    }
+
+    Simulation without_near = hidden;
+    without_near.world.resources.erase(near.id);
+    without_near.units.get(50)->target = -1;
+    without_near.units.get(50)->mode = "idle";
+    if (!without_near.task_fishing_ship(50) || without_near.units.get(50)->target != far.id) {
+        std::cerr << "removing the hidden shoal changed the fishing target\n";
+        return 1;
+    }
+
+    Simulation chasing = hidden;
+    idle_workers(chasing);
+    chasing.units.get(50)->target = near.id;
+    chasing.units.get(50)->mode = "fish";
+    Point before = chasing.units.get(50)->position;
+    chasing.step();
+    Unit* chased = chasing.units.get(50);
+    if (!chased || chased->target != far.id || chased->position.x <= before.x) {
+        std::cerr << "a ship already aimed at a hidden shoal did not switch to the known one\n";
+        return 1;
+    }
+
+    remember(hidden, near);
+    hidden.units.get(50)->target = -1;
+    hidden.units.get(50)->mode = "idle";
+    if (!hidden.task_fishing_ship(50) || hidden.units.get(50)->target != near.id) {
+        std::cerr << "a seen shoal should be preferred when it is closer\n";
+        return 1;
+    }
+
+    Simulation open = blank(false);
+    add_fish(open, 101, "deep_fish", 12, 10);
+    add_fish(open, 202, "fish", 40, 10);
+    add_ship(open);
+    if (!open.task_fishing_ship(50) || open.units.get(50)->target != 101) {
+        std::cerr << "full vision should still take the nearest shoal\n";
+        return 1;
+    }
+
+    Simulation unseen = blank(true);
+    add_fish(unseen, 101, "deep_fish", 12, 10);
+    add_ship(unseen);
+    if (unseen.task_fishing_ship(50)) {
+        std::cerr << "fishing ship accepted a shoal the player has not seen\n";
+        return 1;
+    }
+    Unit* idle = unseen.units.get(50);
+    if (!idle || idle->mode != "idle" || idle->target != -1) {
+        std::cerr << "no known fish should leave the ship idle\n";
+        return 1;
+    }
+    idle_workers(unseen);
+    Point stayed = idle->position;
+    unseen.step();
+    idle = unseen.units.get(50);
+    if (!idle || idle->mode != "idle" || idle->position.x != stayed.x || idle->position.y != stayed.y) {
+        std::cerr << "fishing ship moved toward a hidden shoal\n";
+        return 1;
+    }
+    std::cout << "fishing ships take known fish and leave hidden shoals\n";
+    return 0;
+}
+
 static bool same_points(const std::vector<Point>& a, const std::vector<Point>& b) {
     if (a.size() != b.size()) return false;
     for (size_t i = 0; i < a.size(); ++i)
@@ -3720,6 +3836,7 @@ int main(int argc, char** argv) {
     if (cmd == "explore-hidden" && argc == 3) return test_walk_explore_ignores_hidden_terrain(argv[2]);
     if (cmd == "scout-resume" && argc == 3) return test_scout_resumes_for_unseen_stone(argv[2]);
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
+    if (cmd == "fishing-known" && argc == 3) return test_fishing_ship_known_fish(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
     if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);
     if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
