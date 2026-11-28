@@ -76,6 +76,7 @@ private:
         case Bool: o << (b_ ? "true" : "false"); break;
         case Int:  o << i_; break;
         case Dbl: {
+            if (!std::isfinite(d_)) { o << "null"; break; }
             std::ostringstream tmp;
             tmp << std::setprecision(10) << d_;
             std::string s = tmp.str();
@@ -170,6 +171,10 @@ struct EpResult {
     double wonder      = -1;
     int    age         = 0;
     double wonder_prog = 0;
+    double tc_placed_at = -1;
+    double tc_done_at   = -1;
+    double age_at[3]    = {-1, -1, -1};
+    int    villagers    = 0;
     double stock[4]    = {};
     double gathered[4] = {};   // total deposited (food, wood, gold, stone)
     int    techs       = 0;    // number of technologies researched
@@ -422,18 +427,41 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
     const Player& p = env.sim.players[1];
     r.wonder    = p.wonder_done_at;
     r.age       = age_to_int(p.age);
+    for (int i = 0; i < 3; i++) r.age_at[i] = p.age_completed_at[i];
     for (int i = 0; i < 4; i++) r.stock[i]   = p.stock[i];
     for (int i = 0; i < 4; i++) r.gathered[i] = p.gathered[i];
     r.techs           = static_cast<int>(p.techs.size());
     r.map_explored    = p.fog.explored_fraction();
     r.villager_deaths = p.villager_deaths;
 
+    int first_tc_id = -1;
     for (int id : env.sim.world.buildings.order) {
         const Building* b = env.sim.world.buildings.get(id);
         if (!b || b->owner != 1) continue;
+        if (b->kind == "town_center" && first_tc_id < 0) {
+            first_tc_id = id;
+            if (b->complete()) r.tc_done_at = 0;
+        }
         if (b->kind == "wonder")
             r.wonder_prog = std::max(r.wonder_prog, b->progress);
         r.n_buildings++;
+    }
+    if (first_tc_id >= 0) {
+        const std::string tc_b_actor = "building:" + std::to_string(first_tc_id);
+        const std::string tc_q_actor = "town_center:" + std::to_string(first_tc_id);
+        r.tc_placed_at = 0;
+        for (const auto& ev : env.sim.events) {
+            if (ev.kind == "construction_started" && ev.actor == tc_b_actor) {
+                r.tc_placed_at = ev.time;
+                if (r.tc_done_at == 0) r.tc_done_at = -1;
+            } else if (ev.kind == "queue_started" && ev.actor == tc_q_actor && r.tc_done_at < 0) {
+                r.tc_done_at = ev.time;
+            }
+        }
+    }
+    for (int id : env.sim.villagers.order) {
+        const Villager* v = env.sim.villagers.get(id);
+        if (v && v->owner == 1) r.villagers++;
     }
 
     // Villager mode time fractions (summed over all player-1 villagers, then normalized)
@@ -676,8 +704,13 @@ static JV serialize_checkpoint(PolicyType kind, const Params& p) {
         ck["observation_version"] = observation_version;
         ck["n_actions"] = A;
         ck["n_features"] = feature_count;
+        int nonfinite = 0;
         JV w = JV::array();
-        for (double v : p.W) w.push_back(JV(v));
+        for (double v : p.W) {
+            if (!std::isfinite(v)) ++nonfinite;
+            w.push_back(JV(v));
+        }
+        ck["nonfinite_weights"] = nonfinite;
         ck["W"] = std::move(w);
     } else if (kind == PolicyType::Softmax) {
         ck["kind"] = "softmax";
@@ -754,7 +787,14 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
         g["civ"]             = test[i].civ;
         g["fitness"]         = r.fitness_val;
         g["wonder"]          = (r.wonder >= 0) ? JV(r.wonder) : JV(nullptr);
+        g["wonder_prog"]     = r.wonder_prog;
         g["age"]             = r.age;
+        g["tc_placed_at"]    = (r.tc_placed_at >= 0) ? JV(r.tc_placed_at) : JV(nullptr);
+        g["tc_done_at"]      = (r.tc_done_at >= 0) ? JV(r.tc_done_at) : JV(nullptr);
+        g["feudal_at"]       = (r.age_at[0] >= 0) ? JV(r.age_at[0]) : JV(nullptr);
+        g["castle_at"]       = (r.age_at[1] >= 0) ? JV(r.age_at[1]) : JV(nullptr);
+        g["imperial_at"]     = (r.age_at[2] >= 0) ? JV(r.age_at[2]) : JV(nullptr);
+        g["villagers"]       = r.villagers;
         g["gathered_food"]    = r.gathered[0];
         g["gathered_wood"]    = r.gathered[1];
         g["gathered_gold"]    = r.gathered[2];
