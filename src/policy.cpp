@@ -110,7 +110,7 @@ static bool market_if_ready(Simulation& sim, int player, const std::string& reso
 
 static std::string next_age_building(Policy& pol, Simulation& sim);
 static bool has_water(const Simulation& sim);
-static Point nearest_unexplored(Simulation& sim, int player, Point origin);
+static Point nearest_unexplored(Policy& pol, Simulation& sim, Point origin);
 static bool delete_to_place(Simulation& sim, int player, const std::string& kind, Point near, int radius, int margin);
 
 Policy Policy::prior_rule() {
@@ -2331,27 +2331,10 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             if (landed_at < 0) landed_at = sim.time;
             double wait = landing_explore_s * std::pow(std::max(1.0, landing_backoff), first_tc_landings - 1);
             if (sim.time - landed_at < wait) {
-                WorldMap& w = sim.world;
-                if (!w.blocked_valid) w.recompute_blocked();
-                if (!w.region_valid) w.recompute_regions();
                 const FogMap& fog = pl(sim).fog;
                 for (Villager* v : people) {
                     if (v->mode != VMode::Idle || fog.explored.empty()) continue;
-                    Point t = tile_of(v->position);
-                    int sx = static_cast<int>(t.x), sy = static_cast<int>(t.y);
-                    int r0 = w.in_bounds_xy(sx, sy) ? w.region[sy * w.width + sx] : -1;
-                    if (r0 < 0) continue;
-                    Point best{-1, -1};
-                    double bd = 1e300;
-                    for (int y = 0; y < fog.height && y < w.height; ++y)
-                        for (int x = 0; x < fog.width && x < w.width; ++x) {
-                            if (fog.explored[y * fog.width + x] || w.region[y * w.width + x] != r0) continue;
-                            double d = (x - v->position.x) * (x - v->position.x) + (y - v->position.y) * (y - v->position.y);
-                            if (d < bd) {
-                                bd = d;
-                                best = {static_cast<double>(x), static_cast<double>(y)};
-                            }
-                        }
+                    Point best = nearest_unexplored(*this, sim, v->position);
                     if (best.x >= 0) sim.villager_explore(v->id, best);
                 }
                 return true;
@@ -3992,36 +3975,12 @@ void Policy::assign(Simulation& sim) {
         --sim.probe_depth;
         if (!placed) unplaced.push_back(v);
     }
-    // v5 prospecting (see policy.hpp): nobody else is out looking, so one of these villagers
-    // goes to the nearest unexplored tile in its walkable region (a villager standing on a
-    // blocked tile, next to a camp or a resource, uses a neighbouring tile's region).
+    // Nobody else is out looking, so one idle villager walks toward the nearest unexplored tile.
     if (!unplaced.empty() && prospect_rule && sim.time >= next_prospect) {
         Villager* cur = prospector >= 0 ? sim.villagers.get(prospector) : nullptr;
         if (!cur || cur->mode != VMode::Flee) {
-            WorldMap& w = sim.world;
-            if (!w.blocked_valid) w.recompute_blocked();
-            if (!w.region_valid) w.recompute_regions();
-            const FogMap& fog = pl(sim).fog;
             for (Villager* stuck : unplaced) {
-                if (!sim.fog_enabled || fog.explored.empty()) break;
-                Point t = tile_of(stuck->position);
-                int sx = static_cast<int>(t.x), sy = static_cast<int>(t.y);
-                int r0 = w.in_bounds_xy(sx, sy) ? w.region[sy * w.width + sx] : -1;
-                const int nb[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
-                for (int k = 0; k < 8 && r0 < 0; ++k)
-                    if (w.in_bounds_xy(sx + nb[k][0], sy + nb[k][1])) r0 = w.region[(sy + nb[k][1]) * w.width + sx + nb[k][0]];
-                if (r0 < 0) continue;
-                Point best{-1, -1};
-                double bd = 1e300;
-                for (int y = 0; y < fog.height && y < w.height; ++y)
-                    for (int x = 0; x < fog.width && x < w.width; ++x) {
-                        if (fog.explored[y * fog.width + x] || w.region[y * w.width + x] != r0) continue;
-                        double d = (x - stuck->position.x) * (x - stuck->position.x) + (y - stuck->position.y) * (y - stuck->position.y);
-                        if (d < bd) {
-                            bd = d;
-                            best = {static_cast<double>(x), static_cast<double>(y)};
-                        }
-                    }
+                Point best = nearest_unexplored(*this, sim, stuck->position);
                 if (best.x >= 0 && sim.villager_explore(stuck->id, best)) {
                     prospector = stuck->id;
                     ++prospect_orders;
@@ -4102,8 +4061,8 @@ void Policy::update(Simulation& sim) {
     if (sim.v16_camps) satellite_camps(sim);
     if (promisory_saving(sim, 600.0)) release_food_gatherers(sim, 4);  // v15 (Promisory): off food while saving for the Wonder
     // v12 (17 Nov 2026): a start with no scout (Nomad) explored 19% of its own land in an hour. As players do there,
-    // one villager scouts for the first 8 minutes once a Town Center is placed: it walks to the nearest unexplored
-    // tile it can reach and picks a new one when it arrives or stops.
+    // one villager scouts for the first 8 minutes once a Town Center is placed: it walks toward the nearest
+    // unexplored tile and picks a new one when it arrives or stops.
     if (sim.v12_vscout && !scout_unit(sim) && sim.time < 480 && have(sim, "town_center")) {
         Villager* vs = villager_scout >= 0 ? sim.villagers.get(villager_scout) : nullptr;
         if (!vs || (vs->mode != VMode::Flee && vs->mode != VMode::Idle)) {
@@ -4113,7 +4072,7 @@ void Policy::update(Simulation& sim) {
             villager_scout = vs ? vs->id : -1;
         }
         if (vs && (vs->mode == VMode::Idle || vs->path.empty())) {
-            Point t = nearest_unexplored(sim, player, vs->position);
+            Point t = nearest_unexplored(*this, sim, vs->position);
             if (t.x >= 0) sim.villager_explore(vs->id, t);
         }
     } else if (villager_scout >= 0 && sim.time >= 480) {
@@ -4137,29 +4096,12 @@ void Policy::update(Simulation& sim) {
         }
         Villager* cur = prospector >= 0 ? sim.villagers.get(prospector) : nullptr;
         if (missing && (!cur || cur->mode != VMode::Flee)) {
-            WorldMap& w = sim.world;
-            if (!w.blocked_valid) w.recompute_blocked();
-            if (!w.region_valid) w.recompute_regions();
             const FogMap& fog = p.fog;
             for (Villager* v : vils(sim)) {
                 if (v->mode == VMode::Build || v->mode == VMode::WalkBuild || v->mode == VMode::Aboard || v->mode == VMode::Boarding ||
                     v->mode == VMode::Garrison || is_lurer(v->id) || fog.explored.empty())
                     continue;
-                Point t = tile_of(v->position);
-                int sx = static_cast<int>(t.x), sy = static_cast<int>(t.y);
-                int r0 = w.in_bounds_xy(sx, sy) ? w.region[sy * w.width + sx] : -1;
-                if (r0 < 0) continue;
-                Point best{-1, -1};
-                double bd = 1e300;
-                for (int y = 0; y < fog.height && y < w.height; ++y)
-                    for (int x = 0; x < fog.width && x < w.width; ++x) {
-                        if (fog.explored[y * fog.width + x] || w.region[y * w.width + x] != r0) continue;
-                        double d = (x - v->position.x) * (x - v->position.x) + (y - v->position.y) * (y - v->position.y);
-                        if (d < bd) {
-                            bd = d;
-                            best = {static_cast<double>(x), static_cast<double>(y)};
-                        }
-                    }
+                Point best = nearest_unexplored(*this, sim, v->position);
                 if (best.x >= 0 && sim.villager_explore(v->id, best)) {
                     prospector = v->id;
                     ++prospect_orders;
@@ -4596,7 +4538,7 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
             return sim.move_sheep(sheep->id, tc, player);
         }
         if (action == "sheep_away") return sim.move_sheep(sheep->id, Point{tc.x + 8, tc.y}, player);
-        Point tgt = nearest_unexplored(sim, player, sheep->position);
+        Point tgt = nearest_unexplored(*this, sim, sheep->position);
         return tgt.x >= 0 && sim.move_sheep(sheep->id, tgt, player);
     }
     if (action == "garrison") {
@@ -4925,33 +4867,28 @@ static bool has_water(const Simulation& sim) {
     return false;
 }
 
-static Point nearest_unexplored(Simulation& sim, int player, Point origin) {
-    const FogMap& fog = sim.players[player].fog;
+static Point nearest_unexplored(Policy& pol, Simulation& sim, Point origin) {
+    const FogMap& fog = sim.players[pol.player].fog;
     Point best{-1, -1};
     double best_d = 1e300;
     if (!sim.fog_enabled || fog.explored.empty()) return best;
-    // v11: only targets the walker can reach (the game's own pathfinder knows the terrain, explored or not, and a
-    // unit sent to an unreachable spot just stops at the shore; that wasted sheep scouts and refused orders).
-    int from_r[5];
-    int nfr = sim.v11_guard ? sim.regions_at(origin, from_r) : 0;
+    // Rank unseen tiles from the explored mask. Walkability and region of those tiles are hidden;
+    // a refused step is recorded so the next order tries a different tile, and movement stops at the shore.
+    int best_index = -1;
     for (int y = 0; y < fog.height; ++y) {
         for (int x = 0; x < fog.width; ++x) {
-            if (fog.explored[y * fog.width + x]) continue;
-            Point p{double(x), double(y)};
-            if (!sim.world.walkable(p)) continue;
-            if (nfr > 0) {
-                int r = sim.world.region[y * sim.world.width + x];
-                bool same = false;
-                for (int k = 0; k < nfr; ++k) same |= r == from_r[k];
-                if (!same) continue;
-            }
-            double d = (x - origin.x) * (x - origin.x) + (y - origin.y) * (y - origin.y);
+            const int index = y * fog.width + x;
+            if (fog.explored[index] || pol.attempted_explore_tiles.count(index)) continue;
+            const double dx = x - origin.x, dy = y - origin.y;
+            const double d = dx * dx + dy * dy;
             if (d < best_d) {
                 best_d = d;
-                best = p;
+                best = {double(x), double(y)};
+                best_index = index;
             }
         }
     }
+    if (best_index >= 0) pol.attempted_explore_tiles.insert(best_index);
     return best;
 }
 

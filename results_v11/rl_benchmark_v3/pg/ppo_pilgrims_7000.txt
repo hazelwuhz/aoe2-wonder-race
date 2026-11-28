@@ -1,0 +1,15 @@
+method ppo
+age dark
+villagers 10
+population 11
+pop_cap 5
+wonder_done none
+town_center 0
+wonder_buildings 0
+update ppo
+grad_norm 0.000543467
+step_norm 1.6351
+update_note PPO clipped probability ratio, clip 0.2, Adam lr 0.03, 4 epochs
+ppo_fraction_clipped 0.483333
+steps 120
+wall_s 179.075

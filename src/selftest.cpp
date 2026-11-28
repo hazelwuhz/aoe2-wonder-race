@@ -653,6 +653,115 @@ static int test_scout_target_under_fog_legacy(const std::string& mechanics, bool
     return 0;
 }
 
+// Sheep scouting and the no-scout villager walk name the nearest unexplored tile.
+// One world has hidden land there and the other hidden water. Both orders must match.
+static int test_walk_explore_ignores_hidden_terrain(const std::string& mechanics) {
+    const Point origin{48, 48};
+    const Point near{49, 48};
+    const Point far{51, 48};
+    auto index = [](const Simulation& sim, Point p) {
+        return static_cast<int>(p.y) * sim.players[1].fog.width + static_cast<int>(p.x);
+    };
+    auto fail = [](const char* msg) {
+        std::cerr << msg << "\n";
+        return 1;
+    };
+    auto prepare = [&](bool hidden_water) {
+        Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+        sim.world.resources = {};
+        sim.world.buildings = {};
+        sim.units = {};
+        sim.world.unbuildable.clear();
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        if (hidden_water)
+            sim.world.water[static_cast<int>(near.y) * sim.world.width + static_cast<int>(near.x)] = 1;
+        sim.world.invalidate();
+
+        Building town;
+        town.id = sim.next_entity_id++;
+        town.kind = "town_center";
+        town.owner = 1;
+        town.position = {8, 8};
+        town.width = town.height = 4;
+        town.progress = 1;
+        sim.world.buildings.set(town.id, town);
+        sim.players[1].tc_id = town.id;
+
+        FogMap& fog = sim.players[1].fog;
+        std::fill(fog.explored.begin(), fog.explored.end(), 1);
+        std::fill(fog.visible.begin(), fog.visible.end(), 0);
+        if (!fog.explored.empty()) {
+            fog.explored[index(sim, near)] = 0;
+            fog.explored[index(sim, far)] = 0;
+        }
+
+        if (sim.villagers.order.empty()) {
+            Villager worker;
+            worker.id = sim.next_entity_id++;
+            worker.owner = 1;
+            worker.position = origin;
+            worker.mode = VMode::Idle;
+            sim.villagers.set(worker.id, worker);
+        } else {
+            bool first = true;
+            for (int id : sim.villagers.order) {
+                Villager* v = sim.villagers.get(id);
+                if (!v) continue;
+                v->path.clear();
+                if (first) {
+                    v->position = origin;
+                    v->mode = VMode::Idle;
+                    v->owner = 1;
+                    first = false;
+                } else {
+                    v->mode = VMode::Build;
+                }
+            }
+        }
+
+        ResourceNode sheep;
+        sheep.id = sim.next_entity_id++;
+        sheep.kind = "sheep";
+        sheep.owner = 1;
+        sheep.alive = true;
+        sheep.amount = 100;
+        sheep.passable = true;
+        sheep.position = origin;
+        sim.world.resources.set(sheep.id, sheep);
+        return sim;
+    };
+
+    for (bool hidden_water : {false, true}) {
+        Simulation sim = prepare(hidden_water);
+        if (sim.players[1].fog.explored.empty()) return fail("fog missing");
+        const int near_i = index(sim, near);
+        const int far_i = index(sim, far);
+        Policy sheep_pol = Policy::prior_rule();
+        if (!sheep_pol.execute(sim, "sheep_scout")) return fail("sheep scout refused");
+        if (!sheep_pol.attempted_explore_tiles.count(near_i) || sheep_pol.attempted_explore_tiles.count(far_i))
+            return fail("sheep scout used hidden terrain");
+        bool goal_ok = false;
+        for (int id : sim.owned_sheep(1)) {
+            const ResourceNode* node = sim.world.resources.get(id);
+            if (node && node->has_goal && node->goal.x == near.x && node->goal.y == near.y) goal_ok = true;
+        }
+        if (!goal_ok) return fail("sheep goal is not the nearest unexplored tile");
+
+        Simulation walk = prepare(hidden_water);
+        Policy walk_pol = Policy::prior_rule();
+        walk_pol.initialized = true;
+        walk_pol.prospect_rule = 0;
+        walk_pol.prospect_needed = 0;
+        walk_pol.auto_macro = false;
+        walk_pol.update(walk);
+        if (!walk_pol.attempted_explore_tiles.count(index(walk, near)) ||
+            walk_pol.attempted_explore_tiles.count(index(walk, far)))
+            return fail("villager scout used hidden terrain");
+    }
+    std::cout << "sheep and villager explore targets ignore hidden walkability\n";
+    return 0;
+}
+
 static int test_water_scout_under_fog(const std::string& mechanics) {
     for (bool legacy : {false, true}) {
         if (test_water_scout_under_fog_legacy(mechanics, legacy)) return 1;
@@ -1750,6 +1859,89 @@ static int test_branch_bound(const std::string& mechanics) {
     return 0;
 }
 
+// Hand-enumerated depth-two problem. Sequences from the fixed list {0, 1}:
+// (0,0)=1, (0,1)=5, (1,0)=4, (1,1)=3. Open-loop therefore starts with 0.
+// Continuing every candidate with the prior action 0 prefers (1,0). A search
+// that reads the state after action 1 and adds action 2 there scores 100 and
+// also starts with 1. Neither of those menus is available to open-loop.
+static int test_open_loop_sequences() {
+    struct Toy {
+        int steps = 0;
+        int first = -1;
+        int second = -1;
+    };
+    const std::vector<int> actions{0, 1};
+    auto score = [](const Toy& state) {
+        if (state.first == 0 && state.second == 0) return 1.0;
+        if (state.first == 0 && state.second == 1) return 5.0;
+        if (state.first == 1 && state.second == 0) return 4.0;
+        if (state.first == 1 && state.second == 1) return 3.0;
+        return -1.0;
+    };
+    int leaves = 0;
+    int open = best_open_loop_first(
+        actions, 2, Toy{},
+        [](const Toy& state, int action) {
+            Toy next = state;
+            if (next.steps == 0) next.first = action;
+            else next.second = action;
+            next.steps += 1;
+            return next;
+        },
+        [](const Toy&) { return false; },
+        [&](const Toy& state) {
+            ++leaves;
+            return score(state);
+        });
+    if (open != 0 || leaves != 4) return 1;
+
+    int prior_first = actions.front();
+    double prior_best = -1.0e300;
+    for (int action : actions) {
+        Toy rolled;
+        rolled.first = action;
+        rolled.second = 0;
+        double value = score(rolled);
+        if (value > prior_best) {
+            prior_best = value;
+            prior_first = action;
+        }
+    }
+    if (prior_first != 1) return 1;
+
+    int closed_first = actions.front();
+    double closed_best = -1.0e300;
+    for (int first : actions) {
+        std::vector<int> future = actions;
+        if (first == 1) future.push_back(2);
+        for (int second : future) {
+            double value = second == 2 ? 100.0 : score(Toy{2, first, second});
+            if (value > closed_best) {
+                closed_best = value;
+                closed_first = first;
+            }
+        }
+    }
+    if (closed_first != 1) return 1;
+
+    int continued = 0;
+    int stopped = best_open_loop_first(
+        actions, 2, Toy{},
+        [&](const Toy& state, int action) {
+            if (state.first == 0) ++continued;
+            Toy next = state;
+            if (next.steps == 0) next.first = action;
+            else next.second = action;
+            next.steps += 1;
+            return next;
+        },
+        [](const Toy& state) { return state.first == 0; },
+        [](const Toy& state) { return state.first == 0 ? 7.0 : (state.second == 0 ? 4.0 : 3.0); });
+    if (stopped != 0 || continued != 0) return 1;
+    std::cout << "open-loop search scores fixed sequences and ignores later action sets\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1760,6 +1952,7 @@ int main(int argc, char** argv) {
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
     if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
+    if (cmd == "explore-hidden" && argc == 3) return test_walk_explore_ignores_hidden_terrain(argv[2]);
     if (cmd == "scout-resume" && argc == 3) return test_scout_resumes_for_unseen_stone(argv[2]);
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
@@ -1777,6 +1970,7 @@ int main(int argc, char** argv) {
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
+    if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
     return 2;
 }

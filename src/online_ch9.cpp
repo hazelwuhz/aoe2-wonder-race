@@ -341,39 +341,19 @@ int labeled_heuristic(MacroEnv& env) {
 }
 
 int open_loop(MacroEnv& env) {
-    // Open-loop planning: exhaustively search all 3-step action sequences and
-    // return the first action of the best sequence. All future steps are
-    // optimized jointly (not filled with the prior), so the sequence is a
-    // true open-loop plan rather than a one-step lookahead with prior rollout.
-    auto legal = env.legal_indices();
-    if (legal.empty()) return env.prior_index();
-    int best_first = env.prior_index();
-    double best_s = -1e300;
-    for (int a1 : legal) {
-        MacroEnv c1 = env;
-        c1.step(a1);
-        if (c1.done) {
-            double s = score_state(c1);
-            if (s > best_s) { best_s = s; best_first = a1; }
-            continue;
-        }
-        for (int a2 : c1.legal_indices()) {
-            MacroEnv c2 = c1;
-            c2.step(a2);
-            if (c2.done) {
-                double s = score_state(c2);
-                if (s > best_s) { best_s = s; best_first = a1; }
-                continue;
-            }
-            for (int a3 : c2.legal_indices()) {
-                MacroEnv c3 = c2;
-                c3.step(a3);
-                double s = score_state(c3);
-                if (s > best_s) { best_s = s; best_first = a1; }
-            }
-        }
-    }
-    return best_first;
+    // The sequences are fixed when the decision is made. Later simulated states
+    // still carry out those actions, but they do not choose the next action.
+    const std::vector<int> actions = env.legal_indices();
+    if (actions.empty()) return env.prior_index();
+    return best_open_loop_first(
+        actions, 3, env,
+        [](const MacroEnv& state, int action) {
+            MacroEnv next = state;
+            next.step(action);
+            return next;
+        },
+        [](const MacroEnv& state) { return state.done; },
+        [](const MacroEnv& state) { return score_state(state); });
 }
 
 int choose(const std::string& method, MacroEnv& env) {

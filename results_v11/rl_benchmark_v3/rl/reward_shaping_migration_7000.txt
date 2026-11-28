@@ -1,0 +1,11 @@
+method reward_shaping
+age imperial
+villagers 70
+population 72
+pop_cap 75
+town_center 1
+wonder_done 2745.5
+steps 92
+states 60
+update reward_shaping
+wall_s 101.765

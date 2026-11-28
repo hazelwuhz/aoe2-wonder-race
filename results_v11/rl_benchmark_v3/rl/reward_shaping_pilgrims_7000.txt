@@ -1,0 +1,11 @@
+method reward_shaping
+age dark
+villagers 10
+population 11
+pop_cap 5
+town_center 1
+wonder_done none
+steps 120
+states 12
+update reward_shaping
+wall_s 315.579

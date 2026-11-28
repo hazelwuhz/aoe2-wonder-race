@@ -1,0 +1,11 @@
+method rmax
+age imperial
+villagers 70
+population 72
+pop_cap 75
+town_center 1
+wonder_done 3104
+steps 104
+states 52
+update rmax
+wall_s 105.45

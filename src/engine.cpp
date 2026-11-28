@@ -3762,6 +3762,13 @@ bool Simulation::villager_explore(int villager_id, Point point) {
     std::string key = "villager:explore";
     enter_cmd();
     bool r = retreat_impl(villager_id, true, point);
+    if (!r) {
+        Villager* villager = villagers.get(villager_id);
+        Point near;
+        if (villager && closest_reachable_tile(villager->position, point, near) &&
+            (near.x != point.x || near.y != point.y))
+            r = retreat_impl(villager_id, true, near);
+    }
     leave_cmd();
     tally(key, r);
     return r;
