@@ -3473,7 +3473,21 @@ void Policy::relic_monks(Simulation& sim) {
     bool queued = false;
     for (auto& it : pl(sim).side_queue)
         if (it.kind == "monk") queued = true;
-    if (!idle.empty() && monks.empty() && !queued) sim.queue_monk(player);
+    if (!idle.empty() && monks.empty() && !queued) {
+        const int capacity = sim.pop_cap(player);
+        if (sim.population(player) < capacity) {
+            sim.queue_monk(player);
+        } else if (pl(sim).age == "castle" && capacity < sim.mechanics.inum("population_ceiling", 200) &&
+                   sim.can_afford(sim.mechanics["monk"]["cost"], player) &&
+                   count_b(sim, "house") == count_b(sim, "house", true) &&
+                   std::any_of(idle.begin(), idle.end(), [&](const ResourceNode* relic) {
+                       const auto* known = pl(sim).known.get(relic->id);
+                       return known && sim.can_reach_building(known->position(), *monastery);
+                   })) {
+            // Age-up wood savings can otherwise prevent the first monk from earning relic gold.
+            build(sim, "house", sim.tc_center(player), 0, 32);
+        }
+    }
     for (Unit* monk : monks) {
         if (monk->mode == "fetch" || monk->mode == "return") continue;
         ResourceNode* carried = nullptr;
