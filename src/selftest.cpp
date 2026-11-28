@@ -1,3 +1,4 @@
+#include "online_ch9.hpp"
 #include "paths.hpp"
 #include "policy.hpp"
 
@@ -7,6 +8,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 using namespace aoe;
 
@@ -1575,6 +1577,179 @@ static int test_imported_town_centers(const std::string& mechanics_path) {
     return 0;
 }
 
+// Near completion: the second macro step finishes a Wonder (+20) and reaches
+// Imperial (+8 from Dark in the toy, +3 from Castle in the simulator). A sale
+// on the first step is worth another sale on the second. score+23 prunes that
+// first sale; an admissible ceiling keeps it, matching exhaustive search.
+static int test_branch_bound(const std::string& mechanics) {
+    struct Near {
+        int t = 0;
+        int sales = 0;
+    };
+    auto score = [](const Near& state) {
+        double value = state.sales * 30.0;
+        if (state.t >= 2) value += 28;
+        return value;
+    };
+    auto step = [](Near state, int action) {
+        state.t += 1;
+        if (action == 1 && state.sales < 2) state.sales += 1;
+        return state;
+    };
+    auto legal = [](Near&) { return std::vector<int>{0, 1}; };
+    auto done = [](const Near& state) { return state.t >= 2; };
+    auto infinite = [](const Near&) { return 1.0e300; };
+    auto plus_23 = [&](const Near& state) { return score(state) + 23.0; };
+    auto proven = [&](const Near& state) {
+        if (state.t >= 2) return score(state);
+        double value = (state.sales + (state.sales < 2 ? 1 : 0)) * 30.0;
+        if (state.t + 1 >= 2) value += 28;
+        return value;
+    };
+    const std::vector<int> actions{0, 1};
+    int exhaustive = best_branch_and_bound(actions, Near{}, legal, step, done, score, infinite);
+    int capped = best_branch_and_bound(actions, Near{}, legal, step, done, score, plus_23);
+    int kept = best_branch_and_bound(actions, Near{}, legal, step, done, score, proven);
+    if (exhaustive != 1 || capped != 0 || kept != 1) {
+        std::cerr << "toy search exhaustive " << exhaustive << " +23 " << capped << " ceiling " << kept << "\n";
+        return 1;
+    }
+
+    MacroEnv sale(1, 60, 1.0, true, mechanics);
+    Player& seller = sale.sim.players[1];
+    seller.stock[(int)Resource::Stone] = 5000;
+    const Json& trade = sale.sim.mechanics["extensions"]["market_trade"];
+    sale.sim.market_price["stone"] = trade["ceiling"].n;
+    Building market;
+    market.id = sale.sim.next_entity_id++;
+    market.kind = "market";
+    market.owner = 1;
+    market.progress = 1;
+    market.width = market.height = 4;
+    sale.sim.world.buildings.set(market.id, market);
+    double before = macro_score_state(sale);
+    double ceiling = macro_score_ceiling(sale);
+    if (!sale.sim.market_exchange(1, "stone", "sell", 10)) {
+        std::cerr << "stone sale was refused\n";
+        return 1;
+    }
+    sale.sim.players[1].wonder_done_at = 0;
+    double after = macro_score_state(sale);
+    if (!(after > before + 23.0) || ceiling + 1e-6 < after) {
+        std::cerr << "wonder sale gain " << (after - before) << " ceiling " << ceiling << " score " << after << "\n";
+        return 1;
+    }
+
+    MacroEnv env(2, 60, 1.0, true, mechanics);
+    env.interval = 4;
+    env.sim.fog_enabled = false;
+    env.pol.initialized = true;
+    env.pol.go_wonder = false;
+    env.pol.wonder_started = true;
+    // Short wood would pull the builder off the Wonder. Build orders stay illegal
+    // because the stock is zero; this only keeps the villager on the foundation.
+    env.pol.pull_builders_when_wood_short = 0;
+    Player& player = env.sim.players[1];
+    player.age = "castle";
+    player.stock[(int)Resource::Food] = 0;
+    player.stock[(int)Resource::Wood] = 0;
+    player.stock[(int)Resource::Gold] = 50000;
+    player.stock[(int)Resource::Stone] = 20000;
+    player.techs.erase("imperial_age");
+    player.queue.clear();
+    player.queue.push_back({"imperial_age", 6.0});
+    env.sim.market_price["stone"] = trade["ceiling"].n;
+
+    Building yard;
+    yard.id = env.sim.next_entity_id++;
+    yard.kind = "market";
+    yard.owner = 1;
+    yard.progress = 1;
+    yard.width = yard.height = 4;
+    yard.position = {8, 8};
+    env.sim.world.buildings.set(yard.id, yard);
+
+    Building monastery;
+    monastery.id = env.sim.next_entity_id++;
+    monastery.kind = "monastery";
+    monastery.owner = 1;
+    monastery.progress = 1;
+    monastery.width = monastery.height = 3;
+    monastery.position = {16, 8};
+    env.sim.world.buildings.set(monastery.id, monastery);
+
+    ResourceNode relic;
+    relic.id = env.sim.next_entity_id++;
+    relic.kind = "relic";
+    relic.mode = "garrisoned";
+    relic.alive = true;
+    relic.amount = 1;
+    relic.target_id = monastery.id;
+    relic.position = monastery.center();
+    env.sim.world.resources.set(relic.id, relic);
+
+    // One builder, four seconds per decision. Remaining build time is six
+    // seconds, so the Wonder and Imperial research both finish on step two.
+    Building wonder;
+    wonder.id = env.sim.next_entity_id++;
+    wonder.kind = "wonder";
+    wonder.owner = 1;
+    wonder.progress = 1.0 - 6.0 / 3500.0;
+    wonder.width = wonder.height = 5;
+    wonder.position = {24, 24};
+    env.sim.world.buildings.set(wonder.id, wonder);
+    Villager* builder = nullptr;
+    for (int id : env.sim.villagers.order) {
+        Villager* villager = env.sim.villagers.get(id);
+        if (villager && villager->owner == 1) {
+            builder = villager;
+            break;
+        }
+    }
+    if (!builder) return 1;
+    builder->mode = VMode::Build;
+    builder->target_id = wonder.id;
+    builder->position = {24, 30};
+    // Construction counts villagers recorded on the foundation, not every Build order.
+    env.sim.world.buildings.get(wonder.id)->builders.add(builder->id);
+    // Construction only counts villagers listed on the building.
+    env.sim.world.buildings.get(wonder.id)->builders.add(builder->id);
+
+    int sell = -1;
+    const auto& names = macro_action_names();
+    for (int i = 0; i < static_cast<int>(names.size()); ++i)
+        if (names[i] == "market_sell_stone_1000") sell = i;
+    if (sell < 0 || !env.pol.legal(env.sim, "market_sell_stone_1000")) {
+        std::cerr << "market_sell_stone_1000 is not legal\n";
+        return 1;
+    }
+
+    MacroEnv probe = env;
+    probe.step(0);
+    const Player& mid = probe.sim.players[1];
+    if (mid.wonder_done_at >= 0 || mid.age != "castle") {
+        std::cerr << "step 1 age " << mid.age << " wonder " << mid.wonder_done_at << "\n";
+        return 1;
+    }
+    MacroEnv finish = probe;
+    finish.step(sell);
+    const Player& end = finish.sim.players[1];
+    double gain = macro_score_state(finish) - macro_score_state(probe);
+    if (end.wonder_done_at < 0 || end.age != "imperial" || !(gain > 23.0)) {
+        std::cerr << "step 2 age " << end.age << " wonder " << end.wonder_done_at << " gain " << gain << "\n";
+        return 1;
+    }
+
+    int exact = plan_online_action("forward_search", env);
+    int bounded = plan_online_action("branch_and_bound", env);
+    if (exact != sell || bounded != exact) {
+        std::cerr << "planner exact " << exact << " bounded " << bounded << " sell " << sell << "\n";
+        return 1;
+    }
+    std::cout << "branch-and-bound keeps the wonder sale that +23 would prune\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1602,5 +1777,6 @@ int main(int argc, char** argv) {
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
+    if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
     return 2;
 }
