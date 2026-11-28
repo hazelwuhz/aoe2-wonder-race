@@ -1,3 +1,4 @@
+#include "action_trace.hpp"
 #include "map_particles.hpp"
 #include "online_ch9.hpp"
 #include "paths.hpp"
@@ -2735,6 +2736,150 @@ static int test_open_loop_sequences() {
     return 0;
 }
 
+static int score_fail(const std::string& message) {
+    std::cerr << "action-scores " << message << "\n";
+    return 1;
+}
+
+static bool near(double got, double want) {
+    return std::abs(got - want) <= 1e-12;
+}
+
+// Hand-checked Q values, softmax probabilities, and one live decision. The
+// recorded scores cover every legal action and skip actions the mask rejects.
+static int test_action_scores(const std::string& mechanics) {
+    if (std::string(action_score_kind_name(ActionScoreKind::QValue)) != "q")
+        return score_fail("q kind name");
+    if (std::string(action_score_kind_name(ActionScoreKind::Probability)) != "probability")
+        return score_fail("probability kind name");
+    if (std::string(action_score_kind_name(ActionScoreKind::Undefined)) != "")
+        return score_fail("undefined kind name");
+
+    const int n_actions = 4;
+    const int state = 2;
+    std::vector<double> table(3 * n_actions, 0.0);
+    table[state * n_actions + 0] = 1.5;
+    table[state * n_actions + 1] = 9.0;
+    table[state * n_actions + 2] = 1.5;
+    table[state * n_actions + 3] = -2.0;
+    const std::vector<int> legal{0, 2, 3};
+    std::vector<double> q_scores;
+    tabular_q_values(table.data(), state, n_actions, legal, q_scores);
+    if (q_scores.size() != 3 || q_scores[0] != 1.5 || q_scores[1] != 1.5 || q_scores[2] != -2.0)
+        return score_fail("tabular scores leaked the illegal action");
+    if (choose_scored_action(legal, q_scores, 2, 1e-12) != 2)
+        return score_fail("prior did not win the tie");
+    if (choose_scored_action(legal, q_scores, 3, 1e-12) != 0)
+        return score_fail("weaker prior replaced the best action");
+    if (choose_scored_action(legal, q_scores, 1, 1e-12) != 0)
+        return score_fail("an illegal prior was selected");
+    q_scores[1] = 1.5 + 5e-13;
+    if (choose_scored_action(legal, q_scores, 0, 1e-12) != 0)
+        return score_fail("prior lost a within-tolerance lead");
+    q_scores[1] = 1.5 + 2e-12;
+    if (choose_scored_action(legal, q_scores, 0, 1e-12) != 2)
+        return score_fail("prior kept a lead outside tolerance");
+
+    const int features = 2;
+    std::vector<double> weights(3 * features, 0.0);
+    weights[1 * features + 0] = 0.5;
+    weights[1 * features + 1] = 4.0;
+    weights[2 * features + 0] = 0.0;
+    weights[2 * features + 1] = 0.0;
+    weights[0 * features + 0] = 100.0;
+    const std::vector<double> phi{10.0, -1.0};
+    const std::vector<int> linear_legal{1, 2};
+    std::vector<double> linear_scores;
+    linear_q_values(weights.data(), features, phi.data(), linear_legal, linear_scores);
+    if (linear_scores.size() != 2 || !near(linear_scores[0], 1.0) || !near(linear_scores[1], 0.0))
+        return score_fail("linear scores");
+    if (choose_scored_action(linear_legal, linear_scores, 2, 1e-12) != 1)
+        return score_fail("linear choice");
+
+    const double prior_bonus = 0.25;
+    std::vector<double> actor_weights(3 * features, 0.0);
+    actor_weights[0 * features + 0] = 1.0;
+    actor_weights[1 * features + 1] = 1.0;
+    actor_weights[2 * features + 0] = 4.0;
+    const std::vector<double> actor_phi{2.0, 3.0};
+    const std::vector<int> actor_legal{0, 1};
+    std::vector<double> probabilities;
+    softmax_probabilities(actor_weights.data(), features, actor_phi.data(), actor_legal, 1, prior_bonus,
+                          probabilities);
+    const double logit0 = 1.0 * 2.0;
+    const double logit1 = 1.0 * 3.0 + prior_bonus;
+    const double maximum = std::max(logit0, logit1);
+    const double sum = std::exp(logit0 - maximum) + std::exp(logit1 - maximum);
+    if (probabilities.size() != 2 || !near(probabilities[0], std::exp(logit0 - maximum) / sum) ||
+        !near(probabilities[1], std::exp(logit1 - maximum) / sum) ||
+        !near(probabilities[0] + probabilities[1], 1.0))
+        return score_fail("softmax probabilities");
+
+    auto greedy = make_action_trace("ac@8", 7000, 40, 1, actor_legal, 0, ActionScoreKind::Probability,
+                                    &probabilities, 0.0);
+    if (greedy.checkpoint != "ac@8" || greedy.map_seed != 7000 || greedy.game_tick != 40 ||
+        greedy.player != 1 || greedy.epsilon != 0.0 || greedy.chosen != 0 || greedy.legal.size() != 2)
+        return score_fail("greedy trace context");
+    for (const auto& item : greedy.legal) {
+        if (item.action == 2 || !item.defined) return score_fail("probability trace included an illegal action");
+    }
+
+    auto explored = make_action_trace("q_tab@64", 9, 12, 1, legal, 3, ActionScoreKind::QValue, &q_scores, 0.1);
+    if (explored.chosen != 3 || explored.epsilon != 0.1 || explored.legal.size() != q_scores.size())
+        return score_fail("epsilon choice dropped a legal score");
+    if (explored.legal.back().action != 3 || !near(explored.legal.back().value, q_scores.back()))
+        return score_fail("epsilon choice rewrote the taken action's score");
+    bool saw_illegal = false;
+    for (const auto& item : explored.legal)
+        if (item.action == 1) saw_illegal = true;
+    if (saw_illegal) return score_fail("q trace listed an illegal action");
+
+    std::vector<double> short_scores{1.0};
+    auto broken = make_action_trace("q_lin@4", 1, 0, 1, legal, 0, ActionScoreKind::QValue, &short_scores, 0.0);
+    if (broken.kind != ActionScoreKind::Undefined || broken.legal[0].defined)
+        return score_fail("a short score list was treated as defined");
+
+    const std::vector<int> prior_legal{0, 2};
+    auto checklist = make_action_trace("random_legal@0", 3, 0, 1, prior_legal, 2, ActionScoreKind::Undefined,
+                                       nullptr, 0.0);
+    if (checklist.kind != ActionScoreKind::Undefined || checklist.chosen != 2 || checklist.legal.size() != 2 ||
+        checklist.legal[0].defined || checklist.legal[1].defined || checklist.checkpoint != "random_legal@0")
+        return score_fail("undefined policy invented scores");
+
+    MacroEnv env(11, 60, 0.5, false, mechanics);
+    const int tick = env.sim.tick;
+    const int player = env.pol.player;
+    const int map_seed = env.sim.seed;
+    auto live_legal = env.legal_indices();
+    if (live_legal.empty() || map_seed != 11 || player != 1)
+        return score_fail("live decision is missing its seed, player, or legal actions");
+    std::vector<double> live_scores(live_legal.size());
+    for (size_t j = 0; j < live_legal.size(); ++j) live_scores[j] = static_cast<double>(live_legal[j]);
+    const int chosen = live_legal.back();
+    auto live = make_action_trace("checklist@0", map_seed, tick, player, live_legal, chosen,
+                                  ActionScoreKind::QValue, &live_scores, 0.0);
+    if (live.map_seed != 11 || live.game_tick != tick || live.player != player || live.chosen != chosen ||
+        live.legal.size() != live_legal.size())
+        return score_fail("live trace dropped the decision context");
+    for (size_t j = 0; j < live_legal.size(); ++j) {
+        if (live.legal[j].action != live_legal[j] || !live.legal[j].defined ||
+            !near(live.legal[j].value, static_cast<double>(live_legal[j])))
+            return score_fail("live scores are not aligned with the legal actions");
+    }
+    const int width = static_cast<int>(macro_action_names().size());
+    for (int action = 0; action < width; ++action) {
+        const bool allowed = std::find(live_legal.begin(), live_legal.end(), action) != live_legal.end();
+        bool recorded = false;
+        for (const auto& item : live.legal)
+            if (item.action == action) recorded = true;
+        if (allowed != recorded) return score_fail("live legal mask does not match the recorded actions");
+    }
+
+    std::cout << "action scores cover " << live_legal.size() << " legal actions at seed " << map_seed
+              << " tick " << tick << " player " << player << "\n";
+    return 0;
+}
+
 // Each completed Town Center owns the production and research queued there.
 // An unfinished center, another player's center, and a non-center queue do not count as busy.
 // v1 still reports only whether the primary center's queue is nonempty.
@@ -2945,6 +3090,7 @@ int main(int argc, char** argv) {
     if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
     if (cmd == "pomcp-scout") return test_pomcp_scout();
+    if (cmd == "action-scores" && argc == 3) return test_action_scores(argv[2]);
     if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
     return 2;

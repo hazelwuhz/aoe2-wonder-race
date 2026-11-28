@@ -2,6 +2,7 @@
 // Algorithms: q_tab, sarsa_lin, q_lin, mc_lin, fqi_trees, lspi, ac, ac_gae, ac_shaped, ac_dirichlet
 
 #include "rl_train.hpp"
+#include "action_trace.hpp"
 #include "json.hpp"
 #include "policy.hpp"
 
@@ -215,6 +216,8 @@ struct Step {
     int action = 0;
     double reward = 0;
     double time = 0;
+    bool has_trace = false;
+    ActionDecisionTrace trace;
 };
 
 struct EpResult {
@@ -515,49 +518,67 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
     return r;
 }
 
+struct DefinedScores {
+    ActionScoreKind kind = ActionScoreKind::Undefined;
+    std::vector<double> values;
+};
+
+static void tree_action_scores(const ExtraTreesModel& trees, const std::vector<double>& phi,
+                               const std::vector<int>& legal, std::vector<double>& scores) {
+    scores.resize(legal.size());
+    for (size_t j = 0; j < legal.size(); ++j) {
+        std::vector<float> features(feature_count + A);
+        for (int i = 0; i < feature_count; ++i) features[i] = static_cast<float>(phi[i]);
+        for (int i = 0; i < A; ++i) features[feature_count + i] = (i == legal[j]) ? 1.0f : 0.0f;
+        scores[j] = trees.predict_one(features.data());
+    }
+}
+
 static int choose_action(PolicyType kind, const Params& params, const std::vector<double>& phi,
-                          const std::vector<int>& legal, int prior, std::mt19937& rng, double eps) {
+                          const std::vector<int>& legal, int prior, std::mt19937& rng, double eps,
+                          DefinedScores* scored) {
+    // The epsilon draw stays first so a recorded score does not consume randomness.
+    int explored = -1;
     if (kind != PolicyType::Prior && eps > 0 &&
         std::uniform_real_distribution<>(0, 1)(rng) < eps)
-        return legal[std::uniform_int_distribution<size_t>(0, legal.size()-1)(rng)];
+        explored = legal[std::uniform_int_distribution<size_t>(0, legal.size()-1)(rng)];
 
-    if (kind == PolicyType::Random)
-        return legal[std::uniform_int_distribution<size_t>(0, legal.size()-1)(rng)];
-    if (kind == PolicyType::Prior)
+    if (kind == PolicyType::Random || kind == PolicyType::Prior) {
+        if (scored) *scored = {};
+        if (explored >= 0) return explored;
+        if (kind == PolicyType::Random)
+            return legal[std::uniform_int_distribution<size_t>(0, legal.size()-1)(rng)];
         return prior;
+    }
 
     if (kind == PolicyType::QTab) {
-        int s = agg_state(phi);
-        double best = -1e18;
-        for (int a : legal) best = std::max(best, params.Q[s*A+a]);
-        bool prior_legal = std::find(legal.begin(), legal.end(), prior) != legal.end();
-        if (prior_legal && params.Q[s*A+prior] >= best - 1e-12) return prior;
-        int best_a = legal[0]; double best_v = -1e18;
-        for (int a : legal) if (params.Q[s*A+a] > best_v) { best_v = params.Q[s*A+a]; best_a = a; }
-        return best_a;
+        std::vector<double> scores;
+        tabular_q_values(params.Q.data(), agg_state(phi), A, legal, scores);
+        if (scored) {
+            scored->kind = ActionScoreKind::QValue;
+            scored->values = scores;
+        }
+        if (explored >= 0) return explored;
+        return choose_scored_action(legal, scores, prior, 1e-12);
     }
 
     if (kind == PolicyType::QLin) {
-        double best = -1e18;
-        for (int a : legal) {
-            double q = 0;
-            for (int i = 0; i < feature_count; i++) q += params.W[a*feature_count+i] * phi[i];
-            best = std::max(best, q);
+        std::vector<double> scores;
+        linear_q_values(params.W.data(), feature_count, phi.data(), legal, scores);
+        if (scored) {
+            scored->kind = ActionScoreKind::QValue;
+            scored->values = scores;
         }
-        bool prior_legal = std::find(legal.begin(), legal.end(), prior) != legal.end();
-        if (prior_legal) {
-            double qp = 0; for (int i = 0; i < feature_count; i++) qp += params.W[prior*feature_count+i] * phi[i];
-            if (qp >= best - 1e-12) return prior;
-        }
-        int best_a = legal[0]; double best_v = -1e18;
-        for (int a : legal) {
-            double q = 0; for (int i = 0; i < feature_count; i++) q += params.W[a*feature_count+i] * phi[i];
-            if (q > best_v) { best_v = q; best_a = a; }
-        }
-        return best_a;
+        if (explored >= 0) return explored;
+        return choose_scored_action(legal, scores, prior, 1e-12);
     }
 
     if (kind == PolicyType::QTrees) {
+        if (scored && params.trees) {
+            tree_action_scores(*params.trees, phi, legal, scored->values);
+            scored->kind = ActionScoreKind::QValue;
+        }
+        if (explored >= 0) return explored;
         int best_j = 0; float best_q = -1e18f;
         int prior_j = -1;
         for (size_t j = 0; j < legal.size(); j++) {
@@ -581,6 +602,12 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
     }
 
     if (kind == PolicyType::Softmax) {
+        if (scored) {
+            softmax_probabilities(params.W.data(), feature_count, phi.data(), legal, prior, params.beta,
+                                  scored->values);
+            scored->kind = ActionScoreKind::Probability;
+        }
+        if (explored >= 0) return explored;
         std::vector<double> z(legal.size());
         for (size_t j = 0; j < legal.size(); j++) {
             double dot = 0;
@@ -599,12 +626,14 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
         std::discrete_distribution<int> dist(z.begin(), z.end());
         return legal[dist(rng)];
     }
+    if (explored >= 0) return explored;
     return prior;
 }
 
 static std::pair<std::vector<Step>, EpResult>
 run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
-            uint64_t seed, bool record, const std::string& reward_mode) {
+            uint64_t seed, bool record, const std::string& reward_mode,
+            const std::string& checkpoint = {}, bool with_scores = false) {
     auto t0 = std::chrono::steady_clock::now();
     // default_civ() is thread_local (model.hpp:344), so no mutex needed for parallel construction.
     // gen_map_size is set once in run_rl_train before any threads start.
@@ -621,15 +650,28 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
     while (!ep_done(*env)) {
         auto phi   = observation(*env);
         const double time = env->sim.time;
+        const int tick = env->sim.tick;
+        const int player = env->pol.player;
+        const int map_seed = env->sim.seed;
         auto legal = env->legal_indices();
         int  prior = env->prior_index();
-        int  act   = choose_action(kind, params, phi, legal, prior, rng, eps);
+        DefinedScores scored;
+        int  act   = choose_action(kind, params, phi, legal, prior, rng, eps,
+                                   (record && with_scores) ? &scored : nullptr);
         if (act >= 0 && act < A) act_counts[act]++;
         double r   = 0;
         try { r = env->step(act); } catch (...) { env->done = true; }
         if (record) {
             double step_r = (reward_mode == "fitness") ? 0.0 : r;
-            traj.push_back({std::move(phi), std::move(legal), prior, act, step_r, time});
+            Step step{std::move(phi), std::move(legal), prior, act, step_r, time};
+            if (with_scores) {
+                const std::vector<double>* values =
+                    scored.kind == ActionScoreKind::Undefined ? nullptr : &scored.values;
+                step.trace = make_action_trace(checkpoint, map_seed, tick, player, step.legal, act,
+                                               scored.kind, values, eps);
+                step.has_trace = true;
+            }
+            traj.push_back(std::move(step));
         }
     }
 
@@ -651,14 +693,15 @@ struct RoundResult {
 static std::vector<RoundResult>
 run_round(const std::vector<Task>& train, int done, int nb, PolicyType kind,
           const Params& params, double eps, bool record, const std::string& reward_mode,
-          int seed_base) {
+          int seed_base, const std::string& checkpoint = {}, bool with_scores = false) {
     std::vector<RoundResult> results(nb);
     std::vector<std::thread> threads(nb);
     for (int i = 0; i < nb; i++) {
         const Task& task = train[(done + i) % train.size()];
         uint64_t seed = static_cast<uint64_t>(seed_base + done + i);
-        threads[i] = std::thread([&results, i, task, kind, &params, eps, record, &reward_mode, seed]() {
-            auto [traj, res] = run_episode(task, kind, params, eps, seed, record, reward_mode);
+        threads[i] = std::thread([&, i, task, seed, checkpoint, with_scores]() {
+            auto [traj, res] = run_episode(task, kind, params, eps, seed, record, reward_mode,
+                                           checkpoint, with_scores);
             results[i].traj = std::move(traj);
             results[i].res  = res;
         });
@@ -668,14 +711,15 @@ run_round(const std::vector<Task>& train, int done, int nb, PolicyType kind,
 }
 
 static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params& eval_params,
-                   int workers = 8) {
+                   int workers, const std::string& checkpoint) {
     Params ep = eval_params;
     ep.greedy = true;
     int n = static_cast<int>(test.size());
     std::vector<RoundResult> all_res;
     for (int done = 0; done < n; ) {
         int nb = std::min(workers, n - done);
-        auto batch = run_round(test, done, nb, kind, ep, 0.0, trace_inputs, "cpp", 1000);
+        auto batch = run_round(test, done, nb, kind, ep, 0.0, trace_inputs, "cpp", 1000,
+                               checkpoint, trace_inputs);
         for (auto& r : batch) all_res.push_back(std::move(r));
         done += nb;
     }
@@ -731,6 +775,22 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
                 for (double value : step.phi) row["inputs"].push_back(JV(value));
                 row["legal"] = JV::array();
                 for (int action : step.legal) row["legal"].push_back(JV(action));
+                if (step.has_trace) {
+                    row["checkpoint"] = step.trace.checkpoint;
+                    row["map_seed"] = step.trace.map_seed;
+                    row["game_tick"] = step.trace.game_tick;
+                    row["player"] = step.trace.player;
+                    row["epsilon"] = step.trace.epsilon;
+                    if (step.trace.kind == ActionScoreKind::Undefined) {
+                        row["score_kind"] = JV(nullptr);
+                        row["scores"] = JV(nullptr);
+                    } else {
+                        row["score_kind"] = action_score_kind_name(step.trace.kind);
+                        row["scores"] = JV::array();
+                        for (const auto& item : step.trace.legal)
+                            row["scores"].push_back(JV(item.value));
+                    }
+                }
                 decisions.push_back(row);
             }
             g["decisions"] = std::move(decisions);
@@ -744,6 +804,7 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
     ev["wonder_time"]   = n_wt > 0 ? JV(sum_wt / n_wt) : JV(nullptr);
     ev["castle_rate"]   = static_cast<double>(n_castle) / n;
     ev["imperial_rate"] = static_cast<double>(n_imperial) / n;
+    ev["checkpoint"]    = checkpoint;
     ev["games"]         = games;
     return ev;
 }
@@ -797,7 +858,7 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
 
         if (ckpts.count(done)) {
             Params ep; ep.Q = Q;
-            JV ev = evaluate(test, PolicyType::QTab, ep, workers);
+            JV ev = evaluate(test, PolicyType::QTab, ep, workers, "q_tab@" + std::to_string(done));
             ev["episodes"]     = done;
             ev["train_wall_s"] = wall;
             log.push_back(ev);
@@ -891,7 +952,7 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
 
         if (ckpts.count(done)) {
             Params ep; ep.W = W;
-            JV ev = evaluate(test, PolicyType::QLin, ep, workers);
+            JV ev = evaluate(test, PolicyType::QLin, ep, workers, algo + "@" + std::to_string(done));
             ev["episodes"] = done; ev["train_wall_s"] = wall;
             log.push_back(ev);
             std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
@@ -988,7 +1049,7 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
     }
 
     Params ep; ep.trees = model.get();
-    JV ev = evaluate(test, PolicyType::QTrees, ep, workers);
+    JV ev = evaluate(test, PolicyType::QTrees, ep, workers, "fqi_trees@12");
     ev["episodes"]          = episodes;
     ev["train_wall_s"]      = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ev["batch_transitions"] = N;
@@ -1084,7 +1145,7 @@ static JV run_lspi(const std::vector<Task>& train, const std::vector<Task>& test
     }
 
     Params ep; ep.W = Wl;
-    JV ev = evaluate(test, PolicyType::QLin, ep, workers);
+    JV ev = evaluate(test, PolicyType::QLin, ep, workers, "lspi@8");
     ev["episodes"]          = episodes;
     ev["train_wall_s"]      = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ev["batch_transitions"] = N;
@@ -1256,7 +1317,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
 
         if (ckpts.count(done)) {
             Params ep; ep.W = W; ep.beta = beta; ep.greedy = true;
-            JV ev = evaluate(test, PolicyType::Softmax, ep, workers);
+            JV ev = evaluate(test, PolicyType::Softmax, ep, workers, algo + "@" + std::to_string(done));
             ev["episodes"] = done; ev["train_wall_s"] = wall;
             log.push_back(ev);
             std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
@@ -1275,7 +1336,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
 static JV run_random_legal(const std::vector<Task>& test, int workers) {
     auto t0 = std::chrono::steady_clock::now();
     Params p;
-    JV ev = evaluate(test, PolicyType::Random, p, workers);
+    JV ev = evaluate(test, PolicyType::Random, p, workers, "random_legal@0");
     double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ev["episodes"] = 0; ev["train_wall_s"] = 0.0;
     JV evs = JV::array(); evs.push_back(ev);
@@ -1331,7 +1392,7 @@ int run_rl_train(int argc, char** argv) {
                   << "  --reward-mode   cpp|fitness|combined (default combined)\n"
                   << "  --tasks FILE    task JSON\n"
                   << "  --observations v1|v2|v3 (default v1)\n"
-                  << "  --trace-inputs   save observation and action at each evaluation decision\n"
+                  << "  --trace-inputs   record legal actions, the choice, and model scores at each eval decision\n"
                   << "  --out FILE      output JSON\n";
         return 1;
     }
