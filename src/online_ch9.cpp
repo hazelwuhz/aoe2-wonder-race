@@ -209,23 +209,29 @@ double score_ceiling(const MacroEnv& env) {
     return resources / 5000.0 + 8.0 + 20.0;
 }
 
-int rollout_lookahead(MacroEnv& env, int depth) {
+ActionScore rollout_scored(MacroEnv& env, int depth) {
+    ActionScore best;
     auto legal = env.legal_indices();
-    if (legal.empty()) return env.prior_index();
-    int best = legal.front();
-    double best_s = -1e300;
+    if (legal.empty()) {
+        best.action = env.prior_index();
+        return best;
+    }
+    best.action = legal.front();
+    best.value = -1e300;
     for (int action : legal) {
         MacroEnv copy = env;
         copy.step(action);
         for (int i = 0; i < depth && !copy.done; ++i) copy.step(copy.prior_index());
         double s = score_state(copy);
-        if (s > best_s) {
-            best_s = s;
-            best = action;
+        if (s > best.value) {
+            best.value = s;
+            best.action = action;
         }
     }
     return best;
 }
+
+int rollout_lookahead(MacroEnv& env, int depth) { return rollout_scored(env, depth).action; }
 
 double forward_value(MacroEnv& env, int depth) {
     if (depth <= 0 || env.done) return score_state(env);
@@ -239,22 +245,28 @@ double forward_value(MacroEnv& env, int depth) {
     return best;
 }
 
-int forward_search(MacroEnv& env) {
+ActionScore forward_scored(MacroEnv& env) {
+    ActionScore best;
     auto legal = env.legal_indices();
-    if (legal.empty()) return env.prior_index();
-    int best = legal.front();
-    double best_s = -1e300;
+    if (legal.empty()) {
+        best.action = env.prior_index();
+        return best;
+    }
+    best.action = legal.front();
+    best.value = -1e300;
     for (int action : legal) {
         MacroEnv copy = env;
         copy.step(action);
         double s = forward_value(copy, 1);
-        if (s > best_s) {
-            best_s = s;
-            best = action;
+        if (s > best.value) {
+            best.value = s;
+            best.action = action;
         }
     }
     return best;
 }
+
+int forward_search(MacroEnv& env) { return forward_scored(env).action; }
 
 int branch_and_bound(MacroEnv& env) {
     auto legal = env.legal_indices();
@@ -387,6 +399,10 @@ double macro_score_state(const MacroEnv& env) { return score_state(env); }
 double macro_score_ceiling(const MacroEnv& env) { return score_ceiling(env); }
 
 int plan_online_action(const std::string& method, MacroEnv& env) { return choose(method, env); }
+
+ActionScore scored_rollout_lookahead(MacroEnv& env, int depth) { return rollout_scored(env, depth); }
+
+ActionScore scored_forward_search(MacroEnv& env) { return forward_scored(env); }
 
 void run_online_method(const std::string& method, int seed, double seconds, double tick, bool legacy,
                        const std::string& map, int n_players) {

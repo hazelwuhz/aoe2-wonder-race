@@ -1,0 +1,19 @@
+benchmark,algorithm,test_fitness,wonder_rate,games
+"v2 (65 eval games, 128 ep)",fqi_trees,0.6560325777,0.1384615385,65
+"v2 (65 eval games, 128 ep)",mc_lin,0.5086530982,0.1230769231,65
+"v2 (65 eval games, 128 ep)",q_lin,0.3847385902,0.03076923077,65
+"v2 (65 eval games, 128 ep)",q_tab,0.4429109124,0,65
+"v2 (65 eval games, 128 ep)",sarsa_lin,0.5213394151,0.04615384615,65
+"v2 (65 eval games, 128 ep)",transfer_reinforce,,,0
+"real split (48 test games, 256 ep)",ac_dirichlet_ac_dirichlet,0.4602978208714285,0.08333333333333333,48
+"real split (48 test games, 256 ep)",ac_ac,0.2342180188152593,0.0,48
+"real split (48 test games, 256 ep)",ac_shaped_ac_shaped,0.3917945328839238,0.041666666666666664,48
+"real split (48 test games, 256 ep)",batch_batch,,,0
+"real split (48 test games, 256 ep)",fit_potential_fit_potential,,,0
+"real split (48 test games, 256 ep)",lspi_lspi,0.19366055259169782,0.0,48
+"real split (48 test games, 256 ep)",mc_lin_mc_lin,0.4602978208714285,0.08333333333333333,48
+"real split (48 test games, 256 ep)",prior_prior,0.6666881081045756,0.2916666666666667,48
+"real split (48 test games, 256 ep)",q_lin_q_lin,0.4602978208714285,0.08333333333333333,48
+"real split (48 test games, 256 ep)",q_tab_q_tab,0.4256324464399106,0.020833333333333332,48
+"real split (48 test games, 256 ep)",random_random,0.40285643154691186,0.041666666666666664,48
+"real split (48 test games, 256 ep)",sarsa_lin_sarsa_lin,0.4602978208714285,0.08333333333333333,48

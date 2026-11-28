@@ -80,6 +80,9 @@ static bool research_if_ready(Simulation& sim, const std::string& name, int play
     if (p.techs.count(name)) return false;
     for (auto& it : p.queue)
         if (it.kind == name) return false;
+    for (const auto& kv : p.town_queues)
+        for (const auto& it : kv.second)
+            if (it.kind == name) return false;
     for (auto& it : p.side_queue)
         if (it.kind == name) return false;
     if (sim.mechanics["research"].has(name) && !sim.can_afford(sim.research_cost(name, player), player)) return false;
@@ -863,6 +866,20 @@ std::vector<Point> Policy::waypoints(Simulation& sim) {
                 if (p.x >= 0 && p.x <= w - 1 && p.y >= 0 && p.y <= h - 1) pts.push_back(p);
             }
             r += 9;
+        }
+    } else if (scout_mode == "sweep") {
+        // Lawn mower from policies.py. Rows every 8 tiles, nearest the Town Center first.
+        // Columns every 12 tiles, reversing each row. Map size and the Town Center only.
+        std::vector<int> rows;
+        for (int y = 4; y < h - 3; y += 8) rows.push_back(y);
+        std::stable_sort(rows.begin(), rows.end(), [&](int a, int b) {
+            return std::abs(a - tc.y) < std::abs(b - tc.y);
+        });
+        for (size_t k = 0; k < rows.size(); ++k) {
+            std::vector<int> xs;
+            for (int x = 2; x < w - 2; x += 12) xs.push_back(x);
+            if (k % 2) std::reverse(xs.begin(), xs.end());
+            for (int x : xs) pts.push_back({static_cast<double>(x), static_cast<double>(rows[k])});
         }
     }
     return pts;
@@ -5323,8 +5340,14 @@ int test_mcts_edge_visits() {
 
 Mcts::Mcts(int sims, uint32_t seed) : n_sims(sims), rng(static_cast<long long>(seed)) {}
 
-int Mcts::choose(MacroEnv& env) {
-    if (n_sims <= 0) return env.prior_index();
+int Mcts::choose(MacroEnv& env) { return choose_pick(env).action; }
+
+MctsPick Mcts::choose_pick(MacroEnv& env) {
+    MctsPick pick;
+    if (n_sims <= 0) {
+        pick.action = env.prior_index();
+        return pick;
+    }
     MctsNode root;
     root.untried = env.legal_indices();
     rng.shuffle(root.untried);
@@ -5334,7 +5357,10 @@ int Mcts::choose(MacroEnv& env) {
         root.untried.erase(it);
         root.untried.insert(root.untried.begin(), prior);
     }
-    if (root.untried.size() == 1 && root.children.empty()) return root.untried[0];
+    if (root.untried.size() == 1 && root.children.empty()) {
+        pick.action = root.untried[0];
+        return pick;
+    }
     double t_root = env.sim.time;
     for (int i = 0; i < n_sims; ++i) {
         MacroEnv copy = env;
@@ -5351,7 +5377,11 @@ int Mcts::choose(MacroEnv& env) {
             best = kv.first;
         }
     }
-    return best;
+    pick.action = best;
+    pick.visits = best_n < 0 ? 0 : best_n;
+    pick.mean = best_mean;
+    pick.searched = true;
+    return pick;
 }
 
 }  // namespace aoe

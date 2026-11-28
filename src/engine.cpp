@@ -328,6 +328,12 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
     for (auto pt : world.wolf_spawns) spawn_unit("wolf", pt, 0);
     record("simulation_start", "world");
     update_fog();
+    // Starting ships are tasked before the first sight update, so a second
+    // pass can take fish that the opening line of sight actually revealed.
+    for (int id : units.order) {
+        Unit* ship = units.get(id);
+        if (ship && ship->kind == "fishing_ship" && ship->mode == "idle") task_fishing_ship(ship->id);
+    }
 }
 
 int Simulation::pop_cap(int owner) const {
@@ -362,7 +368,27 @@ int Simulation::pop_reserved(int owner) const {
     int s = population(owner);
     for (auto& it : players[owner].queue)
         if (it.kind == "villager") ++s;
+    for (const auto& kv : players[owner].town_queues)
+        for (const auto& it : kv.second)
+            if (it.kind == "villager") ++s;
     return s;
+}
+
+void Simulation::adopt_primary_town(int owner, int building_id) {
+    Player& p = players[owner];
+    if (p.tc_id == building_id) return;
+    Building* old = world.buildings.get(p.tc_id);
+    if (old && old->kind == "town_center" && old->owner == owner && !p.queue.empty()) {
+        auto& parked = p.town_queues[p.tc_id];
+        parked.insert(parked.end(), p.queue.begin(), p.queue.end());
+        p.queue.clear();
+    }
+    auto found = p.town_queues.find(building_id);
+    if (found != p.town_queues.end()) {
+        p.queue.insert(p.queue.end(), found->second.begin(), found->second.end());
+        p.town_queues.erase(found);
+    }
+    p.tc_id = building_id;
 }
 
 Building* Simulation::tc(int owner) {
@@ -371,11 +397,45 @@ Building* Simulation::tc(int owner) {
     for (int id : world.buildings.order) {
         Building* candidate = world.buildings.get(id);
         if (candidate && candidate->owner == owner && candidate->kind == "town_center" && candidate->complete()) {
-            players[owner].tc_id = candidate->id;
+            adopt_primary_town(owner, candidate->id);
             return candidate;
         }
     }
     return nullptr;
+}
+
+int Simulation::completed_town_centers(int player) const {
+    int n = 0;
+    for (int id : world.buildings.order) {
+        const Building* b = world.buildings.get(id);
+        if (b && b->owner == player && b->kind == "town_center" && b->complete()) ++n;
+    }
+    return n;
+}
+
+int Simulation::busy_town_centers(int player) const {
+    if (player <= 0 || player >= static_cast<int>(players.size())) return 0;
+    const Player& p = players[player];
+    const Building* primary = world.buildings.get(p.tc_id);
+    if (!(primary && primary->kind == "town_center" && primary->owner == player)) {
+        primary = nullptr;
+        for (int id : world.buildings.order) {
+            const Building* candidate = world.buildings.get(id);
+            if (candidate && candidate->owner == player && candidate->kind == "town_center" && candidate->complete()) {
+                primary = candidate;
+                break;
+            }
+        }
+    }
+    int n = 0;
+    if (primary && primary->complete() && !p.queue.empty()) ++n;
+    for (const auto& kv : p.town_queues) {
+        if (kv.second.empty()) continue;
+        if (primary && kv.first == primary->id) continue;
+        const Building* b = world.buildings.get(kv.first);
+        if (b && b->owner == player && b->kind == "town_center" && b->complete()) ++n;
+    }
+    return n;
 }
 
 Point Simulation::tc_center(int owner) {
@@ -526,24 +586,42 @@ bool Simulation::age_requirements_met(const std::string& name, int player) const
     return true;
 }
 
-bool Simulation::queue_villager_impl(int player) {
-    const Building* town = tc(player);
-    if (!town || !town->complete()) return reject("no_town_center");
+bool Simulation::enqueue_villager(int player, int building_id) {
     const Json& spec = mechanics["villager"];
     if (!can_afford(spec["cost"], player)) return reject("cost");
     pay(spec["cost"], player);
-    players[player].queue.push_back(ProdItem{"villager", spec["train_time"].n});
-    record("queue_started", sid("town_center", players[player].tc_id));
+    std::vector<ProdItem>& q = building_id == players[player].tc_id ? players[player].queue
+                                                                    : players[player].town_queues[building_id];
+    q.push_back(ProdItem{"villager", spec["train_time"].n});
+    record("queue_started", sid("town_center", building_id));
     return true;
 }
 
-bool Simulation::queue_research_impl(const std::string& name, int player) {
+bool Simulation::queue_villager_impl(int player) {
+    const Building* town = tc(player);
+    if (!town || !town->complete()) return reject("no_town_center");
+    return enqueue_villager(player, town->id);
+}
+
+bool Simulation::queue_villager_at_impl(int player, int building_id) {
+    const Building* town = world.buildings.get(building_id);
+    if (!town || town->owner != player || town->kind != "town_center" || !town->complete())
+        return reject("no_town_center");
+    return enqueue_villager(player, building_id);
+}
+
+bool Simulation::queue_research_impl(const std::string& name, int player, int building_id) {
     Player& p = players[player];
     if (!mechanics["research"].has(name)) return reject("unknown");
-    for (auto& it : p.queue)
-        if (it.kind == name) return reject("queued");
-    for (auto& it : p.side_queue)
-        if (it.kind == name) return reject("queued");
+    auto queued_in = [&](const std::vector<ProdItem>& q) {
+        for (const auto& it : q)
+            if (it.kind == name) return true;
+        return false;
+    };
+    if (queued_in(p.queue)) return reject("queued");
+    for (const auto& kv : p.town_queues)
+        if (queued_in(kv.second)) return reject("queued");
+    if (queued_in(p.side_queue)) return reject("queued");
     if (p.techs.count(name)) return reject("researched");
     const Json& spec = mechanics["research"][name];
     std::string required = spec.has("requires_age") ? spec["requires_age"].s : "";
@@ -559,8 +637,13 @@ bool Simulation::queue_research_impl(const std::string& name, int player) {
     }
     std::string bld = spec.has("building") ? spec["building"].s : "town_center";
     if (bld != "town_center") {
+        if (building_id != 0) return reject("no_building");
         auto done = completed_buildings(player);
         if (!done.count(bld)) return reject("no_building");
+    } else if (building_id != 0) {
+        const Building* town = world.buildings.get(building_id);
+        if (!town || town->owner != player || town->kind != "town_center" || !town->complete())
+            return reject("no_town_center");
     }
     Json cost = research_cost(name, player);
     if (!can_afford(cost, player)) return reject("cost");
@@ -568,8 +651,12 @@ bool Simulation::queue_research_impl(const std::string& name, int player) {
     double time_needed = spec["time"].n;
     if (name == "loom" && civ_table().at(p.civ).instant_loom) time_needed = 0;
     ProdItem item{name, time_needed};
-    if (bld == "town_center") p.queue.push_back(item);
-    else p.side_queue.push_back(item);
+    if (bld == "town_center") {
+        if (building_id == 0 || building_id == p.tc_id) p.queue.push_back(item);
+        else p.town_queues[building_id].push_back(item);
+    } else {
+        p.side_queue.push_back(item);
+    }
     record("research_started", bld, name);
     return true;
 }
@@ -1220,6 +1307,16 @@ void Simulation::advance_dock_queue(int pid, double dt) {
     }
 }
 
+// Fog uses the same known-node list as villager gathering. A shoal that has
+// not been seen is not a fishing target, even when it is the nearest one.
+static bool known_fish(const Simulation& sim, int owner, const ResourceNode& node) {
+    if (!sim.fog_enabled) return true;
+    const Player& player = sim.players[owner];
+    if (player.fog.explored.empty()) return true;
+    const KnownNode* known = player.known.get(node.id);
+    return known && known->amount > EPS && (known->kind == "fish" || known->kind == "deep_fish");
+}
+
 bool Simulation::task_fishing_ship(int unit_id) {
     Unit* unit = units.get(unit_id);
     if (!unit || unit->kind != "fishing_ship") return false;
@@ -1234,6 +1331,7 @@ bool Simulation::task_fishing_ship(int unit_id) {
         ResourceNode* n = world.resources.get(id);
         if (!n || n->amount <= 0) continue;
         if (n->kind != "fish" && n->kind != "deep_fish") continue;
+        if (!known_fish(*this, unit->owner, *n)) continue;
         if (radius > 0) {
             double dd = 1e300;
             for (Point p : docks) dd = std::min(dd, dist(p, n->position));
@@ -1245,7 +1343,11 @@ bool Simulation::task_fishing_ship(int unit_id) {
             best = n;
         }
     }
-    if (!best) return false;
+    if (!best) {
+        unit->target = -1;
+        if (unit->mode == "fish") unit->mode = "idle";
+        return false;
+    }
     unit->target = best->id;
     unit->mode = "fish";
     return true;
@@ -1940,7 +2042,9 @@ void Simulation::advance_ship(Unit& unit, double dt) {
         if (Building* far = farthest_market(unit.owner, other->center())) unit.home_id = far->id;
         return;
     }
-    if (unit.kind != "fishing_ship" || unit.mode != "fish") return;
+    if (unit.kind != "fishing_ship") return;
+    if (unit.mode == "idle") task_fishing_ship(unit.id);
+    if (unit.mode != "fish") return;
     double carry_cap = spec["carry"].n;
     if (spec.has("fishing_techs")) {
         for (auto& kv : spec["fishing_techs"].o)
@@ -1958,7 +2062,8 @@ void Simulation::advance_ship(Unit& unit, double dt) {
         return;
     }
     ResourceNode* node = unit.target >= 0 ? world.resources.get(unit.target) : nullptr;
-    if (!node || (node->kind != "fish" && node->kind != "deep_fish") || node->amount <= 0) {
+    if (!node || (node->kind != "fish" && node->kind != "deep_fish") || node->amount <= 0 ||
+        !known_fish(*this, unit.owner, *node)) {
         task_fishing_ship(unit.id);
         Unit* self = units.get(unit.id);
         node = self && self->target >= 0 ? world.resources.get(self->target) : nullptr;
@@ -2267,10 +2372,8 @@ std::vector<SeenUnit> Simulation::observation_units(int player) {
     return out;
 }
 
-std::vector<Point> Simulation::free_tiles_near_tc(int pid) {
-    Building* tcb = tc(pid);
-    if (!tcb) return {};
-    auto adj = adjacent_tiles(building_tiles(*tcb));
+std::vector<Point> Simulation::free_tiles_near(const Building& tcb) {
+    auto adj = adjacent_tiles(building_tiles(tcb));
     std::vector<Point> free;
     for (auto pt : adj) {
         int x = static_cast<int>(pt.x), y = static_cast<int>(pt.y);
@@ -2282,6 +2385,12 @@ std::vector<Point> Simulation::free_tiles_near_tc(int pid) {
         return a.x < b.x;
     });
     return free;
+}
+
+std::vector<Point> Simulation::free_tiles_near_tc(int pid) {
+    Building* tcb = tc(pid);
+    if (!tcb) return {};
+    return free_tiles_near(*tcb);
 }
 
 void Simulation::build_grid() {
@@ -2588,8 +2697,38 @@ void Simulation::capture_imperial(int pid) {
     imperial_snap.buildings = nb;
 }
 
+void Simulation::advance_owned_town_queue(int pid, int building_id, std::vector<ProdItem>& q, double dt) {
+    if (q.empty()) return;
+    Player& player = players[pid];
+    ProdItem& item = q[0];
+    item.remaining -= dt;
+    if (item.remaining > 1e-9) return;
+    if (item.kind == "villager" && population(pid) >= pop_cap(pid)) {
+        item.remaining = 0;
+        player.pop_capped_seconds += dt;
+        return;
+    }
+    std::string kind = item.kind;
+    q.erase(q.begin());
+    if (kind == "villager") {
+        Building* town = world.buildings.get(building_id);
+        if (!town || town->owner != pid || town->kind != "town_center" || !town->complete()) {
+            player.stock[(int)Resource::Food] += mechanics["villager"]["cost"]["food"].n;
+        } else {
+            auto free = free_tiles_near(*town);
+            if (!free.empty()) spawn_villager(free[villagers.size() % free.size()], pid);
+        }
+    } else {
+        finish_research(kind, pid, building_id);
+    }
+}
+
 void Simulation::advance_queue(int pid, double dt) {
     Player& player = players[pid];
+    if (auto same = player.town_queues.find(player.tc_id); same != player.town_queues.end()) {
+        player.queue.insert(player.queue.end(), same->second.begin(), same->second.end());
+        player.town_queues.erase(same);
+    }
     if (!player.queue.empty()) {
         ProdItem& item = player.queue[0];
         item.remaining -= dt;
@@ -2618,6 +2757,17 @@ void Simulation::advance_queue(int pid, double dt) {
     } else {
         player.tc_idle_seconds += dt;
     }
+    if (!player.town_queues.empty()) {
+        std::vector<int> extra_towns;
+        extra_towns.reserve(player.town_queues.size());
+        for (const auto& kv : player.town_queues) extra_towns.push_back(kv.first);
+        for (int building_id : extra_towns) {
+            auto it = player.town_queues.find(building_id);
+            if (it == player.town_queues.end()) continue;
+            advance_owned_town_queue(pid, building_id, it->second, dt);
+            if (it->second.empty()) player.town_queues.erase(it);
+        }
+    }
     if (!player.side_queue.empty()) {
         std::string kind = player.side_queue[0].kind;
         player.side_queue[0].remaining -= dt;
@@ -2630,7 +2780,7 @@ void Simulation::advance_queue(int pid, double dt) {
     player.food_wood_integral += dt * (player.stock[(int)Resource::Food] + player.stock[(int)Resource::Wood]);
 }
 
-void Simulation::finish_research(const std::string& name, int pid) {
+void Simulation::finish_research(const std::string& name, int pid, int building_id) {
     Player& p = players[pid];
     p.techs.insert(name);
     const Json& spec = mechanics["research"][name];
@@ -2668,7 +2818,7 @@ void Simulation::finish_research(const std::string& name, int pid) {
     } else if (name == "double_bit_axe") {
         p.wood_rate_multiplier = spec["wood_rate_multiplier"].n;
     }
-    record("research_completed", sid("town_center", p.tc_id), name);
+    record("research_completed", sid("town_center", building_id >= 0 ? building_id : p.tc_id), name);
     if (name == "imperial_age") capture_imperial(pid);
 }
 
@@ -3601,10 +3751,28 @@ bool Simulation::queue_villager(int player) {
     return r;
 }
 
+bool Simulation::queue_villager_at(int player, int building_id) {
+    std::string key = "train:villager";
+    enter_cmd();
+    bool r = queue_villager_at_impl(player, building_id);
+    leave_cmd();
+    tally(key, r);
+    return r;
+}
+
 bool Simulation::queue_research(const std::string& name, int player) {
     std::string key = "research:" + name;
     enter_cmd();
     bool r = queue_research_impl(name, player);
+    leave_cmd();
+    tally(key, r);
+    return r;
+}
+
+bool Simulation::queue_research_at(const std::string& name, int player, int building_id) {
+    std::string key = "research:" + name;
+    enter_cmd();
+    bool r = queue_research_impl(name, player, building_id);
     leave_cmd();
     tally(key, r);
     return r;

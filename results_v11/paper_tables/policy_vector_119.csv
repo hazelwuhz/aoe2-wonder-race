@@ -1,0 +1,120 @@
+index,name,unit,low,high,kind,default,subsets
+0,feudal_villager_count,villagers,14,34,integer,14,macro
+1,lumber_at,villagers,4,14,integer,6,macro
+2,mill_at,villagers,6,18,integer,10,macro
+3,barracks_at,villagers,8,40,integer,16,macro
+4,house_margin,free population slots,0,4,integer,1,macro
+5,food_before_wood,villagers,3,12,integer,6,macro
+6,boar_retreat_distance,tiles,0.8,4,continuous,3,"micro, live"
+7,boar_lure_at,villagers,6,16,integer,9,"micro, live"
+8,berry_villagers,villagers,0,8,integer,5,macro
+9,wood_stage[0],villagers,2,12,integer,5,macro
+10,wood_stage[1],villagers,4,24,integer,12,macro
+11,wood_stage[2],villagers,6,30,integer,16,macro
+12,gold_at[1],villagers,0,10,integer,3,macro
+13,gold_at[2],villagers,0,16,integer,8,macro
+14,loom_at,villagers,4,30,integer,18,macro
+15,farm_at,villagers,12,40,integer,22,macro
+16,farm_count,farms,0,24,integer,10,macro
+17,castle_villager_count,villagers,20,50,integer,40,macro
+18,imperial_villager_count,villagers,30,70,integer,60,macro
+19,sheep_at_tc_count,sheep,0,8,integer,4,"micro, live"
+20,per_boar,villagers,2,10,integer,7,"micro, live"
+21,dba_at,villagers,3,16,integer,6,macro
+22,ferry_wait_villagers,villagers,0,8,integer,0,macro
+23,ferry_passengers,villagers,0,8,integer,3,macro
+24,extra_town_centers,Town Centers,0,3,integer,0,macro
+25,market_at,villagers,0,40,integer,18,macro
+26,sell_food_above,food,0,4000,integer,0,macro
+27,sell_wood_above,wood,0,4000,integer,600,macro
+28,sell_stone_above,stone,0,4000,integer,800,macro
+29,buy_food_below,food,0,2000,integer,450,macro
+30,buy_wood_below,wood,0,2000,integer,80,macro
+31,buy_stone_below,stone,0,2000,integer,0,macro
+32,villagers_kept_at_main,villagers,0,40,integer,0,macro
+33,villagers_to_new_island,villagers,0,10,integer,0,macro
+34,villagers_per_other_island,villagers,0,10,integer,0,macro
+35,builder_busy_weight,tiles,0,12,continuous,3,"micro, live"
+36,builder_carry_weight,tiles per carried unit,0,5,continuous,0.5,"micro, live"
+37,boar_lure_max_distance,tiles,12,40,continuous,24,"micro, live"
+38,boar_lure_count,boars,0,6,integer,2,"micro, live"
+39,lure_max_carry,carried resource,0,20,integer,5,"micro, live"
+40,hunt_max_carry,carried resource,0,20,integer,5,"micro, live"
+41,boar_extra_hunters,villagers,0,12,integer,4,"micro, live"
+42,lure_include_returning,0 or 1,0,1,integer,0,"micro, live"
+43,age_farm_cap,farms,0,30,integer,4,macro
+44,max_villagers_per_node,villagers,0,12,integer,0,"micro, live"
+45,age_wood_min,villagers,0,40,integer,6,macro
+46,age_wood_fraction,share of villagers,0,1,continuous,2.0/3.0,macro
+47,age_food_min,villagers,0,40,integer,4,macro
+48,age_food_fraction,share of villagers,0,1,continuous,0.5,macro
+49,age_gold_min,villagers,0,40,integer,2,macro
+50,age_gold_fraction,share of villagers,0,1,continuous,0.2,macro
+51,age_research_wood_min,villagers,0,40,integer,4,macro
+52,age_research_wood_fraction,share of villagers,0,1,continuous,1.0/3.0,macro
+53,ferry_take_builders,0 or 1,0,1,integer,1,macro
+54,rebalance_count,villagers per decision,0,20,integer,3,"micro, live"
+55,rebalance_carry_limit,carried resource,0,20,continuous,2,"micro, live"
+56,recent_hit_seconds,seconds,0,30,continuous,3,"micro, live"
+57,pull_builders_when_wood_short,0 or 1,0,1,integer,1,macro
+58,no_tc_wood_fraction,share of villagers,0,1,continuous,0.5,macro
+59,tc_farm_radius,tiles,0,16,continuous,0,macro
+60,mill_farm_radius,tiles,0,16,continuous,0,macro
+61,farm_max_distance,tiles,0,12,continuous,0,macro
+62,wood_camp_distance,tiles,0,24,continuous,0,macro
+63,wood_camp_min_trees,known wood nodes in a clump,0,30,integer,0,macro
+64,wood_vills_per_camp,villagers,0,20,integer,0,macro
+65,gold_camp_distance,tiles,0,24,continuous,0,macro
+66,gold_camp_min_piles,known gold nodes in a clump,0,12,integer,0,macro
+67,gold_vills_per_camp,villagers,0,20,integer,0,macro
+68,stone_camp_distance,tiles,0,24,continuous,0,macro
+69,stone_camp_min_piles,known stone nodes in a clump,0,12,integer,0,macro
+70,stone_vills_per_camp,villagers,0,20,integer,0,macro
+71,wonder_builders,villagers,5,60,integer,25,macro
+72,wonder_stone_miners,villagers,0,20,integer,8,macro
+73,wonder_gold_miners,villagers,0,20,integer,8,macro
+74,gold_at[3],villagers,0,16,integer,8,macro
+75,stone_at[1],villagers,0,10,integer,0,macro
+76,stone_at[2],villagers,0,10,integer,0,macro
+77,stone_at[3],villagers,0,10,integer,0,macro
+78,house_lead,houses under construction,1,4,integer,1,macro
+79,max_camps,camps,1,8,integer,4,macro
+80,villager_goal_fixed,villagers,0,100,integer,0,macro
+81,per_sheep,villagers,1,6,integer,5,"micro, live"
+82,per_deer,villagers,1,4,integer,3,"micro, live"
+83,sheep_herd_distance,tiles,2.5,8,continuous,3,"micro, live"
+84,sheep_min_distance,tiles,0,4,continuous,1,"micro, live"
+85,deer_push_distance,tiles,1,12,continuous,5.5,"micro, live"
+86,scout_duration,seconds,0,400,continuous,150,"micro, live"
+87,hunt_vs_berry,threshold,0,1,continuous,0.5,"micro, live"
+88,flee_hp_fraction,share of maximum hit points,0,1,continuous,0.5,"micro, live"
+89,sheep_scouting_count,sheep,0,8,integer,0,"micro, live"
+90,mill_first,boolean,0,1,flag,0,macro
+91,eco_techs,boolean,0,1,flag,1,macro
+92,fight_back,boolean,0,1,flag,0,"micro, live"
+93,flee_if_faster,boolean,0,1,flag,1,"micro, live"
+94,deer_push,boolean,0,1,flag,1,"micro, live"
+95,scout_mode,enum index,0,2,enum,0,"micro, live"
+96,scout_then,enum index,0,3,enum,0,"micro, live"
+97,idle_rule,enum index,0,2,enum,0,"micro, live"
+98,priority,enum index,0,3,enum,0,macro
+99,fish_villagers,villagers,0,10,integer,0,macro
+100,dock_at,villagers,0,40,integer,0,macro
+101,sell_food_for_age_gold,0 or 1,0,1,integer,0,macro
+102,fishing_ships,ships,0,20,integer,0,macro
+103,wonder_reserve,0 or 1,0,1,integer,0,"macro, fix, live"
+104,age_bank,age-ups,0,3,integer,0,"macro, fix, live"
+105,market_gold_floor,0 or 1,0,1,integer,0,"macro, fix, live"
+106,prospect_needed,0 or 1,0,1,integer,0,"macro, fix, live"
+107,farm_when_no_food,0 or 1,0,1,integer,0,"macro, fix, live"
+108,node_choice,0 or 1,0,1,integer,0,"macro, v7, live"
+109,node_pool,nodes,2,30,integer,6,"macro, v7, live"
+110,ts_tau,tiles,2,40,continuous,8,"macro, v7, live"
+111,max_drop_distance,tiles,0,40,continuous,0,"macro, v7, live"
+112,fish_radius,tiles,0,60,continuous,0,"macro, v7, live"
+113,max_farms,farms,0,60,integer,0,"macro, v7"
+114,max_houses,houses,0,60,integer,0,"macro, v7"
+115,landing_samples,shore positions,4,128,integer,64,"macro, v7, live"
+116,landing_min_trees,trees,5,80,integer,25,"macro, v7, live"
+117,landing_explore_s,seconds,0,300,continuous,0,"macro, v7, live"
+118,landing_backoff,multiplier,1,3,continuous,2,"macro, v7, live"
