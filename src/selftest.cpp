@@ -3398,6 +3398,204 @@ static int test_town_center_queues(const std::string& mechanics) {
     return 0;
 }
 
+static int test_known_wood(const std::string& mechanics) {
+    auto prepare = [&](bool fog, bool islands) {
+        Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+        sim.world.resources = {};
+        sim.players[1].known = {};
+        sim.units = {};
+        sim.players[1].queue.clear();
+        sim.players[1].side_queue.clear();
+        sim.players[1].dock_queue.clear();
+        sim.players[1].town_queues.clear();
+        for (double& stock : sim.players[1].stock) stock = 0;
+        sim.world.unbuildable.clear();
+        while (!sim.world.buildings.order.empty()) sim.world.buildings.erase(sim.world.buildings.order.back());
+        if (islands) {
+            std::fill(sim.world.water.begin(), sim.world.water.end(), 1);
+            auto dry = [&](int x0, int y0, int x1, int y1) {
+                for (int y = y0; y < y1; ++y)
+                    for (int x = x0; x < x1; ++x) sim.world.water[static_cast<size_t>(y * sim.world.width + x)] = 0;
+            };
+            dry(10, 10, 22, 22);
+            dry(40, 8, 62, 40);
+            Building center;
+            center.id = sim.next_entity_id++;
+            center.kind = "town_center";
+            center.position = {10, 10};
+            center.width = center.height = 4;
+            center.owner = 1;
+            center.progress = 1;
+            sim.world.buildings.set(center.id, center);
+            sim.players[1].tc_id = center.id;
+        } else {
+            std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        }
+        sim.world.invalidate();
+        sim.world.region_valid = false;
+        if (!sim.players[1].fog.explored.empty()) {
+            std::fill(sim.players[1].fog.explored.begin(), sim.players[1].fog.explored.end(), 1);
+            std::fill(sim.players[1].fog.visible.begin(), sim.players[1].fog.visible.end(), 0);
+        }
+        while (sim.villagers.order.size() > 1) sim.villagers.erase(sim.villagers.order.back());
+        Villager* worker = sim.villagers.order.empty() ? nullptr : sim.villagers.get(sim.villagers.order.front());
+        if (!worker) return sim;
+        worker->position = islands ? Point{15, 16} : Point{34, 36};
+        worker->mode = VMode::Idle;
+        worker->target_id = -1;
+        worker->resume_resource_id = -1;
+        worker->path.clear();
+        worker->carried_amount = 0;
+        worker->has_carried = false;
+        worker->has_retreat = false;
+        return sim;
+    };
+    auto add_wood = [](Simulation& sim, double x, double y) {
+        ResourceNode node;
+        node.id = sim.next_entity_id++;
+        node.kind = "wood";
+        node.position = {x, y};
+        node.amount = 100;
+        node.passable = false;
+        sim.world.resources.set(node.id, node);
+        sim.world.invalidate();
+        return node;
+    };
+    auto remember = [](Simulation& sim, const ResourceNode& node) {
+        KnownNode known;
+        known.id = node.id;
+        known.kind = node.kind;
+        known.x = node.position.x;
+        known.y = node.position.y;
+        known.amount = node.amount;
+        known.visible = true;
+        sim.players[1].known.set(node.id, known);
+    };
+    auto hide = [](Simulation& sim, const ResourceNode& node) {
+        FogMap& fog = sim.players[1].fog;
+        if (fog.explored.empty()) return;
+        const int x = static_cast<int>(node.position.x);
+        const int y = static_cast<int>(node.position.y);
+        if (x < 0 || y < 0 || x >= fog.width || y >= fog.height) return;
+        fog.explored[static_cast<size_t>(y * fog.width + x)] = 0;
+    };
+    auto show = [](Simulation& sim, const ResourceNode& node) {
+        FogMap& fog = sim.players[1].fog;
+        if (fog.explored.empty()) return;
+        const int x = static_cast<int>(node.position.x);
+        const int y = static_cast<int>(node.position.y);
+        if (x < 0 || y < 0 || x >= fog.width || y >= fog.height) return;
+        fog.explored[static_cast<size_t>(y * fog.width + x)] = 1;
+    };
+    auto decide = [](Simulation& sim) {
+        sim.world.invalidate();
+        sim.world.region_valid = false;
+        Policy policy = Policy::boom_rule();
+        policy.initialized = true;
+        policy.no_tc_wood_fraction = 1;
+        policy.update(sim);
+    };
+    auto chopping = [](const Villager* worker, int target) {
+        return worker && worker->target_id == target &&
+               (worker->mode == VMode::WalkResource || worker->mode == VMode::Gather);
+    };
+    auto run = [&](Simulation sim, int want, const char* what) {
+        if (sim.villagers.order.empty()) {
+            std::cerr << "wood fixture is missing a villager\n";
+            return false;
+        }
+        const int worker_id = sim.villagers.order.front();
+        decide(sim);
+        const Villager* worker = sim.villagers.get(worker_id);
+        if (want < 0) {
+            if (worker && chopping(worker, -want)) {
+                std::cerr << what << "\n";
+                return false;
+            }
+            return true;
+        }
+        if (!chopping(worker, want)) {
+            std::cerr << what << "\n";
+            return false;
+        }
+        return true;
+    };
+
+    Simulation base = prepare(true, false);
+    if (base.villagers.order.empty()) {
+        std::cerr << "wood fixture is missing a villager\n";
+        return 1;
+    }
+    ResourceNode known = add_wood(base, 52, 36);
+    remember(base, known);
+    if (!run(base, known.id, "villager did not chop the known tree before the Town Center")) return 1;
+
+    Simulation unseen = base;
+    ResourceNode hidden = add_wood(unseen, 40, 36);
+    hide(unseen, hidden);
+    if (dist(hidden.position, Point{34, 36}) >= dist(known.position, Point{34, 36})) {
+        std::cerr << "wood fixture distances are reversed\n";
+        return 1;
+    }
+    if (!run(unseen, known.id, "villager chopped a tree the player has not seen")) return 1;
+
+    Simulation without = unseen;
+    without.world.resources.erase(hidden.id);
+    if (!run(without, known.id, "removing the hidden tree changed the chosen tree")) return 1;
+
+    Simulation chasing = unseen;
+    Villager* walker = chasing.villagers.get(chasing.villagers.order.front());
+    walker->mode = VMode::WalkResource;
+    walker->target_id = hidden.id;
+    if (!run(chasing, known.id, "a villager already walking to a hidden tree did not switch to the known one")) return 1;
+
+    Simulation seen = unseen;
+    remember(seen, hidden);
+    show(seen, hidden);
+    if (!run(seen, hidden.id, "a seen tree should be preferred when it is closer")) return 1;
+
+    Simulation open = prepare(false, false);
+    ResourceNode open_near = add_wood(open, 40, 36);
+    add_wood(open, 52, 36);
+    if (!run(open, open_near.id, "full vision should still take the nearest tree")) return 1;
+
+    Simulation only = prepare(true, false);
+    ResourceNode only_tree = add_wood(only, 40, 36);
+    hide(only, only_tree);
+    if (!run(only, -only_tree.id, "villager took a tree the player has not seen")) return 1;
+
+    Simulation island = prepare(true, true);
+    if (island.villagers.order.empty() || !island.world.buildings.get(island.players[1].tc_id)) {
+        std::cerr << "island wood fixture is missing a villager or Town Center\n";
+        return 1;
+    }
+    ResourceNode island_known = add_wood(island, 20, 16);
+    remember(island, island_known);
+    if (!run(island, island_known.id, "stranded villagers did not chop the known tree")) return 1;
+
+    Simulation island_unseen = island;
+    ResourceNode island_hidden = add_wood(island_unseen, 17, 16);
+    hide(island_unseen, island_hidden);
+    if (dist(island_hidden.position, Point{15, 16}) >= dist(island_known.position, Point{15, 16})) {
+        std::cerr << "island wood fixture distances are reversed\n";
+        return 1;
+    }
+    if (!run(island_unseen, island_known.id, "stranded villagers chopped a tree the player has not seen")) return 1;
+
+    Simulation island_seen = island_unseen;
+    remember(island_seen, island_hidden);
+    show(island_seen, island_hidden);
+    if (!run(island_seen, island_hidden.id, "a seen tree should be preferred while saving for a ship")) return 1;
+
+    Simulation island_open = prepare(false, true);
+    ResourceNode island_near = add_wood(island_open, 17, 16);
+    add_wood(island_open, 20, 16);
+    if (!run(island_open, island_near.id, "full vision should still take the nearest tree while saving for a ship")) return 1;
+
+    std::cout << "wood before the Town Center and on a stranded island uses trees the player has seen\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -3434,6 +3632,7 @@ int main(int argc, char** argv) {
     if (cmd == "pomcp-scout") return test_pomcp_scout();
     if (cmd == "action-scores" && argc == 3) return test_action_scores(argv[2]);
     if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
+    if (cmd == "wood-known" && argc == 3) return test_known_wood(argv[2]);
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
     return 2;
 }

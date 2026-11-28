@@ -1852,6 +1852,13 @@ bool island_should_sail(Simulation& sim, int player) {
     return false;
 }
 
+// Fog uses the same known-node list as villager gathering. An unseen tree is not a destination.
+bool revealed_resource(const Simulation& sim, int player, const ResourceNode& node) {
+    if (!sim.fog_enabled || sim.players[player].fog.explored.empty()) return true;
+    const KnownNode* known = sim.players[player].known.get(node.id);
+    return known && known->kind == node.kind && known->amount > 0;
+}
+
 void gather_island_wood(Simulation& sim, int player) {
     Land land = label_land(sim.world);
     int comp = anchor_component(sim, player, land);
@@ -1863,15 +1870,17 @@ void gather_island_wood(Simulation& sim, int player) {
             v->mode == VMode::Boarding || v->mode == VMode::Garrison)
             continue;
         ResourceNode* current = v->target_id >= 0 ? sim.world.resources.get(v->target_id) : nullptr;
+        const bool dropping = v->mode == VMode::Return && v->has_carried && v->carried_amount > 1e-9;
         if (current && current->kind == "wood" &&
             (v->mode == VMode::Gather || v->mode == VMode::WalkResource || v->mode == VMode::Return) &&
-            comp_at(land, current->position) == comp)
+            comp_at(land, current->position) == comp &&
+            (dropping || revealed_resource(sim, player, *current)))
             continue;
         ResourceNode* best = nullptr;
         double bd = 1e300;
         for (int nid : sim.world.resources.order) {
             ResourceNode* node = sim.world.resources.get(nid);
-            if (!node || node->kind != "wood" || !(node->amount > 0)) continue;
+            if (!node || node->kind != "wood" || !(node->amount > 0) || !revealed_resource(sim, player, *node)) continue;
             if (comp_at(land, node->position) != comp) continue;
             double d = dist(v->position, node->position);
             if (d < bd) {
@@ -1880,6 +1889,13 @@ void gather_island_wood(Simulation& sim, int player) {
             }
         }
         if (best && (!sim.v11_guard || sim.node_reachable_from(v->position, *best))) sim.assign_gather(v->id, best->id);  // v11
+        else if (current && current->kind == "wood" && !revealed_resource(sim, player, *current) &&
+                 (v->mode == VMode::Gather || v->mode == VMode::WalkResource)) {
+            v->mode = VMode::Idle;
+            v->target_id = -1;
+            v->resume_resource_id = -1;
+            v->path.clear();
+        }
     }
 }
 }  // namespace
@@ -2472,7 +2488,8 @@ bool Policy::ensure_first_tc(Simulation& sim) {
     }
     if (!afford) {
         // Same weights as pick_builder, against the nearest wood on this land.
-        // The best no_tc_wood_fraction go to wood. The rest try food, then wood.
+        // Under fog that tree is one the player has seen. The best no_tc_wood_fraction
+        // go to wood. The rest try food, then wood.
         std::vector<Villager*> eligible;
         for (Villager* v : people) {
             if (is_lurer(v->id)) continue;
@@ -2487,7 +2504,7 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             double bd = 1e300;
             for (int nid : sim.world.resources.order) {
                 ResourceNode* node = sim.world.resources.get(nid);
-                if (!node || node->kind != "wood" || !(node->amount > 0)) continue;
+                if (!node || node->kind != "wood" || !(node->amount > 0) || !revealed_resource(sim, player, *node)) continue;
                 if (comp >= 0 && comp_at(land, node->position) != comp) continue;
                 if (max_villagers_per_node > 0 && sim.slots_used(node->id, v->id) >= max_villagers_per_node) continue;
                 double d = dist(v->position, node->position);
@@ -2512,8 +2529,17 @@ bool Policy::ensure_first_tc(Simulation& sim) {
         for (int i = 0; i < static_cast<int>(eligible.size()); ++i) {
             Villager* v = eligible[i];
             if (i < wood_n) {
-                if (ResourceNode* node = nearest_wood(v))
+                if (ResourceNode* node = nearest_wood(v)) {
                     if ((!sim.v11_guard || sim.node_reachable_from(v->position, *node)) && sim.assign_gather(v->id, node->id)) continue;  // v11
+                }
+                ResourceNode* current = v->target_id >= 0 ? sim.world.resources.get(v->target_id) : nullptr;
+                if (current && current->kind == "wood" && !revealed_resource(sim, player, *current) &&
+                    (v->mode == VMode::Gather || v->mode == VMode::WalkResource)) {
+                    v->mode = VMode::Idle;
+                    v->target_id = -1;
+                    v->resume_resource_id = -1;
+                    v->path.clear();
+                }
             }
             if (!assign_kind(sim, *v, {"sheep", "berries", "deer", "boar"})) assign_kind(sim, *v, {"wood"});
         }
