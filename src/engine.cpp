@@ -1585,12 +1585,18 @@ int Simulation::unload_passengers(int ship_id) {
     Unit* ship = units.get(ship_id);
     if (!ship || ship->kind != "transport_ship") return 0;
     Point here = tile_of(ship->position);
-    std::vector<Point> spots;
+    // A water tile can touch one shore on a side and another only at a corner.
+    // The side shore is the one this tile was sailed to. Use a corner only when
+    // no side or center tile is walkable.
+    std::vector<Point> beside, corner;
     for (int dx = -1; dx <= 1; ++dx)
         for (int dy = -1; dy <= 1; ++dy) {
             Point tile{here.x + dx, here.y + dy};
-            if (world.walkable(tile)) spots.push_back(tile);
+            if (!world.walkable(tile)) continue;
+            if (dx == 0 || dy == 0) beside.push_back(tile);
+            else corner.push_back(tile);
         }
+    const std::vector<Point>& spots = beside.empty() ? corner : beside;
     if (spots.empty()) return 0;
     int landed = 0;
     std::vector<int> remaining;

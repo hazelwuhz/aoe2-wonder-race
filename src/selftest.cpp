@@ -910,6 +910,38 @@ static int test_transport_unload_location(const std::string& mechanics) {
     for (int i = 0; i < 8 && sim.villagers.get(passenger)->mode == VMode::Aboard; ++i) sim.step();
     const auto& villager = *sim.villagers.get(passenger);
     if (villager.mode == VMode::Aboard || villager.position.x != 42 || villager.position.y != 40) return 1;
+
+    // The original island touches the requested water tile only on a diagonal.
+    // Unloading must still use the shore beside that tile, not the island the ship left.
+    Simulation diagonal(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    diagonal.world.resources = {};
+    diagonal.world.buildings = {};
+    diagonal.world.amphibious.clear();
+    std::fill(diagonal.world.water.begin(), diagonal.world.water.end(), 1);
+    diagonal.world.water[39 * diagonal.world.width + 40] = 0;
+    diagonal.world.water[40 * diagonal.world.width + 42] = 0;
+    diagonal.world.invalidate();
+    Unit second;
+    second.id = diagonal.next_entity_id++;
+    second.kind = "transport_ship";
+    second.owner = 1;
+    second.hp = 60;
+    second.position = {40, 40};
+    const int ship2 = second.id;
+    diagonal.units.set(ship2, std::move(second));
+    const int rider = diagonal.villagers.order.front();
+    diagonal.villagers.get(rider)->position = {40, 39};
+    if (!diagonal.embark(ship2, rider) || !diagonal.order_unload_at(ship2, {41, 40})) return 1;
+    if (diagonal.villagers.get(rider)->mode != VMode::Aboard) return 1;
+    for (int i = 0; i < 8 && diagonal.villagers.get(rider)->mode == VMode::Aboard; ++i) diagonal.step();
+    const auto& landed = *diagonal.villagers.get(rider);
+    if (landed.mode == VMode::Aboard || landed.position.x != 42 || landed.position.y != 40) {
+        const Unit* at = diagonal.units.get(ship2);
+        std::cerr << "diagonal unload left the passenger at (" << landed.position.x << ", " << landed.position.y
+                  << ") mode " << static_cast<int>(landed.mode) << " ship ("
+                  << (at ? at->position.x : -1) << ", " << (at ? at->position.y : -1) << ")\n";
+        return 1;
+    }
     std::cout << "transport unloaded at the requested shore\n";
     return 0;
 }
