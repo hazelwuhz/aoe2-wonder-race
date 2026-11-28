@@ -1,8 +1,10 @@
 """Build aoe2_revised/data/named_map_cache_real.json from Scenario Editor samples.
 
 Keys are "<map>#<seed>"; tables "2" (both players) and "1" (player 1 only).
-Terrain: deep/medium water=water, shallows=amphibious+nofarm. Trees/mines/animals/
-relics/fish become resource nodes. Read-only. Usage: python3 tools/import_scenarios.py [--jobs 4]
+Terrain: deep/medium water=water, shallows=amphibious+nofarm. Ice and Ice (Soft)
+are walkable and unbuildable. Ice, Navigable is also sailable, and still refuses
+farms, houses, Town Centers, and docks. Trees/mines/animals/relics/fish become
+resource nodes. Read-only. Usage: python3 tools/import_scenarios.py [--jobs 4]
 """
 import argparse, json, math, os, re, sys
 from multiprocessing import Pool
@@ -43,8 +45,49 @@ MAPS = [
 ALIASES = {"dorothea_quarry": ["dorathea quarry"]}
 WATER = {1, 15, 22, 23, 57, 58, 95, 96, 97, 98, 99, 114, 116, 130}
 SHALLOW = {4, 54, 59, 93, 94, 111, 115}
+# Scenario Editor ids, not the dat names (those swap Ice and Ice, Navigable).
+# Confirmed saved ids: Ice, Navigable 26; Ice 35; Ice (Soft) 127.
+# https://ageofempires.fandom.com/wiki/Scenario_Editor_(Age_of_Empires_II)#Terrain_files
+ICE = {35}
+ICE_SOFT = {127}
+ICE_NAVIGABLE = {26}
 HERD = {"sheep", "goat", "pig", "cow_a", "cow_b", "cow_c", "cow_d", "water_buffalo", "llama_a", "turkey", "goose", "yak", "camel", "zebu", "dromedary"}
 DEER = {"deer", "ibex", "zebra", "ostrich", "gazelle", "elk", "wild_horse", "wild_camel", "javelina"}
+
+
+def terrain_flags(tid):
+    """water, amphibious, unbuildable, nofarm for one scenario terrain id."""
+    tid = int(tid)
+    if tid in WATER:
+        return 1, 0, 0, 0
+    if tid in SHALLOW:
+        return 0, 1, 0, 1
+    # Ice and Ice (Soft): land units walk. Ships do not. Nothing is built.
+    if tid in ICE or tid in ICE_SOFT:
+        return 0, 0, 1, 1
+    # Ice, Navigable: land units and ships both cross. Buildings, farms, and docks do not.
+    if tid in ICE_NAVIGABLE:
+        return 0, 1, 1, 1
+    return 0, 0, 0, 0
+
+
+def apply_terrain(terrain_ids):
+    n = len(terrain_ids)
+    water = ["0"] * n
+    amph = ["0"] * n
+    unbuildable = ["0"] * n
+    nofarm = ["0"] * n
+    for i, tid in enumerate(terrain_ids):
+        wet, sail, blocked, farmless = terrain_flags(tid)
+        if wet:
+            water[i] = "1"
+        if sail:
+            amph[i] = "1"
+        if blocked:
+            unbuildable[i] = "1"
+        if farmless:
+            nofarm[i] = "1"
+    return "".join(water), "".join(amph), "".join(unbuildable), "".join(nofarm)
 
 
 def kind_of(n):
@@ -77,11 +120,7 @@ def load(job):
     s = AoE2DEScenario.from_file(path)
     size = s.map_manager.map_size
     ter = s.map_manager.terrain
-    water = ["0"] * (size * size); amph = list(water); nofarm = list(water)
-    for i, t in enumerate(ter):
-        tid = int(t.terrain_id)
-        if tid in WATER: water[i] = "1"
-        elif tid in SHALLOW: amph[i] = "1"; nofarm[i] = "1"
+    water, amph, unbuildable, nofarm = apply_terrain([int(t.terrain_id) for t in ter])
     units = s.unit_manager.get_all_units()
     res, blds, starts = {1: [], 2: []}, [], {}
     start_units = {1: {"v": 0, "scout": 0, "ship": 0, "fish": 0}, 2: {"v": 0, "scout": 0, "ship": 0, "fish": 0}}
@@ -108,8 +147,8 @@ def load(job):
         if p not in starts and vpos[p]:
             starts[p] = [p, int(sum(x for x, _ in vpos[p]) / len(vpos[p])), int(sum(y for _, y in vpos[p]) / len(vpos[p]))]
     # gaia/P1 objects -> res[1]; P2-owned -> res[2]
-    return key, {"size": size, "water": "".join(water), "amph": "".join(amph), "nofarm": "".join(nofarm), "res1": res[1], "res2": res[2],
-                 "blds": blds, "starts": starts, "su": start_units}
+    return key, {"size": size, "water": water, "amph": amph, "nofarm": nofarm, "unbuildable": unbuildable,
+                 "res1": res[1], "res2": res[2], "blds": blds, "starts": starts, "su": start_units}
 
 
 def entry(d, players):
@@ -119,7 +158,7 @@ def entry(d, players):
     st = [[p, *v[1:]] for p, v in sorted(d["starts"].items(), key=lambda kv: kv[0]) if players == 2 or p == 1]
     su = d["su"][1]
     ships = su["ship"]
-    return {"water": d["water"], "amphibious": d["amph"], "unbuildable": "0" * (d["size"] ** 2), "nofarm": d["nofarm"], "resources": resources,
+    return {"water": d["water"], "amphibious": d["amph"], "unbuildable": d["unbuildable"], "nofarm": d["nofarm"], "resources": resources,
             "buildings": blds, "starts": st, "start_villagers": su["v"] if su["v"] else -1, "start_scouts": su["scout"], "start_transports": ships,
             "start_fishing_ships": su["fish"]}
 
