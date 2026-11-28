@@ -328,6 +328,12 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
     for (auto pt : world.wolf_spawns) spawn_unit("wolf", pt, 0);
     record("simulation_start", "world");
     update_fog();
+    // Starting ships are tasked before the first sight update, so a second
+    // pass can take fish that the opening line of sight actually revealed.
+    for (int id : units.order) {
+        Unit* ship = units.get(id);
+        if (ship && ship->kind == "fishing_ship" && ship->mode == "idle") task_fishing_ship(ship->id);
+    }
 }
 
 int Simulation::pop_cap(int owner) const {
@@ -1301,6 +1307,16 @@ void Simulation::advance_dock_queue(int pid, double dt) {
     }
 }
 
+// Fog uses the same known-node list as villager gathering. A shoal that has
+// not been seen is not a fishing target, even when it is the nearest one.
+static bool known_fish(const Simulation& sim, int owner, const ResourceNode& node) {
+    if (!sim.fog_enabled) return true;
+    const Player& player = sim.players[owner];
+    if (player.fog.explored.empty()) return true;
+    const KnownNode* known = player.known.get(node.id);
+    return known && known->amount > EPS && (known->kind == "fish" || known->kind == "deep_fish");
+}
+
 bool Simulation::task_fishing_ship(int unit_id) {
     Unit* unit = units.get(unit_id);
     if (!unit || unit->kind != "fishing_ship") return false;
@@ -1315,6 +1331,7 @@ bool Simulation::task_fishing_ship(int unit_id) {
         ResourceNode* n = world.resources.get(id);
         if (!n || n->amount <= 0) continue;
         if (n->kind != "fish" && n->kind != "deep_fish") continue;
+        if (!known_fish(*this, unit->owner, *n)) continue;
         if (radius > 0) {
             double dd = 1e300;
             for (Point p : docks) dd = std::min(dd, dist(p, n->position));
@@ -1326,7 +1343,11 @@ bool Simulation::task_fishing_ship(int unit_id) {
             best = n;
         }
     }
-    if (!best) return false;
+    if (!best) {
+        unit->target = -1;
+        if (unit->mode == "fish") unit->mode = "idle";
+        return false;
+    }
     unit->target = best->id;
     unit->mode = "fish";
     return true;
@@ -1564,12 +1585,18 @@ int Simulation::unload_passengers(int ship_id) {
     Unit* ship = units.get(ship_id);
     if (!ship || ship->kind != "transport_ship") return 0;
     Point here = tile_of(ship->position);
-    std::vector<Point> spots;
+    // A water tile can touch one shore on a side and another only at a corner.
+    // The side shore is the one this tile was sailed to. Use a corner only when
+    // no side or center tile is walkable.
+    std::vector<Point> beside, corner;
     for (int dx = -1; dx <= 1; ++dx)
         for (int dy = -1; dy <= 1; ++dy) {
             Point tile{here.x + dx, here.y + dy};
-            if (world.walkable(tile)) spots.push_back(tile);
+            if (!world.walkable(tile)) continue;
+            if (dx == 0 || dy == 0) beside.push_back(tile);
+            else corner.push_back(tile);
         }
+    const std::vector<Point>& spots = beside.empty() ? corner : beside;
     if (spots.empty()) return 0;
     int landed = 0;
     std::vector<int> remaining;
@@ -2021,7 +2048,9 @@ void Simulation::advance_ship(Unit& unit, double dt) {
         if (Building* far = farthest_market(unit.owner, other->center())) unit.home_id = far->id;
         return;
     }
-    if (unit.kind != "fishing_ship" || unit.mode != "fish") return;
+    if (unit.kind != "fishing_ship") return;
+    if (unit.mode == "idle") task_fishing_ship(unit.id);
+    if (unit.mode != "fish") return;
     double carry_cap = spec["carry"].n;
     if (spec.has("fishing_techs")) {
         for (auto& kv : spec["fishing_techs"].o)
@@ -2039,7 +2068,8 @@ void Simulation::advance_ship(Unit& unit, double dt) {
         return;
     }
     ResourceNode* node = unit.target >= 0 ? world.resources.get(unit.target) : nullptr;
-    if (!node || (node->kind != "fish" && node->kind != "deep_fish") || node->amount <= 0) {
+    if (!node || (node->kind != "fish" && node->kind != "deep_fish") || node->amount <= 0 ||
+        !known_fish(*this, unit.owner, *node)) {
         task_fishing_ship(unit.id);
         Unit* self = units.get(unit.id);
         node = self && self->target >= 0 ? world.resources.get(self->target) : nullptr;

@@ -867,6 +867,20 @@ std::vector<Point> Policy::waypoints(Simulation& sim) {
             }
             r += 9;
         }
+    } else if (scout_mode == "sweep") {
+        // Lawn mower from policies.py. Rows every 8 tiles, nearest the Town Center first.
+        // Columns every 12 tiles, reversing each row. Map size and the Town Center only.
+        std::vector<int> rows;
+        for (int y = 4; y < h - 3; y += 8) rows.push_back(y);
+        std::stable_sort(rows.begin(), rows.end(), [&](int a, int b) {
+            return std::abs(a - tc.y) < std::abs(b - tc.y);
+        });
+        for (size_t k = 0; k < rows.size(); ++k) {
+            std::vector<int> xs;
+            for (int x = 2; x < w - 2; x += 12) xs.push_back(x);
+            if (k % 2) std::reverse(xs.begin(), xs.end());
+            for (int x : xs) pts.push_back({static_cast<double>(x), static_cast<double>(rows[k])});
+        }
     }
     return pts;
 }
@@ -941,6 +955,30 @@ Point Policy::outside_tc(Simulation& sim, ResourceNode& boar) {
 void Policy::lure_step(Simulation& sim) {
     // The usual lure waits for boar_lure_at villagers. Castle food with every farm
     // slot taken does not: a boar (or the nearest deer) is hunted at that point.
+    // Fog uses the same known-node list as villager gathering. An unseen boar or
+    // deer is not a destination, even when it is the nearest one.
+    auto revealed = [&](const ResourceNode& node) {
+        if (!sim.fog_enabled || pl(sim).fog.explored.empty()) return true;
+        const KnownNode* known = pl(sim).known.get(node.id);
+        if (!known || known->kind != node.kind || !(known->amount > 0)) return false;
+        if (node.kind == "boar" && !known->alive) return false;
+        return true;
+    };
+    if (lure_on) {
+        ResourceNode* current = sim.world.resources.get(lure_boar);
+        if (current && current->alive && !revealed(*current)) {
+            if (Villager* lurer = sim.villagers.get(lure_lurer)) {
+                if (lurer->target_id == current->id) {
+                    lurer->mode = VMode::Idle;
+                    lurer->target_id = -1;
+                    lurer->resume_resource_id = -1;
+                    lurer->path.clear();
+                    lurer->has_retreat = false;
+                }
+            }
+            lure_on = false;
+        }
+    }
     bool hunt = age_food_needs_hunt(sim);
     if (!hunt && (boar_lure_count <= 0 || lures_done >= boar_lure_count)) return;
     Point tc = sim.tc_center(player);
@@ -959,7 +997,7 @@ void Policy::lure_step(Simulation& sim) {
             double boar_d = 1e300;
             for (int id : sim.world.resources.order) {
                 ResourceNode* node = sim.world.resources.get(id);
-                if (!node || node->kind != "boar" || !node->alive || !(node->amount > 0)) continue;
+                if (!node || node->kind != "boar" || !node->alive || !(node->amount > 0) || !revealed(*node)) continue;
                 double d = dist(node->position, tc);
                 if (d < boar_d) {
                     boar_d = d;
@@ -990,11 +1028,21 @@ void Policy::lure_step(Simulation& sim) {
                 }
                 return;
             }
+            for (Villager* v : vils(sim)) {
+                if (v->target_id < 0) continue;
+                if (v->mode != VMode::Gather && v->mode != VMode::WalkResource) continue;
+                ResourceNode* node = sim.world.resources.get(v->target_id);
+                if (!node || node->kind != "deer" || revealed(*node)) continue;
+                v->mode = VMode::Idle;
+                v->target_id = -1;
+                v->resume_resource_id = -1;
+                v->path.clear();
+            }
             ResourceNode* deer = nullptr;
             double best = 1e300;
             for (int id : sim.world.resources.order) {
                 ResourceNode* node = sim.world.resources.get(id);
-                if (!node || node->kind != "deer" || !(node->amount > 0)) continue;
+                if (!node || node->kind != "deer" || !(node->amount > 0) || !revealed(*node)) continue;
                 double d = dist(node->position, tc);
                 if (d < best) {
                     best = d;
@@ -3476,15 +3524,40 @@ void Policy::relic_monks(Simulation& sim) {
         if (b && b->owner == player && b->kind == "monastery" && b->complete()) monastery = b;
     }
     if (!monastery) return;
+    // Fog uses the same known-node list as villager gathering. An unseen relic
+    // is not a destination, and it does not justify training a monk.
+    auto seen_relic = [&](const ResourceNode& node) {
+        if (!sim.fog_enabled || pl(sim).fog.explored.empty()) return true;
+        const KnownNode* known = pl(sim).known.get(node.id);
+        return known && known->kind == "relic" && known->amount > 0;
+    };
+    auto stop_unseen_fetch = [&](Unit& monk) {
+        if (monk.mode != "fetch") return;
+        ResourceNode* target = monk.target >= 0 ? sim.world.resources.get(monk.target) : nullptr;
+        if (!target || target->kind != "relic" || target->mode == "carried" || seen_relic(*target)) return;
+        if (target->mode == "claimed" && target->target_id == monk.id) {
+            target->mode = "idle";
+            target->target_id = -1;
+        }
+        monk.mode = "idle";
+        monk.target = -1;
+        monk.path.clear();
+    };
     std::vector<ResourceNode*> idle;
     bool any_free = false;
     for (int id : sim.world.resources.order) {
         ResourceNode* n = sim.world.resources.get(id);
-        if (!n || n->kind != "relic" || n->mode == "garrisoned") continue;
+        if (!n || n->kind != "relic" || n->mode == "garrisoned" || !seen_relic(*n)) continue;
         any_free = true;
         if (n->mode == "idle") idle.push_back(n);
     }
-    if (!any_free) return;
+    if (!any_free) {
+        for (int id : sim.units.order) {
+            Unit* u = sim.units.get(id);
+            if (u && u->kind == "monk" && u->owner == player && u->hp > 0) stop_unseen_fetch(*u);
+        }
+        return;
+    }
     std::vector<Unit*> monks;
     for (int id : sim.units.order) {
         Unit* u = sim.units.get(id);
@@ -3509,6 +3582,7 @@ void Policy::relic_monks(Simulation& sim) {
         }
     }
     for (Unit* monk : monks) {
+        stop_unseen_fetch(*monk);
         if (monk->mode == "fetch" || monk->mode == "return") continue;
         ResourceNode* carried = nullptr;
         ResourceNode* claimed = nullptr;
@@ -3522,6 +3596,11 @@ void Policy::relic_monks(Simulation& sim) {
             monk->mode = "return";
             monk->target = carried->id;
             continue;
+        }
+        if (claimed && !seen_relic(*claimed)) {
+            claimed->mode = "idle";
+            claimed->target_id = -1;
+            claimed = nullptr;
         }
         if (claimed) {
             monk->mode = "fetch";
@@ -5321,8 +5400,14 @@ int test_mcts_edge_visits() {
 
 Mcts::Mcts(int sims, uint32_t seed) : n_sims(sims), rng(static_cast<long long>(seed)) {}
 
-int Mcts::choose(MacroEnv& env) {
-    if (n_sims <= 0) return env.prior_index();
+int Mcts::choose(MacroEnv& env) { return choose_pick(env).action; }
+
+MctsPick Mcts::choose_pick(MacroEnv& env) {
+    MctsPick pick;
+    if (n_sims <= 0) {
+        pick.action = env.prior_index();
+        return pick;
+    }
     MctsNode root;
     root.untried = env.legal_indices();
     rng.shuffle(root.untried);
@@ -5332,7 +5417,10 @@ int Mcts::choose(MacroEnv& env) {
         root.untried.erase(it);
         root.untried.insert(root.untried.begin(), prior);
     }
-    if (root.untried.size() == 1 && root.children.empty()) return root.untried[0];
+    if (root.untried.size() == 1 && root.children.empty()) {
+        pick.action = root.untried[0];
+        return pick;
+    }
     double t_root = env.sim.time;
     for (int i = 0; i < n_sims; ++i) {
         MacroEnv copy = env;
@@ -5349,7 +5437,11 @@ int Mcts::choose(MacroEnv& env) {
             best = kv.first;
         }
     }
-    return best;
+    pick.action = best;
+    pick.visits = best_n < 0 ? 0 : best_n;
+    pick.mean = best_mean;
+    pick.searched = true;
+    return pick;
 }
 
 }  // namespace aoe

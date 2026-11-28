@@ -4,6 +4,7 @@
 #include "paths.hpp"
 #include "policy.hpp"
 #include "pomcp_scout.hpp"
+#include "search_space.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -909,6 +910,38 @@ static int test_transport_unload_location(const std::string& mechanics) {
     for (int i = 0; i < 8 && sim.villagers.get(passenger)->mode == VMode::Aboard; ++i) sim.step();
     const auto& villager = *sim.villagers.get(passenger);
     if (villager.mode == VMode::Aboard || villager.position.x != 42 || villager.position.y != 40) return 1;
+
+    // The original island touches the requested water tile only on a diagonal.
+    // Unloading must still use the shore beside that tile, not the island the ship left.
+    Simulation diagonal(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    diagonal.world.resources = {};
+    diagonal.world.buildings = {};
+    diagonal.world.amphibious.clear();
+    std::fill(diagonal.world.water.begin(), diagonal.world.water.end(), 1);
+    diagonal.world.water[39 * diagonal.world.width + 40] = 0;
+    diagonal.world.water[40 * diagonal.world.width + 42] = 0;
+    diagonal.world.invalidate();
+    Unit second;
+    second.id = diagonal.next_entity_id++;
+    second.kind = "transport_ship";
+    second.owner = 1;
+    second.hp = 60;
+    second.position = {40, 40};
+    const int ship2 = second.id;
+    diagonal.units.set(ship2, std::move(second));
+    const int rider = diagonal.villagers.order.front();
+    diagonal.villagers.get(rider)->position = {40, 39};
+    if (!diagonal.embark(ship2, rider) || !diagonal.order_unload_at(ship2, {41, 40})) return 1;
+    if (diagonal.villagers.get(rider)->mode != VMode::Aboard) return 1;
+    for (int i = 0; i < 8 && diagonal.villagers.get(rider)->mode == VMode::Aboard; ++i) diagonal.step();
+    const auto& landed = *diagonal.villagers.get(rider);
+    if (landed.mode == VMode::Aboard || landed.position.x != 42 || landed.position.y != 40) {
+        const Unit* at = diagonal.units.get(ship2);
+        std::cerr << "diagonal unload left the passenger at (" << landed.position.x << ", " << landed.position.y
+                  << ") mode " << static_cast<int>(landed.mode) << " ship ("
+                  << (at ? at->position.x : -1) << ", " << (at ? at->position.y : -1) << ")\n";
+        return 1;
+    }
     std::cout << "transport unloaded at the requested shore\n";
     return 0;
 }
@@ -2737,6 +2770,577 @@ static int test_open_loop_sequences() {
     return 0;
 }
 
+static int test_monk_known_relics(const std::string& mechanics) {
+    auto prepare = [&](bool fog) {
+        Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+        sim.world.resources = {};
+        sim.players[1].known = {};
+        sim.units = {};
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        sim.world.unbuildable.clear();
+        sim.world.invalidate();
+        for (double& stock : sim.players[1].stock) stock = 0;
+        sim.players[1].age = "castle";
+        if (!sim.players[1].fog.explored.empty()) {
+            std::fill(sim.players[1].fog.explored.begin(), sim.players[1].fog.explored.end(), 1);
+            std::fill(sim.players[1].fog.visible.begin(), sim.players[1].fog.visible.end(), 0);
+        }
+        Building monastery;
+        monastery.id = sim.next_entity_id++;
+        monastery.kind = "monastery";
+        monastery.position = {8, 12};
+        monastery.width = monastery.height = 3;
+        sim.world.buildings.set(monastery.id, monastery);
+        return sim;
+    };
+    auto add_relic = [](Simulation& sim, double x, double y) {
+        ResourceNode relic;
+        relic.id = sim.next_entity_id++;
+        relic.kind = "relic";
+        relic.position = {x, y};
+        relic.amount = 1;
+        relic.alive = true;
+        relic.mode = "idle";
+        sim.world.resources.set(relic.id, relic);
+        return relic;
+    };
+    auto remember = [](Simulation& sim, const ResourceNode& relic) {
+        sim.players[1].known.set(relic.id, {relic.id, relic.kind, relic.position.x, relic.position.y, relic.amount, true});
+    };
+    auto hide = [](Simulation& sim, const ResourceNode& relic) {
+        FogMap& fog = sim.players[1].fog;
+        if (fog.explored.empty()) return;
+        const int x = static_cast<int>(relic.position.x);
+        const int y = static_cast<int>(relic.position.y);
+        if (x < 0 || y < 0 || x >= fog.width || y >= fog.height) return;
+        fog.explored[static_cast<size_t>(y * fog.width + x)] = 0;
+    };
+    auto add_monk = [](Simulation& sim) {
+        Unit monk;
+        monk.id = sim.next_entity_id++;
+        monk.kind = "monk";
+        monk.owner = 1;
+        monk.hp = monk.max_hp = 30;
+        monk.position = {14, 14};
+        monk.mode = "idle";
+        sim.units.set(monk.id, monk);
+        return monk.id;
+    };
+    auto decide = [](Simulation& sim) {
+        Policy policy = Policy::boom_rule();
+        policy.initialized = true;
+        policy.update(sim);
+    };
+
+    Simulation base = prepare(true);
+    ResourceNode near = add_relic(base, 18, 14);
+    ResourceNode far = add_relic(base, 48, 14);
+    hide(base, near);
+    remember(base, far);
+    const int monk_id = add_monk(base);
+
+    Simulation hidden = base;
+    decide(hidden);
+    const Unit* sent = hidden.units.get(monk_id);
+    const ResourceNode* hidden_relic = hidden.world.resources.get(near.id);
+    if (!sent || sent->mode != "fetch" || sent->target != far.id || !hidden_relic || hidden_relic->mode != "idle") {
+        std::cerr << "monk followed a relic the player has not seen\n";
+        return 1;
+    }
+
+    Simulation without = base;
+    without.world.resources.erase(near.id);
+    decide(without);
+    const Unit* same = without.units.get(monk_id);
+    if (!same || same->mode != "fetch" || same->target != far.id) {
+        std::cerr << "removing the hidden relic changed the monk's target\n";
+        return 1;
+    }
+
+    Simulation chasing = base;
+    chasing.world.resources.get(near.id)->mode = "claimed";
+    chasing.world.resources.get(near.id)->target_id = monk_id;
+    Unit* walker = chasing.units.get(monk_id);
+    walker->mode = "fetch";
+    walker->target = near.id;
+    decide(chasing);
+    walker = chasing.units.get(monk_id);
+    const ResourceNode* released = chasing.world.resources.get(near.id);
+    if (!walker || walker->mode != "fetch" || walker->target != far.id || !released || released->mode != "idle" ||
+        released->target_id != -1) {
+        std::cerr << "a monk already walking to a hidden relic did not switch to the known one\n";
+        return 1;
+    }
+
+    Simulation seen = base;
+    remember(seen, near);
+    FogMap& seen_fog = seen.players[1].fog;
+    seen_fog.explored[static_cast<size_t>(14 * seen_fog.width + 18)] = 1;
+    decide(seen);
+    const Unit* closer = seen.units.get(monk_id);
+    if (!closer || closer->mode != "fetch" || closer->target != near.id) {
+        std::cerr << "a seen relic should be preferred when it is closer\n";
+        return 1;
+    }
+
+    Simulation open = prepare(false);
+    ResourceNode open_near = add_relic(open, 18, 14);
+    add_relic(open, 48, 14);
+    const int open_monk = add_monk(open);
+    decide(open);
+    const Unit* nearest = open.units.get(open_monk);
+    if (!nearest || nearest->mode != "fetch" || nearest->target != open_near.id) {
+        std::cerr << "full vision should still take the nearest relic\n";
+        return 1;
+    }
+
+    Simulation unseen = prepare(true);
+    ResourceNode only = add_relic(unseen, 18, 14);
+    hide(unseen, only);
+    unseen.players[1].stock[static_cast<int>(Resource::Gold)] = unseen.mechanics["monk"]["cost"].num("gold");
+    const double gold = unseen.players[1].stock[static_cast<int>(Resource::Gold)];
+    decide(unseen);
+    bool queued_monk = false;
+    for (const auto& item : unseen.players[1].side_queue)
+        if (item.kind == "monk") queued_monk = true;
+    bool monk_unit = false;
+    for (int id : unseen.units.order) {
+        const Unit* unit = unseen.units.get(id);
+        if (unit && unit->kind == "monk") monk_unit = true;
+    }
+    if (queued_monk || monk_unit || unseen.players[1].stock[static_cast<int>(Resource::Gold)] != gold ||
+        unseen.world.resources.get(only.id)->mode != "idle") {
+        std::cerr << "an unseen relic caused a monk to be trained or claimed\n";
+        return 1;
+    }
+    std::cout << "monks take known relics and leave hidden ones\n";
+    return 0;
+}
+
+static int test_fishing_ship_known_fish(const std::string& mechanics) {
+    auto blank = [&](bool fog) {
+        Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+        sim.world.resources = {};
+        sim.players[1].known = {};
+        sim.units = {};
+        return sim;
+    };
+    auto add_fish = [](Simulation& sim, int id, const char* kind, double x, double y) {
+        ResourceNode fish;
+        fish.id = id;
+        fish.kind = kind;
+        fish.position = {x, y};
+        fish.amount = 200;
+        fish.alive = true;
+        sim.world.resources.set(id, fish);
+        return fish;
+    };
+    auto remember = [](Simulation& sim, const ResourceNode& fish) {
+        sim.players[1].known.set(fish.id, {fish.id, fish.kind, fish.position.x, fish.position.y, fish.amount, true});
+    };
+    auto add_ship = [](Simulation& sim) {
+        Unit ship;
+        ship.id = 50;
+        ship.kind = "fishing_ship";
+        ship.owner = 1;
+        ship.hp = 60;
+        ship.position = {10, 10};
+        ship.mode = "idle";
+        sim.units.set(ship.id, ship);
+    };
+    auto idle_workers = [](Simulation& sim) {
+        for (int id : sim.villagers.order) {
+            Villager* worker = sim.villagers.get(id);
+            if (!worker) continue;
+            worker->mode = VMode::Idle;
+            worker->target_id = -1;
+            worker->resume_resource_id = -1;
+            worker->path.clear();
+        }
+    };
+
+    Simulation hidden = blank(true);
+    for (int x = 0; x < hidden.world.width; ++x) hidden.world.water[10 * hidden.world.width + x] = 1;
+    hidden.world.invalidate();
+    ResourceNode near = add_fish(hidden, 101, "deep_fish", 12, 10);
+    ResourceNode far = add_fish(hidden, 202, "fish", 40, 10);
+    remember(hidden, far);
+    add_ship(hidden);
+    if (!hidden.task_fishing_ship(50) || hidden.units.get(50)->target != far.id) {
+        std::cerr << "fishing ship followed a hidden shoal\n";
+        return 1;
+    }
+
+    Simulation without_near = hidden;
+    without_near.world.resources.erase(near.id);
+    without_near.units.get(50)->target = -1;
+    without_near.units.get(50)->mode = "idle";
+    if (!without_near.task_fishing_ship(50) || without_near.units.get(50)->target != far.id) {
+        std::cerr << "removing the hidden shoal changed the fishing target\n";
+        return 1;
+    }
+
+    Simulation chasing = hidden;
+    idle_workers(chasing);
+    chasing.units.get(50)->target = near.id;
+    chasing.units.get(50)->mode = "fish";
+    Point before = chasing.units.get(50)->position;
+    chasing.step();
+    Unit* chased = chasing.units.get(50);
+    if (!chased || chased->target != far.id || chased->position.x <= before.x) {
+        std::cerr << "a ship already aimed at a hidden shoal did not switch to the known one\n";
+        return 1;
+    }
+
+    remember(hidden, near);
+    hidden.units.get(50)->target = -1;
+    hidden.units.get(50)->mode = "idle";
+    if (!hidden.task_fishing_ship(50) || hidden.units.get(50)->target != near.id) {
+        std::cerr << "a seen shoal should be preferred when it is closer\n";
+        return 1;
+    }
+
+    Simulation open = blank(false);
+    add_fish(open, 101, "deep_fish", 12, 10);
+    add_fish(open, 202, "fish", 40, 10);
+    add_ship(open);
+    if (!open.task_fishing_ship(50) || open.units.get(50)->target != 101) {
+        std::cerr << "full vision should still take the nearest shoal\n";
+        return 1;
+    }
+
+    Simulation unseen = blank(true);
+    add_fish(unseen, 101, "deep_fish", 12, 10);
+    add_ship(unseen);
+    if (unseen.task_fishing_ship(50)) {
+        std::cerr << "fishing ship accepted a shoal the player has not seen\n";
+        return 1;
+    }
+    Unit* idle = unseen.units.get(50);
+    if (!idle || idle->mode != "idle" || idle->target != -1) {
+        std::cerr << "no known fish should leave the ship idle\n";
+        return 1;
+    }
+    idle_workers(unseen);
+    Point stayed = idle->position;
+    unseen.step();
+    idle = unseen.units.get(50);
+    if (!idle || idle->mode != "idle" || idle->position.x != stayed.x || idle->position.y != stayed.y) {
+        std::cerr << "fishing ship moved toward a hidden shoal\n";
+        return 1;
+    }
+    std::cout << "fishing ships take known fish and leave hidden shoals\n";
+    return 0;
+}
+
+static bool same_points(const std::vector<Point>& a, const std::vector<Point>& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (a[i].x != b[i].x || a[i].y != b[i].y) return false;
+    return true;
+}
+
+static Unit* opening_scout(Simulation& sim) {
+    for (int id : sim.units.order) {
+        Unit* unit = sim.units.get(id);
+        if (unit && unit->kind == "scout" && unit->owner == 1) return unit;
+    }
+    return nullptr;
+}
+
+// Flat land, Town Center at (40, 40). The Python sweep's first point is (2, 44).
+static Simulation opening_scout_map(const std::string& mechanics, bool hide_first_sweep, bool hidden_water) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    sim.units = {};
+    sim.players[1].known = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    const int sweep_tile = 44 * sim.world.width + 2;
+    if (hidden_water) sim.world.water[sweep_tile] = 1;
+    sim.world.invalidate();
+
+    Building town;
+    town.id = sim.next_entity_id++;
+    town.kind = "town_center";
+    town.owner = 1;
+    town.position = {40, 40};
+    town.width = town.height = 4;
+    town.progress = 1;
+    sim.world.buildings.set(town.id, town);
+    sim.players[1].tc_id = town.id;
+
+    FogMap& fog = sim.players[1].fog;
+    std::fill(fog.explored.begin(), fog.explored.end(), 1);
+    std::fill(fog.visible.begin(), fog.visible.end(), 0);
+    if (hide_first_sweep && !fog.explored.empty()) fog.explored[44 * fog.width + 2] = 0;
+
+    for (int id : sim.villagers.order) {
+        Villager* villager = sim.villagers.get(id);
+        if (!villager) continue;
+        villager->position = {90, 90};
+        villager->path.clear();
+        villager->mode = VMode::Idle;
+        villager->target_id = -1;
+    }
+
+    Unit scout;
+    scout.id = sim.next_entity_id++;
+    scout.kind = "scout";
+    scout.owner = 1;
+    scout.hp = 45;
+    scout.position = {20, 41};
+    scout.mode = "idle";
+    sim.units.set(scout.id, scout);
+    return sim;
+}
+
+struct ScoutStart {
+    std::vector<Point> route;
+    Point position{};
+    std::string mode;
+    std::string phase;
+};
+
+static ScoutStart begin_opening(Simulation& sim, const std::string& mode) {
+    Policy policy = Policy::prior_rule();
+    policy.scout_mode = mode;
+    policy.scout_duration = 150;
+    policy.update(sim);
+    ScoutStart start;
+    start.phase = policy.scout_phase;
+    if (Unit* scout = opening_scout(sim)) {
+        start.route = scout->waypoints;
+        start.position = scout->position;
+        start.mode = scout->mode;
+    }
+    return start;
+}
+
+static int test_opening_scout_sweep(const std::string& mechanics) {
+    auto fail = [](const char* msg) {
+        std::cerr << msg << "\n";
+        return 1;
+    };
+    double coded[NCOORD];
+    start_vector(coded);
+    Policy checkpoint = Policy::prior_rule();
+    const char* names[] = {"spiral", "sweep", "stay"};
+    for (int code = 0; code < 3; ++code) {
+        coded[95] = code;
+        apply_search_vector(checkpoint, coded);
+        if (checkpoint.scout_mode != names[code]) return fail("scout_mode checkpoint code changed");
+    }
+
+    Simulation clear = opening_scout_map(mechanics, false, false);
+    if (clear.players[1].fog.explored.empty()) return fail("fog missing");
+    Simulation spiral_sim = clear;
+    Simulation sweep_sim = clear;
+    Simulation stay_sim = clear;
+    ScoutStart spiral = begin_opening(spiral_sim, "spiral");
+    ScoutStart sweep = begin_opening(sweep_sim, "sweep");
+    ScoutStart stay = begin_opening(stay_sim, "stay");
+    if (spiral.route.empty() || sweep.route.empty()) return fail("spiral or sweep issued no opening route");
+    if (same_points(spiral.route, sweep.route)) return fail("spiral and sweep share a route");
+    if (sweep.route.front().x != 2 || sweep.route.front().y != 44) return fail("sweep did not start at (2, 44)");
+    if (sweep.mode != "explore" || spiral.mode != "explore") return fail("opening explore was not ordered");
+    if (!stay.route.empty() || stay.mode != "idle" || stay.phase != "second")
+        return fail("stay should skip the opening route");
+
+    Simulation hidden_land = opening_scout_map(mechanics, true, false);
+    Simulation hidden_water = opening_scout_map(mechanics, true, true);
+    const int sweep_tile = 44 * hidden_land.world.width + 2;
+    if (hidden_land.world.water[sweep_tile] != 0 || hidden_water.world.water[sweep_tile] == 0)
+        return fail("hidden terrain fixture was not applied");
+    if (hidden_land.players[1].fog.explored != hidden_water.players[1].fog.explored)
+        return fail("fog observations differ");
+    ScoutStart land_route = begin_opening(hidden_land, "sweep");
+    ScoutStart water_route = begin_opening(hidden_water, "sweep");
+    if (!same_points(sweep.route, land_route.route) || !same_points(sweep.route, water_route.route))
+        return fail("sweep route used hidden terrain");
+
+    auto run = [](Simulation& sim) {
+        for (int i = 0; i < 40; ++i) sim.step();
+        Unit* scout = opening_scout(sim);
+        return scout ? scout->position : Point{-1, -1};
+    };
+    Point spiral_at = run(spiral_sim);
+    Point sweep_at = run(sweep_sim);
+    Point stay_at = run(stay_sim);
+    auto apart = [](Point a, Point b) {
+        double dx = a.x - b.x, dy = a.y - b.y;
+        return dx * dx + dy * dy > 0.25;
+    };
+    if (!apart(spiral_at, spiral.position) || !apart(sweep_at, sweep.position))
+        return fail("opening scout did not move");
+    if (!apart(spiral_at, sweep_at)) return fail("spiral and sweep moved the same way");
+    if (stay_at.x != stay.position.x || stay_at.y != stay.position.y) return fail("stay scout left its start");
+
+    std::cout << "opening sweep first " << sweep.route.front().x << " " << sweep.route.front().y << " from "
+              << sweep.position.x << " " << sweep.position.y << " spiral first " << spiral.route.front().x << " "
+              << spiral.route.front().y << " stay " << stay.mode << " at " << stay.position.x << " " << stay.position.y
+              << " after " << spiral_at.x << " " << spiral_at.y << " and " << sweep_at.x << " " << sweep_at.y << "\n";
+    return 0;
+}
+
+// Issue #40 on one constructed decision. The hand-written leaf is
+// macro_score_state. Checklist continuation is prior_index. Uniform legal
+// continuation is the exact mean over the successor's legal actions; the
+// engine has no uniform rollout. UCT is the existing Mcts backup, which is
+// the MacroEnv return, not the hand-written score. Shallow expectimax, PUCT,
+// a frozen actor, a fitted leaf, a learned critic, and editor-map games are
+// not run. The 119-coordinate prior is not modified.
+static int test_search_value_cells(const std::string& mechanics) {
+    MacroEnv env(3, 1800, 1.0, true, mechanics);
+    env.interval = 1;
+    env.sim.fog_enabled = false;
+    env.pol.initialized = true;
+    env.pol.go_wonder = false;
+    Player& player = env.sim.players[1];
+    player.age = "dark";
+    player.stock[(int)Resource::Food] = 0;
+    player.stock[(int)Resource::Wood] = 0;
+    player.stock[(int)Resource::Gold] = 0;
+    player.stock[(int)Resource::Stone] = 5000;
+    player.queue.clear();
+    player.techs.erase("imperial_age");
+    const Json& trade = env.sim.mechanics["extensions"]["market_trade"];
+    env.sim.market_price["stone"] = trade["ceiling"].n;
+
+    Building market;
+    market.id = env.sim.next_entity_id++;
+    market.kind = "market";
+    market.owner = 1;
+    market.progress = 1;
+    market.width = market.height = 4;
+    market.position = {8, 8};
+    env.sim.world.buildings.set(market.id, market);
+
+    const auto& names = macro_action_names();
+    auto name_of = [&](int action) -> std::string {
+        if (action < 0 || action >= static_cast<int>(names.size())) return "invalid";
+        return names[action];
+    };
+    int sell = -1;
+    for (int i = 0; i < static_cast<int>(names.size()); ++i)
+        if (names[i] == "market_sell_stone_1000") sell = i;
+    const std::vector<int> legal = env.legal_indices();
+    auto legal_has = [&](int action) {
+        return std::find(legal.begin(), legal.end(), action) != legal.end();
+    };
+    if (sell < 0 || !legal_has(sell)) {
+        std::cerr << "market_sell_stone_1000 is not legal\n";
+        return 1;
+    }
+
+    const double stone0 = player.stock[(int)Resource::Stone];
+    const double time0 = env.sim.time;
+    const int checklist = env.prior_index();
+    if (!legal_has(checklist) || name_of(checklist).rfind("market_", 0) == 0) {
+        std::cerr << "checklist " << name_of(checklist) << " is not a non-market baseline\n";
+        return 1;
+    }
+
+    MacroEnv checklist_follow = env;
+    checklist_follow.step(checklist);
+    const double checklist_value = macro_score_state(checklist_follow);
+
+    ActionScore one_order = scored_rollout_lookahead(env, 1);
+    ActionScore forward = scored_forward_search(env);
+    ActionScore depth3 = scored_rollout_lookahead(env, 3);
+    if (forward.action != plan_online_action("forward_search", env) ||
+        depth3.action != plan_online_action("rollout_lookahead", env)) {
+        std::cerr << "scored planners diverged from plan_online_action\n";
+        return 1;
+    }
+
+    ActionScore uniform;
+    uniform.action = legal.front();
+    uniform.value = -1.0e300;
+    for (int action : legal) {
+        MacroEnv mid = env;
+        mid.step(action);
+        double value = macro_score_state(mid);
+        if (!mid.done) {
+            std::vector<int> next = mid.legal_indices();
+            if (!next.empty()) {
+                double sum = 0;
+                for (int second : next) {
+                    MacroEnv end = mid;
+                    end.step(second);
+                    sum += macro_score_state(end);
+                }
+                value = sum / static_cast<double>(next.size());
+            }
+        }
+        if (value > uniform.value) {
+            uniform.value = value;
+            uniform.action = action;
+        }
+    }
+
+    // Engine defaults: 4 simulations, c = 0.3, lookahead 240 s, depth 3.
+    // The backup is MacroEnv's training return plus the prior rollout.
+    Mcts uct(4, 7000);
+    MctsPick uct_pick = uct.choose_pick(env);
+    if (!uct_pick.searched || !legal_has(uct_pick.action) || !std::isfinite(uct_pick.mean)) {
+        std::cerr << "uct action " << name_of(uct_pick.action) << " searched " << uct_pick.searched << "\n";
+        return 1;
+    }
+
+    if (env.sim.players[1].stock[(int)Resource::Stone] != stone0 || env.sim.time != time0) {
+        std::cerr << "search mutated the decision state\n";
+        return 1;
+    }
+    if (one_order.action != sell || forward.action != sell || uniform.action != sell ||
+        uct_pick.action != checklist || !(forward.value > one_order.value + 1e-9) ||
+        !(one_order.value > checklist_value + 1e-9) || !std::isfinite(uniform.value) ||
+        !std::isfinite(depth3.value)) {
+        std::cerr << "cells checklist " << name_of(checklist) << " " << checklist_value << " one_order "
+                  << name_of(one_order.action) << " " << one_order.value << " forward " << name_of(forward.action)
+                  << " " << forward.value << " uniform " << name_of(uniform.action) << " " << uniform.value
+                  << " depth3 " << name_of(depth3.action) << " " << depth3.value << " uct "
+                  << name_of(uct_pick.action) << " " << uct_pick.mean << "\n";
+        return 1;
+    }
+
+    std::cout << std::fixed << std::setprecision(10);
+    std::cout << "decision constructed_stone_market legal " << legal.size() << " checklist " << name_of(checklist)
+              << "\n";
+    std::cout << "cell no_search checklist hand_score " << name_of(checklist) << " " << checklist_value << "\n";
+    std::cout << "cell one_order_rollout checklist hand_score " << name_of(one_order.action) << " " << one_order.value
+              << "\n";
+    std::cout << "cell two_decision_forward_search exhaustive hand_score " << name_of(forward.action) << " "
+              << forward.value << "\n";
+    std::cout << "cell one_order_rollout uniform_legal hand_score " << name_of(uniform.action) << " " << uniform.value
+              << "\n";
+    std::cout << "cell rollout_lookahead_depth3 checklist hand_score " << name_of(depth3.action) << " " << depth3.value
+              << "\n";
+    std::cout << "cell uct checklist training_return " << name_of(uct_pick.action) << " " << uct_pick.mean
+              << " visits " << uct_pick.visits << " sims 4 c 0.3 lookahead 240 max_depth 3 seed 7000\n";
+    std::cout << "blocked shallow_expectimax any hand_score not_on_main PR85 issue32\n";
+    std::cout << "blocked puct any any no_puct_implementation\n";
+    std::cout << "blocked no_search frozen_actor any no_loadable_actor_checkpoint\n";
+    std::cout << "blocked one_order_rollout frozen_actor hand_score no_loadable_actor_checkpoint\n";
+    std::cout << "blocked uct frozen_actor any no_loadable_actor_checkpoint\n";
+    std::cout << "blocked uct uniform_legal any rollout_is_prior_checklist_only\n";
+    std::cout << "blocked uct checklist hand_score backup_is_MacroEnv_return\n";
+    std::cout << "blocked any any fitted_model no_leaf_artifact\n";
+    std::cout << "blocked any any learned_critic no_critic_checkpoint\n";
+    std::cout << "blocked editor_map_campaign any any no_aoe2scenario_in_repo\n";
+    std::cout << "blocked real_outcome any any not_run\n";
+    std::cout << "blocked paired_differences any any not_run\n";
+    std::cout << "blocked puct_prior_comparison any any not_run\n";
+    std::cout << "note forward_search_second_action_is_exhaustive_not_a_rollout_policy\n";
+    std::cout << "note uniform_legal_is_the_exact_mean_on_this_decision\n";
+    std::cout << "note shipped_rollout_lookahead_uses_depth_3\n";
+    std::cout << "note 119_coordinate_prior_not_modified\n";
+    std::cout << "note hand_score_search_selects_market_sell_stone_1000_uct_training_return_selects_noop\n";
+    std::cout << "note full_factorial_not_run\n";
+    std::cout << std::defaultfloat << std::setprecision(6);
+    return 0;
+}
+
 // Hand distribution: action 0 pays 10 on branch 0 and 0 on branch 1. Action 1
 // is the opposite. Forward search on branch 0 takes 0. Weights 0.25 and 0.75
 // take action 1. A single weight of 1 on branch 0 matches forward search.
@@ -3398,6 +4002,265 @@ static int test_town_center_queues(const std::string& mechanics) {
     return 0;
 }
 
+static int test_hunt_known_animals(const std::string& mechanics) {
+    auto prepare = [&](bool fog) {
+        Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+        sim.world.resources = {};
+        sim.players[1].known = {};
+        sim.units = {};
+        sim.players[1].queue.clear();
+        sim.players[1].side_queue.clear();
+        for (double& stock : sim.players[1].stock) stock = 0;
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        sim.world.unbuildable.clear();
+        sim.world.invalidate();
+        sim.world.region_valid = false;
+        if (!sim.players[1].fog.explored.empty()) {
+            std::fill(sim.players[1].fog.explored.begin(), sim.players[1].fog.explored.end(), 1);
+            std::fill(sim.players[1].fog.visible.begin(), sim.players[1].fog.visible.end(), 0);
+        }
+        while (sim.villagers.order.size() > 1) sim.villagers.erase(sim.villagers.order.back());
+        Villager* worker = sim.villagers.order.empty() ? nullptr : sim.villagers.get(sim.villagers.order.front());
+        if (!worker) return sim;
+        worker->position = {34, 36};
+        worker->mode = VMode::Idle;
+        worker->target_id = -1;
+        worker->resume_resource_id = -1;
+        worker->path.clear();
+        worker->carried_amount = 0;
+        worker->has_carried = false;
+        worker->has_retreat = false;
+        auto building = [&](const char* kind, double x, double y) {
+            Building built;
+            built.id = sim.next_entity_id++;
+            built.kind = kind;
+            built.position = {x, y};
+            built.width = built.height = 2;
+            built.owner = 1;
+            built.progress = 1;
+            sim.world.buildings.set(built.id, built);
+        };
+        building("lumber_camp", 2, 2);
+        building("mill", 6, 2);
+        ResourceNode farm;
+        farm.id = sim.next_entity_id++;
+        farm.kind = "farm";
+        farm.owner = 1;
+        farm.amount = 0;
+        farm.passable = true;
+        farm.position = {2, 10};
+        sim.world.resources.set(farm.id, farm);
+        return sim;
+    };
+    auto add_animal = [](Simulation& sim, const char* kind, double x, double y) {
+        ResourceNode node;
+        node.id = sim.next_entity_id++;
+        node.kind = kind;
+        node.position = {x, y};
+        node.amount = 140;
+        node.alive = true;
+        node.passable = true;
+        node.mode = "idle";
+        sim.world.resources.set(node.id, node);
+        return node;
+    };
+    auto remember = [](Simulation& sim, const ResourceNode& node) {
+        KnownNode known;
+        known.id = node.id;
+        known.kind = node.kind;
+        known.x = node.position.x;
+        known.y = node.position.y;
+        known.amount = node.amount;
+        known.visible = true;
+        known.alive = node.alive;
+        known.owner = node.owner;
+        sim.players[1].known.set(node.id, known);
+    };
+    auto hide = [](Simulation& sim, const ResourceNode& node) {
+        FogMap& fog = sim.players[1].fog;
+        if (fog.explored.empty()) return;
+        const int x = static_cast<int>(node.position.x);
+        const int y = static_cast<int>(node.position.y);
+        if (x < 0 || y < 0 || x >= fog.width || y >= fog.height) return;
+        fog.explored[static_cast<size_t>(y * fog.width + x)] = 0;
+    };
+    auto show = [](Simulation& sim, const ResourceNode& node) {
+        FogMap& fog = sim.players[1].fog;
+        if (fog.explored.empty()) return;
+        const int x = static_cast<int>(node.position.x);
+        const int y = static_cast<int>(node.position.y);
+        if (x < 0 || y < 0 || x >= fog.width || y >= fog.height) return;
+        fog.explored[static_cast<size_t>(y * fog.width + x)] = 1;
+    };
+    auto decide = [](Simulation& sim) {
+        Policy policy = Policy::boom_rule();
+        policy.initialized = true;
+        policy.age_farm_cap = 0;
+        Villager* worker = sim.villagers.order.empty() ? nullptr : sim.villagers.get(sim.villagers.order.front());
+        if (worker && worker->mode == VMode::Attack && worker->target_id >= 0) {
+            policy.lure_on = true;
+            policy.lure_boar = worker->target_id;
+            policy.lure_lurer = worker->id;
+            policy.lure_phase = "shoot";
+            policy.lure_tries = 1;
+        }
+        policy.update(sim);
+    };
+    auto hunting = [](const Villager* worker, int target) {
+        return worker && worker->target_id == target &&
+               (worker->mode == VMode::Attack || worker->mode == VMode::WalkResource || worker->mode == VMode::Gather);
+    };
+
+    Simulation base = prepare(true);
+    if (base.villagers.order.empty() || !base.age_requirements_met("feudal_age", 1)) {
+        std::cerr << "hunt fixture is missing a villager or the feudal buildings\n";
+        return 1;
+    }
+    const int worker_id = base.villagers.order.front();
+    ResourceNode hidden = add_animal(base, "boar", 40, 32);
+    ResourceNode known = add_animal(base, "boar", 58, 32);
+    ResourceNode farther = add_animal(base, "boar", 62, 32);
+    hide(base, hidden);
+    remember(base, known);
+    remember(base, farther);
+    const Point town = base.tc_center(1);
+    const double hidden_d = dist(hidden.position, town);
+    const double known_d = dist(known.position, town);
+    const double farther_d = dist(farther.position, town);
+    if (!(hidden_d < 24 && known_d > 24 && farther_d > known_d)) {
+        std::cerr << "hunt fixture distances do not cross the lure radius\n";
+        return 1;
+    }
+
+    Simulation ordered = base;
+    decide(ordered);
+    const Villager* sent = ordered.villagers.get(worker_id);
+    if (!hunting(sent, known.id)) {
+        std::cerr << "hunter followed a boar the player has not seen\n";
+        return 1;
+    }
+
+    Simulation without = base;
+    without.world.resources.erase(hidden.id);
+    decide(without);
+    const Villager* same = without.villagers.get(worker_id);
+    if (!hunting(same, known.id)) {
+        std::cerr << "removing the hidden boar changed the hunter's target\n";
+        return 1;
+    }
+
+    Simulation chasing = base;
+    Villager* attacker = chasing.villagers.get(worker_id);
+    attacker->mode = VMode::Attack;
+    attacker->target_id = hidden.id;
+    decide(chasing);
+    attacker = chasing.villagers.get(worker_id);
+    if (!hunting(attacker, known.id)) {
+        std::cerr << "a villager already attacking a hidden boar did not switch to the known one\n";
+        return 1;
+    }
+
+    Simulation seen = base;
+    remember(seen, hidden);
+    show(seen, hidden);
+    decide(seen);
+    const Villager* closer = seen.villagers.get(worker_id);
+    if (!hunting(closer, hidden.id)) {
+        std::cerr << "a seen boar should be preferred when it is closer\n";
+        return 1;
+    }
+
+    Simulation open = prepare(false);
+    if (open.villagers.order.empty()) return 1;
+    const int open_worker = open.villagers.order.front();
+    ResourceNode open_near = add_animal(open, "boar", 40, 32);
+    add_animal(open, "boar", 58, 32);
+    decide(open);
+    const Villager* nearest = open.villagers.get(open_worker);
+    if (!hunting(nearest, open_near.id)) {
+        std::cerr << "full vision should still take the nearest boar\n";
+        return 1;
+    }
+
+    Simulation unseen = prepare(true);
+    if (unseen.villagers.order.empty()) return 1;
+    const int idle_id = unseen.villagers.order.front();
+    ResourceNode only = add_animal(unseen, "boar", 40, 32);
+    hide(unseen, only);
+    decide(unseen);
+    const Villager* idle = unseen.villagers.get(idle_id);
+    if (hunting(idle, only.id)) {
+        std::cerr << "hunter took a boar the player has not seen\n";
+        return 1;
+    }
+
+    Simulation deer_base = prepare(true);
+    if (deer_base.villagers.order.empty()) return 1;
+    const int deer_worker = deer_base.villagers.order.front();
+    ResourceNode hidden_deer = add_animal(deer_base, "deer", 40, 32);
+    ResourceNode known_deer = add_animal(deer_base, "deer", 58, 32);
+    ResourceNode farther_deer = add_animal(deer_base, "deer", 62, 32);
+    hide(deer_base, hidden_deer);
+    remember(deer_base, known_deer);
+    remember(deer_base, farther_deer);
+
+    Simulation deer_ordered = deer_base;
+    decide(deer_ordered);
+    const Villager* deer_sent = deer_ordered.villagers.get(deer_worker);
+    if (!deer_sent || deer_sent->target_id != known_deer.id ||
+        (deer_sent->mode != VMode::WalkResource && deer_sent->mode != VMode::Gather)) {
+        std::cerr << "hunter followed a deer the player has not seen\n";
+        return 1;
+    }
+
+    Simulation deer_without = deer_base;
+    deer_without.world.resources.erase(hidden_deer.id);
+    decide(deer_without);
+    const Villager* deer_same = deer_without.villagers.get(deer_worker);
+    if (!deer_same || deer_same->target_id != known_deer.id) {
+        std::cerr << "removing the hidden deer changed the hunter's target\n";
+        return 1;
+    }
+
+    Simulation deer_chasing = deer_base;
+    Villager* walker = deer_chasing.villagers.get(deer_worker);
+    walker->mode = VMode::WalkResource;
+    walker->target_id = hidden_deer.id;
+    decide(deer_chasing);
+    walker = deer_chasing.villagers.get(deer_worker);
+    if (!walker || walker->target_id != known_deer.id ||
+        (walker->mode != VMode::WalkResource && walker->mode != VMode::Gather)) {
+        std::cerr << "a villager already walking to a hidden deer did not switch to the known one\n";
+        return 1;
+    }
+
+    Simulation deer_seen = deer_base;
+    remember(deer_seen, hidden_deer);
+    show(deer_seen, hidden_deer);
+    decide(deer_seen);
+    const Villager* deer_closer = deer_seen.villagers.get(deer_worker);
+    if (!deer_closer || deer_closer->target_id != hidden_deer.id) {
+        std::cerr << "a seen deer should be preferred when it is closer\n";
+        return 1;
+    }
+
+    Simulation deer_unseen = prepare(true);
+    if (deer_unseen.villagers.order.empty()) return 1;
+    const int deer_idle_id = deer_unseen.villagers.order.front();
+    ResourceNode only_deer = add_animal(deer_unseen, "deer", 40, 32);
+    hide(deer_unseen, only_deer);
+    decide(deer_unseen);
+    const Villager* deer_idle = deer_unseen.villagers.get(deer_idle_id);
+    if (deer_idle && deer_idle->target_id == only_deer.id &&
+        (deer_idle->mode == VMode::WalkResource || deer_idle->mode == VMode::Gather)) {
+        std::cerr << "hunter took a deer the player has not seen\n";
+        return 1;
+    }
+
+    std::cout << "age-food hunts take known boars and deer and leave hidden ones\n";
+    return 0;
+}
+
 static int test_known_wood(const std::string& mechanics) {
     auto prepare = [&](bool fog, bool islands) {
         Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
@@ -3608,11 +4471,14 @@ int main(int argc, char** argv) {
     if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
     if (cmd == "explore-hidden" && argc == 3) return test_walk_explore_ignores_hidden_terrain(argv[2]);
     if (cmd == "scout-resume" && argc == 3) return test_scout_resumes_for_unseen_stone(argv[2]);
+    if (cmd == "hunt-known" && argc == 3) return test_hunt_known_animals(argv[2]);
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
+    if (cmd == "fishing-known" && argc == 3) return test_fishing_ship_known_fish(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
     if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);
     if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
     if (cmd == "relic-monk-housing" && argc == 3) return test_relic_monk_housing(argv[2]);
+    if (cmd == "monk-known-relic" && argc == 3) return test_monk_known_relics(argv[2]);
     if (cmd == "buy-age-building-wood" && argc == 3) return test_buy_age_building_wood(argv[2]);
     if (cmd == "ice-import" && argc == 3) return test_ice_import(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
@@ -3628,8 +4494,10 @@ int main(int argc, char** argv) {
     if (cmd == "ships") return test_ships() ? 1 : 0;
     if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
+    if (cmd == "search-cells" && argc == 3) return test_search_value_cells(argv[2]);
     if (cmd == "expectimax" && argc == 3) return test_shallow_expectimax(argv[2]);
     if (cmd == "pomcp-scout") return test_pomcp_scout();
+    if (cmd == "opening-scout" && argc == 3) return test_opening_scout_sweep(argv[2]);
     if (cmd == "action-scores" && argc == 3) return test_action_scores(argv[2]);
     if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
     if (cmd == "wood-known" && argc == 3) return test_known_wood(argv[2]);
