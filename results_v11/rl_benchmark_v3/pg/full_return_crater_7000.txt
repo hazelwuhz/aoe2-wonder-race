@@ -1,0 +1,14 @@
+method full_return
+age dark
+villagers 53
+population 54
+pop_cap 70
+wonder_done none
+town_center 1
+wonder_buildings 0
+update full_return
+grad_norm 0.665576
+step_norm 0.665576
+update_note likelihood-ratio ascent step_size 1
+steps 120
+wall_s 72.3038

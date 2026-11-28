@@ -1,0 +1,14 @@
+method baseline
+age imperial
+villagers 70
+population 75
+pop_cap 75
+wonder_done 3517.5
+town_center 1
+wonder_buildings 1
+update baseline
+grad_norm 0.0153819
+step_norm 0.0153819
+update_note likelihood-ratio ascent step_size 1
+steps 118
+wall_s 73.144

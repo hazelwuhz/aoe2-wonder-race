@@ -1,0 +1,11 @@
+method prioritized_sweeping
+age dark
+villagers 10
+population 11
+pop_cap 5
+town_center 1
+wonder_done none
+steps 120
+states 12
+update prioritized_sweeping
+wall_s 436.942

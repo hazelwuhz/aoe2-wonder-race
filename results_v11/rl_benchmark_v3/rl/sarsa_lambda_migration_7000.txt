@@ -1,0 +1,11 @@
+method sarsa_lambda
+age imperial
+villagers 68
+population 70
+pop_cap 70
+town_center 1
+wonder_done 2419
+steps 81
+states 52
+update sarsa_lambda
+wall_s 74.771
