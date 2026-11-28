@@ -186,6 +186,12 @@ bool WorldMap::footprint_free(Point origin, int w, int h, bool on_water, bool fa
         return false;
     };
     if (on_water) {
+        // Navigable ice is sailable and unbuildable. Ships cross it. A dock does not,
+        // and neither does any other footprint. Rock stays unbuildable on land only.
+        if (!unbuildable.empty()) {
+            for (auto& t : fp)
+                if (unbuildable[t.second * width + t.first]) return false;
+        }
         bool amp_only = true;
         for (auto& t : fp) {
             int i = t.second * width + t.first;
