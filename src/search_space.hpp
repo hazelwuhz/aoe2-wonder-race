@@ -5,14 +5,15 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <sstream>
 #include <string>
+#include <vector>
 
 namespace aoe {
 
-static constexpr int NCOORD = 119;  // 71 original + 30 appended 13 Nov 2026 + 2 on 15 Nov 2026 (sell_food_for_age_gold, fishing_ships; C++ only)
-                                     // + 5 on 16 Nov 2026 (v6 stall fixes: wonder_reserve, age_bank, market_gold_floor, prospect_needed, farm_when_no_food)
-                                     // + 11 on 16 Nov 2026 (v7: node_choice, node_pool, ts_tau, max_drop_distance, fish_radius, max_farms,
-                                     //   max_houses, landing_samples, landing_min_trees, landing_explore_s, landing_backoff)
+static constexpr int LEGACY_NCOORD = 119;
+static constexpr int NCOORD = 121;  // Appended minimum accessible gold and stone piles at a landing.
+static constexpr int PHASE_VALUES = 3 * 31;  // Optional per-age micro settings after the base vector.
 static const double BOX_LO[NCOORD] = {
     14, 4, 6, 8, 0, 3, 0.8, 6, 0, 2, 4, 6, 0, 0, 4, 12, 0, 20, 30, 0, 2, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -21,6 +22,7 @@ static const double BOX_LO[NCOORD] = {
     0, 0,
     0, 0, 0, 0, 0,
     0, 2, 2, 0, 0, 0, 0, 4, 5, 0, 1,
+    1, 1,
 };
 static const double BOX_HI[NCOORD] = {
     34, 14, 18, 40, 4, 12, 4, 16, 8, 12, 24, 30, 10, 16, 30, 40, 24, 50, 70, 8, 10, 16, 8, 8, 3,
@@ -31,6 +33,7 @@ static const double BOX_HI[NCOORD] = {
     1, 20,
     1, 3, 1, 1, 1,
     1, 30, 40, 40, 60, 60, 60, 128, 80, 300, 3,
+    12, 12,
 };
 static const int BOX_INT[NCOORD] = {
     1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
@@ -40,6 +43,7 @@ static const int BOX_INT[NCOORD] = {
     1, 1,
     1, 1, 1, 1, 1,
     1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0,
+    1, 1,
 };
 
 inline double clip_coord(int i, double x) {
@@ -173,6 +177,8 @@ inline void apply_search_vector(Policy& pol, const double* x) {
     pol.landing_min_trees = ri(116);
     pol.landing_explore_s = clip_coord(117, x[117]);
     pol.landing_backoff = clip_coord(118, x[118]);
+    pol.landing_min_gold = ri(119);
+    pol.landing_min_stone = ri(120);
 }
 
 inline void start_vector(double* x) {
@@ -185,6 +191,7 @@ inline void start_vector(double* x) {
     0, 0,
     0, 0, 0, 0, 0,
     0, 6, 8, 0, 0, 0, 0, 64, 25, 0, 2,
+    4, 4,
     };
     for (int i = 0; i < NCOORD; ++i) x[i] = clip_coord(i, raw[i]);
 }
@@ -237,21 +244,52 @@ inline void copy_micro(Policy& dst, const Policy& t) {
     dst.fish_radius = t.fish_radius;
     dst.landing_samples = t.landing_samples;
     dst.landing_min_trees = t.landing_min_trees;
+    dst.landing_min_gold = t.landing_min_gold;
+    dst.landing_min_stone = t.landing_min_stone;
     dst.landing_explore_s = t.landing_explore_s;
     dst.landing_backoff = t.landing_backoff;
 }
 
-// Reads 103 numbers (whitespace or comma separated) into x, starting from the start vector.
+// The optional phase suffix follows the base. Its first two values in a legacy
+// row must never be interpreted as the gold and stone thresholds.
+inline int base_vector_size(size_t count) {
+    if (count == LEGACY_NCOORD || count == LEGACY_NCOORD + PHASE_VALUES) return LEGACY_NCOORD;
+    if (count == NCOORD || count == NCOORD + PHASE_VALUES) return NCOORD;
+    return 0;
+}
+
+inline bool append_vector_line(std::string line, std::vector<double>& values) {
+    std::replace(line.begin(), line.end(), ',', ' ');
+    std::istringstream in(line);
+    while (in >> std::ws && !in.eof()) {
+        double value;
+        if (!(in >> value) || !std::isfinite(value)) return false;
+        values.push_back(value);
+    }
+    return true;
+}
+
 inline bool read_vector_file(const std::string& path, double* x) {
     start_vector(x);
     std::ifstream in(path);
-    if (!in) return false;
-    for (int i = 0; i < NCOORD; ++i) {
-        if (!(in >> x[i])) return i > 0;
-        if (in.peek() == ',') in.get();
-        x[i] = clip_coord(i, x[i]);
+    std::vector<double> values;
+    std::string line;
+    int first_complete_row = 0;
+    while (std::getline(in, line)) {
+        if (!append_vector_line(line, values)) return false;
+        if (!first_complete_row) first_complete_row = base_vector_size(values.size());
+        // Single-vector commands historically accept a multi-row candidate file
+        // and use its first policy. evalvecs reads all rows separately.
+        if (values.size() > NCOORD + PHASE_VALUES && first_complete_row) {
+            values.resize(first_complete_row);
+            break;
+        }
     }
-    return true;
+    if (in.bad() || values.empty()) return false;
+    // Older single-vector checkpoints can contain just a prefix of the settings.
+    int count = values.size() < LEGACY_NCOORD ? static_cast<int>(values.size()) : base_vector_size(values.size());
+    for (int i = 0; i < count; ++i) x[i] = clip_coord(i, values[i]);
+    return count > 0;
 }
 
 }  // namespace aoe

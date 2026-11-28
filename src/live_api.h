@@ -23,6 +23,9 @@ int aoe_live_copy_frame(void* match, uint8_t* dst, int cap);
 /* v6: macro-action environment for Python learners (see live_api.cpp). */
 void* aoe_macro_create(int seed, const char* map_key, const char* civ, double horizon, int landing_rule,
                        const double* vector, int micro_only);
+/* Explicit length for callers with either a 119- or 121-value base vector. Use 0 for a null vector. */
+void* aoe_macro_create_sized(int seed, const char* map_key, const char* civ, double horizon, int landing_rule,
+                             const double* vector, int vector_size, int micro_only);
 void aoe_macro_destroy(void* env);
 int aoe_macro_n_actions(void);
 const char* aoe_macro_action_name(int a);
