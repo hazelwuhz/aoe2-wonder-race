@@ -903,7 +903,9 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
         b.owner = static_cast<int>(item[4].n);
         b.width = static_cast<int>(item[5].n);
         b.height = static_cast<int>(item[6].n);
-        b.hp = mechanics["buildings"][b.kind]["hp"].n;
+        // Optional 8th field: 0 means the piece does not block walking (an open gate).
+        b.blocks_movement = item.a.size() < 8 || item[7].n != 0;
+        b.hp = building_mechanics(mechanics, b.kind)["hp"].n;
         b.progress = 1;
         world.buildings.set(b.id, b);
         next_id = std::max(next_id, b.id + 1);

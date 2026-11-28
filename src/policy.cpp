@@ -357,7 +357,7 @@ double Policy::dropoff_distance(Simulation& sim, const std::string& kind, Point 
         Building* b = sim.world.buildings.get(id);
         if (!b || b->owner != player) continue;
         bool ok = false;
-        for (auto& x : sim.mechanics["buildings"][b->kind]["dropoff"].a)
+        for (auto& x : building_mechanics(sim.mechanics, b->kind)["dropoff"].a)
             if (x.s == kind) ok = true;
         if (ok) best = std::min(best, dist(b->center(), p));
     }
@@ -639,7 +639,7 @@ int Policy::nearest_dropoff_id(Simulation& sim, const std::string& kind, Point p
         Building* b = sim.world.buildings.get(id);
         if (!b || b->owner != player) continue;
         bool ok = false;
-        for (auto& x : sim.mechanics["buildings"][b->kind]["dropoff"].a)
+        for (auto& x : building_mechanics(sim.mechanics, b->kind)["dropoff"].a)
             if (x.s == kind) ok = true;
         if (!ok) continue;
         double d = dist(b->center(), p);
@@ -1473,7 +1473,7 @@ static bool delete_to_place(Simulation& sim, int player, const std::string& kind
         if (b->kind == "town_center" || b->kind == "wonder") continue;
         // v13 (17 Nov 2026): never delete a drop-off building or the market to make room. On Crater Lake and Mired the Mill
         // was deleted to fit another building, never rebuilt, and 40+ farmers stood idle for the last 10 minutes.
-        if (sim.v13_keep_dropoffs && (b->kind == "market" || !sim.mechanics["buildings"][b->kind]["dropoff"].a.empty())) continue;
+        if (sim.v13_keep_dropoffs && (b->kind == "market" || !building_mechanics(sim.mechanics, b->kind)["dropoff"].a.empty())) continue;
         ids.push_back(id);
     }
     std::stable_sort(ids.begin(), ids.end(), [&](int a, int b) {
@@ -2914,7 +2914,7 @@ void Policy::satellite_camps(Simulation& sim) {
         const Building* b = w.buildings.get(id);
         if (!b || b->owner != player) continue;
         // Include foundations so a camp already ordered for this resource is not placed again.
-        const auto& accepted = sim.mechanics["buildings"][b->kind]["dropoff"].a;
+        const auto& accepted = building_mechanics(sim.mechanics, b->kind)["dropoff"].a;
         if (accepted.empty()) continue;
         for (Point t : adjacent_tiles(building_tiles(*b))) {
             int x = static_cast<int>(t.x), y = static_cast<int>(t.y);

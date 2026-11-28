@@ -65,7 +65,7 @@ bool kind_in(const std::string& k, const std::vector<std::string>& ks) {
 }
 
 bool drops(const Json& mech, const std::string& bkind, const std::string& nkind) {
-    for (auto& x : mech["buildings"][bkind]["dropoff"].a)
+    for (auto& x : building_mechanics(mech, bkind)["dropoff"].a)
         if (x.s == nkind) return true;
     return false;
 }
@@ -338,7 +338,7 @@ int Simulation::pop_cap(int owner) const {
         const Building* b = world.buildings.get(id);
         if (b && b->complete() && b->owner == owner)
             s += b->kind == "town_center" && tc_pop >= 0 ? tc_pop
-                                                          : static_cast<int>(mechanics["buildings"][b->kind]["population"].n);
+                                                          : static_cast<int>(building_mechanics(mechanics, b->kind)["population"].n);
     }
     int ceiling = 200;
     if (mechanics.has("population_ceiling")) ceiling = static_cast<int>(mechanics["population_ceiling"].n);

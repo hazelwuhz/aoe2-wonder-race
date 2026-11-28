@@ -2,7 +2,9 @@
 
 Keys are "<map>#<seed>"; tables "2" (both players) and "1" (player 1 only).
 Terrain: deep/medium water=water, shallows=amphibious+nofarm. Trees/mines/animals/
-relics/fish become resource nodes. Read-only. Usage: python3 tools/import_scenarios.py [--jobs 4]
+relics/fish become resource nodes. Starting walls and gates are kept: a closed
+piece blocks its tile, and an open gate does not. Read-only.
+Usage: python3 tools/import_scenarios.py [--jobs 4]
 """
 import argparse, json, math, os, re, sys
 from multiprocessing import Pool
@@ -47,6 +49,42 @@ HERD = {"sheep", "goat", "pig", "cow_a", "cow_b", "cow_c", "cow_d", "water_buffa
 DEER = {"deer", "ibex", "zebra", "ostrich", "gazelle", "elk", "wild_horse", "wild_camel", "javelina"}
 
 
+# Scenario Editor building ids. Each piece is one tile.
+# Closed gates and foundations block. Open leaves do not. Arena.rms places stone wall 117
+# (includes/walls.inc WALL_TYPE) for every player; the gate ids are the editor objects
+# from AoE2ScenarioParser BuildingInfo and the Conquerors open/closed pairs.
+_STONE_WALL = {117, 81, 95, 663, 671}  # wall plus the stone stubs stored beside a gate
+_FORTIFIED_WALL = {155, 80, 92, 664, 672}
+_PALISADE_WALL = {72, 791, 795, 799, 803}
+_FORTIFIED_PALISADE = {119}
+_STONE_GATE_CLOSED = {64, 88, 659, 667, 487, 490, 665, 673, 63, 85, 660, 668, 488, 491, 666, 674}
+_STONE_GATE_OPEN = {78, 91, 661, 669, 67, 90, 662, 670}
+_PALISADE_GATE_CLOSED = {789, 793, 797, 801, 792, 796, 800, 804}
+_PALISADE_GATE_OPEN = {790, 794, 798, 802}
+
+
+def barrier_of(unit_const):
+    """(kind, blocks_movement) for a wall or gate, else None."""
+    uid = int(unit_const)
+    if uid in _STONE_WALL: return "stone_wall", True
+    if uid in _FORTIFIED_WALL: return "fortified_wall", True
+    if uid in _PALISADE_WALL: return "palisade_wall", True
+    if uid in _FORTIFIED_PALISADE: return "fortified_palisade_wall", True
+    if uid in _STONE_GATE_CLOSED: return "stone_gate", True
+    if uid in _STONE_GATE_OPEN: return "stone_gate", False
+    if uid in _PALISADE_GATE_CLOSED: return "palisade_gate", True
+    if uid in _PALISADE_GATE_OPEN: return "palisade_gate", False
+    return None
+
+
+def structure_record(player, unit_const, x, y):
+    """Cache row for one editor wall or gate: owner, kind, tile, footprint, blocks."""
+    spec = barrier_of(unit_const)
+    if spec is None: return None
+    kind, blocks = spec
+    return [int(player), kind, int(math.floor(x)), int(math.floor(y)), int(player), 1, 1, 1 if blocks else 0]
+
+
 def kind_of(n):
     if n.startswith("tree"): return "wood"
     if n == "gold_mine": return "gold"
@@ -69,8 +107,10 @@ def load(job):
     from AoE2ScenarioParser.scenarios.aoe2_de_scenario import AoE2DEScenario
     from AoE2ScenarioParser.datasets.units import UnitInfo
     from AoE2ScenarioParser.datasets.other import OtherInfo
+    from AoE2ScenarioParser.datasets.buildings import BuildingInfo
     NAME = {}
-    for E in (UnitInfo, OtherInfo):
+    # Town Center 109 lives on BuildingInfo, not UnitInfo. setdefault keeps a unit name when ids overlap.
+    for E in (UnitInfo, OtherInfo, BuildingInfo):
         for m in E:
             try: NAME.setdefault(int(m.ID), m.name.lower())
             except Exception: pass
@@ -88,6 +128,8 @@ def load(job):
     vpos = {1: [], 2: []}
     for u in units:
         p = int(u.player); nm = NAME.get(int(u.unit_const), "")
+        rec = structure_record(p, int(u.unit_const), u.x, u.y)
+        if rec and p in (0, 1, 2): blds.append(rec)
         if p in (1, 2):
             if nm == "town_center":
                 blds.append([p, "town_center", int(round(u.x)) - 2, int(round(u.y)) - 2, p, 4, 4]); starts[p] = [p, int(round(u.x)) - 2, int(round(u.y)) - 2]
@@ -112,10 +154,16 @@ def load(job):
                  "blds": blds, "starts": starts, "su": start_units}
 
 
+def cache_building(index, row):
+    blocks = row[7] if len(row) > 7 else 1
+    return [index + 1000, row[1], row[2], row[3], row[0], row[5], row[6], blocks]
+
+
 def entry(d, players):
     res = d["res1"] + (d["res2"] if players == 2 else [])
     resources = [[i + 2, k, x, y] for i, (k, x, y) in enumerate(res)]
-    blds = [[i + 1000, k, x, y, o, w, h] for i, (o, k, x, y, _, w, h) in enumerate([b for b in d["blds"] if players == 2 or b[0] == 1])]
+    kept = [b for b in d["blds"] if players == 2 or b[0] == 1]
+    blds = [cache_building(i, b) for i, b in enumerate(kept)]
     st = [[p, *v[1:]] for p, v in sorted(d["starts"].items(), key=lambda kv: kv[0]) if players == 2 or p == 1]
     su = d["su"][1]
     ships = su["ship"]

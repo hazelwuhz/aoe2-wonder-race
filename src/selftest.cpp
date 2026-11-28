@@ -2,6 +2,7 @@
 #include "policy.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -1130,6 +1131,113 @@ static int test_buy_age_building_wood(const std::string& mechanics) {
     return 1;
 }
 
+// Arena.rms places stone wall 117 on a ring for every player (includes/walls.inc). The saved
+// scenario export of that ring was dropped, so a villager could walk through the enclosure.
+static int test_imported_walls(const std::string& mechanics) {
+    const int n = 20;
+    const std::string water(n * n, '0');
+    auto buildings = [](bool player2, bool gate_open) {
+        std::ostringstream out;
+        out << "[";
+        bool first = true;
+        int id = 1000;
+        auto add = [&](const char* kind, int x, int y, int owner, int blocks) {
+            if (!first) out << ",";
+            first = false;
+            out << "[" << id++ << ",\"" << kind << "\"," << x << "," << y << "," << owner << ",1,1," << blocks << "]";
+        };
+        for (int x = 6; x <= 14; ++x)
+            for (int y : {6, 14}) {
+                if (x == 10 && y == 6) add("stone_gate", x, y, 1, gate_open ? 0 : 1);
+                else add("stone_wall", x, y, 1, 1);
+            }
+        for (int y = 7; y <= 13; ++y) {
+            add("stone_wall", 6, y, 1, 1);
+            add("stone_wall", 14, y, 1, 1);
+        }
+        if (player2) add("stone_wall", 1, 1, 2, 1);
+        out << "]";
+        return out.str();
+    };
+    auto table = [&](bool player2, bool gate_open) {
+        std::ostringstream out;
+        out << "{\"water\":\"" << water << "\",\"resources\":[],\"buildings\":" << buildings(player2, gate_open)
+            << ",\"starts\":[[1,10,10]";
+        if (player2) out << ",[2,10,4]";
+        out << "],\"start_villagers\":1,\"start_scouts\":0}";
+        return out.str();
+    };
+    const std::string cache_path = "/tmp/aoe2-wall-import-cache.json";
+    {
+        std::ofstream out(cache_path);
+        out << "{\"1\":{\"arena#0\":" << table(false, false) << "},\"2\":{\"arena#0\":" << table(true, false)
+            << ",\"arena-open#0\":" << table(true, true) << "}}";
+    }
+    if (setenv("AOE_REAL_MAP_CACHE", cache_path.c_str(), 1) != 0) return 1;
+
+    auto outside = [](const Villager* villager) {
+        int x = static_cast<int>(villager->position.x), y = static_cast<int>(villager->position.y);
+        return x <= 6 || x >= 14 || y <= 6 || y >= 14;
+    };
+    auto enemy = [](const Simulation& sim) -> const Villager* {
+        for (int id : sim.villagers.order) {
+            const Villager* villager = sim.villagers.get(id);
+            if (villager && villager->owner == 2) return villager;
+        }
+        return nullptr;
+    };
+
+    Simulation closed(7000, 0.5, n, 2, "none", 0, false, false, mechanics, "arena#0");
+    closed.step();
+    const Building* gate = nullptr;
+    int owner2 = 0;
+    for (int id : closed.world.buildings.order) {
+        const Building* building = closed.world.buildings.get(id);
+        if (!building) return 1;
+        if (building->owner == 2) ++owner2;
+        if (building->kind == "stone_gate") gate = building;
+    }
+    const Villager* foe = enemy(closed);
+    if (!gate || !gate->blocks_movement || gate->position.x != 10 || gate->position.y != 6 || gate->width != 1 ||
+        gate->owner != 1 || owner2 != 1 || !foe || !outside(foe) || closed.world.walkable({10, 6}) ||
+        !find_path(closed.world, foe->position, {{10, 10}}).empty()) {
+        std::cerr << "closed imported enclosure should stop the enemy villager\n";
+        return 1;
+    }
+
+    Simulation open(7000, 0.5, n, 2, "none", 0, false, false, mechanics, "arena-open#0");
+    const Villager* opener = enemy(open);
+    auto route = opener ? find_path(open.world, opener->position, {{10, 10}}) : std::vector<Point>{};
+    bool through_gate = false;
+    for (const Point& step : route)
+        if (step.x == 10 && step.y == 6) through_gate = true;
+    const Building* open_gate = nullptr;
+    for (int id : open.world.buildings.order) {
+        const Building* building = open.world.buildings.get(id);
+        if (building && building->kind == "stone_gate") open_gate = building;
+    }
+    if (!opener || !outside(opener) || !open_gate || open_gate->blocks_movement || route.empty() || !through_gate ||
+        !open.world.walkable({10, 6}) || open.world.footprint_free({10, 6}, 1, 1, false)) {
+        std::cerr << "open imported gate should be the only way through the enclosure\n";
+        return 1;
+    }
+
+    Simulation solo(7000, 0.5, n, 1, "none", 0, false, false, mechanics, "arena#0");
+    for (int id : solo.world.buildings.order) {
+        const Building* building = solo.world.buildings.get(id);
+        if (building && building->owner != 1) {
+            std::cerr << "one-player export should keep player one's enclosure only\n";
+            return 1;
+        }
+    }
+    if (!solo.world.buildings.get(1000) || find_path(solo.world, {10, 4}, {{10, 10}}).empty() == false) {
+        std::cerr << "one-player enclosure should still be closed\n";
+        return 1;
+    }
+    std::cout << "imported walls and closed gates block the enclosure; an open gate does not\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1148,6 +1256,7 @@ int main(int argc, char** argv) {
     if (cmd == "relic-monk-housing" && argc == 3) return test_relic_monk_housing(argv[2]);
     if (cmd == "buy-age-building-wood" && argc == 3) return test_buy_age_building_wood(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
+    if (cmd == "import-walls" && argc == 3) return test_imported_walls(argv[2]);
     if (cmd == "satellite-dropoffs" && argc == 3) {
         if (test_satellite_dropoffs(argv[2], false)) return 1;
         return test_satellite_dropoffs(argv[2], true);
