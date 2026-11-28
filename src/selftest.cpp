@@ -4,8 +4,10 @@
 #include "pomcp_scout.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -2292,6 +2294,346 @@ static int test_open_loop_sequences() {
     return 0;
 }
 
+// Hand distribution: action 0 pays 10 on branch 0 and 0 on branch 1. Action 1
+// is the opposite. Forward search on branch 0 takes 0. Weights 0.25 and 0.75
+// take action 1. A single weight of 1 on branch 0 matches forward search.
+static int test_expectimax_toy() {
+    struct Toy {
+        int branch = 0;
+        int steps = 0;
+        double pot = 0;
+    };
+    const std::vector<int> actions{0, 1};
+    auto step = [](Toy state, int action) {
+        if (state.steps == 0)
+            state.pot = action == 0 ? (state.branch == 0 ? 10.0 : 0.0) : (state.branch == 0 ? 0.0 : 10.0);
+        state.steps += 1;
+        return state;
+    };
+    auto second = [](Toy&) { return 0; };
+    auto done = [](const Toy&) { return false; };
+    auto leaf = [](const Toy& state) { return state.pot; };
+    auto apply = [](const Toy& state, int branch) {
+        Toy next = state;
+        next.branch = branch;
+        return next;
+    };
+    Toy fixed;
+    fixed.branch = 0;
+    ActionScore forward = best_two_step(actions, fixed, step, second, done, leaf);
+    ActionScore mixture = best_shallow_expectimax(actions, Toy{}, std::vector<double>{0.25, 0.75}, apply, step, second,
+                                                  done, leaf);
+    ActionScore one = best_shallow_expectimax(actions, Toy{}, std::vector<double>{1}, apply, step, second, done, leaf);
+    if (forward.action != 0 || forward.value != 10 || mixture.action != 1 || mixture.value != 7.5 ||
+        one.action != forward.action || one.value != forward.value) {
+        std::cerr << "expectimax toy forward " << forward.action << " " << forward.value << " mixture "
+                  << mixture.action << " " << mixture.value << " one " << one.action << " " << one.value << "\n";
+        return 1;
+    }
+    return 0;
+}
+
+// Constructed decision. One villager stands on a pile. The other pile is farther
+// than two macro steps of walking. priority_gold and priority_wood are both
+// legal. The continuation is the scripted checklist. The leaf is
+// macro_score_state, which counts food, wood, and gold. Stone is outside that
+// score, and the catalog has no stone-priority order. The mixture weights
+// belong to this fixture.
+static int test_shallow_expectimax(const std::string& mechanics) {
+    if (test_expectimax_toy()) return 1;
+
+    MacroEnv env(7000, 600, 0.5, false, mechanics);
+    env.interval = 25;
+    env.horizon = 1800;
+    env.done = false;
+    env.play_to_wonder = false;
+    env.sim.fog_enabled = false;
+    std::fill(env.sim.world.water.begin(), env.sim.world.water.end(), 0);
+    for (int id : env.sim.world.resources.ids()) env.sim.world.resources.erase(id);
+    env.sim.players[1].known = {};
+    env.sim.players[1].queue.clear();
+    env.sim.players[1].side_queue.clear();
+    env.pol.age_pending.clear();
+    env.pol.initialized = true;
+
+    Building* town = env.sim.tc(1);
+    if (!town) {
+        std::cerr << "expectimax fixture has no town center\n";
+        return 1;
+    }
+    town->position = {20, 20};
+    const Json& town_fp = env.sim.mechanics["buildings"]["town_center"]["footprint"];
+    town->width = static_cast<int>(town_fp[0].n);
+    town->height = static_cast<int>(town_fp[1].n);
+    town->progress = 1;
+    const int town_id = town->id;
+    std::vector<int> drop_buildings;
+    for (int id : env.sim.world.buildings.ids())
+        if (id != town_id) drop_buildings.push_back(id);
+    for (int id : drop_buildings) env.sim.world.buildings.erase(id);
+    auto add_building = [&](const char* kind, Point at) {
+        Building building;
+        building.id = env.sim.next_entity_id++;
+        building.kind = kind;
+        building.owner = 1;
+        building.position = at;
+        building.progress = 1;
+        const Json& footprint = env.sim.mechanics["buildings"][kind]["footprint"];
+        building.width = static_cast<int>(footprint[0].n);
+        building.height = static_cast<int>(footprint[1].n);
+        env.sim.world.buildings.set(building.id, building);
+    };
+    add_building("lumber_camp", {40, 40});
+    add_building("barracks", {46, 40});
+    env.sim.world.invalidate();
+
+    Point near{-1, -1};
+    for (int y = 18; y <= 28 && near.x < 0; ++y) {
+        for (int x = 18; x <= 28; ++x) {
+            if (town->covers(x, y)) continue;
+            Point tile{double(x), double(y)};
+            if (!env.sim.world.walkable(tile)) continue;
+            near = tile;
+            break;
+        }
+    }
+    Point far{-1, -1};
+    double far_d = 0;
+    for (int y = 0; y < env.sim.world.height; ++y) {
+        for (int x = 0; x < env.sim.world.width; ++x) {
+            Point tile{double(x), double(y)};
+            if (!env.sim.world.walkable(tile)) continue;
+            double d = dist(tile, near);
+            if (d > far_d) {
+                far_d = d;
+                far = tile;
+            }
+        }
+    }
+    if (near.x < 0 || far_d < 55) {
+        std::cerr << "expectimax fixture near " << near.x << "," << near.y << " far " << far_d << "\n";
+        return 1;
+    }
+
+    int keep = -1;
+    std::vector<int> drop_vils;
+    for (int id : env.sim.villagers.order) {
+        Villager* villager = env.sim.villagers.get(id);
+        if (!villager || villager->owner != 1) {
+            drop_vils.push_back(id);
+            continue;
+        }
+        if (keep < 0 || id < keep) {
+            if (keep >= 0) drop_vils.push_back(keep);
+            keep = id;
+        } else {
+            drop_vils.push_back(id);
+        }
+    }
+    for (int id : drop_vils) env.sim.villagers.erase(id);
+    if (keep < 0) {
+        std::cerr << "expectimax fixture has no villager\n";
+        return 1;
+    }
+    for (int id : env.sim.units.order) {
+        Unit* unit = env.sim.units.get(id);
+        if (unit && unit->owner == 1 && unit->kind == "scout") unit->position = {26, 26};
+    }
+
+    auto add_pile = [&](const char* kind, Point at) {
+        ResourceNode node;
+        node.id = env.sim.next_entity_id++;
+        node.kind = kind;
+        node.position = at;
+        node.amount = 10;
+        node.passable = true;
+        node.alive = false;
+        env.sim.world.resources.set(node.id, node);
+        env.sim.players[1].known.set(node.id, {node.id, node.kind, at.x, at.y, 10.0, true});
+        return node.id;
+    };
+    const int gold_id = add_pile("gold", near);
+    const int wood_id = add_pile("wood", far);
+    const int villager_id = keep;
+
+    // Branch 0: the villager is standing on the gold and the wood is far.
+    // Branch 1: the piles are swapped. One draw is kept for both macro steps.
+    auto prepare = [&](MacroEnv& state, bool gold_open) {
+        state.interval = 25;
+        state.horizon = 1800;
+        state.done = false;
+        state.play_to_wonder = false;
+        state.ret = 0;
+        state.sim.fog_enabled = false;
+        state.sim.time = 0;
+        state.sim.tick = 0;
+        state.pol.priority = "balanced";
+        state.pol.age_pending.clear();
+        state.pol.requested.clear();
+        state.pol.initialized = true;
+        state.pol.last_decision_tick = -10;
+        Player& player = state.sim.players[1];
+        player.age = "dark";
+        player.queue.clear();
+        player.side_queue.clear();
+        player.techs.erase("feudal_age");
+        player.stock[(int)Resource::Food] = 5000;
+        player.stock[(int)Resource::Wood] = 0;
+        player.stock[(int)Resource::Gold] = 0;
+        player.stock[(int)Resource::Stone] = 0;
+        Villager* villager = state.sim.villagers.get(villager_id);
+        villager->position = near;
+        villager->mode = VMode::Idle;
+        villager->target_id = -1;
+        villager->resume_resource_id = -1;
+        villager->path.clear();
+        villager->carried_amount = 0;
+        villager->has_carried = false;
+        villager->gather_kind.clear();
+        villager->spot_node = -1;
+        ResourceNode* gold = state.sim.world.resources.get(gold_id);
+        ResourceNode* wood = state.sim.world.resources.get(wood_id);
+        gold->position = gold_open ? near : far;
+        wood->position = gold_open ? far : near;
+        gold->amount = 10;
+        wood->amount = 10;
+        gold->passable = true;
+        wood->passable = true;
+        auto sync = [&](ResourceNode* node) {
+            player.known.set(node->id, {node->id, node->kind, node->position.x, node->position.y, node->amount, true});
+        };
+        sync(gold);
+        sync(wood);
+        state.sim.world.invalidate();
+    };
+
+    auto step = [](const MacroEnv& state, int action) {
+        MacroEnv next = state;
+        next.step(action);
+        return next;
+    };
+    auto second = [](MacroEnv& state) { return state.prior_index(); };
+    auto finished = [](const MacroEnv& state) { return state.done; };
+    auto leaf = [](const MacroEnv& state) { return macro_score_state(state); };
+    auto apply = [&](const MacroEnv& state, int branch) {
+        MacroEnv next = state;
+        prepare(next, branch == 0);
+        return next;
+    };
+
+    MacroEnv open = apply(env, 0);
+    const auto& names = macro_action_names();
+    auto name_of = [&](int action) -> const char* {
+        if (action < 0 || action >= static_cast<int>(names.size())) return "?";
+        return names[action].c_str();
+    };
+    int gold_action = -1;
+    int wood_action = -1;
+    std::vector<int> economic;
+    for (int action : open.legal_indices()) {
+        if (names[action].rfind("priority_", 0) != 0) continue;
+        economic.push_back(action);
+        if (names[action] == "priority_gold") gold_action = action;
+        if (names[action] == "priority_wood") wood_action = action;
+    }
+    if (economic.size() < 2 || gold_action < 0 || wood_action < 0) {
+        std::cerr << "expected two legal economic orders, gold " << gold_action << " wood " << wood_action << "\n";
+        return 1;
+    }
+    ResourceNode* far_wood = open.sim.world.resources.get(wood_id);
+    Villager* worker = open.sim.villagers.get(villager_id);
+    if (!worker || !far_wood || !open.sim.node_reachable_from(worker->position, *far_wood)) {
+        std::cerr << "far wood is not reachable, so the order would fall back\n";
+        return 1;
+    }
+
+    auto dump = [&](const char* label, const MacroEnv& state, int action) {
+        MacroEnv copy = state;
+        copy.step(action);
+        Villager* walker = copy.sim.villagers.get(villager_id);
+        ResourceNode* pile = copy.sim.world.resources.get(gold_id);
+        ResourceNode* trees = copy.sim.world.resources.get(wood_id);
+        std::cerr << label << " after " << name_of(action) << " mode " << static_cast<int>(walker->mode) << " carried "
+                  << walker->carried_amount << " at " << walker->position.x << "," << walker->position.y << " gold left "
+                  << (pile ? pile->amount : -1) << " at " << (pile ? pile->position.x : -1) << ","
+                  << (pile ? pile->position.y : -1) << " wood left " << (trees ? trees->amount : -1) << " at "
+                  << (trees ? trees->position.x : -1) << "," << (trees ? trees->position.y : -1) << " req "
+                  << copy.sim.age_requirements_met("feudal_age", 1) << " age " << copy.sim.players[1].age << "\n";
+        int follow = copy.prior_index();
+        copy.step(follow);
+        const Player& player = copy.sim.players[1];
+        std::cerr << label << " " << name_of(action) << " then " << name_of(follow) << " food " << player.stock[0]
+                  << " wood " << player.stock[1] << " gold " << player.stock[2] << "\n";
+    };
+
+    const std::vector<double> weights{0.25, 0.75};
+    MacroEnv checklist_state = open;
+    int checklist_action = checklist_state.prior_index();
+    double checklist_value = two_step_value(open, checklist_action, step, second, finished, leaf);
+    ActionScore forward = best_two_step(economic, open, step, second, finished, leaf);
+    ActionScore expectimax =
+        best_shallow_expectimax(economic, env, std::vector<double>{1}, apply, step, second, finished, leaf);
+    ActionScore mixture = best_shallow_expectimax(economic, env, weights, apply, step, second, finished, leaf);
+    double wood_value = two_step_value(open, wood_action, step, second, finished, leaf);
+    ActionScore gold_mixture =
+        best_shallow_expectimax(std::vector<int>{gold_action}, env, weights, apply, step, second, finished, leaf);
+
+    auto close = [](double a, double b) { return std::abs(a - b) <= 1e-9; };
+    if (forward.action != gold_action || !(forward.value > wood_value + 1e-9) || expectimax.action != forward.action ||
+        !close(expectimax.value, forward.value)) {
+        std::cerr << "fixed transition forward " << name_of(forward.action) << " " << forward.value << " expectimax "
+                  << name_of(expectimax.action) << " " << expectimax.value << " wood " << wood_value << "\n";
+        dump("gold", open, gold_action);
+        dump("wood", open, wood_action);
+        return 1;
+    }
+    if (mixture.action == gold_action || !(mixture.value > gold_mixture.value + 1e-9)) {
+        std::cerr << "mixture chose " << name_of(mixture.action) << " " << mixture.value << " gold "
+                  << gold_mixture.value << "\n";
+        dump("open gold", open, gold_action);
+        dump("open wood", open, wood_action);
+        MacroEnv taken = apply(env, 1);
+        dump("taken gold", taken, gold_action);
+        dump("taken wood", taken, wood_action);
+        return 1;
+    }
+
+    MacroEnv hidden = apply(env, 1);
+    hidden.sim.fog_enabled = true;
+    hidden.sim.players[1].known.erase(gold_id);
+    MacroEnv gone = hidden;
+    gone.sim.world.resources.erase(gold_id);
+    gone.sim.players[1].known.erase(gold_id);
+    hidden.step(wood_action);
+    gone.step(wood_action);
+    int hidden_next = hidden.prior_index();
+    int gone_next = gone.prior_index();
+    const Player& hidden_player = hidden.sim.players[1];
+    const Player& gone_player = gone.sim.players[1];
+    ResourceNode* hidden_gold = hidden.sim.world.resources.get(gold_id);
+    if (hidden_next != gone_next || hidden_player.stock[(int)Resource::Gold] != gone_player.stock[(int)Resource::Gold] ||
+        hidden_player.stock[(int)Resource::Wood] != gone_player.stock[(int)Resource::Wood] || !hidden_gold ||
+        hidden_gold->amount != 10 || hidden.sim.players[1].known.contains(gold_id)) {
+        std::cerr << "fog continuation " << name_of(hidden_next) << " vs " << name_of(gone_next) << " gold "
+                  << hidden_player.stock[(int)Resource::Gold] << " / " << gone_player.stock[(int)Resource::Gold]
+                  << " wood " << hidden_player.stock[(int)Resource::Wood] << " / "
+                  << gone_player.stock[(int)Resource::Wood] << " pile " << (hidden_gold ? hidden_gold->amount : -1)
+                  << "\n";
+        return 1;
+    }
+
+    std::cout << std::fixed << std::setprecision(10);
+    std::cout << "checklist " << name_of(checklist_action) << " " << checklist_value << "\n";
+    std::cout << "forward_search " << name_of(forward.action) << " " << forward.value << "\n";
+    std::cout << "expectimax " << name_of(expectimax.action) << " " << expectimax.value << "\n";
+    std::cout << "stochastic_expectimax " << name_of(mixture.action) << " " << mixture.value << "\n";
+    std::cout << std::defaultfloat << std::setprecision(6);
+    std::cout << "stochastic_weights " << weights[0] << " " << weights[1] << "\n";
+    std::cout << "fog_continuation " << name_of(hidden_next) << "\n";
+    std::cout << "shallow expectimax matches two-step forward search on a fixed transition\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -2322,6 +2664,7 @@ int main(int argc, char** argv) {
     if (cmd == "ships") return test_ships() ? 1 : 0;
     if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
+    if (cmd == "expectimax" && argc == 3) return test_shallow_expectimax(argv[2]);
     if (cmd == "pomcp-scout") return test_pomcp_scout();
     return 2;
 }

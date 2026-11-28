@@ -78,4 +78,71 @@ int best_open_loop_first(const std::vector<int>& actions, int depth, const State
     search(search, root, depth, -1);
     return best_first;
 }
+
+// Chosen macro action and the value of that first action. `value` is -1e300
+// and `action` is -1 when there is nothing to choose.
+struct ActionScore {
+    int action = -1;
+    double value = -1.0e300;
+};
+
+// Two macro steps from `root`: the candidate `action`, then whatever
+// `second(state)` returns from the state after that step, then `leaf`.
+// `second` is the frozen continuation. It is given only that state.
+template <class State, class Step, class Second, class Done, class Leaf>
+double two_step_value(const State& root, int action, Step step, Second second, Done done, Leaf leaf) {
+    if (done(root)) return leaf(root);
+    State mid = step(root, action);
+    if (done(mid)) return leaf(mid);
+    State end = step(mid, second(mid));
+    return leaf(end);
+}
+
+// Deterministic two-step forward search. Every candidate is scored with the
+// same continuation and leaf. Ties keep the earliest action.
+template <class State, class Step, class Second, class Done, class Leaf>
+ActionScore best_two_step(const std::vector<int>& actions, const State& root, Step step, Second second, Done done,
+                          Leaf leaf) {
+    ActionScore best;
+    if (actions.empty()) return best;
+    best.action = actions.front();
+    best.value = -1.0e300;
+    for (int action : actions) {
+        double value = two_step_value(root, action, step, second, done, leaf);
+        if (value > best.value) {
+            best.value = value;
+            best.action = action;
+        }
+    }
+    return best;
+}
+
+// Shallow expectimax over a known distribution. `apply(root, branch)` draws
+// branch once; both macro steps use that same state. `weights` are the branch
+// probabilities. The continuation and the leaf are the ones `best_two_step`
+// uses. One branch of weight 1, with the same transition, matches forward
+// search, including ties. A non-positive total weight returns action -1.
+template <class State, class Apply, class Step, class Second, class Done, class Leaf>
+ActionScore best_shallow_expectimax(const std::vector<int>& actions, const State& root,
+                                    const std::vector<double>& weights, Apply apply, Step step, Second second,
+                                    Done done, Leaf leaf) {
+    ActionScore best;
+    if (actions.empty()) return best;
+    double total = 0;
+    for (double weight : weights) total += weight;
+    if (!(total > 0)) return best;
+    best.action = actions.front();
+    best.value = -1.0e300;
+    for (int action : actions) {
+        double value = 0;
+        for (int branch = 0; branch < static_cast<int>(weights.size()); ++branch)
+            value += weights[branch] * two_step_value(apply(root, branch), action, step, second, done, leaf);
+        value /= total;
+        if (value > best.value) {
+            best.value = value;
+            best.action = action;
+        }
+    }
+    return best;
+}
 }
