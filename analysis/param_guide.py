@@ -101,8 +101,8 @@ P = [
     ("fight_back", "micro", "1: villagers attacked by an animal fight back instead of fleeing."),
     ("flee_if_faster", "micro", "1: flee only from attackers slower than a villager."),
     ("deer_push", "micro", "1: the scout pushes deer toward the Town Center."),
-    ("scout_mode", "micro", "Opening scout route: spiral = rings 9, 18, 27... tiles around the Town Center; sweep = same code path "
-                            "but no waypoints are generated (in effect no route, a bug noted 17 Nov); stay = no opening route "
+    ("scout_mode", "micro", "Opening scout route: spiral = rings 9, 18, 27... tiles around the Town Center; sweep = rows every 8 tiles "
+                            "from y=4, nearest the Town Center first, columns every 12 tiles from x=2, reversing each row; stay = no opening route "
                             "(goes straight to scout_then)."),
     ("scout_then", "micro", "Scout job after the opening route: push_deer, herd_sheep (bring sheep home), harass, idle."),
     ("idle_rule", "micro", "Where an idle villager goes: balanced (by targets), wood_first, food_first."),

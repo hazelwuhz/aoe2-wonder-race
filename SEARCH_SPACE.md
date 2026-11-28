@@ -218,7 +218,7 @@ These are the effective choices the bounds alone do not state.
 - **92 fight_back.** True when the clipped value is at least 0.5. BOX_INT is 1, so integer steps and effective rounding also treat it as an integer.
 - **93 flee_if_faster.** True when the clipped value is at least 0.5. BOX_INT is 1, so integer steps and effective rounding also treat it as an integer.
 - **94 deer_push.** True when the clipped value is at least 0.5. BOX_INT is 1, so integer steps and effective rounding also treat it as an integer.
-- **95 scout_mode.** Labels: 0 spiral, 1 sweep, 2 stay. waypoints adds points only for spiral. sweep still starts the opening explore with an empty route. stay skips that opening.
+- **95 scout_mode.** Labels: 0 spiral, 1 sweep, 2 stay. spiral adds rings every 9 tiles around the Town Center. sweep adds rows every 8 tiles from y=4, nearest the Town Center first, with columns every 12 tiles from x=2 and the direction reversed on alternate rows. stay skips that opening. The points use the map size and Town Center, not hidden terrain.
 - **96 scout_then.** Labels: 0 push_deer, 1 herd_sheep, 2 harass, 3 idle. The only read is scout_then != push_deer inside distant_deer. herd_sheep, harass, and idle are the same behavior.
 - **97 idle_rule.** Labels: 0 balanced, 1 wood_first, 2 food_first.
 - **98 priority.** Labels: 0 balanced, 1 food, 2 wood, 3 gold. group_order also recognizes the names hunt and boar. Those strings are not labels of this coordinate.

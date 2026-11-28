@@ -4,6 +4,7 @@
 #include "paths.hpp"
 #include "policy.hpp"
 #include "pomcp_scout.hpp"
+#include "search_space.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -2737,6 +2738,156 @@ static int test_open_loop_sequences() {
     return 0;
 }
 
+static bool same_points(const std::vector<Point>& a, const std::vector<Point>& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (a[i].x != b[i].x || a[i].y != b[i].y) return false;
+    return true;
+}
+
+static Unit* opening_scout(Simulation& sim) {
+    for (int id : sim.units.order) {
+        Unit* unit = sim.units.get(id);
+        if (unit && unit->kind == "scout" && unit->owner == 1) return unit;
+    }
+    return nullptr;
+}
+
+// Flat land, Town Center at (40, 40). The Python sweep's first point is (2, 44).
+static Simulation opening_scout_map(const std::string& mechanics, bool hide_first_sweep, bool hidden_water) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    sim.units = {};
+    sim.players[1].known = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    const int sweep_tile = 44 * sim.world.width + 2;
+    if (hidden_water) sim.world.water[sweep_tile] = 1;
+    sim.world.invalidate();
+
+    Building town;
+    town.id = sim.next_entity_id++;
+    town.kind = "town_center";
+    town.owner = 1;
+    town.position = {40, 40};
+    town.width = town.height = 4;
+    town.progress = 1;
+    sim.world.buildings.set(town.id, town);
+    sim.players[1].tc_id = town.id;
+
+    FogMap& fog = sim.players[1].fog;
+    std::fill(fog.explored.begin(), fog.explored.end(), 1);
+    std::fill(fog.visible.begin(), fog.visible.end(), 0);
+    if (hide_first_sweep && !fog.explored.empty()) fog.explored[44 * fog.width + 2] = 0;
+
+    for (int id : sim.villagers.order) {
+        Villager* villager = sim.villagers.get(id);
+        if (!villager) continue;
+        villager->position = {90, 90};
+        villager->path.clear();
+        villager->mode = VMode::Idle;
+        villager->target_id = -1;
+    }
+
+    Unit scout;
+    scout.id = sim.next_entity_id++;
+    scout.kind = "scout";
+    scout.owner = 1;
+    scout.hp = 45;
+    scout.position = {20, 41};
+    scout.mode = "idle";
+    sim.units.set(scout.id, scout);
+    return sim;
+}
+
+struct ScoutStart {
+    std::vector<Point> route;
+    Point position{};
+    std::string mode;
+    std::string phase;
+};
+
+static ScoutStart begin_opening(Simulation& sim, const std::string& mode) {
+    Policy policy = Policy::prior_rule();
+    policy.scout_mode = mode;
+    policy.scout_duration = 150;
+    policy.update(sim);
+    ScoutStart start;
+    start.phase = policy.scout_phase;
+    if (Unit* scout = opening_scout(sim)) {
+        start.route = scout->waypoints;
+        start.position = scout->position;
+        start.mode = scout->mode;
+    }
+    return start;
+}
+
+static int test_opening_scout_sweep(const std::string& mechanics) {
+    auto fail = [](const char* msg) {
+        std::cerr << msg << "\n";
+        return 1;
+    };
+    double coded[NCOORD];
+    start_vector(coded);
+    Policy checkpoint = Policy::prior_rule();
+    const char* names[] = {"spiral", "sweep", "stay"};
+    for (int code = 0; code < 3; ++code) {
+        coded[95] = code;
+        apply_search_vector(checkpoint, coded);
+        if (checkpoint.scout_mode != names[code]) return fail("scout_mode checkpoint code changed");
+    }
+
+    Simulation clear = opening_scout_map(mechanics, false, false);
+    if (clear.players[1].fog.explored.empty()) return fail("fog missing");
+    Simulation spiral_sim = clear;
+    Simulation sweep_sim = clear;
+    Simulation stay_sim = clear;
+    ScoutStart spiral = begin_opening(spiral_sim, "spiral");
+    ScoutStart sweep = begin_opening(sweep_sim, "sweep");
+    ScoutStart stay = begin_opening(stay_sim, "stay");
+    if (spiral.route.empty() || sweep.route.empty()) return fail("spiral or sweep issued no opening route");
+    if (same_points(spiral.route, sweep.route)) return fail("spiral and sweep share a route");
+    if (sweep.route.front().x != 2 || sweep.route.front().y != 44) return fail("sweep did not start at (2, 44)");
+    if (sweep.mode != "explore" || spiral.mode != "explore") return fail("opening explore was not ordered");
+    if (!stay.route.empty() || stay.mode != "idle" || stay.phase != "second")
+        return fail("stay should skip the opening route");
+
+    Simulation hidden_land = opening_scout_map(mechanics, true, false);
+    Simulation hidden_water = opening_scout_map(mechanics, true, true);
+    const int sweep_tile = 44 * hidden_land.world.width + 2;
+    if (hidden_land.world.water[sweep_tile] != 0 || hidden_water.world.water[sweep_tile] == 0)
+        return fail("hidden terrain fixture was not applied");
+    if (hidden_land.players[1].fog.explored != hidden_water.players[1].fog.explored)
+        return fail("fog observations differ");
+    ScoutStart land_route = begin_opening(hidden_land, "sweep");
+    ScoutStart water_route = begin_opening(hidden_water, "sweep");
+    if (!same_points(sweep.route, land_route.route) || !same_points(sweep.route, water_route.route))
+        return fail("sweep route used hidden terrain");
+
+    auto run = [](Simulation& sim) {
+        for (int i = 0; i < 40; ++i) sim.step();
+        Unit* scout = opening_scout(sim);
+        return scout ? scout->position : Point{-1, -1};
+    };
+    Point spiral_at = run(spiral_sim);
+    Point sweep_at = run(sweep_sim);
+    Point stay_at = run(stay_sim);
+    auto apart = [](Point a, Point b) {
+        double dx = a.x - b.x, dy = a.y - b.y;
+        return dx * dx + dy * dy > 0.25;
+    };
+    if (!apart(spiral_at, spiral.position) || !apart(sweep_at, sweep.position))
+        return fail("opening scout did not move");
+    if (!apart(spiral_at, sweep_at)) return fail("spiral and sweep moved the same way");
+    if (stay_at.x != stay.position.x || stay_at.y != stay.position.y) return fail("stay scout left its start");
+
+    std::cout << "opening sweep first " << sweep.route.front().x << " " << sweep.route.front().y << " from "
+              << sweep.position.x << " " << sweep.position.y << " spiral first " << spiral.route.front().x << " "
+              << spiral.route.front().y << " stay " << stay.mode << " at " << stay.position.x << " " << stay.position.y
+              << " after " << spiral_at.x << " " << spiral_at.y << " and " << sweep_at.x << " " << sweep_at.y << "\n";
+    return 0;
+}
+
 // Issue #40 on one constructed decision. The hand-written leaf is
 // macro_score_state. Checklist continuation is prior_index. Uniform legal
 // continuation is the exact mean over the successor's legal actions; the
@@ -3591,6 +3742,7 @@ int main(int argc, char** argv) {
     if (cmd == "search-cells" && argc == 3) return test_search_value_cells(argv[2]);
     if (cmd == "expectimax" && argc == 3) return test_shallow_expectimax(argv[2]);
     if (cmd == "pomcp-scout") return test_pomcp_scout();
+    if (cmd == "opening-scout" && argc == 3) return test_opening_scout_sweep(argv[2]);
     if (cmd == "action-scores" && argc == 3) return test_action_scores(argv[2]);
     if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
     if (cmd == "mcts-visits") return test_mcts_edge_visits();

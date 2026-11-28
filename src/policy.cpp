@@ -867,6 +867,20 @@ std::vector<Point> Policy::waypoints(Simulation& sim) {
             }
             r += 9;
         }
+    } else if (scout_mode == "sweep") {
+        // Lawn mower from policies.py. Rows every 8 tiles, nearest the Town Center first.
+        // Columns every 12 tiles, reversing each row. Map size and the Town Center only.
+        std::vector<int> rows;
+        for (int y = 4; y < h - 3; y += 8) rows.push_back(y);
+        std::stable_sort(rows.begin(), rows.end(), [&](int a, int b) {
+            return std::abs(a - tc.y) < std::abs(b - tc.y);
+        });
+        for (size_t k = 0; k < rows.size(); ++k) {
+            std::vector<int> xs;
+            for (int x = 2; x < w - 2; x += 12) xs.push_back(x);
+            if (k % 2) std::reverse(xs.begin(), xs.end());
+            for (int x : xs) pts.push_back({static_cast<double>(x), static_cast<double>(rows[k])});
+        }
     }
     return pts;
 }
