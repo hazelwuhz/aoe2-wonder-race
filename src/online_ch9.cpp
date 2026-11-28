@@ -92,10 +92,8 @@ double score_state(const MacroEnv& env) {
 
 double market_rate(const Simulation& sim, const Json& spec, const char* name) {
     auto it = sim.market_price.find(name);
-    double rate = it == sim.market_price.end() ? spec["start_rate"][name].n : it->second;
-    // A stored price above the published ceiling is still what the exchange pays.
-    if (rate < spec["floor"].n) rate = spec["floor"].n;
-    return rate;
+    if (it == sim.market_price.end()) return spec["start_rate"][name].n;
+    return it->second;
 }
 
 // Admissible ceiling on score_state after one MacroEnv::step.
@@ -178,25 +176,33 @@ double score_ceiling(const MacroEnv& env) {
     double food_rate = market_rate(sim, spec, "food");
     double wood_rate = market_rate(sim, spec, "wood");
     double stone_rate = market_rate(sim, spec, "stone");
+    // Selling below the floor still clears at the floor after one click. Pricing every
+    // lot at the floor overestimates that first click and matches the rest.
+    double food_sell = std::max(food_rate, floor_price);
+    double wood_sell = std::max(wood_rate, floor_price);
+    double stone_sell = std::max(stone_rate, floor_price);
     double resources = food + wood + gold + relic_gold;
-    resources += sell_gold(priced_lots(stone, lot), stone_rate, floor_price, step, sell_mult);
-    resources += sell_profit(priced_lots(food, lot), food_rate, floor_price, step, sell_mult, lot);
-    resources += sell_profit(priced_lots(wood, lot), wood_rate, floor_price, step, sell_mult, lot);
+    resources += sell_gold(priced_lots(stone, lot), stone_sell, floor_price, step, sell_mult);
+    resources += sell_profit(priced_lots(food, lot), food_sell, floor_price, step, sell_mult, lot);
+    resources += sell_profit(priced_lots(wood, lot), wood_sell, floor_price, step, sell_mult, lot);
 
     double unit = 1;
     if (lot > 0) {
-        unit = std::max(unit, sell_mult * food_rate / lot);
-        unit = std::max(unit, sell_mult * wood_rate / lot);
-        unit = std::max(unit, sell_mult * stone_rate / lot);
+        unit = std::max(unit, sell_mult * food_sell / lot);
+        unit = std::max(unit, sell_mult * wood_sell / lot);
+        unit = std::max(unit, sell_mult * stone_sell / lot);
     }
     resources += produced * unit;
 
     double tick = sim.tick_seconds;
     int clicks = 10;
     if (seconds > 0 && tick > 0) clicks += static_cast<int>(std::ceil(seconds / tick));
-    // Food and wood can each be bought. Clicks are shared, so adding both is loose.
-    resources += buy_profit(clicks, floor_price, ceiling_price, step, buy_mult, lot);
-    resources += buy_profit(clicks, floor_price, ceiling_price, step, buy_mult, lot);
+    // A price below the floor can be bought as posted. Otherwise the floor is the
+    // cheapest quote, after selling the commodity down. Clicks are shared across
+    // food and wood, so charging both curves is loose.
+    double buy_start = std::min(floor_price, std::min(food_rate, wood_rate));
+    resources += buy_profit(clicks, buy_start, ceiling_price, step, buy_mult, lot);
+    resources += buy_profit(clicks, buy_start, ceiling_price, step, buy_mult, lot);
     resources += 1;  // one resource of slack for rounding
 
     // Imperial is the largest age bonus. A Wonder adds 20 at most once.
