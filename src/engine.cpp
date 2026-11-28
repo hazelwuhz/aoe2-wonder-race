@@ -1483,6 +1483,11 @@ int Simulation::unload_passengers(int ship_id) {
         }
     }
     if (landed) {
+        if (measure_gathering && ship->owner > 0) {
+            auto& stats = gathering_stats[ship->owner];
+            ++stats.transport_landings;
+            stats.passengers_unloaded += landed;
+        }
         ship->passengers = std::move(remaining);
         if (ship->passengers.empty()) {
             ship->mode = "idle";
@@ -1832,6 +1837,8 @@ void Simulation::advance_ship(Unit& unit, double dt) {
             if (dist(unit.position, unit.sail_to) >= 0.8 && unit.path.empty() &&
                 world.sail_at(tile_coord(unit.sail_to.x), tile_coord(unit.sail_to.y))) {
                 unit.path = water_path(world, unit.position, unit.sail_to);
+                if (measure_gathering && !unit.path.empty())
+                    ++gathering_stats[unit.owner].water_scout_routes;
             }
             if (!unit.path.empty()) {
                 ship_toward(unit, unit.path.front(), speed, dt);
@@ -2151,6 +2158,7 @@ bool Simulation::order_water_scout_impl(int unit_id) {
     unit->mode = "explore";
     unit->target = -1;
     unit->path.clear();
+    if (measure_gathering && unit->owner > 0) ++gathering_stats[unit->owner].water_scout_targets;
     record("water_scout", sid("unit", unit->id));
     return true;
 }
@@ -2568,7 +2576,10 @@ void Simulation::advance_queue(int pid, double dt) {
                         player.stock[(int)Resource::Food] += mechanics["villager"]["cost"]["food"].n;
                     } else {
                         auto free = free_tiles_near_tc(pid);
-                        if (!free.empty()) spawn_villager(free[villagers.size() % free.size()], pid);
+                        if (!free.empty()) {
+                            spawn_villager(free[villagers.size() % free.size()], pid);
+                            if (measure_gathering) ++gathering_stats[pid].villagers_trained;
+                        }
                     }
                 } else {
                     finish_research(kind, pid);

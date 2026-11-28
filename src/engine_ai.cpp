@@ -377,6 +377,11 @@ void Simulation::scout_ai(Unit& unit, double dt) {
         int gx = tile_coord(goal.x), gy = tile_coord(goal.y);
         if (world.in_bounds_xy(gx, gy) && world.blocked_at(gx, gy)) goals = adjacent_tiles(goals);
         unit.path = find_path(world, unit.position, goals);
+        if (measure_gathering && unit.kind == "scout" && unit.owner > 0) {
+            auto& stats = gathering_stats[unit.owner];
+            ++stats.scout_waypoints_checked;
+            if (!unit.path.empty()) ++stats.scout_waypoints_with_path;
+        }
     }
     if (!unit.path.empty()) move_path(unit.position, unit.path, speed, dt);
     else if (unit.mode == "explore" && unit.waypoints.empty()) unit.mode = "idle";
