@@ -4756,6 +4756,80 @@ static int test_known_site_resources(const std::string& mechanics) {
     return 0;
 }
 
+// The landing pass/fail uses the same gold and stone counts as the shore score.
+// An unseen pile must not accept a shore that would be refused without it.
+static int test_landing_known_resources(const std::string& mechanics) {
+    const Point stand{10, 10};
+    const int pile_x = 40, pile_y = 40;
+    enum class Sight { Absent, Unseen, Known, Explored };
+    auto judge = [&](bool fog, const char* kind, Sight sight) -> int {
+        Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+        sim.world.resources = {};
+        sim.players[1].known = {};
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        sim.world.unbuildable.clear();
+        if (!sim.players[1].fog.explored.empty()) {
+            std::fill(sim.players[1].fog.explored.begin(), sim.players[1].fog.explored.end(), 1);
+            std::fill(sim.players[1].fog.visible.begin(), sim.players[1].fog.visible.end(), 0);
+        }
+        if (sight != Sight::Absent) {
+            ResourceNode node;
+            node.id = sim.next_entity_id++;
+            node.kind = kind;
+            node.position = {double(pile_x), double(pile_y)};
+            node.amount = 800;
+            node.passable = true;
+            sim.world.resources.set(node.id, node);
+            if (sight == Sight::Known) {
+                KnownNode known;
+                known.id = node.id;
+                known.kind = node.kind;
+                known.x = node.position.x;
+                known.y = node.position.y;
+                known.amount = node.amount;
+                sim.players[1].known.set(node.id, known);
+            }
+            if (sight == Sight::Unseen && fog && !sim.players[1].fog.explored.empty())
+                sim.players[1].fog.explored[static_cast<size_t>(pile_y * sim.world.width + pile_x)] = 0;
+        }
+        sim.world.invalidate();
+        sim.world.region_valid = false;
+        Policy policy;
+        policy.landing_min_trees = 0;
+        policy.landing_min_gold = std::string(kind) == "gold" ? 1 : 0;
+        policy.landing_min_stone = std::string(kind) == "stone" ? 1 : 0;
+        return policy.land_passes(sim, stand) ? 1 : 0;
+    };
+    for (const char* kind : {"gold", "stone"}) {
+        const int unseen = judge(true, kind, Sight::Unseen);
+        const int absent = judge(true, kind, Sight::Absent);
+        if (unseen != absent) {
+            std::cerr << "unseen " << kind << " changed the landing decision\n";
+            return 1;
+        }
+        if (unseen != 0) {
+            std::cerr << "unseen " << kind << " accepted the landing\n";
+            return 1;
+        }
+        if (judge(true, kind, Sight::Known) != 1) {
+            std::cerr << "known " << kind << " did not accept the landing\n";
+            return 1;
+        }
+        if (judge(true, kind, Sight::Explored) != 1) {
+            std::cerr << "explored " << kind << " did not accept the landing\n";
+            return 1;
+        }
+        const int open = judge(false, kind, Sight::Unseen);
+        const int clear = judge(false, kind, Sight::Absent);
+        if (open != 1 || clear != 0) {
+            std::cerr << "full vision " << kind << " landing open=" << open << " clear=" << clear << "\n";
+            return 1;
+        }
+    }
+    std::cout << "landing scores ignore gold and stone the player has not seen\n";
+    return 0;
+}
+
 static int test_observation_v2(const std::string& mechanics) {
     auto fail = [](const char* msg) {
         std::cerr << "observation-v2: " << msg << "\n";
@@ -5174,6 +5248,7 @@ int main(int argc, char** argv) {
     if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
     if (cmd == "wood-known" && argc == 3) return test_known_wood(argv[2]);
     if (cmd == "site-known" && argc == 3) return test_known_site_resources(argv[2]);
+    if (cmd == "landing-known" && argc == 3) return test_landing_known_resources(argv[2]);
     if (cmd == "observation-v2" && argc == 3) return test_observation_v2(argv[2]);
     if (cmd == "mdp-actions" && argc == 3) return test_mdp_actions(argv[2]);
     if (cmd == "transport-crossing-water") return test_transport_crossing_water(argc >= 3 ? argv[2] : "");

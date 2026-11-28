@@ -2085,16 +2085,29 @@ bool Policy::place_over_resources(Simulation& sim, const std::string& kind, Poin
 struct LandRC { int trees = 0, gold = 0, stone = 0, food = 0; };
 
 // Resource nodes reachable on foot from each walkable region (node_reachable_from's rule).
-static std::unordered_map<int, LandRC> reachable_counts(Simulation& sim) {
+// Under fog, gold, stone, wood, berries, sheep, deer, and boar count only when the player
+// knows the node or its tile has been explored. An unseen node must not change which shore
+// passes, or the score used when none pass. With fog off, every node still counts.
+static std::unordered_map<int, LandRC> reachable_counts(Simulation& sim, int player) {
     WorldMap& w = sim.world;
     if (!w.blocked_valid) w.recompute_blocked();
     if (!w.region_valid) w.recompute_regions();
     const int W = w.width;
     auto reg = [&](int x, int y) { return w.in_bounds_xy(x, y) ? w.region[y * W + x] : -1; };
+    const FogMap* fog = nullptr;
+    if (sim.fog_enabled && player >= 0 && player < static_cast<int>(sim.players.size()) &&
+        !sim.players[player].fog.explored.empty())
+        fog = &sim.players[player].fog;
+    auto player_sees = [&](const ResourceNode& node) {
+        if (!fog) return true;
+        if (fog->is_explored(node.position) || fog->is_visible(node.position)) return true;
+        const KnownNode* known = sim.players[player].known.get(node.id);
+        return known && known->kind == node.kind && known->amount > 0;
+    };
     std::unordered_map<int, LandRC> rc;
     for (int id : w.resources.order) {
         ResourceNode* n = w.resources.get(id);
-        if (!n || !(n->amount > 0)) continue;
+        if (!n || !(n->amount > 0) || !player_sees(*n)) continue;
         const std::string& k = n->kind;
         int kind = k == "wood" ? 0 : k == "gold" ? 1 : k == "stone" ? 2 : (k == "berries" || k == "sheep" || k == "deer" || k == "boar") ? 3 : -1;
         if (kind < 0) continue;
@@ -2118,7 +2131,7 @@ static std::unordered_map<int, LandRC> reachable_counts(Simulation& sim) {
 
 bool Policy::land_passes(Simulation& sim, Point p) {
     WorldMap& w = sim.world;
-    auto rc = reachable_counts(sim);
+    auto rc = reachable_counts(sim, player);
     Point t = tile_of(p);
     int x = static_cast<int>(t.x), y = static_cast<int>(t.y);
     int r = w.in_bounds_xy(x, y) ? w.region[y * w.width + x] : -1;
@@ -2269,7 +2282,7 @@ int Policy::choose_landing(Simulation& sim, Unit& ship, Point& water_tile, Landi
         }
     // Resource nodes reachable from each region.
     using RC = LandRC;
-    std::unordered_map<int, RC> rc = reachable_counts(sim);
+    std::unordered_map<int, RC> rc = reachable_counts(sim, player);
     // Water the ship can reach (8-neighbour, no corner cutting, as the engine's water_path).
     std::vector<char> wet(static_cast<size_t>(W) * H, 0);
     std::vector<int> q;

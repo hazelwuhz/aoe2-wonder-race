@@ -37,8 +37,9 @@ public:
     int first_tc_landings = 0;  // runtime: unloads ordered by ensure_first_tc
     // Landing rule for a start with no Town Center and a transport (15 Nov 2026).
     // 1 (v5): before unloading, sample landing_samples random coastal drop-off points and count
-    //   the resource nodes reachable on foot from each (whole-map knowledge, not fog); sail to
-    //   the nearest point that passes (trees, gold, stone and a Town Center site), else the
+    //   the resource nodes reachable on foot from each. Under fog a node counts only when the
+    //   player knows it or its tile has been explored; with fog off every node still counts.
+    //   Sail to the nearest point that passes (trees, gold, stone and a Town Center site), else the
     //   best-scoring one, and settle there. 0 (v4): the engine's choice (largest other
     //   landmass, shore nearest the ship), re-boarding when the landing fails the tree check.
     int landing_rule = 1;
