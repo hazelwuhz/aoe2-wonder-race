@@ -3,9 +3,11 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 
 using namespace aoe;
@@ -1002,6 +1004,104 @@ static int test_wonder_clearance(const std::string& mechanics) {
     return 0;
 }
 
+static int water_tiles(const WorldMap& world) {
+    int count = 0;
+    for (uint8_t cell : world.water) count += cell ? 1 : 0;
+    return count;
+}
+
+static int test_editor_map_keys(const std::string& mechanics_path) {
+    auto accept = [](const char* key, bool expected) {
+        if (named_map_key(key) == expected) return true;
+        std::cerr << "named_map_key(" << key << ") expected " << (expected ? "accept" : "reject") << "\n";
+        return false;
+    };
+    if (!accept("arabia#0", true) || !accept("arena#12", true) || !accept("graupel#0", true) ||
+        !accept("graupel", true) || !accept("water_nomad", true))
+        return 1;
+    if (!accept("arabia", false) || !accept("Arabia#0", false) || !accept("arabia#", false) ||
+        !accept("arabia#0a", false) || !accept("#0", false) || !accept("graupel#nope", false) ||
+        !accept("not_a_map", false))
+        return 1;
+
+    const Json mechanics = load_json_file(mechanics_path);
+    auto expect_unknown = [&](const std::string& key) {
+        try {
+            generate_named(key, 1, mechanics, 120);
+        } catch (const std::runtime_error& ex) {
+            if (std::string(ex.what()) == "unknown named map " + key) return true;
+            std::cerr << "unexpected error for " << key << ": " << ex.what() << "\n";
+            return false;
+        }
+        std::cerr << key << " was accepted as a named map\n";
+        return false;
+    };
+    if (!expect_unknown("arabia") || !expect_unknown("Arabia#0") || !expect_unknown("arabia#0a")) return 1;
+
+    const std::string cache_path = "/tmp/aoe2-editor-map-runner.json";
+    struct CacheFile {
+        std::string path;
+        ~CacheFile() {
+            if (!path.empty()) std::remove(path.c_str());
+        }
+    } cache{cache_path};
+    {
+        std::ofstream out(cache_path);
+        out << R"({
+  "1": {
+    "arabia#0": {"water": "0000", "resources": [], "buildings": [[1000, "town_center", 0, 0, 1, 4, 4]], "starts": [[1, 0, 0]]},
+    "arena#3": {"water": "1111", "resources": [[2, "wood", 0, 0]], "buildings": [], "starts": [[1, 1, 0]]},
+    "arabia": {"water": "1010", "resources": [], "buildings": [], "starts": [[1, 1, 1]]}
+  },
+  "2": {
+    "arabia#0": {"water": "1100", "resources": [[2, "wood", 0, 0], [3, "gold", 1, 0]],
+                 "buildings": [[1000, "town_center", 0, 0, 1, 4, 4], [1001, "town_center", 0, 1, 2, 4, 4]],
+                 "starts": [[1, 0, 0], [2, 1, 1]]}
+  }
+})";
+        if (!out) {
+            std::cerr << "could not write editor map fixture\n";
+            return 1;
+        }
+    }
+    if (setenv("AOE_REAL_MAP_CACHE", cache_path.c_str(), 1) != 0) return 1;
+
+    const WorldMap one = generate_named("arabia#0", 1, mechanics, 120);
+    if (one.width != 2 || water_tiles(one) != 0 || one.resources.order.size() != 0 || one.buildings.order.size() != 1 ||
+        !one.buildings.get(1000) || one.buildings.get(1000)->kind != "town_center" || one.start1.x != 0 ||
+        one.start1.y != 0 || one.has_start2) {
+        std::cerr << "player 1 arabia#0 loaded the wrong layout\n";
+        return 1;
+    }
+    const WorldMap two = generate_named("arabia#0", 2, mechanics, 120);
+    if (two.width != 2 || water_tiles(two) != 2 || two.resources.order.size() != 2 || two.buildings.order.size() != 2 ||
+        !two.has_start2 || two.start2.x != 1 || two.start2.y != 1) {
+        std::cerr << "player 2 arabia#0 loaded the wrong layout\n";
+        return 1;
+    }
+    const WorldMap arena = generate_named("arena#3", 1, mechanics, 120);
+    if (arena.width != 2 || water_tiles(arena) != 4 || arena.resources.order.size() != 1 ||
+        !arena.buildings.order.empty() || arena.start1.x != 1 || arena.start1.y != 0) {
+        std::cerr << "arena#3 loaded a different editor sample\n";
+        return 1;
+    }
+
+    auto expect_missing = [&](const std::string& key, int players) {
+        try {
+            generate_named(key, players, mechanics, 120);
+        } catch (const std::runtime_error& ex) {
+            if (std::string(ex.what()) == "named map cache missing " + key) return true;
+            std::cerr << "unexpected error for " << key << " players " << players << ": " << ex.what() << "\n";
+            return false;
+        }
+        std::cerr << key << " players " << players << " substituted another layout\n";
+        return false;
+    };
+    if (!expect_missing("arabia#1", 1) || !expect_missing("arena#3", 2) || !expect_missing("graupel#0", 1)) return 1;
+    std::cout << "editor map keys load the exact cached sample in both player modes\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1017,6 +1117,7 @@ int main(int argc, char** argv) {
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
     if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);
     if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
+    if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
     if (cmd == "satellite-dropoffs" && argc == 3) {
         if (test_satellite_dropoffs(argv[2], false)) return 1;
