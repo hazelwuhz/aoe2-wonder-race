@@ -1,12 +1,16 @@
+#include "action_trace.hpp"
 #include "map_particles.hpp"
 #include "online_ch9.hpp"
 #include "paths.hpp"
 #include "policy.hpp"
 #include "pomcp_scout.hpp"
+#include "search_space.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -1688,6 +1692,192 @@ static int test_imported_town_centers(const std::string& mechanics_path) {
     return 0;
 }
 
+static Simulation access_map(const std::string& mechanics, bool fog) {
+    Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    sim.world.invalidate();
+    for (int id : sim.villagers.order) {
+        Villager* villager = sim.villagers.get(id);
+        villager->mode = VMode::Idle;
+        villager->target_id = -1;
+        villager->resume_resource_id = -1;
+        villager->path.clear();
+        villager->position = {2, 2};
+    }
+    if (fog) std::fill(sim.players[1].fog.explored.begin(), sim.players[1].fog.explored.end(), 1);
+    return sim;
+}
+
+static void add_node(Simulation& sim, int id, const char* kind, Point at) {
+    ResourceNode node;
+    node.id = id;
+    node.kind = kind;
+    node.position = at;
+    node.amount = 100;
+    node.passable = true;
+    sim.world.resources.set(id, node);
+}
+
+static void add_dropoff(Simulation& sim, int id, const char* kind, Point at, int owner, bool complete) {
+    Building building;
+    building.id = id;
+    building.kind = kind;
+    building.position = at;
+    building.width = building.height = 2;
+    building.owner = owner;
+    building.progress = complete ? 1 : 0;
+    sim.world.buildings.set(id, building);
+    sim.world.invalidate();
+}
+
+static void assign_wood(Simulation& sim, int villager_id, int node_id, Point at) {
+    Villager* villager = sim.villagers.get(villager_id);
+    villager->position = at;
+    villager->mode = VMode::Gather;
+    villager->target_id = node_id;
+    villager->resume_resource_id = -1;
+}
+
+static int test_dropoff_access(const std::string& mechanics) {
+    const auto& names = dropoff_access_feature_names();
+    if (names.size() != 20 || std::string(names[5]) != "wood_workers" || std::string(names[9]) != "wood_dropoff_p90")
+        return 1;
+    constexpr int kWorkers = 5, kUnreachable = 6, kMean = 7, kMedian = 8, kP90 = 9;
+    auto wood = [&](Simulation& sim) { return dropoff_access_features(sim, 1); };
+
+    Simulation open = access_map(mechanics, true);
+    const int width = open.world.width;
+    const int tree = open.next_entity_id++;
+    const int camp = open.next_entity_id++;
+    const int worker = open.villagers.order.front();
+    add_node(open, tree, "wood", {4, 4});
+    add_dropoff(open, camp, "lumber_camp", {16, 9}, 1, true);
+    assign_wood(open, worker, tree, {8, 10});
+    for (int y = 0; y < open.world.height; ++y) open.world.water[y * width + 12] = 1;
+    open.world.water[10 * width + 12] = 0;
+    open.world.water[40 * width + 12] = 0;
+    open.world.invalidate();
+
+    const int shortcut = 10 * width + 12;
+    Simulation hidden_land = open;
+    hidden_land.players[1].fog.explored[shortcut] = 0;
+    Simulation hidden_water = hidden_land;
+    hidden_water.world.water[shortcut] = 1;
+    hidden_water.world.invalidate();
+    Simulation seen_water = open;
+    seen_water.world.water[shortcut] = 1;
+    seen_water.world.invalidate();
+    Simulation full_land = open;
+    full_land.fog_enabled = false;
+    Simulation full_water = seen_water;
+    full_water.fog_enabled = false;
+
+    const auto seen_land = wood(open);
+    const auto unseen_land = wood(hidden_land);
+    const auto unseen_water = wood(hidden_water);
+    const auto blocked = wood(seen_water);
+    const auto true_land = wood(full_land);
+    const auto true_water = wood(full_water);
+    auto close = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+    if (seen_land[kWorkers] != 1 || seen_land[kUnreachable] != 0 || !(seen_land[kMean] > 0) ||
+        !close(seen_land[kMean], seen_land[kMedian]) || !close(seen_land[kMean], seen_land[kP90])) {
+        std::cerr << "drop-off access: explored shortcut should be one finite route\n";
+        return 1;
+    }
+    if (!close(true_land[kMean], seen_land[kMean]) || !(true_land[kMean] < true_water[kMean]) ||
+        !close(true_water[kMean], blocked[kMean])) {
+        std::cerr << "drop-off access: full vision should use the true shortcut\n";
+        return 1;
+    }
+    if (!close(unseen_land[kMean], unseen_water[kMean]) || !close(unseen_land[kMean], blocked[kMean]) ||
+        !(seen_land[kMean] < unseen_land[kMean])) {
+        std::cerr << "drop-off access: hidden land and hidden water changed the route\n";
+        return 1;
+    }
+
+    Simulation sealed = open;
+    sealed.world.water[shortcut] = 1;
+    sealed.world.water[40 * width + 12] = 1;
+    sealed.world.invalidate();
+    const auto none = wood(sealed);
+    if (none[kWorkers] != 1 || none[kUnreachable] != 1 || none[kMean] != 0 || none[kMedian] != 0 || none[kP90] != 0) {
+        std::cerr << "drop-off access: a sealed route should stay out of the distance summaries\n";
+        return 1;
+    }
+
+    Simulation clear = access_map(mechanics, false);
+    const int near_id = clear.villagers.order[0];
+    const int far_id = clear.villagers.order[1];
+    const int clear_tree = clear.next_entity_id++;
+    const int clear_camp = clear.next_entity_id++;
+    add_node(clear, clear_tree, "wood", {4, 4});
+    add_dropoff(clear, clear_camp, "lumber_camp", {30, 30}, 1, true);
+    assign_wood(clear, near_id, clear_tree, {30, 26});
+    Simulation near_only = clear;
+    const double near = wood(near_only)[kMean];
+    assign_wood(clear, near_id, clear_tree, {2, 2});
+    clear.villagers.get(near_id)->mode = VMode::Idle;
+    clear.villagers.get(near_id)->target_id = -1;
+    assign_wood(clear, far_id, clear_tree, {30, 8});
+    const double far = wood(clear)[kMean];
+    assign_wood(clear, near_id, clear_tree, {30, 26});
+    const auto both = wood(clear);
+    if (!(near > 0) || !(far > near) || both[kWorkers] != 2 || both[kUnreachable] != 0 ||
+        !close(both[kMean], 0.5 * (near + far)) || !close(both[kMedian], 0.5 * (near + far)) ||
+        !close(both[kP90], far)) {
+        std::cerr << "drop-off access: mean " << both[kMean] << " median " << both[kMedian] << " p90 " << both[kP90]
+                  << " from " << near << " and " << far << "\n";
+        return 1;
+    }
+
+    Simulation idle = clear;
+    for (int id : idle.villagers.order) {
+        Villager* villager = idle.villagers.get(id);
+        villager->mode = VMode::Idle;
+        villager->target_id = -1;
+    }
+    if (wood(idle)[kWorkers] != 0) return 1;
+
+    Simulation mill = access_map(mechanics, false);
+    const int mill_tree = mill.next_entity_id++;
+    const int mill_id = mill.next_entity_id++;
+    add_node(mill, mill_tree, "wood", {4, 4});
+    add_dropoff(mill, mill_id, "mill", {16, 9}, 1, false);
+    mill.world.buildings.get(mill_id)->progress = 1;
+    assign_wood(mill, mill.villagers.order.front(), mill_tree, {8, 10});
+    if (wood(mill)[kUnreachable] != 1) {
+        std::cerr << "drop-off access: a mill is not a wood drop-off\n";
+        return 1;
+    }
+    Simulation unfinished = mill;
+    unfinished.world.buildings.get(mill_id)->kind = "lumber_camp";
+    unfinished.world.buildings.get(mill_id)->progress = 0;
+    unfinished.world.invalidate();
+    if (wood(unfinished)[kUnreachable] != 1) return 1;
+    Simulation enemy = unfinished;
+    enemy.world.buildings.get(mill_id)->progress = 1;
+    enemy.world.buildings.get(mill_id)->owner = 2;
+    enemy.world.invalidate();
+    if (wood(enemy)[kUnreachable] != 1) return 1;
+
+    Simulation gold = open;
+    const int ore = gold.next_entity_id++;
+    add_node(gold, ore, "gold", {4, 6});
+    Villager* miner = gold.villagers.get(gold.villagers.order[1]);
+    miner->position = {8, 14};
+    miner->mode = VMode::Gather;
+    miner->target_id = ore;
+    const auto mixed = wood(gold);
+    if (mixed[kWorkers] != 1 || mixed[0] != 0 || mixed[10] != 1 || mixed[11] != 1) {
+        std::cerr << "drop-off access: gold assignment leaked into wood\n";
+        return 1;
+    }
+    std::cout << "drop-off access uses explored routes and keeps unreachable workers separate\n";
+    return 0;
+}
+
 static WorldMap blank_layout(int size) {
     WorldMap layout;
     layout.width = size;
@@ -2664,6 +2854,975 @@ static int test_fishing_ship_known_fish(const std::string& mechanics) {
     return 0;
 }
 
+static bool same_points(const std::vector<Point>& a, const std::vector<Point>& b) {
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (a[i].x != b[i].x || a[i].y != b[i].y) return false;
+    return true;
+}
+
+static Unit* opening_scout(Simulation& sim) {
+    for (int id : sim.units.order) {
+        Unit* unit = sim.units.get(id);
+        if (unit && unit->kind == "scout" && unit->owner == 1) return unit;
+    }
+    return nullptr;
+}
+
+// Flat land, Town Center at (40, 40). The Python sweep's first point is (2, 44).
+static Simulation opening_scout_map(const std::string& mechanics, bool hide_first_sweep, bool hidden_water) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    sim.units = {};
+    sim.players[1].known = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    const int sweep_tile = 44 * sim.world.width + 2;
+    if (hidden_water) sim.world.water[sweep_tile] = 1;
+    sim.world.invalidate();
+
+    Building town;
+    town.id = sim.next_entity_id++;
+    town.kind = "town_center";
+    town.owner = 1;
+    town.position = {40, 40};
+    town.width = town.height = 4;
+    town.progress = 1;
+    sim.world.buildings.set(town.id, town);
+    sim.players[1].tc_id = town.id;
+
+    FogMap& fog = sim.players[1].fog;
+    std::fill(fog.explored.begin(), fog.explored.end(), 1);
+    std::fill(fog.visible.begin(), fog.visible.end(), 0);
+    if (hide_first_sweep && !fog.explored.empty()) fog.explored[44 * fog.width + 2] = 0;
+
+    for (int id : sim.villagers.order) {
+        Villager* villager = sim.villagers.get(id);
+        if (!villager) continue;
+        villager->position = {90, 90};
+        villager->path.clear();
+        villager->mode = VMode::Idle;
+        villager->target_id = -1;
+    }
+
+    Unit scout;
+    scout.id = sim.next_entity_id++;
+    scout.kind = "scout";
+    scout.owner = 1;
+    scout.hp = 45;
+    scout.position = {20, 41};
+    scout.mode = "idle";
+    sim.units.set(scout.id, scout);
+    return sim;
+}
+
+struct ScoutStart {
+    std::vector<Point> route;
+    Point position{};
+    std::string mode;
+    std::string phase;
+};
+
+static ScoutStart begin_opening(Simulation& sim, const std::string& mode) {
+    Policy policy = Policy::prior_rule();
+    policy.scout_mode = mode;
+    policy.scout_duration = 150;
+    policy.update(sim);
+    ScoutStart start;
+    start.phase = policy.scout_phase;
+    if (Unit* scout = opening_scout(sim)) {
+        start.route = scout->waypoints;
+        start.position = scout->position;
+        start.mode = scout->mode;
+    }
+    return start;
+}
+
+static int test_opening_scout_sweep(const std::string& mechanics) {
+    auto fail = [](const char* msg) {
+        std::cerr << msg << "\n";
+        return 1;
+    };
+    double coded[NCOORD];
+    start_vector(coded);
+    Policy checkpoint = Policy::prior_rule();
+    const char* names[] = {"spiral", "sweep", "stay"};
+    for (int code = 0; code < 3; ++code) {
+        coded[95] = code;
+        apply_search_vector(checkpoint, coded);
+        if (checkpoint.scout_mode != names[code]) return fail("scout_mode checkpoint code changed");
+    }
+
+    Simulation clear = opening_scout_map(mechanics, false, false);
+    if (clear.players[1].fog.explored.empty()) return fail("fog missing");
+    Simulation spiral_sim = clear;
+    Simulation sweep_sim = clear;
+    Simulation stay_sim = clear;
+    ScoutStart spiral = begin_opening(spiral_sim, "spiral");
+    ScoutStart sweep = begin_opening(sweep_sim, "sweep");
+    ScoutStart stay = begin_opening(stay_sim, "stay");
+    if (spiral.route.empty() || sweep.route.empty()) return fail("spiral or sweep issued no opening route");
+    if (same_points(spiral.route, sweep.route)) return fail("spiral and sweep share a route");
+    if (sweep.route.front().x != 2 || sweep.route.front().y != 44) return fail("sweep did not start at (2, 44)");
+    if (sweep.mode != "explore" || spiral.mode != "explore") return fail("opening explore was not ordered");
+    if (!stay.route.empty() || stay.mode != "idle" || stay.phase != "second")
+        return fail("stay should skip the opening route");
+
+    Simulation hidden_land = opening_scout_map(mechanics, true, false);
+    Simulation hidden_water = opening_scout_map(mechanics, true, true);
+    const int sweep_tile = 44 * hidden_land.world.width + 2;
+    if (hidden_land.world.water[sweep_tile] != 0 || hidden_water.world.water[sweep_tile] == 0)
+        return fail("hidden terrain fixture was not applied");
+    if (hidden_land.players[1].fog.explored != hidden_water.players[1].fog.explored)
+        return fail("fog observations differ");
+    ScoutStart land_route = begin_opening(hidden_land, "sweep");
+    ScoutStart water_route = begin_opening(hidden_water, "sweep");
+    if (!same_points(sweep.route, land_route.route) || !same_points(sweep.route, water_route.route))
+        return fail("sweep route used hidden terrain");
+
+    auto run = [](Simulation& sim) {
+        for (int i = 0; i < 40; ++i) sim.step();
+        Unit* scout = opening_scout(sim);
+        return scout ? scout->position : Point{-1, -1};
+    };
+    Point spiral_at = run(spiral_sim);
+    Point sweep_at = run(sweep_sim);
+    Point stay_at = run(stay_sim);
+    auto apart = [](Point a, Point b) {
+        double dx = a.x - b.x, dy = a.y - b.y;
+        return dx * dx + dy * dy > 0.25;
+    };
+    if (!apart(spiral_at, spiral.position) || !apart(sweep_at, sweep.position))
+        return fail("opening scout did not move");
+    if (!apart(spiral_at, sweep_at)) return fail("spiral and sweep moved the same way");
+    if (stay_at.x != stay.position.x || stay_at.y != stay.position.y) return fail("stay scout left its start");
+
+    std::cout << "opening sweep first " << sweep.route.front().x << " " << sweep.route.front().y << " from "
+              << sweep.position.x << " " << sweep.position.y << " spiral first " << spiral.route.front().x << " "
+              << spiral.route.front().y << " stay " << stay.mode << " at " << stay.position.x << " " << stay.position.y
+              << " after " << spiral_at.x << " " << spiral_at.y << " and " << sweep_at.x << " " << sweep_at.y << "\n";
+    return 0;
+}
+
+// Issue #40 on one constructed decision. The hand-written leaf is
+// macro_score_state. Checklist continuation is prior_index. Uniform legal
+// continuation is the exact mean over the successor's legal actions; the
+// engine has no uniform rollout. UCT is the existing Mcts backup, which is
+// the MacroEnv return, not the hand-written score. Shallow expectimax, PUCT,
+// a frozen actor, a fitted leaf, a learned critic, and editor-map games are
+// not run. The 119-coordinate prior is not modified.
+static int test_search_value_cells(const std::string& mechanics) {
+    MacroEnv env(3, 1800, 1.0, true, mechanics);
+    env.interval = 1;
+    env.sim.fog_enabled = false;
+    env.pol.initialized = true;
+    env.pol.go_wonder = false;
+    Player& player = env.sim.players[1];
+    player.age = "dark";
+    player.stock[(int)Resource::Food] = 0;
+    player.stock[(int)Resource::Wood] = 0;
+    player.stock[(int)Resource::Gold] = 0;
+    player.stock[(int)Resource::Stone] = 5000;
+    player.queue.clear();
+    player.techs.erase("imperial_age");
+    const Json& trade = env.sim.mechanics["extensions"]["market_trade"];
+    env.sim.market_price["stone"] = trade["ceiling"].n;
+
+    Building market;
+    market.id = env.sim.next_entity_id++;
+    market.kind = "market";
+    market.owner = 1;
+    market.progress = 1;
+    market.width = market.height = 4;
+    market.position = {8, 8};
+    env.sim.world.buildings.set(market.id, market);
+
+    const auto& names = macro_action_names();
+    auto name_of = [&](int action) -> std::string {
+        if (action < 0 || action >= static_cast<int>(names.size())) return "invalid";
+        return names[action];
+    };
+    int sell = -1;
+    for (int i = 0; i < static_cast<int>(names.size()); ++i)
+        if (names[i] == "market_sell_stone_1000") sell = i;
+    const std::vector<int> legal = env.legal_indices();
+    auto legal_has = [&](int action) {
+        return std::find(legal.begin(), legal.end(), action) != legal.end();
+    };
+    if (sell < 0 || !legal_has(sell)) {
+        std::cerr << "market_sell_stone_1000 is not legal\n";
+        return 1;
+    }
+
+    const double stone0 = player.stock[(int)Resource::Stone];
+    const double time0 = env.sim.time;
+    const int checklist = env.prior_index();
+    if (!legal_has(checklist) || name_of(checklist).rfind("market_", 0) == 0) {
+        std::cerr << "checklist " << name_of(checklist) << " is not a non-market baseline\n";
+        return 1;
+    }
+
+    MacroEnv checklist_follow = env;
+    checklist_follow.step(checklist);
+    const double checklist_value = macro_score_state(checklist_follow);
+
+    ActionScore one_order = scored_rollout_lookahead(env, 1);
+    ActionScore forward = scored_forward_search(env);
+    ActionScore depth3 = scored_rollout_lookahead(env, 3);
+    if (forward.action != plan_online_action("forward_search", env) ||
+        depth3.action != plan_online_action("rollout_lookahead", env)) {
+        std::cerr << "scored planners diverged from plan_online_action\n";
+        return 1;
+    }
+
+    ActionScore uniform;
+    uniform.action = legal.front();
+    uniform.value = -1.0e300;
+    for (int action : legal) {
+        MacroEnv mid = env;
+        mid.step(action);
+        double value = macro_score_state(mid);
+        if (!mid.done) {
+            std::vector<int> next = mid.legal_indices();
+            if (!next.empty()) {
+                double sum = 0;
+                for (int second : next) {
+                    MacroEnv end = mid;
+                    end.step(second);
+                    sum += macro_score_state(end);
+                }
+                value = sum / static_cast<double>(next.size());
+            }
+        }
+        if (value > uniform.value) {
+            uniform.value = value;
+            uniform.action = action;
+        }
+    }
+
+    // Engine defaults: 4 simulations, c = 0.3, lookahead 240 s, depth 3.
+    // The backup is MacroEnv's training return plus the prior rollout.
+    Mcts uct(4, 7000);
+    MctsPick uct_pick = uct.choose_pick(env);
+    if (!uct_pick.searched || !legal_has(uct_pick.action) || !std::isfinite(uct_pick.mean)) {
+        std::cerr << "uct action " << name_of(uct_pick.action) << " searched " << uct_pick.searched << "\n";
+        return 1;
+    }
+
+    if (env.sim.players[1].stock[(int)Resource::Stone] != stone0 || env.sim.time != time0) {
+        std::cerr << "search mutated the decision state\n";
+        return 1;
+    }
+    if (one_order.action != sell || forward.action != sell || uniform.action != sell ||
+        uct_pick.action != checklist || !(forward.value > one_order.value + 1e-9) ||
+        !(one_order.value > checklist_value + 1e-9) || !std::isfinite(uniform.value) ||
+        !std::isfinite(depth3.value)) {
+        std::cerr << "cells checklist " << name_of(checklist) << " " << checklist_value << " one_order "
+                  << name_of(one_order.action) << " " << one_order.value << " forward " << name_of(forward.action)
+                  << " " << forward.value << " uniform " << name_of(uniform.action) << " " << uniform.value
+                  << " depth3 " << name_of(depth3.action) << " " << depth3.value << " uct "
+                  << name_of(uct_pick.action) << " " << uct_pick.mean << "\n";
+        return 1;
+    }
+
+    std::cout << std::fixed << std::setprecision(10);
+    std::cout << "decision constructed_stone_market legal " << legal.size() << " checklist " << name_of(checklist)
+              << "\n";
+    std::cout << "cell no_search checklist hand_score " << name_of(checklist) << " " << checklist_value << "\n";
+    std::cout << "cell one_order_rollout checklist hand_score " << name_of(one_order.action) << " " << one_order.value
+              << "\n";
+    std::cout << "cell two_decision_forward_search exhaustive hand_score " << name_of(forward.action) << " "
+              << forward.value << "\n";
+    std::cout << "cell one_order_rollout uniform_legal hand_score " << name_of(uniform.action) << " " << uniform.value
+              << "\n";
+    std::cout << "cell rollout_lookahead_depth3 checklist hand_score " << name_of(depth3.action) << " " << depth3.value
+              << "\n";
+    std::cout << "cell uct checklist training_return " << name_of(uct_pick.action) << " " << uct_pick.mean
+              << " visits " << uct_pick.visits << " sims 4 c 0.3 lookahead 240 max_depth 3 seed 7000\n";
+    std::cout << "blocked shallow_expectimax any hand_score not_on_main PR85 issue32\n";
+    std::cout << "blocked puct any any no_puct_implementation\n";
+    std::cout << "blocked no_search frozen_actor any no_loadable_actor_checkpoint\n";
+    std::cout << "blocked one_order_rollout frozen_actor hand_score no_loadable_actor_checkpoint\n";
+    std::cout << "blocked uct frozen_actor any no_loadable_actor_checkpoint\n";
+    std::cout << "blocked uct uniform_legal any rollout_is_prior_checklist_only\n";
+    std::cout << "blocked uct checklist hand_score backup_is_MacroEnv_return\n";
+    std::cout << "blocked any any fitted_model no_leaf_artifact\n";
+    std::cout << "blocked any any learned_critic no_critic_checkpoint\n";
+    std::cout << "blocked editor_map_campaign any any no_aoe2scenario_in_repo\n";
+    std::cout << "blocked real_outcome any any not_run\n";
+    std::cout << "blocked paired_differences any any not_run\n";
+    std::cout << "blocked puct_prior_comparison any any not_run\n";
+    std::cout << "note forward_search_second_action_is_exhaustive_not_a_rollout_policy\n";
+    std::cout << "note uniform_legal_is_the_exact_mean_on_this_decision\n";
+    std::cout << "note shipped_rollout_lookahead_uses_depth_3\n";
+    std::cout << "note 119_coordinate_prior_not_modified\n";
+    std::cout << "note hand_score_search_selects_market_sell_stone_1000_uct_training_return_selects_noop\n";
+    std::cout << "note full_factorial_not_run\n";
+    std::cout << std::defaultfloat << std::setprecision(6);
+    return 0;
+}
+
+// Hand distribution: action 0 pays 10 on branch 0 and 0 on branch 1. Action 1
+// is the opposite. Forward search on branch 0 takes 0. Weights 0.25 and 0.75
+// take action 1. A single weight of 1 on branch 0 matches forward search.
+static int test_expectimax_toy() {
+    struct Toy {
+        int branch = 0;
+        int steps = 0;
+        double pot = 0;
+    };
+    const std::vector<int> actions{0, 1};
+    auto step = [](Toy state, int action) {
+        if (state.steps == 0)
+            state.pot = action == 0 ? (state.branch == 0 ? 10.0 : 0.0) : (state.branch == 0 ? 0.0 : 10.0);
+        state.steps += 1;
+        return state;
+    };
+    auto second = [](Toy&) { return 0; };
+    auto done = [](const Toy&) { return false; };
+    auto leaf = [](const Toy& state) { return state.pot; };
+    auto apply = [](const Toy& state, int branch) {
+        Toy next = state;
+        next.branch = branch;
+        return next;
+    };
+    Toy fixed;
+    fixed.branch = 0;
+    ActionScore forward = best_two_step(actions, fixed, step, second, done, leaf);
+    ActionScore mixture = best_shallow_expectimax(actions, Toy{}, std::vector<double>{0.25, 0.75}, apply, step, second,
+                                                  done, leaf);
+    ActionScore one = best_shallow_expectimax(actions, Toy{}, std::vector<double>{1}, apply, step, second, done, leaf);
+    if (forward.action != 0 || forward.value != 10 || mixture.action != 1 || mixture.value != 7.5 ||
+        one.action != forward.action || one.value != forward.value) {
+        std::cerr << "expectimax toy forward " << forward.action << " " << forward.value << " mixture "
+                  << mixture.action << " " << mixture.value << " one " << one.action << " " << one.value << "\n";
+        return 1;
+    }
+    return 0;
+}
+
+// Constructed decision. One villager stands on a pile. The other pile is farther
+// than two macro steps of walking. priority_gold and priority_wood are both
+// legal. The continuation is the scripted checklist. The leaf is
+// macro_score_state, which counts food, wood, and gold. Stone is outside that
+// score, and the catalog has no stone-priority order. The mixture weights
+// belong to this fixture.
+static int test_shallow_expectimax(const std::string& mechanics) {
+    if (test_expectimax_toy()) return 1;
+
+    MacroEnv env(7000, 600, 0.5, false, mechanics);
+    env.interval = 25;
+    env.horizon = 1800;
+    env.done = false;
+    env.play_to_wonder = false;
+    env.sim.fog_enabled = false;
+    std::fill(env.sim.world.water.begin(), env.sim.world.water.end(), 0);
+    for (int id : env.sim.world.resources.ids()) env.sim.world.resources.erase(id);
+    env.sim.players[1].known = {};
+    env.sim.players[1].queue.clear();
+    env.sim.players[1].side_queue.clear();
+    env.pol.age_pending.clear();
+    env.pol.initialized = true;
+
+    Building* town = env.sim.tc(1);
+    if (!town) {
+        std::cerr << "expectimax fixture has no town center\n";
+        return 1;
+    }
+    town->position = {20, 20};
+    const Json& town_fp = env.sim.mechanics["buildings"]["town_center"]["footprint"];
+    town->width = static_cast<int>(town_fp[0].n);
+    town->height = static_cast<int>(town_fp[1].n);
+    town->progress = 1;
+    const int town_id = town->id;
+    std::vector<int> drop_buildings;
+    for (int id : env.sim.world.buildings.ids())
+        if (id != town_id) drop_buildings.push_back(id);
+    for (int id : drop_buildings) env.sim.world.buildings.erase(id);
+    auto add_building = [&](const char* kind, Point at) {
+        Building building;
+        building.id = env.sim.next_entity_id++;
+        building.kind = kind;
+        building.owner = 1;
+        building.position = at;
+        building.progress = 1;
+        const Json& footprint = env.sim.mechanics["buildings"][kind]["footprint"];
+        building.width = static_cast<int>(footprint[0].n);
+        building.height = static_cast<int>(footprint[1].n);
+        env.sim.world.buildings.set(building.id, building);
+    };
+    add_building("lumber_camp", {40, 40});
+    add_building("barracks", {46, 40});
+    env.sim.world.invalidate();
+
+    Point near{-1, -1};
+    for (int y = 18; y <= 28 && near.x < 0; ++y) {
+        for (int x = 18; x <= 28; ++x) {
+            if (town->covers(x, y)) continue;
+            Point tile{double(x), double(y)};
+            if (!env.sim.world.walkable(tile)) continue;
+            near = tile;
+            break;
+        }
+    }
+    Point far{-1, -1};
+    double far_d = 0;
+    for (int y = 0; y < env.sim.world.height; ++y) {
+        for (int x = 0; x < env.sim.world.width; ++x) {
+            Point tile{double(x), double(y)};
+            if (!env.sim.world.walkable(tile)) continue;
+            double d = dist(tile, near);
+            if (d > far_d) {
+                far_d = d;
+                far = tile;
+            }
+        }
+    }
+    if (near.x < 0 || far_d < 55) {
+        std::cerr << "expectimax fixture near " << near.x << "," << near.y << " far " << far_d << "\n";
+        return 1;
+    }
+
+    int keep = -1;
+    std::vector<int> drop_vils;
+    for (int id : env.sim.villagers.order) {
+        Villager* villager = env.sim.villagers.get(id);
+        if (!villager || villager->owner != 1) {
+            drop_vils.push_back(id);
+            continue;
+        }
+        if (keep < 0 || id < keep) {
+            if (keep >= 0) drop_vils.push_back(keep);
+            keep = id;
+        } else {
+            drop_vils.push_back(id);
+        }
+    }
+    for (int id : drop_vils) env.sim.villagers.erase(id);
+    if (keep < 0) {
+        std::cerr << "expectimax fixture has no villager\n";
+        return 1;
+    }
+    for (int id : env.sim.units.order) {
+        Unit* unit = env.sim.units.get(id);
+        if (unit && unit->owner == 1 && unit->kind == "scout") unit->position = {26, 26};
+    }
+
+    auto add_pile = [&](const char* kind, Point at) {
+        ResourceNode node;
+        node.id = env.sim.next_entity_id++;
+        node.kind = kind;
+        node.position = at;
+        node.amount = 10;
+        node.passable = true;
+        node.alive = false;
+        env.sim.world.resources.set(node.id, node);
+        env.sim.players[1].known.set(node.id, {node.id, node.kind, at.x, at.y, 10.0, true});
+        return node.id;
+    };
+    const int gold_id = add_pile("gold", near);
+    const int wood_id = add_pile("wood", far);
+    const int villager_id = keep;
+
+    // Branch 0: the villager is standing on the gold and the wood is far.
+    // Branch 1: the piles are swapped. One draw is kept for both macro steps.
+    auto prepare = [&](MacroEnv& state, bool gold_open) {
+        state.interval = 25;
+        state.horizon = 1800;
+        state.done = false;
+        state.play_to_wonder = false;
+        state.ret = 0;
+        state.sim.fog_enabled = false;
+        state.sim.time = 0;
+        state.sim.tick = 0;
+        state.pol.priority = "balanced";
+        state.pol.age_pending.clear();
+        state.pol.requested.clear();
+        state.pol.initialized = true;
+        state.pol.last_decision_tick = -10;
+        Player& player = state.sim.players[1];
+        player.age = "dark";
+        player.queue.clear();
+        player.side_queue.clear();
+        player.techs.erase("feudal_age");
+        player.stock[(int)Resource::Food] = 5000;
+        player.stock[(int)Resource::Wood] = 0;
+        player.stock[(int)Resource::Gold] = 0;
+        player.stock[(int)Resource::Stone] = 0;
+        Villager* villager = state.sim.villagers.get(villager_id);
+        villager->position = near;
+        villager->mode = VMode::Idle;
+        villager->target_id = -1;
+        villager->resume_resource_id = -1;
+        villager->path.clear();
+        villager->carried_amount = 0;
+        villager->has_carried = false;
+        villager->gather_kind.clear();
+        villager->spot_node = -1;
+        ResourceNode* gold = state.sim.world.resources.get(gold_id);
+        ResourceNode* wood = state.sim.world.resources.get(wood_id);
+        gold->position = gold_open ? near : far;
+        wood->position = gold_open ? far : near;
+        gold->amount = 10;
+        wood->amount = 10;
+        gold->passable = true;
+        wood->passable = true;
+        auto sync = [&](ResourceNode* node) {
+            player.known.set(node->id, {node->id, node->kind, node->position.x, node->position.y, node->amount, true});
+        };
+        sync(gold);
+        sync(wood);
+        state.sim.world.invalidate();
+    };
+
+    auto step = [](const MacroEnv& state, int action) {
+        MacroEnv next = state;
+        next.step(action);
+        return next;
+    };
+    auto second = [](MacroEnv& state) { return state.prior_index(); };
+    auto finished = [](const MacroEnv& state) { return state.done; };
+    auto leaf = [](const MacroEnv& state) { return macro_score_state(state); };
+    auto apply = [&](const MacroEnv& state, int branch) {
+        MacroEnv next = state;
+        prepare(next, branch == 0);
+        return next;
+    };
+
+    MacroEnv open = apply(env, 0);
+    const auto& names = macro_action_names();
+    auto name_of = [&](int action) -> const char* {
+        if (action < 0 || action >= static_cast<int>(names.size())) return "?";
+        return names[action].c_str();
+    };
+    int gold_action = -1;
+    int wood_action = -1;
+    std::vector<int> economic;
+    for (int action : open.legal_indices()) {
+        if (names[action].rfind("priority_", 0) != 0) continue;
+        economic.push_back(action);
+        if (names[action] == "priority_gold") gold_action = action;
+        if (names[action] == "priority_wood") wood_action = action;
+    }
+    if (economic.size() < 2 || gold_action < 0 || wood_action < 0) {
+        std::cerr << "expected two legal economic orders, gold " << gold_action << " wood " << wood_action << "\n";
+        return 1;
+    }
+    ResourceNode* far_wood = open.sim.world.resources.get(wood_id);
+    Villager* worker = open.sim.villagers.get(villager_id);
+    if (!worker || !far_wood || !open.sim.node_reachable_from(worker->position, *far_wood)) {
+        std::cerr << "far wood is not reachable, so the order would fall back\n";
+        return 1;
+    }
+
+    auto dump = [&](const char* label, const MacroEnv& state, int action) {
+        MacroEnv copy = state;
+        copy.step(action);
+        Villager* walker = copy.sim.villagers.get(villager_id);
+        ResourceNode* pile = copy.sim.world.resources.get(gold_id);
+        ResourceNode* trees = copy.sim.world.resources.get(wood_id);
+        std::cerr << label << " after " << name_of(action) << " mode " << static_cast<int>(walker->mode) << " carried "
+                  << walker->carried_amount << " at " << walker->position.x << "," << walker->position.y << " gold left "
+                  << (pile ? pile->amount : -1) << " at " << (pile ? pile->position.x : -1) << ","
+                  << (pile ? pile->position.y : -1) << " wood left " << (trees ? trees->amount : -1) << " at "
+                  << (trees ? trees->position.x : -1) << "," << (trees ? trees->position.y : -1) << " req "
+                  << copy.sim.age_requirements_met("feudal_age", 1) << " age " << copy.sim.players[1].age << "\n";
+        int follow = copy.prior_index();
+        copy.step(follow);
+        const Player& player = copy.sim.players[1];
+        std::cerr << label << " " << name_of(action) << " then " << name_of(follow) << " food " << player.stock[0]
+                  << " wood " << player.stock[1] << " gold " << player.stock[2] << "\n";
+    };
+
+    const std::vector<double> weights{0.25, 0.75};
+    MacroEnv checklist_state = open;
+    int checklist_action = checklist_state.prior_index();
+    double checklist_value = two_step_value(open, checklist_action, step, second, finished, leaf);
+    ActionScore forward = best_two_step(economic, open, step, second, finished, leaf);
+    ActionScore expectimax =
+        best_shallow_expectimax(economic, env, std::vector<double>{1}, apply, step, second, finished, leaf);
+    ActionScore mixture = best_shallow_expectimax(economic, env, weights, apply, step, second, finished, leaf);
+    double wood_value = two_step_value(open, wood_action, step, second, finished, leaf);
+    ActionScore gold_mixture =
+        best_shallow_expectimax(std::vector<int>{gold_action}, env, weights, apply, step, second, finished, leaf);
+
+    auto close = [](double a, double b) { return std::abs(a - b) <= 1e-9; };
+    if (forward.action != gold_action || !(forward.value > wood_value + 1e-9) || expectimax.action != forward.action ||
+        !close(expectimax.value, forward.value)) {
+        std::cerr << "fixed transition forward " << name_of(forward.action) << " " << forward.value << " expectimax "
+                  << name_of(expectimax.action) << " " << expectimax.value << " wood " << wood_value << "\n";
+        dump("gold", open, gold_action);
+        dump("wood", open, wood_action);
+        return 1;
+    }
+    if (mixture.action == gold_action || !(mixture.value > gold_mixture.value + 1e-9)) {
+        std::cerr << "mixture chose " << name_of(mixture.action) << " " << mixture.value << " gold "
+                  << gold_mixture.value << "\n";
+        dump("open gold", open, gold_action);
+        dump("open wood", open, wood_action);
+        MacroEnv taken = apply(env, 1);
+        dump("taken gold", taken, gold_action);
+        dump("taken wood", taken, wood_action);
+        return 1;
+    }
+
+    MacroEnv hidden = apply(env, 1);
+    hidden.sim.fog_enabled = true;
+    hidden.sim.players[1].known.erase(gold_id);
+    MacroEnv gone = hidden;
+    gone.sim.world.resources.erase(gold_id);
+    gone.sim.players[1].known.erase(gold_id);
+    hidden.step(wood_action);
+    gone.step(wood_action);
+    int hidden_next = hidden.prior_index();
+    int gone_next = gone.prior_index();
+    const Player& hidden_player = hidden.sim.players[1];
+    const Player& gone_player = gone.sim.players[1];
+    ResourceNode* hidden_gold = hidden.sim.world.resources.get(gold_id);
+    if (hidden_next != gone_next || hidden_player.stock[(int)Resource::Gold] != gone_player.stock[(int)Resource::Gold] ||
+        hidden_player.stock[(int)Resource::Wood] != gone_player.stock[(int)Resource::Wood] || !hidden_gold ||
+        hidden_gold->amount != 10 || hidden.sim.players[1].known.contains(gold_id)) {
+        std::cerr << "fog continuation " << name_of(hidden_next) << " vs " << name_of(gone_next) << " gold "
+                  << hidden_player.stock[(int)Resource::Gold] << " / " << gone_player.stock[(int)Resource::Gold]
+                  << " wood " << hidden_player.stock[(int)Resource::Wood] << " / "
+                  << gone_player.stock[(int)Resource::Wood] << " pile " << (hidden_gold ? hidden_gold->amount : -1)
+                  << "\n";
+        return 1;
+    }
+
+    std::cout << std::fixed << std::setprecision(10);
+    std::cout << "checklist " << name_of(checklist_action) << " " << checklist_value << "\n";
+    std::cout << "forward_search " << name_of(forward.action) << " " << forward.value << "\n";
+    std::cout << "expectimax " << name_of(expectimax.action) << " " << expectimax.value << "\n";
+    std::cout << "stochastic_expectimax " << name_of(mixture.action) << " " << mixture.value << "\n";
+    std::cout << std::defaultfloat << std::setprecision(6);
+    std::cout << "stochastic_weights " << weights[0] << " " << weights[1] << "\n";
+    std::cout << "fog_continuation " << name_of(hidden_next) << "\n";
+    std::cout << "shallow expectimax matches two-step forward search on a fixed transition\n";
+    return 0;
+}
+
+static int score_fail(const std::string& message) {
+    std::cerr << "action-scores " << message << "\n";
+    return 1;
+}
+
+static bool near(double got, double want) {
+    return std::abs(got - want) <= 1e-12;
+}
+
+// Hand-checked Q values, softmax probabilities, and one live decision. The
+// recorded scores cover every legal action and skip actions the mask rejects.
+static int test_action_scores(const std::string& mechanics) {
+    if (std::string(action_score_kind_name(ActionScoreKind::QValue)) != "q")
+        return score_fail("q kind name");
+    if (std::string(action_score_kind_name(ActionScoreKind::Probability)) != "probability")
+        return score_fail("probability kind name");
+    if (std::string(action_score_kind_name(ActionScoreKind::Undefined)) != "")
+        return score_fail("undefined kind name");
+
+    const int n_actions = 4;
+    const int state = 2;
+    std::vector<double> table(3 * n_actions, 0.0);
+    table[state * n_actions + 0] = 1.5;
+    table[state * n_actions + 1] = 9.0;
+    table[state * n_actions + 2] = 1.5;
+    table[state * n_actions + 3] = -2.0;
+    const std::vector<int> legal{0, 2, 3};
+    std::vector<double> q_scores;
+    tabular_q_values(table.data(), state, n_actions, legal, q_scores);
+    if (q_scores.size() != 3 || q_scores[0] != 1.5 || q_scores[1] != 1.5 || q_scores[2] != -2.0)
+        return score_fail("tabular scores leaked the illegal action");
+    if (choose_scored_action(legal, q_scores, 2, 1e-12) != 2)
+        return score_fail("prior did not win the tie");
+    if (choose_scored_action(legal, q_scores, 3, 1e-12) != 0)
+        return score_fail("weaker prior replaced the best action");
+    if (choose_scored_action(legal, q_scores, 1, 1e-12) != 0)
+        return score_fail("an illegal prior was selected");
+    q_scores[1] = 1.5 + 5e-13;
+    if (choose_scored_action(legal, q_scores, 0, 1e-12) != 0)
+        return score_fail("prior lost a within-tolerance lead");
+    q_scores[1] = 1.5 + 2e-12;
+    if (choose_scored_action(legal, q_scores, 0, 1e-12) != 2)
+        return score_fail("prior kept a lead outside tolerance");
+
+    const int features = 2;
+    std::vector<double> weights(3 * features, 0.0);
+    weights[1 * features + 0] = 0.5;
+    weights[1 * features + 1] = 4.0;
+    weights[2 * features + 0] = 0.0;
+    weights[2 * features + 1] = 0.0;
+    weights[0 * features + 0] = 100.0;
+    const std::vector<double> phi{10.0, -1.0};
+    const std::vector<int> linear_legal{1, 2};
+    std::vector<double> linear_scores;
+    linear_q_values(weights.data(), features, phi.data(), linear_legal, linear_scores);
+    if (linear_scores.size() != 2 || !near(linear_scores[0], 1.0) || !near(linear_scores[1], 0.0))
+        return score_fail("linear scores");
+    if (choose_scored_action(linear_legal, linear_scores, 2, 1e-12) != 1)
+        return score_fail("linear choice");
+
+    const double prior_bonus = 0.25;
+    std::vector<double> actor_weights(3 * features, 0.0);
+    actor_weights[0 * features + 0] = 1.0;
+    actor_weights[1 * features + 1] = 1.0;
+    actor_weights[2 * features + 0] = 4.0;
+    const std::vector<double> actor_phi{2.0, 3.0};
+    const std::vector<int> actor_legal{0, 1};
+    std::vector<double> probabilities;
+    softmax_probabilities(actor_weights.data(), features, actor_phi.data(), actor_legal, 1, prior_bonus,
+                          probabilities);
+    const double logit0 = 1.0 * 2.0;
+    const double logit1 = 1.0 * 3.0 + prior_bonus;
+    const double maximum = std::max(logit0, logit1);
+    const double sum = std::exp(logit0 - maximum) + std::exp(logit1 - maximum);
+    if (probabilities.size() != 2 || !near(probabilities[0], std::exp(logit0 - maximum) / sum) ||
+        !near(probabilities[1], std::exp(logit1 - maximum) / sum) ||
+        !near(probabilities[0] + probabilities[1], 1.0))
+        return score_fail("softmax probabilities");
+
+    auto greedy = make_action_trace("ac@8", 7000, 40, 1, actor_legal, 0, ActionScoreKind::Probability,
+                                    &probabilities, 0.0);
+    if (greedy.checkpoint != "ac@8" || greedy.map_seed != 7000 || greedy.game_tick != 40 ||
+        greedy.player != 1 || greedy.epsilon != 0.0 || greedy.chosen != 0 || greedy.legal.size() != 2)
+        return score_fail("greedy trace context");
+    for (const auto& item : greedy.legal) {
+        if (item.action == 2 || !item.defined) return score_fail("probability trace included an illegal action");
+    }
+
+    auto explored = make_action_trace("q_tab@64", 9, 12, 1, legal, 3, ActionScoreKind::QValue, &q_scores, 0.1);
+    if (explored.chosen != 3 || explored.epsilon != 0.1 || explored.legal.size() != q_scores.size())
+        return score_fail("epsilon choice dropped a legal score");
+    if (explored.legal.back().action != 3 || !near(explored.legal.back().value, q_scores.back()))
+        return score_fail("epsilon choice rewrote the taken action's score");
+    bool saw_illegal = false;
+    for (const auto& item : explored.legal)
+        if (item.action == 1) saw_illegal = true;
+    if (saw_illegal) return score_fail("q trace listed an illegal action");
+
+    std::vector<double> short_scores{1.0};
+    auto broken = make_action_trace("q_lin@4", 1, 0, 1, legal, 0, ActionScoreKind::QValue, &short_scores, 0.0);
+    if (broken.kind != ActionScoreKind::Undefined || broken.legal[0].defined)
+        return score_fail("a short score list was treated as defined");
+
+    const std::vector<int> prior_legal{0, 2};
+    auto checklist = make_action_trace("random_legal@0", 3, 0, 1, prior_legal, 2, ActionScoreKind::Undefined,
+                                       nullptr, 0.0);
+    if (checklist.kind != ActionScoreKind::Undefined || checklist.chosen != 2 || checklist.legal.size() != 2 ||
+        checklist.legal[0].defined || checklist.legal[1].defined || checklist.checkpoint != "random_legal@0")
+        return score_fail("undefined policy invented scores");
+
+    MacroEnv env(11, 60, 0.5, false, mechanics);
+    const int tick = env.sim.tick;
+    const int player = env.pol.player;
+    const int map_seed = env.sim.seed;
+    auto live_legal = env.legal_indices();
+    if (live_legal.empty() || map_seed != 11 || player != 1)
+        return score_fail("live decision is missing its seed, player, or legal actions");
+    std::vector<double> live_scores(live_legal.size());
+    for (size_t j = 0; j < live_legal.size(); ++j) live_scores[j] = static_cast<double>(live_legal[j]);
+    const int chosen = live_legal.back();
+    auto live = make_action_trace("checklist@0", map_seed, tick, player, live_legal, chosen,
+                                  ActionScoreKind::QValue, &live_scores, 0.0);
+    if (live.map_seed != 11 || live.game_tick != tick || live.player != player || live.chosen != chosen ||
+        live.legal.size() != live_legal.size())
+        return score_fail("live trace dropped the decision context");
+    for (size_t j = 0; j < live_legal.size(); ++j) {
+        if (live.legal[j].action != live_legal[j] || !live.legal[j].defined ||
+            !near(live.legal[j].value, static_cast<double>(live_legal[j])))
+            return score_fail("live scores are not aligned with the legal actions");
+    }
+    const int width = static_cast<int>(macro_action_names().size());
+    for (int action = 0; action < width; ++action) {
+        const bool allowed = std::find(live_legal.begin(), live_legal.end(), action) != live_legal.end();
+        bool recorded = false;
+        for (const auto& item : live.legal)
+            if (item.action == action) recorded = true;
+        if (allowed != recorded) return score_fail("live legal mask does not match the recorded actions");
+    }
+
+    std::cout << "action scores cover " << live_legal.size() << " legal actions at seed " << map_seed
+              << " tick " << tick << " player " << player << "\n";
+    return 0;
+}
+
+// Each completed Town Center owns the production and research queued there.
+// An unfinished center, another player's center, and a non-center queue do not count as busy.
+// v1 still reports only whether the primary center's queue is nonempty.
+static int test_town_center_queues(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
+    Player& player = sim.players[1];
+    const int primary_id = player.tc_id;
+    const Building* primary = sim.world.buildings.get(primary_id);
+    if (!primary || !primary->complete() || sim.completed_town_centers(1) != 1 || sim.busy_town_centers(1) != 0 ||
+        !player.queue.empty()) {
+        std::cerr << "town queues: expected one idle primary Town Center\n";
+        return 1;
+    }
+
+    auto place = [&](const std::string& kind, int w, int h, int owner, double progress, bool need_spawn) {
+        for (int y = 1; y < sim.world.height - h - 1; ++y) {
+            for (int x = 1; x < sim.world.width - w - 1; ++x) {
+                double dx = x - primary->position.x;
+                double dy = y - primary->position.y;
+                if (dx * dx + dy * dy < 24.0 * 24.0) continue;
+                if (!sim.world.footprint_free({double(x), double(y)}, w, h, false)) continue;
+                Building b;
+                b.id = sim.next_entity_id++;
+                b.kind = kind;
+                b.position = {double(x), double(y)};
+                b.width = w;
+                b.height = h;
+                b.owner = owner;
+                b.progress = progress;
+                b.hp = 1;
+                sim.world.buildings.set(b.id, std::move(b));
+                sim.world.invalidate();
+                if (need_spawn) {
+                    const Building* placed = sim.world.buildings.get(sim.next_entity_id - 1);
+                    bool open = false;
+                    for (Point pt : adjacent_tiles(building_tiles(*placed))) {
+                        int tx = static_cast<int>(pt.x), ty = static_cast<int>(pt.y);
+                        if (sim.world.in_bounds_xy(tx, ty) && !sim.world.blocked_at(tx, ty)) open = true;
+                    }
+                    if (!open) {
+                        sim.world.buildings.erase(sim.next_entity_id - 1);
+                        sim.world.invalidate();
+                        continue;
+                    }
+                }
+                return sim.next_entity_id - 1;
+            }
+        }
+        return -1;
+    };
+
+    const int extra = place("town_center", 4, 4, 1, 1, true);
+    const int foundation = place("town_center", 4, 4, 1, 0, false);
+    const int enemy = place("town_center", 4, 4, 2, 1, false);
+    const int house = place("house", 2, 2, 1, 1, false);
+    if (extra < 0 || foundation < 0 || enemy < 0 || house < 0) {
+        std::cerr << "town queues: could not place the fixture buildings\n";
+        return 1;
+    }
+    if (player.tc_id != primary_id || sim.completed_town_centers(1) != 2 || sim.busy_town_centers(1) != 0) {
+        std::cerr << "town queues: completed count includes an unfinished or enemy center\n";
+        return 1;
+    }
+    player.town_queues[foundation].push_back(ProdItem{"villager", 10});
+    player.side_queue.push_back(ProdItem{"wheelbarrow", 10});
+    if (sim.busy_town_centers(1) != 0) {
+        std::cerr << "town queues: an unfinished center or a side queue counted as busy\n";
+        return 1;
+    }
+    player.town_queues.erase(foundation);
+    player.side_queue.clear();
+
+    player.stock[static_cast<int>(Resource::Food)] = 500;
+    player.stock[static_cast<int>(Resource::Gold)] = 200;
+    if (sim.queue_villager_at(1, foundation) || sim.queue_villager_at(1, enemy) ||
+        player.stock[static_cast<int>(Resource::Food)] != 500) {
+        std::cerr << "town queues: refused centers must not take payment\n";
+        return 1;
+    }
+
+    MacroEnv env(7000, 600, 0.5, false, mechanics);
+    auto v1_primary_flag = [&](Simulation& source) {
+        env.sim = source;
+        std::vector<double> features = macro_features(env);
+        if (features.size() != 27) return -1.0;
+        return features[23];
+    };
+    if (v1_primary_flag(sim) != 0) {
+        std::cerr << "town queues: v1 primary flag should start clear\n";
+        return 1;
+    }
+
+    const int pop_before = sim.population(1);
+    const int villagers_before = static_cast<int>(sim.villagers.order.size());
+    if (!sim.queue_villager(1) || player.queue.size() != 1 || !player.town_queues.empty()) {
+        std::cerr << "town queues: the primary order still uses the primary queue\n";
+        return 1;
+    }
+    if (!sim.queue_villager_at(1, extra) || player.town_queues[extra].size() != 1 || player.queue.size() != 1) {
+        std::cerr << "town queues: the second center did not keep its own villager\n";
+        return 1;
+    }
+    if (sim.pop_reserved(1) != pop_before + 2 || sim.busy_town_centers(1) != 2 || sim.completed_town_centers(1) != 2 ||
+        v1_primary_flag(sim) != 1) {
+        std::cerr << "town queues: two busy centers collapsed into the primary flag\n";
+        return 1;
+    }
+    player.queue.front().remaining = 10;
+    player.town_queues[extra].front().remaining = 10;
+    const double idle_before = player.tc_idle_seconds;
+    sim.step();
+    if (player.queue.size() != 1 || player.town_queues[extra].size() != 1 ||
+        player.queue.front().remaining != 9.5 || player.town_queues[extra].front().remaining != 9.5 ||
+        player.tc_idle_seconds != idle_before || static_cast<int>(sim.villagers.order.size()) != villagers_before) {
+        std::cerr << "town queues: the two centers did not train in parallel\n";
+        return 1;
+    }
+    if (sim.pop_cap(1) < pop_before + 2) {
+        std::cerr << "town queues: housing cannot receive both villagers\n";
+        return 1;
+    }
+    player.queue.front().remaining = 0.2;
+    player.town_queues[extra].front().remaining = 0.2;
+    std::vector<int> known = sim.villagers.order;
+    sim.step();
+    if (!player.queue.empty() || player.town_queues.count(extra) || sim.busy_town_centers(1) != 0 ||
+        static_cast<int>(sim.villagers.order.size()) != villagers_before + 2) {
+        std::cerr << "town queues: both villagers should finish on the same step\n";
+        return 1;
+    }
+    const Building* extra_b = sim.world.buildings.get(extra);
+    auto near_center = [](Point p, const Building& b) {
+        double dx = p.x - b.center().x;
+        double dy = p.y - b.center().y;
+        return dx * dx + dy * dy <= 64;
+    };
+    int near_primary = 0, near_extra = 0;
+    for (int id : sim.villagers.order) {
+        if (std::find(known.begin(), known.end(), id) != known.end()) continue;
+        const Villager* v = sim.villagers.get(id);
+        if (!v) return 1;
+        if (near_center(v->position, *primary)) ++near_primary;
+        if (near_center(v->position, *extra_b)) ++near_extra;
+    }
+    if (near_primary != 1 || near_extra != 1) {
+        std::cerr << "town queues: a villager appeared beside the wrong Town Center\n";
+        return 1;
+    }
+
+    const double gold_before_loom = player.stock[static_cast<int>(Resource::Gold)];
+    if (!sim.queue_research_at("loom", 1, extra) || player.queue.size() != 0 || player.town_queues[extra].size() != 1 ||
+        sim.busy_town_centers(1) != 1 || sim.completed_town_centers(1) != 2 || v1_primary_flag(sim) != 0) {
+        std::cerr << "town queues: research at the second center should leave the primary idle\n";
+        return 1;
+    }
+    const double idle_at_loom = player.tc_idle_seconds;
+    player.town_queues[extra].front().remaining = 10;
+    sim.step();
+    if (player.town_queues[extra].front().remaining != 9.5 || player.tc_idle_seconds != idle_at_loom + sim.tick_seconds) {
+        std::cerr << "town queues: primary idle time should keep moving while only the other center works\n";
+        return 1;
+    }
+    if (sim.queue_research("loom", 1) || player.stock[static_cast<int>(Resource::Gold)] != gold_before_loom - sim.mechanics["research"]["loom"]["cost"]["gold"].n) {
+        std::cerr << "town queues: loom was paid twice\n";
+        return 1;
+    }
+    player.town_queues[extra].front().remaining = 0.2;
+    sim.step();
+    if (player.techs.count("loom") != 1 || player.town_queues.count(extra) || sim.busy_town_centers(1) != 0 ||
+        sim.completed_town_centers(1) != 2) {
+        std::cerr << "town queues: loom should finish at its own center\n";
+        return 1;
+    }
+    std::cout << "each Town Center trains and researches on its own queue\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -2692,10 +3851,17 @@ int main(int argc, char** argv) {
     }
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
+    if (cmd == "dropoff-access" && argc == 3) return test_dropoff_access(argv[2]);
     if (cmd == "map-particles" && argc == 3) return test_map_particles(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
+    if (cmd == "search-cells" && argc == 3) return test_search_value_cells(argv[2]);
+    if (cmd == "expectimax" && argc == 3) return test_shallow_expectimax(argv[2]);
     if (cmd == "pomcp-scout") return test_pomcp_scout();
+    if (cmd == "opening-scout" && argc == 3) return test_opening_scout_sweep(argv[2]);
+    if (cmd == "action-scores" && argc == 3) return test_action_scores(argv[2]);
+    if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
+    if (cmd == "mcts-visits") return test_mcts_edge_visits();
     return 2;
 }

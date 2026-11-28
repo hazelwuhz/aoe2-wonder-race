@@ -3,7 +3,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iostream>
 #include <memory>
+#include <optional>
 #include <random>
 #include <set>
 #include <tuple>
@@ -78,6 +80,9 @@ static bool research_if_ready(Simulation& sim, const std::string& name, int play
     if (p.techs.count(name)) return false;
     for (auto& it : p.queue)
         if (it.kind == name) return false;
+    for (const auto& kv : p.town_queues)
+        for (const auto& it : kv.second)
+            if (it.kind == name) return false;
     for (auto& it : p.side_queue)
         if (it.kind == name) return false;
     if (sim.mechanics["research"].has(name) && !sim.can_afford(sim.research_cost(name, player), player)) return false;
@@ -861,6 +866,20 @@ std::vector<Point> Policy::waypoints(Simulation& sim) {
                 if (p.x >= 0 && p.x <= w - 1 && p.y >= 0 && p.y <= h - 1) pts.push_back(p);
             }
             r += 9;
+        }
+    } else if (scout_mode == "sweep") {
+        // Lawn mower from policies.py. Rows every 8 tiles, nearest the Town Center first.
+        // Columns every 12 tiles, reversing each row. Map size and the Town Center only.
+        std::vector<int> rows;
+        for (int y = 4; y < h - 3; y += 8) rows.push_back(y);
+        std::stable_sort(rows.begin(), rows.end(), [&](int a, int b) {
+            return std::abs(a - tc.y) < std::abs(b - tc.y);
+        });
+        for (size_t k = 0; k < rows.size(); ++k) {
+            std::vector<int> xs;
+            for (int x = 2; x < w - 2; x += 12) xs.push_back(x);
+            if (k % 2) std::reverse(xs.begin(), xs.end());
+            for (int x : xs) pts.push_back({static_cast<double>(x), static_cast<double>(rows[k])});
         }
     }
     return pts;
@@ -4783,6 +4802,144 @@ std::vector<double> macro_features(MacroEnv& env) {
     };
 }
 
+const std::vector<const char*>& dropoff_access_feature_names() {
+    static const std::vector<const char*> names = {
+        "food_workers", "food_unreachable", "food_dropoff_mean", "food_dropoff_median", "food_dropoff_p90",
+        "wood_workers", "wood_unreachable", "wood_dropoff_mean", "wood_dropoff_median", "wood_dropoff_p90",
+        "gold_workers", "gold_unreachable", "gold_dropoff_mean", "gold_dropoff_median", "gold_dropoff_p90",
+        "stone_workers", "stone_unreachable", "stone_dropoff_mean", "stone_dropoff_median", "stone_dropoff_p90",
+    };
+    return names;
+}
+
+static int access_group(const std::string& kind) {
+    if (kind == "wood") return 1;
+    if (kind == "gold") return 2;
+    if (kind == "stone") return 3;
+    if (kind == "sheep" || kind == "boar" || kind == "deer" || kind == "berries" || kind == "farm" || kind == "fish")
+        return 0;
+    return -1;
+}
+
+static bool building_drops(const Simulation& sim, const std::string& building, const std::string& resource) {
+    const Json& spec = sim.mechanics["buildings"][building];
+    if (!spec.has("dropoff")) return false;
+    for (const Json& item : spec["dropoff"].a)
+        if (item.s == resource) return true;
+    return false;
+}
+
+// Shortest deposit walk. Fog uses explored tiles only, so an unseen shortcut
+// cannot change the distance when its hidden terrain changes.
+static std::optional<double> dropoff_walk(Simulation& sim, const Villager& villager, const std::string& resource,
+                                          const std::vector<uint8_t>* unseen) {
+    double best = 1e300;
+    for (int id : sim.world.buildings.order) {
+        const Building* building = sim.world.buildings.get(id);
+        if (!building || building->owner != villager.owner || !building->complete()) continue;
+        if (!building_drops(sim, building->kind, resource)) continue;
+        const double x0 = building->position.x, y0 = building->position.y;
+        const double x1 = x0 + building->width - 1, y1 = y0 + building->height - 1;
+        const Point edge = closest_on_tiles(villager.position, x0, y0, x1, y1);
+        if (sim.drop_edge >= 0) {
+            if (dist(villager.position, edge) <= sim.drop_edge + 1e-9) return 0.0;
+        } else {
+            for (Point tile : building_tiles(*building))
+                if (dist(villager.position, tile) <= 1.5) return 0.0;
+        }
+        std::vector<Point> path = find_path(sim.world, villager.position, adjacent_tiles(building_tiles(*building)), -1, unseen);
+        if (path.empty()) continue;
+        if (sim.drop_edge >= 0) {
+            const Point stand = path.back();
+            const Point fin = approach_point(stand, closest_on_tiles(stand, x0, y0, x1, y1), sim.drop_edge * 0.5);
+            if (fin.x != stand.x || fin.y != stand.y) path.push_back(fin);
+        }
+        double distance = 0;
+        Point previous = villager.position;
+        for (Point next : path) {
+            distance += dist(previous, next);
+            previous = next;
+        }
+        best = std::min(best, distance);
+    }
+    if (!(best < 1e299)) return std::nullopt;
+    return best;
+}
+
+static double access_median(std::vector<double> values) {
+    if (values.empty()) return 0;
+    std::sort(values.begin(), values.end());
+    const int n = static_cast<int>(values.size());
+    if (n % 2) return values[n / 2];
+    return 0.5 * (values[n / 2 - 1] + values[n / 2]);
+}
+
+static double access_p90(std::vector<double> values) {
+    if (values.empty()) return 0;
+    std::sort(values.begin(), values.end());
+    const int n = static_cast<int>(values.size());
+    const int rank = std::max(1, static_cast<int>(std::ceil(0.9 * n)));
+    return values[std::min(rank, n) - 1];
+}
+
+std::vector<double> dropoff_access_features(Simulation& sim, int player) {
+    const std::vector<const char*>& names = dropoff_access_feature_names();
+    std::vector<double> out(names.size(), 0);
+    if (player <= 0 || player >= static_cast<int>(sim.players.size())) return out;
+    const Player& owner = sim.players[player];
+    std::vector<uint8_t> unseen_tiles;
+    const std::vector<uint8_t>* unseen = nullptr;
+    if (sim.fog_enabled && !owner.fog.explored.empty()) {
+        unseen_tiles.assign(static_cast<size_t>(sim.world.width * sim.world.height), 1);
+        const int n = std::min(static_cast<int>(unseen_tiles.size()), static_cast<int>(owner.fog.explored.size()));
+        for (int i = 0; i < n; ++i)
+            if (owner.fog.explored[i]) unseen_tiles[i] = 0;
+        unseen = &unseen_tiles;
+    }
+    struct Group {
+        int workers = 0;
+        int unreachable = 0;
+        std::vector<double> reachable;
+    };
+    Group groups[4];
+    for (int id : sim.villagers.order) {
+        const Villager* villager = sim.villagers.get(id);
+        if (!villager || villager->owner != player) continue;
+        const ResourceNode* target = nullptr;
+        if ((villager->mode == VMode::WalkResource || villager->mode == VMode::Gather || villager->mode == VMode::Return) &&
+            villager->target_id >= 0)
+            target = sim.world.resources.get(villager->target_id);
+        const ResourceNode* resume =
+            villager->resume_resource_id >= 0 ? sim.world.resources.get(villager->resume_resource_id) : nullptr;
+        bool counted[4] = {};
+        for (const ResourceNode* node : {target, resume}) {
+            if (!node) continue;
+            const int group = access_group(node->kind);
+            if (group < 0 || counted[group]) continue;
+            counted[group] = true;
+            Group& stats = groups[group];
+            ++stats.workers;
+            if (const std::optional<double> distance = dropoff_walk(sim, *villager, node->kind, unseen))
+                stats.reachable.push_back(*distance);
+            else
+                ++stats.unreachable;
+        }
+    }
+    for (int group = 0; group < 4; ++group) {
+        const Group& stats = groups[group];
+        const int base = group * 5;
+        out[base] = stats.workers;
+        out[base + 1] = stats.unreachable;
+        if (stats.reachable.empty()) continue;
+        double sum = 0;
+        for (double distance : stats.reachable) sum += distance;
+        out[base + 2] = sum / static_cast<double>(stats.reachable.size());
+        out[base + 3] = access_median(stats.reachable);
+        out[base + 4] = access_p90(stats.reachable);
+    }
+    return out;
+}
+
 std::string Policy::prior_action(Simulation& sim) {
     int n = static_cast<int>(vils(sim).size());
     Player& p = pl(sim);
@@ -5059,13 +5216,27 @@ static int ucb_pick(const MctsNode& node, double c) {
     return best;
 }
 
+struct MctsEdge {
+    MctsNode* node;
+    int action;
+    double reward;
+};
+
+// Credit the child reached by each edge once. Also incrementing the parent
+// gives an intermediate node a second visit for the same traversal, while its
+// return is stored only once, so the mean and the UCB bonus shrink with depth.
+static void backup_mcts(const std::vector<MctsEdge>& path, double tail) {
+    double running = tail;
+    for (auto it = path.rbegin(); it != path.rend(); ++it) {
+        running += it->reward;
+        MctsNode* child = it->node->child(it->action);
+        child->n += 1;
+        child->total += running;
+    }
+}
+
 static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root) {
-    struct Rec {
-        MctsNode* node;
-        int action;
-        double reward;
-    };
-    std::vector<Rec> path;
+    std::vector<MctsEdge> path;
     MctsNode* node = &root;
     int depth = 0;
     double ret = 0;
@@ -5105,23 +5276,47 @@ static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root)
     }
     double tail = 0;
     if (!env.done) tail = env.run_prior(t_root + search.lookahead);
-    // Each edge is updated once: credit the child node reached by that edge.
-    // The parent's visit count is NOT incremented here; only the traversed child is.
-    // Root visit count stays at sum of its children's visits (implicit).
-    double running = tail;
-    for (auto it = path.rbegin(); it != path.rend(); ++it) {
-        running += it->reward;
-        MctsNode* child = it->node->child(it->action);
-        child->n += 1;
-        child->total += running;
-    }
+    backup_mcts(path, tail);
     (void)ret;
+}
+
+int test_mcts_edge_visits() {
+    // One root→A→B traversal. A pays 0, B pays 3, and the rollout adds 7.
+    // Each node stores one visit and the return from its own action onward.
+    // The root is not an edge destination, so its counter stays at zero.
+    MctsNode root;
+    auto a_node = std::make_unique<MctsNode>();
+    auto b_node = std::make_unique<MctsNode>();
+    MctsNode* a = a_node.get();
+    MctsNode* b = b_node.get();
+    root.children.emplace_back(0, std::move(a_node));
+    a->children.emplace_back(1, std::move(b_node));
+    const std::vector<MctsEdge> path{{&root, 0, 0.0}, {a, 1, 3.0}};
+    backup_mcts(path, 7.0);
+    if (root.n != 0 || a->n != 1 || b->n != 1 || a->total != 10.0 || b->total != 10.0) {
+        std::cerr << "one traversal counted an edge twice\n";
+        return 1;
+    }
+    backup_mcts(path, 7.0);
+    if (root.n != 0 || a->n != 2 || b->n != 2 || a->total != 20.0 || b->total != 20.0 ||
+        a->total / a->n != 10.0) {
+        std::cerr << "a second traversal changed the mean\n";
+        return 1;
+    }
+    std::cout << "mcts backup counts each edge once\n";
+    return 0;
 }
 
 Mcts::Mcts(int sims, uint32_t seed) : n_sims(sims), rng(static_cast<long long>(seed)) {}
 
-int Mcts::choose(MacroEnv& env) {
-    if (n_sims <= 0) return env.prior_index();
+int Mcts::choose(MacroEnv& env) { return choose_pick(env).action; }
+
+MctsPick Mcts::choose_pick(MacroEnv& env) {
+    MctsPick pick;
+    if (n_sims <= 0) {
+        pick.action = env.prior_index();
+        return pick;
+    }
     MctsNode root;
     root.untried = env.legal_indices();
     rng.shuffle(root.untried);
@@ -5131,7 +5326,10 @@ int Mcts::choose(MacroEnv& env) {
         root.untried.erase(it);
         root.untried.insert(root.untried.begin(), prior);
     }
-    if (root.untried.size() == 1 && root.children.empty()) return root.untried[0];
+    if (root.untried.size() == 1 && root.children.empty()) {
+        pick.action = root.untried[0];
+        return pick;
+    }
     double t_root = env.sim.time;
     for (int i = 0; i < n_sims; ++i) {
         MacroEnv copy = env;
@@ -5148,7 +5346,11 @@ int Mcts::choose(MacroEnv& env) {
             best = kv.first;
         }
     }
-    return best;
+    pick.action = best;
+    pick.visits = best_n < 0 ? 0 : best_n;
+    pick.mean = best_mean;
+    pick.searched = true;
+    return pick;
 }
 
 }  // namespace aoe

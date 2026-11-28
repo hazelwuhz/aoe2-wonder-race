@@ -196,7 +196,7 @@ BEHAVIOR = {
     "rebalance_carry_limit": "A villager carrying at least this much is not rebalanced.",
     "hunt_vs_berry": "group_order reads only whether the value is greater than 0.5.",
     "deer_push_distance": "The scout push uses this distance. assign_meat skips a live deer beyond 6 tiles while deer_push is on, and beyond 16 tiles in either case.",
-    "scout_mode": "waypoints adds points only for spiral. sweep still starts the opening explore with an empty route. stay skips that opening.",
+    "scout_mode": "spiral adds rings every 9 tiles around the Town Center. sweep adds rows every 8 tiles from y=4, nearest the Town Center first, with columns every 12 tiles from x=2 and the direction reversed on alternate rows. stay skips that opening. The points use the map size and Town Center, not hidden terrain.",
     "scout_then": "The only read is scout_then != push_deer inside distant_deer. herd_sheep, harass, and idle are the same behavior.",
     "priority": "group_order also recognizes the names hunt and boar. Those strings are not labels of this coordinate.",
     "sell_food_for_age_gold": "A nonzero value sells one food lot when gold is below 200 and food is at least 200.",
