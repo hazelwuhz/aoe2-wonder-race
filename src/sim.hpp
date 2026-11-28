@@ -279,8 +279,14 @@ public:
     bool can_afford(const Json& cost, int player) const;
     bool queue_villager(int player);
     bool queue_villager_impl(int player);
+    bool queue_villager_at(int player, int building_id);
+    bool queue_villager_at_impl(int player, int building_id);
     bool queue_research(const std::string& name, int player);
-    bool queue_research_impl(const std::string& name, int player);
+    bool queue_research_at(const std::string& name, int player, int building_id);
+    bool queue_research_impl(const std::string& name, int player, int building_id = 0);
+    // Completed owned Town Centers, and how many of those have production or research in their own queue.
+    int completed_town_centers(int player) const;
+    int busy_town_centers(int player) const;
     bool queue_monk(int player);
     bool queue_monk_impl(int player);
     bool queue_feudal_age(int player) { return queue_research("feudal_age", player); }
@@ -391,6 +397,9 @@ private:
     void kill_animal(ResourceNode& node, int killer);
     void hit_animal(ResourceNode& node, double base, int attacker_id, bool has_pos, Point attacker_pos);
     void advance_queue(int pid, double dt);
+    void advance_owned_town_queue(int pid, int building_id, std::vector<ProdItem>& q, double dt);
+    void adopt_primary_town(int owner, int building_id);
+    bool enqueue_villager(int player, int building_id);
     void advance_dock_queue(int pid, double dt);
     void ship_toward(Unit& unit, Point goal, double speed, double dt);
     void advance_ship(Unit& unit, double dt);
@@ -401,7 +410,7 @@ private:
     Building* closest_market(int owner, Point point);
     bool cart_arrived(const Unit& unit, Point goal) const;
     void follow_trade_path(Unit& unit, Point goal, double speed, double dt);
-    void finish_research(const std::string& name, int pid);
+    void finish_research(const std::string& name, int pid, int building_id = -1);
     void advance_animals(double dt);
     void boar_ai(ResourceNode& node, double dt);
     void boar_deaggro(ResourceNode& node);
@@ -434,7 +443,8 @@ private:
     std::vector<std::tuple<double, double, double>> los_sources(int pid) const;
     double hunt_range() const;
     bool footprint_blocked_by_enemy(Point origin, int w, int h, int owner) const;
-    std::vector<Point> free_tiles_near_tc(int pid) ;
+    std::vector<Point> free_tiles_near(const Building& building);
+    std::vector<Point> free_tiles_near_tc(int pid);
 };
 
 }  // namespace aoe

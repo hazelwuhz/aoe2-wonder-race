@@ -152,12 +152,18 @@ static void select_observation_v2() {
     feature_count = static_cast<int>(feature_names.size());
 }
 
+static void select_observation_v3() {
+    select_observation_v2();
+    observation_version = "v3";
+    for (const char* name : dropoff_access_feature_names()) feature_names.push_back(name);
+    feature_count = static_cast<int>(feature_names.size());
+}
+
 static std::vector<double> observation(MacroEnv& env) {
     auto values = macro_features(env);
     if (feature_count == static_cast<int>(feature_names_v1.size())) return values;
     auto& sim = env.sim;
     std::fill(values.begin() + 18, values.begin() + 22, 0.0);
-    int towns = 0;
     int active_ships = 0;
     for (int id : sim.world.buildings.order) {
         const auto* b = sim.world.buildings.get(id);
@@ -166,7 +172,6 @@ static std::vector<double> observation(MacroEnv& env) {
         else if (b->kind == "mill") ++values[19];
         else if (b->kind == "mining_camp") ++values[20];
         else if (b->kind == "barracks") ++values[21];
-        else if (b->kind == "town_center") ++towns;
     }
     for (int id : sim.units.order) {
         const auto* u = sim.units.get(id);
@@ -174,10 +179,10 @@ static std::vector<double> observation(MacroEnv& env) {
             ++active_ships;
     }
     values[12] = sim.workers_on(1, {"sheep"});
-    // The simulator currently runs one production queue per player. Only its
-    // owning completed Town Center can be counted as busy.
-    const Building* town = sim.tc(1);
-    values[23] = town && town->complete() && !sim.players[1].queue.empty() ? 1 : 0;
+    // Attach the primary queue to the current Town Center, then count every
+    // completed center that has its own production or research.
+    sim.tc(1);
+    values[23] = sim.busy_town_centers(1);
     if (!values[23]) values[24] = 0;
     values.pop_back();
     values.push_back(sim.workers_on(1, {"boar"}));
@@ -185,7 +190,12 @@ static std::vector<double> observation(MacroEnv& env) {
     values.push_back(sim.workers_on(1, {"stone"}));
     values.push_back(sim.workers_on(1, {"fish"}));
     values.push_back(active_ships);
-    values.push_back(towns);
+    values.push_back(sim.completed_town_centers(1));
+    if (std::string(observation_version) == "v3") {
+        for (double distance : dropoff_access_features(sim, 1)) values.push_back(distance);
+    }
+    if (static_cast<int>(values.size()) != feature_count)
+        throw std::runtime_error("observation width does not match " + std::string(observation_version));
     return values;
 }
 static constexpr int    A  = 67;      // macro_action count
@@ -1381,21 +1391,23 @@ int run_rl_train(int argc, char** argv) {
                   << "  --workers N     (default 8)\n"
                   << "  --reward-mode   cpp|fitness|combined (default combined)\n"
                   << "  --tasks FILE    task JSON\n"
-                  << "  --observations v1|v2 (default v1)\n"
+                  << "  --observations v1|v2|v3 (default v1)\n"
                   << "  --trace-inputs   record legal actions, the choice, and model scores at each eval decision\n"
                   << "  --out FILE      output JSON\n";
         return 1;
     }
 
     if (observations == "v2") select_observation_v2();
+    else if (observations == "v3") select_observation_v3();
     else if (observations != "v1") {
         std::cerr << "Unknown observation version: " << observations << '\n';
         return 1;
     }
-    if (observations == "v2" && algo == "ac_shaped") {
+    if ((observations == "v2" || observations == "v3") && algo == "ac_shaped") {
         PotentialModel model;
         if (!model.load(potential)) {
-            std::cerr << "ac_shaped with v2 requires a 32-input --potential model\n";
+            std::cerr << "ac_shaped with observation " << observations << " requires a " << feature_count
+                      << "-input --potential model\n";
             return 1;
         }
     }
