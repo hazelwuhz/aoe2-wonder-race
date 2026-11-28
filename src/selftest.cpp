@@ -1,9 +1,11 @@
+#include "map_particles.hpp"
 #include "online_ch9.hpp"
 #include "paths.hpp"
 #include "policy.hpp"
 #include "pomcp_scout.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -1687,6 +1689,447 @@ static int test_imported_town_centers(const std::string& mechanics_path) {
     return 0;
 }
 
+static Simulation access_map(const std::string& mechanics, bool fog) {
+    Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    sim.world.invalidate();
+    for (int id : sim.villagers.order) {
+        Villager* villager = sim.villagers.get(id);
+        villager->mode = VMode::Idle;
+        villager->target_id = -1;
+        villager->resume_resource_id = -1;
+        villager->path.clear();
+        villager->position = {2, 2};
+    }
+    if (fog) std::fill(sim.players[1].fog.explored.begin(), sim.players[1].fog.explored.end(), 1);
+    return sim;
+}
+
+static void add_node(Simulation& sim, int id, const char* kind, Point at) {
+    ResourceNode node;
+    node.id = id;
+    node.kind = kind;
+    node.position = at;
+    node.amount = 100;
+    node.passable = true;
+    sim.world.resources.set(id, node);
+}
+
+static void add_dropoff(Simulation& sim, int id, const char* kind, Point at, int owner, bool complete) {
+    Building building;
+    building.id = id;
+    building.kind = kind;
+    building.position = at;
+    building.width = building.height = 2;
+    building.owner = owner;
+    building.progress = complete ? 1 : 0;
+    sim.world.buildings.set(id, building);
+    sim.world.invalidate();
+}
+
+static void assign_wood(Simulation& sim, int villager_id, int node_id, Point at) {
+    Villager* villager = sim.villagers.get(villager_id);
+    villager->position = at;
+    villager->mode = VMode::Gather;
+    villager->target_id = node_id;
+    villager->resume_resource_id = -1;
+}
+
+static int test_dropoff_access(const std::string& mechanics) {
+    const auto& names = dropoff_access_feature_names();
+    if (names.size() != 20 || std::string(names[5]) != "wood_workers" || std::string(names[9]) != "wood_dropoff_p90")
+        return 1;
+    constexpr int kWorkers = 5, kUnreachable = 6, kMean = 7, kMedian = 8, kP90 = 9;
+    auto wood = [&](Simulation& sim) { return dropoff_access_features(sim, 1); };
+
+    Simulation open = access_map(mechanics, true);
+    const int width = open.world.width;
+    const int tree = open.next_entity_id++;
+    const int camp = open.next_entity_id++;
+    const int worker = open.villagers.order.front();
+    add_node(open, tree, "wood", {4, 4});
+    add_dropoff(open, camp, "lumber_camp", {16, 9}, 1, true);
+    assign_wood(open, worker, tree, {8, 10});
+    for (int y = 0; y < open.world.height; ++y) open.world.water[y * width + 12] = 1;
+    open.world.water[10 * width + 12] = 0;
+    open.world.water[40 * width + 12] = 0;
+    open.world.invalidate();
+
+    const int shortcut = 10 * width + 12;
+    Simulation hidden_land = open;
+    hidden_land.players[1].fog.explored[shortcut] = 0;
+    Simulation hidden_water = hidden_land;
+    hidden_water.world.water[shortcut] = 1;
+    hidden_water.world.invalidate();
+    Simulation seen_water = open;
+    seen_water.world.water[shortcut] = 1;
+    seen_water.world.invalidate();
+    Simulation full_land = open;
+    full_land.fog_enabled = false;
+    Simulation full_water = seen_water;
+    full_water.fog_enabled = false;
+
+    const auto seen_land = wood(open);
+    const auto unseen_land = wood(hidden_land);
+    const auto unseen_water = wood(hidden_water);
+    const auto blocked = wood(seen_water);
+    const auto true_land = wood(full_land);
+    const auto true_water = wood(full_water);
+    auto close = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+    if (seen_land[kWorkers] != 1 || seen_land[kUnreachable] != 0 || !(seen_land[kMean] > 0) ||
+        !close(seen_land[kMean], seen_land[kMedian]) || !close(seen_land[kMean], seen_land[kP90])) {
+        std::cerr << "drop-off access: explored shortcut should be one finite route\n";
+        return 1;
+    }
+    if (!close(true_land[kMean], seen_land[kMean]) || !(true_land[kMean] < true_water[kMean]) ||
+        !close(true_water[kMean], blocked[kMean])) {
+        std::cerr << "drop-off access: full vision should use the true shortcut\n";
+        return 1;
+    }
+    if (!close(unseen_land[kMean], unseen_water[kMean]) || !close(unseen_land[kMean], blocked[kMean]) ||
+        !(seen_land[kMean] < unseen_land[kMean])) {
+        std::cerr << "drop-off access: hidden land and hidden water changed the route\n";
+        return 1;
+    }
+
+    Simulation sealed = open;
+    sealed.world.water[shortcut] = 1;
+    sealed.world.water[40 * width + 12] = 1;
+    sealed.world.invalidate();
+    const auto none = wood(sealed);
+    if (none[kWorkers] != 1 || none[kUnreachable] != 1 || none[kMean] != 0 || none[kMedian] != 0 || none[kP90] != 0) {
+        std::cerr << "drop-off access: a sealed route should stay out of the distance summaries\n";
+        return 1;
+    }
+
+    Simulation clear = access_map(mechanics, false);
+    const int near_id = clear.villagers.order[0];
+    const int far_id = clear.villagers.order[1];
+    const int clear_tree = clear.next_entity_id++;
+    const int clear_camp = clear.next_entity_id++;
+    add_node(clear, clear_tree, "wood", {4, 4});
+    add_dropoff(clear, clear_camp, "lumber_camp", {30, 30}, 1, true);
+    assign_wood(clear, near_id, clear_tree, {30, 26});
+    Simulation near_only = clear;
+    const double near = wood(near_only)[kMean];
+    assign_wood(clear, near_id, clear_tree, {2, 2});
+    clear.villagers.get(near_id)->mode = VMode::Idle;
+    clear.villagers.get(near_id)->target_id = -1;
+    assign_wood(clear, far_id, clear_tree, {30, 8});
+    const double far = wood(clear)[kMean];
+    assign_wood(clear, near_id, clear_tree, {30, 26});
+    const auto both = wood(clear);
+    if (!(near > 0) || !(far > near) || both[kWorkers] != 2 || both[kUnreachable] != 0 ||
+        !close(both[kMean], 0.5 * (near + far)) || !close(both[kMedian], 0.5 * (near + far)) ||
+        !close(both[kP90], far)) {
+        std::cerr << "drop-off access: mean " << both[kMean] << " median " << both[kMedian] << " p90 " << both[kP90]
+                  << " from " << near << " and " << far << "\n";
+        return 1;
+    }
+
+    Simulation idle = clear;
+    for (int id : idle.villagers.order) {
+        Villager* villager = idle.villagers.get(id);
+        villager->mode = VMode::Idle;
+        villager->target_id = -1;
+    }
+    if (wood(idle)[kWorkers] != 0) return 1;
+
+    Simulation mill = access_map(mechanics, false);
+    const int mill_tree = mill.next_entity_id++;
+    const int mill_id = mill.next_entity_id++;
+    add_node(mill, mill_tree, "wood", {4, 4});
+    add_dropoff(mill, mill_id, "mill", {16, 9}, 1, false);
+    mill.world.buildings.get(mill_id)->progress = 1;
+    assign_wood(mill, mill.villagers.order.front(), mill_tree, {8, 10});
+    if (wood(mill)[kUnreachable] != 1) {
+        std::cerr << "drop-off access: a mill is not a wood drop-off\n";
+        return 1;
+    }
+    Simulation unfinished = mill;
+    unfinished.world.buildings.get(mill_id)->kind = "lumber_camp";
+    unfinished.world.buildings.get(mill_id)->progress = 0;
+    unfinished.world.invalidate();
+    if (wood(unfinished)[kUnreachable] != 1) return 1;
+    Simulation enemy = unfinished;
+    enemy.world.buildings.get(mill_id)->progress = 1;
+    enemy.world.buildings.get(mill_id)->owner = 2;
+    enemy.world.invalidate();
+    if (wood(enemy)[kUnreachable] != 1) return 1;
+
+    Simulation gold = open;
+    const int ore = gold.next_entity_id++;
+    add_node(gold, ore, "gold", {4, 6});
+    Villager* miner = gold.villagers.get(gold.villagers.order[1]);
+    miner->position = {8, 14};
+    miner->mode = VMode::Gather;
+    miner->target_id = ore;
+    const auto mixed = wood(gold);
+    if (mixed[kWorkers] != 1 || mixed[0] != 0 || mixed[10] != 1 || mixed[11] != 1) {
+        std::cerr << "drop-off access: gold assignment leaked into wood\n";
+        return 1;
+    }
+    std::cout << "drop-off access uses explored routes and keeps unreachable workers separate\n";
+    return 0;
+}
+
+static WorldMap blank_layout(int size) {
+    WorldMap layout;
+    layout.width = size;
+    layout.height = size;
+    layout.water.assign(static_cast<size_t>(size * size), 0);
+    return layout;
+}
+
+static void put_resource(WorldMap& layout, int id, const std::string& kind, int x, int y, double amount) {
+    ResourceNode node;
+    node.id = id;
+    node.kind = kind;
+    node.position = {static_cast<double>(x), static_cast<double>(y)};
+    node.amount = amount;
+    node.alive = amount > 0;
+    node.passable = kind != "wood";
+    layout.resources.set(id, node);
+}
+
+static void remember_resource(OMap<KnownNode>& known, int id, const std::string& kind, int x, int y, double amount,
+                              bool visible) {
+    KnownNode node;
+    node.id = id;
+    node.kind = kind;
+    node.x = x;
+    node.y = y;
+    node.amount = amount;
+    node.alive = amount > 0;
+    node.visible = visible;
+    known.set(id, node);
+}
+
+static FogMap reveal_tile(int size, int x, int y) {
+    FogMap fog(size, size);
+    fog.explored[static_cast<size_t>(y * size + x)] = 1;
+    return fog;
+}
+
+static std::string static_signature(const WorldMap& layout) {
+    std::vector<std::string> rows;
+    for (int id : layout.resources.order) {
+        const ResourceNode* node = layout.resources.get(id);
+        if (!node || !map_static_kind(node->kind)) continue;
+        rows.push_back(map_canonical_kind(node->kind) + "@" + std::to_string(tile_coord(node->position.x)) + "," +
+                       std::to_string(tile_coord(node->position.y)));
+    }
+    std::sort(rows.begin(), rows.end());
+    std::string out;
+    for (const std::string& row : rows) out += row + ";";
+    return out;
+}
+
+static int test_map_particles(const std::string& mechanics_path) {
+    auto fail = [](const std::string& message) {
+        std::cerr << "map particles: " << message << "\n";
+        return 1;
+    };
+    constexpr int hidden_seed = 424242;
+    constexpr int side = 8;
+
+    WorldMap west = blank_layout(side);
+    WorldMap east = blank_layout(side);
+    put_resource(west, 1, "gold", 1, 1, 800);
+    put_resource(east, 1, "gold", 1, 1, 800);
+    put_resource(west, 2, "stone", 6, 6, 400);
+    put_resource(east, 2, "stone", 6, 7, 400);
+    put_resource(west, 3, "gold", 1, 2, 200);
+    put_resource(east, 3, "gold", 1, 2, 200);
+    WorldMap blocked = east;
+    put_resource(blocked, 4, "stone", 2, 2, 350);
+    WorldMap wooded = west;
+    put_resource(wooded, 5, "wood", 3, 3, 100);
+    WorldMap herded = west;
+    put_resource(herded, 6, "sheep", 3, 3, 100);
+    WorldMap missing = west;
+    missing.resources.erase(1);
+
+    FogMap origin = reveal_tile(side, 1, 1);
+    origin.explored[static_cast<size_t>(2 * side + 2)] = 1;
+    origin.explored[static_cast<size_t>(3 * side + 3)] = 1;
+    OMap<KnownNode> known;
+    remember_resource(known, 7, "gold", 1, 1, 800, true);
+    remember_resource(known, 8, "sheep", 3, 3, 100, true);
+    OMap<KnownNode> renamed;
+    remember_resource(renamed, hidden_seed, "gold", 1, 1, 800, true);
+    remember_resource(renamed, hidden_seed + 1, "sheep", 3, 3, 100, true);
+    WorldMap wet_corner = west;
+    wet_corner.water[static_cast<size_t>(7 * side + 7)] = 1;
+    put_resource(wet_corner, 9, "stone", 7, 6, 100);
+    const MapSight sight = map_sight_from(west, origin, known);
+    if (!(sight == map_sight_from(wet_corner, origin, renamed)))
+        return fail("sight changed with entity ids or unseen terrain");
+    if (sight.terrain[static_cast<size_t>(7 * side + 7)] != -1 || sight.terrain[static_cast<size_t>(1 * side + 1)] != 0)
+        return fail("unseen and explored terrain were confused");
+    bool leaked = false;
+    for (const SeenCluster& cluster : sight.clusters)
+        if (cluster.x == 6 || cluster.x == 7) leaked = true;
+    if (leaked || !map_sight_has(sight, 1, 1, "gold")) return fail("unseen deposit entered the sight");
+
+    OMap<KnownNode> gathered;
+    remember_resource(gathered, 11, "gold", 1, 1, 0, false);
+    remember_resource(gathered, 12, "sheep", 3, 3, 100, true);
+    const MapSight depleted = map_sight_from(west, origin, gathered);
+    if (depleted == sight || !depleted.clusters[0].depleted) return fail("depletion was not recorded");
+
+    if (!map_consistent(west, sight) || !map_consistent(east, sight) || !map_consistent(herded, sight))
+        return fail("unseen stone or a sheep tile rejected a layout");
+    if (map_consistent(blocked, sight) || map_consistent(wooded, sight) || map_consistent(missing, sight))
+        return fail("an explored tile accepted the wrong deposit");
+    if (!map_consistent(west, depleted) || map_consistent(missing, depleted))
+        return fail("a gathered deposit was treated as an empty tile");
+    MapSight sea = sight;
+    sea.terrain[static_cast<size_t>(1 * side + 1)] = 1;
+    if (map_consistent(west, sea)) return fail("explored water accepted land");
+
+    MapParticlePrior bank;
+    bank.size = side;
+    bank.players = 1;
+    bank.script = "none";
+    bank.particles.push_back(MapParticle{101, west});
+    bank.particles.push_back(MapParticle{202, east});
+    bank.particles.push_back(MapParticle{303, blocked});
+    if (bank.condition(sight) != 2) return fail("conditioning kept the wrong layouts");
+    const std::string kept = static_signature(bank.particles[0].layout);
+    if (bank.particles[0].generator_seed != 101 || kept.find("stone@6,6") == std::string::npos ||
+        kept.find("gold@1,2") == std::string::npos)
+        return fail("a survivor lost an unseen deposit");
+    if (bank.particles[1].generator_seed != 202) return fail("survivor order changed");
+    const MapBelief qmdp = map_belief(bank, sight);
+    const MapBelief pomcp = map_belief(bank, sight);
+    if (!(qmdp == pomcp) || qmdp.generator_seeds.size() != 2 || qmdp.generator_seeds[0] == hidden_seed ||
+        qmdp.generator_seeds[1] == hidden_seed)
+        return fail("solvers did not receive the same belief");
+    int gold = 0, empty_stone = 0;
+    for (const MapParticle& particle : bank.particles) {
+        gold += map_static_at(particle.layout, 1, 1, "gold") != nullptr;
+        empty_stone += map_static_at(particle.layout, 2, 2, "stone") != nullptr;
+    }
+    if (gold != 2 || empty_stone != 0) return fail("posterior on revealed tiles is not 0 or 1");
+
+    const Json mechanics = load_json_file(mechanics_path);
+    constexpr int generated = 64;
+    WorldMap hidden = generate_map(hidden_seed, generated, 1, "none", 0, mechanics);
+    const ResourceNode* revealed = nullptr;
+    const ResourceNode* far = nullptr;
+    for (int id : hidden.resources.order) {
+        const ResourceNode* node = hidden.resources.get(id);
+        if (!node || !map_static_kind(node->kind)) continue;
+        if (!revealed || node->position.x < revealed->position.x) revealed = node;
+        if (!far || node->position.x > far->position.x) far = node;
+    }
+    if (!revealed || !far || revealed->id == far->id) return fail("generated map had no separated deposits");
+    const int revealed_x = tile_coord(revealed->position.x);
+    const int revealed_y = tile_coord(revealed->position.y);
+    const int far_id = far->id;
+    const std::string revealed_kind = revealed->kind;
+    FogMap explored = reveal_tile(generated, revealed_x, revealed_y);
+    OMap<KnownNode> held_out;
+    remember_resource(held_out, hidden_seed, revealed_kind, revealed_x, revealed_y, revealed->amount, true);
+    const MapSight held_sight = map_sight_from(hidden, explored, held_out);
+    if (!map_consistent(hidden, held_sight)) return fail("true layout disagrees with its own reveal");
+    if (map_sight_has(held_sight, tile_coord(far->position.x), tile_coord(far->position.y), far->kind))
+        return fail("the held-out sight contains an unseen deposit");
+    WorldMap removed = hidden;
+    removed.resources.erase(revealed->id);
+    if (map_consistent(removed, held_sight)) return fail("dropping a revealed deposit stayed consistent");
+    WorldMap shifted = hidden;
+    ResourceNode* shifted_far = shifted.resources.get(far_id);
+    const int shifted_y = tile_coord(shifted_far->position.y) + 1 < generated ? tile_coord(shifted_far->position.y) + 1
+                                                                               : tile_coord(shifted_far->position.y) - 1;
+    shifted_far->position.y = shifted_y;
+    if (shifted_y == revealed_y && tile_coord(shifted_far->position.x) == revealed_x)
+        return fail("the unseen deposit moved onto the revealed tile");
+    if (!map_consistent(shifted, held_sight)) return fail("moving an unseen deposit changed consistency");
+
+    MapParticlePrior prior;
+    prior.size = generated;
+    prior.players = 1;
+    prior.script = "none";
+    prior.sample(mechanics, 2, 11);
+    if (prior.particles.size() != 2 || prior.particles[0].generator_seed != map_particle_seed(11, 0) ||
+        prior.particles[1].generator_seed != map_particle_seed(11, 1) ||
+        prior.particles[0].generator_seed == prior.particles[1].generator_seed ||
+        prior.particles[0].generator_seed == hidden_seed || prior.particles[1].generator_seed == hidden_seed)
+        return fail("particle seeds depend on the hidden scenario");
+    if (static_signature(prior.particles[0].layout) == static_signature(prior.particles[1].layout))
+        return fail("two generator particles were identical");
+    for (const MapParticle& particle : prior.particles) {
+        if (particle.layout.width != generated || particle.layout.option != "none" || particle.layout.has_start2)
+            return fail("generator arguments were not applied");
+        const Building* town = nullptr;
+        for (int id : particle.layout.buildings.order) {
+            const Building* building = particle.layout.buildings.get(id);
+            if (building && building->owner == 1 && building->kind == "town_center") town = building;
+        }
+        if (!town) return fail("generated layout has no Town Center");
+        for (int id : particle.layout.resources.order) {
+            const ResourceNode* node = particle.layout.resources.get(id);
+            if (node && town->covers(tile_coord(node->position.x), tile_coord(node->position.y)))
+                return fail("a deposit overlaps the Town Center");
+        }
+    }
+    MapParticlePrior repeat;
+    repeat.size = generated;
+    repeat.script = "none";
+    repeat.sample(mechanics, 2, 11);
+    if (static_signature(repeat.particles[0].layout) != static_signature(prior.particles[0].layout) ||
+        static_signature(repeat.particles[1].layout) != static_signature(prior.particles[1].layout))
+        return fail("the same sample seed redrew the layouts");
+    prior.condition(held_sight);
+    for (const MapParticle& particle : prior.particles) {
+        if (!map_consistent(particle.layout, held_sight) ||
+            !map_static_at(particle.layout, revealed_x, revealed_y, revealed_kind) ||
+            particle.generator_seed == hidden_seed)
+            return fail("a survivor contradicts the held-out reveal");
+    }
+
+    MapParticlePrior seats;
+    seats.size = generated;
+    seats.players = 2;
+    seats.script = "none";
+    seats.sample(mechanics, 1, 3);
+    if (!seats.particles[0].layout.has_start2 || seats.particles[0].generator_seed == hidden_seed)
+        return fail("two-player sampling ignored the player setup");
+    MapParticlePrior lake;
+    lake.size = generated;
+    lake.players = 1;
+    lake.script = "lake";
+    lake.sample(mechanics, 1, 9);
+    bool lake_water = false;
+    for (std::uint8_t tile : lake.particles[0].layout.water) lake_water = lake_water || tile != 0;
+    if (lake.particles[0].layout.option != "lake" || !lake_water || lake.particles[0].generator_seed == hidden_seed)
+        return fail("lake sampling ignored the map script");
+
+    MapSight open;
+    open.width = generated;
+    open.height = generated;
+    open.terrain.assign(static_cast<std::size_t>(generated * generated), -1);
+    MapParticlePrior open_prior;
+    open_prior.size = generated;
+    open_prior.script = "none";
+    if (open_prior.refill(mechanics, open, 1, 11, 1) != 1 ||
+        open_prior.particles[0].generator_seed != map_particle_seed(11, 0))
+        return fail("an unseen map rejected a generator layout");
+    MapSight water_sight = open;
+    water_sight.terrain[0] = 1;
+    MapParticlePrior dry;
+    dry.size = generated;
+    dry.script = "none";
+    if (dry.refill(mechanics, water_sight, 1, 11, 1) != 0) return fail("dry generator accepted explored water");
+
+    std::cout << "map particles keep unseen deposits and reject contradicted tiles\n";
+    return 0;
+}
+
 static int scout_fail(const std::string& message) {
     std::cerr << message << "\n";
     return 1;
@@ -2496,10 +2939,13 @@ int main(int argc, char** argv) {
     }
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
+    if (cmd == "dropoff-access" && argc == 3) return test_dropoff_access(argv[2]);
+    if (cmd == "map-particles" && argc == 3) return test_map_particles(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
     if (cmd == "pomcp-scout") return test_pomcp_scout();
     if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
+    if (cmd == "mcts-visits") return test_mcts_edge_visits();
     return 2;
 }

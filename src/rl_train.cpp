@@ -151,6 +151,13 @@ static void select_observation_v2() {
     feature_count = static_cast<int>(feature_names.size());
 }
 
+static void select_observation_v3() {
+    select_observation_v2();
+    observation_version = "v3";
+    for (const char* name : dropoff_access_feature_names()) feature_names.push_back(name);
+    feature_count = static_cast<int>(feature_names.size());
+}
+
 static std::vector<double> observation(MacroEnv& env) {
     auto values = macro_features(env);
     if (feature_count == static_cast<int>(feature_names_v1.size())) return values;
@@ -183,6 +190,11 @@ static std::vector<double> observation(MacroEnv& env) {
     values.push_back(sim.workers_on(1, {"fish"}));
     values.push_back(active_ships);
     values.push_back(sim.completed_town_centers(1));
+    if (std::string(observation_version) == "v3") {
+        for (double distance : dropoff_access_features(sim, 1)) values.push_back(distance);
+    }
+    if (static_cast<int>(values.size()) != feature_count)
+        throw std::runtime_error("observation width does not match " + std::string(observation_version));
     return values;
 }
 static constexpr int    A  = 67;      // macro_action count
@@ -1318,21 +1330,23 @@ int run_rl_train(int argc, char** argv) {
                   << "  --workers N     (default 8)\n"
                   << "  --reward-mode   cpp|fitness|combined (default combined)\n"
                   << "  --tasks FILE    task JSON\n"
-                  << "  --observations v1|v2 (default v1)\n"
+                  << "  --observations v1|v2|v3 (default v1)\n"
                   << "  --trace-inputs   save observation and action at each evaluation decision\n"
                   << "  --out FILE      output JSON\n";
         return 1;
     }
 
     if (observations == "v2") select_observation_v2();
+    else if (observations == "v3") select_observation_v3();
     else if (observations != "v1") {
         std::cerr << "Unknown observation version: " << observations << '\n';
         return 1;
     }
-    if (observations == "v2" && algo == "ac_shaped") {
+    if ((observations == "v2" || observations == "v3") && algo == "ac_shaped") {
         PotentialModel model;
         if (!model.load(potential)) {
-            std::cerr << "ac_shaped with v2 requires a 32-input --potential model\n";
+            std::cerr << "ac_shaped with observation " << observations << " requires a " << feature_count
+                      << "-input --potential model\n";
             return 1;
         }
     }
