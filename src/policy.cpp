@@ -5120,8 +5120,14 @@ static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root)
 
 Mcts::Mcts(int sims, uint32_t seed) : n_sims(sims), rng(static_cast<long long>(seed)) {}
 
-int Mcts::choose(MacroEnv& env) {
-    if (n_sims <= 0) return env.prior_index();
+int Mcts::choose(MacroEnv& env) { return choose_pick(env).action; }
+
+MctsPick Mcts::choose_pick(MacroEnv& env) {
+    MctsPick pick;
+    if (n_sims <= 0) {
+        pick.action = env.prior_index();
+        return pick;
+    }
     MctsNode root;
     root.untried = env.legal_indices();
     rng.shuffle(root.untried);
@@ -5131,7 +5137,10 @@ int Mcts::choose(MacroEnv& env) {
         root.untried.erase(it);
         root.untried.insert(root.untried.begin(), prior);
     }
-    if (root.untried.size() == 1 && root.children.empty()) return root.untried[0];
+    if (root.untried.size() == 1 && root.children.empty()) {
+        pick.action = root.untried[0];
+        return pick;
+    }
     double t_root = env.sim.time;
     for (int i = 0; i < n_sims; ++i) {
         MacroEnv copy = env;
@@ -5148,7 +5157,11 @@ int Mcts::choose(MacroEnv& env) {
             best = kv.first;
         }
     }
-    return best;
+    pick.action = best;
+    pick.visits = best_n < 0 ? 0 : best_n;
+    pick.mean = best_mean;
+    pick.searched = true;
+    return pick;
 }
 
 }  // namespace aoe

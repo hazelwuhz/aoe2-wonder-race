@@ -5,8 +5,10 @@
 #include "pomcp_scout.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -2548,6 +2550,164 @@ static int test_open_loop_sequences() {
     return 0;
 }
 
+// Issue #40 on one constructed decision. The hand-written leaf is
+// macro_score_state. Checklist continuation is prior_index. Uniform legal
+// continuation is the exact mean over the successor's legal actions; the
+// engine has no uniform rollout. UCT is the existing Mcts backup, which is
+// the MacroEnv return, not the hand-written score. Shallow expectimax, PUCT,
+// a frozen actor, a fitted leaf, a learned critic, and editor-map games are
+// not run. The 119-coordinate prior is not modified.
+static int test_search_value_cells(const std::string& mechanics) {
+    MacroEnv env(3, 1800, 1.0, true, mechanics);
+    env.interval = 1;
+    env.sim.fog_enabled = false;
+    env.pol.initialized = true;
+    env.pol.go_wonder = false;
+    Player& player = env.sim.players[1];
+    player.age = "dark";
+    player.stock[(int)Resource::Food] = 0;
+    player.stock[(int)Resource::Wood] = 0;
+    player.stock[(int)Resource::Gold] = 0;
+    player.stock[(int)Resource::Stone] = 5000;
+    player.queue.clear();
+    player.techs.erase("imperial_age");
+    const Json& trade = env.sim.mechanics["extensions"]["market_trade"];
+    env.sim.market_price["stone"] = trade["ceiling"].n;
+
+    Building market;
+    market.id = env.sim.next_entity_id++;
+    market.kind = "market";
+    market.owner = 1;
+    market.progress = 1;
+    market.width = market.height = 4;
+    market.position = {8, 8};
+    env.sim.world.buildings.set(market.id, market);
+
+    const auto& names = macro_action_names();
+    auto name_of = [&](int action) -> std::string {
+        if (action < 0 || action >= static_cast<int>(names.size())) return "invalid";
+        return names[action];
+    };
+    int sell = -1;
+    for (int i = 0; i < static_cast<int>(names.size()); ++i)
+        if (names[i] == "market_sell_stone_1000") sell = i;
+    const std::vector<int> legal = env.legal_indices();
+    auto legal_has = [&](int action) {
+        return std::find(legal.begin(), legal.end(), action) != legal.end();
+    };
+    if (sell < 0 || !legal_has(sell)) {
+        std::cerr << "market_sell_stone_1000 is not legal\n";
+        return 1;
+    }
+
+    const double stone0 = player.stock[(int)Resource::Stone];
+    const double time0 = env.sim.time;
+    const int checklist = env.prior_index();
+    if (!legal_has(checklist) || name_of(checklist).rfind("market_", 0) == 0) {
+        std::cerr << "checklist " << name_of(checklist) << " is not a non-market baseline\n";
+        return 1;
+    }
+
+    MacroEnv checklist_follow = env;
+    checklist_follow.step(checklist);
+    const double checklist_value = macro_score_state(checklist_follow);
+
+    ActionScore one_order = scored_rollout_lookahead(env, 1);
+    ActionScore forward = scored_forward_search(env);
+    ActionScore depth3 = scored_rollout_lookahead(env, 3);
+    if (forward.action != plan_online_action("forward_search", env) ||
+        depth3.action != plan_online_action("rollout_lookahead", env)) {
+        std::cerr << "scored planners diverged from plan_online_action\n";
+        return 1;
+    }
+
+    ActionScore uniform;
+    uniform.action = legal.front();
+    uniform.value = -1.0e300;
+    for (int action : legal) {
+        MacroEnv mid = env;
+        mid.step(action);
+        double value = macro_score_state(mid);
+        if (!mid.done) {
+            std::vector<int> next = mid.legal_indices();
+            if (!next.empty()) {
+                double sum = 0;
+                for (int second : next) {
+                    MacroEnv end = mid;
+                    end.step(second);
+                    sum += macro_score_state(end);
+                }
+                value = sum / static_cast<double>(next.size());
+            }
+        }
+        if (value > uniform.value) {
+            uniform.value = value;
+            uniform.action = action;
+        }
+    }
+
+    // Engine defaults: 4 simulations, c = 0.3, lookahead 240 s, depth 3.
+    // The backup is MacroEnv's training return plus the prior rollout.
+    Mcts uct(4, 7000);
+    MctsPick uct_pick = uct.choose_pick(env);
+    if (!uct_pick.searched || !legal_has(uct_pick.action) || !std::isfinite(uct_pick.mean)) {
+        std::cerr << "uct action " << name_of(uct_pick.action) << " searched " << uct_pick.searched << "\n";
+        return 1;
+    }
+
+    if (env.sim.players[1].stock[(int)Resource::Stone] != stone0 || env.sim.time != time0) {
+        std::cerr << "search mutated the decision state\n";
+        return 1;
+    }
+    if (one_order.action != sell || forward.action != sell || uniform.action != sell ||
+        uct_pick.action != checklist || !(forward.value > one_order.value + 1e-9) ||
+        !(one_order.value > checklist_value + 1e-9) || !std::isfinite(uniform.value) ||
+        !std::isfinite(depth3.value)) {
+        std::cerr << "cells checklist " << name_of(checklist) << " " << checklist_value << " one_order "
+                  << name_of(one_order.action) << " " << one_order.value << " forward " << name_of(forward.action)
+                  << " " << forward.value << " uniform " << name_of(uniform.action) << " " << uniform.value
+                  << " depth3 " << name_of(depth3.action) << " " << depth3.value << " uct "
+                  << name_of(uct_pick.action) << " " << uct_pick.mean << "\n";
+        return 1;
+    }
+
+    std::cout << std::fixed << std::setprecision(10);
+    std::cout << "decision constructed_stone_market legal " << legal.size() << " checklist " << name_of(checklist)
+              << "\n";
+    std::cout << "cell no_search checklist hand_score " << name_of(checklist) << " " << checklist_value << "\n";
+    std::cout << "cell one_order_rollout checklist hand_score " << name_of(one_order.action) << " " << one_order.value
+              << "\n";
+    std::cout << "cell two_decision_forward_search exhaustive hand_score " << name_of(forward.action) << " "
+              << forward.value << "\n";
+    std::cout << "cell one_order_rollout uniform_legal hand_score " << name_of(uniform.action) << " " << uniform.value
+              << "\n";
+    std::cout << "cell rollout_lookahead_depth3 checklist hand_score " << name_of(depth3.action) << " " << depth3.value
+              << "\n";
+    std::cout << "cell uct checklist training_return " << name_of(uct_pick.action) << " " << uct_pick.mean
+              << " visits " << uct_pick.visits << " sims 4 c 0.3 lookahead 240 max_depth 3 seed 7000\n";
+    std::cout << "blocked shallow_expectimax any hand_score not_on_main PR85 issue32\n";
+    std::cout << "blocked puct any any no_puct_implementation\n";
+    std::cout << "blocked no_search frozen_actor any no_loadable_actor_checkpoint\n";
+    std::cout << "blocked one_order_rollout frozen_actor hand_score no_loadable_actor_checkpoint\n";
+    std::cout << "blocked uct frozen_actor any no_loadable_actor_checkpoint\n";
+    std::cout << "blocked uct uniform_legal any rollout_is_prior_checklist_only\n";
+    std::cout << "blocked uct checklist hand_score backup_is_MacroEnv_return\n";
+    std::cout << "blocked any any fitted_model no_leaf_artifact\n";
+    std::cout << "blocked any any learned_critic no_critic_checkpoint\n";
+    std::cout << "blocked editor_map_campaign any any no_aoe2scenario_in_repo\n";
+    std::cout << "blocked real_outcome any any not_run\n";
+    std::cout << "blocked paired_differences any any not_run\n";
+    std::cout << "blocked puct_prior_comparison any any not_run\n";
+    std::cout << "note forward_search_second_action_is_exhaustive_not_a_rollout_policy\n";
+    std::cout << "note uniform_legal_is_the_exact_mean_on_this_decision\n";
+    std::cout << "note shipped_rollout_lookahead_uses_depth_3\n";
+    std::cout << "note 119_coordinate_prior_not_modified\n";
+    std::cout << "note hand_score_search_selects_market_sell_stone_1000_uct_training_return_selects_noop\n";
+    std::cout << "note full_factorial_not_run\n";
+    std::cout << std::defaultfloat << std::setprecision(6);
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -2579,6 +2739,7 @@ int main(int argc, char** argv) {
     if (cmd == "ships") return test_ships() ? 1 : 0;
     if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
+    if (cmd == "search-cells" && argc == 3) return test_search_value_cells(argv[2]);
     if (cmd == "pomcp-scout") return test_pomcp_scout();
     return 2;
 }

@@ -337,7 +337,16 @@ std::vector<double> macro_features(MacroEnv& env);
 // Same UCT wrapper as aoe2_revised/mcts.py: prior action expanded first, then
 // the other legal macro actions, rollout is prior_action. The shuffle is
 // PyRandom, the same Fisher-Yates as random.Random.shuffle. Zero simulations
-// is the prior checklist at `interval`.
+// is the prior checklist at `interval`. `mean` is the backed-up MacroEnv
+// return of the chosen child, not macro_score_state. `searched` is false when
+// choose returns the prior or the only legal action without simulating.
+struct MctsPick {
+    int action = -1;
+    int visits = 0;
+    double mean = 0;
+    bool searched = false;
+};
+
 struct Mcts {
     int n_sims = 4;
     double c = 0.3;
@@ -346,6 +355,7 @@ struct Mcts {
     PyRandom rng;
     explicit Mcts(int sims, uint32_t seed = 0);
     int choose(MacroEnv& env);
+    MctsPick choose_pick(MacroEnv& env);
 };
 
 }  // namespace aoe

@@ -17,6 +17,22 @@ double macro_score_state(const MacroEnv& env);
 double macro_score_ceiling(const MacroEnv& env);
 int plan_online_action(const std::string& method, MacroEnv& env);
 
+// Chosen macro action and the hand-written score of that choice. `value` stays
+// -1e300 when no candidate was scored. Ties keep the earliest action.
+struct ActionScore {
+    int action = -1;
+    double value = -1.0e300;
+};
+
+// `depth` prior steps after the candidate, then macro_score_state.
+// plan_online_action("rollout_lookahead") uses depth 3. Depth 1 is one
+// continuation step: one-order rollout under the current prior.
+ActionScore scored_rollout_lookahead(MacroEnv& env, int depth);
+
+// Candidate, then the best legal next action, then macro_score_state.
+// Same action as plan_online_action("forward_search").
+ActionScore scored_forward_search(MacroEnv& env);
+
 // Depth-2 branch and bound. `ceiling(child)` must be >= every score one more
 // step can reach from that child. A ceiling of +infinity evaluates every action.
 // Ties keep the earliest action. Empty `actions` returns -1.
