@@ -1130,6 +1130,165 @@ static int test_buy_age_building_wood(const std::string& mechanics) {
     return 1;
 }
 
+// Ice 35 and Ice (Soft) 127: villagers walk, ships do not, nothing is built.
+// Ice, Navigable 26: villagers and ships both cross, and a dock is still refused.
+// tools/import_scenarios.py writes these masks. This checks the engine honors them.
+static int test_ice_import(const std::string& file) {
+    struct Mask {
+        uint8_t water, amph, block, nofarm;
+        bool sail;
+        bool build;
+    };
+    auto masks = [](const std::string& kind) -> Mask {
+        if (kind == "ice" || kind == "ice_soft") return {0, 0, 1, 1, false, false};
+        if (kind == "ice_navigable") return {0, 1, 1, 1, true, false};
+        return {0, 0, 0, 0, false, true};
+    };
+    Simulation sim(1, 0.5, 64, 1, "none", 0, false, true, file);
+    if (sim.villagers.order.size() < 2) {
+        std::cerr << "ice: need two villagers\n";
+        return 1;
+    }
+    const int walker_id = sim.villagers.order[0];
+    const int passenger_id = sim.villagers.order[1];
+    auto wipe = [](auto& table) {
+        std::vector<int> ids = table.order;
+        for (int id : ids) table.erase(id);
+    };
+    wipe(sim.world.buildings);
+    wipe(sim.world.resources);
+    wipe(sim.units);
+    for (int id : sim.villagers.order) {
+        Villager* v = sim.villagers.get(id);
+        v->mode = VMode::Idle;
+        v->path.clear();
+        v->position = {2, 2};
+    }
+    const int n = sim.world.width * sim.world.height;
+    auto paint = [&](int x, int y, Mask m) {
+        int i = y * sim.world.width + x;
+        sim.world.water[i] = m.water;
+        sim.world.amphibious[i] = m.amph;
+        sim.world.unbuildable[i] = m.block;
+        sim.world.nofarm[i] = m.nofarm;
+    };
+    auto reset_ground = [&]() {
+        sim.world.water.assign(n, 0);
+        sim.world.amphibious.assign(n, 0);
+        sim.world.unbuildable.assign(n, 0);
+        sim.world.nofarm.assign(n, 0);
+    };
+    const Mask water_tile{1, 0, 0, 0, true, false};
+    const int barrier = 30;
+    const int row = 40;
+    const int channel = 50;
+    Building mill;
+    mill.id = sim.next_entity_id++;
+    mill.kind = "mill";
+    mill.position = {0, 0};
+    mill.width = mill.height = 2;
+    mill.progress = 1;
+    mill.owner = 1;
+    mill.hp = 600;
+    sim.world.buildings.set(mill.id, mill);
+
+    auto fail = [](const std::string& kind, const std::string& why) {
+        std::cerr << "ice " << kind << ": " << why << "\n";
+        return 1;
+    };
+    for (const char* kind : {"grass", "ice", "ice_soft", "ice_navigable"}) {
+        Mask ice = masks(kind);
+        reset_ground();
+        for (int y = 0; y < sim.world.height; ++y) paint(barrier, y, ice);
+        for (int x = 22; x <= 38; ++x) paint(x, channel, water_tile);
+        paint(barrier, channel, ice);
+        for (int dy = 0; dy < 4; ++dy)
+            for (int dx = 0; dx < 4; ++dx) paint(8 + dx, 8 + dy, ice);
+        if (std::string(kind) == "grass") {
+            for (int dy = 0; dy < 3; ++dy)
+                for (int dx = 0; dx < 3; ++dx) paint(50 + dx, 8 + dy, water_tile);
+        }
+        sim.world.invalidate();
+        const bool walked = sim.world.walkable({static_cast<double>(barrier), static_cast<double>(row)});
+        const bool sailed = sim.world.sail_at(barrier, channel);
+        if (!walked || sailed != ice.sail) {
+            return fail(kind, walked ? "ship crossing does not match the ice kind" : "villagers cannot enter the ice");
+        }
+
+        Villager* walker = sim.villagers.get(walker_id);
+        walker->mode = VMode::Idle;
+        walker->path.clear();
+        walker->position = {24, static_cast<double>(row)};
+        if (!sim.villager_explore(walker_id, {36, static_cast<double>(row)})) return fail(kind, "villager refused to cross");
+        sim.run_until(sim.time + 25, [](Simulation&) {});
+        walker = sim.villagers.get(walker_id);
+        if (!walker || walker->position.x < barrier + 1) return fail(kind, "villager did not cross the ice");
+
+        Villager* passenger = sim.villagers.get(passenger_id);
+        passenger->mode = VMode::Aboard;
+        passenger->path.clear();
+        int sid = sim.next_entity_id++;
+        Unit boat;
+        boat.id = sid;
+        boat.kind = "transport_ship";
+        boat.position = {24, static_cast<double>(channel)};
+        boat.hp = boat.max_hp = 70;
+        boat.owner = 1;
+        boat.mode = "idle";
+        boat.passengers.push_back(passenger_id);
+        passenger->position = boat.position;
+        sim.units.set(sid, boat);
+        bool ordered = sim.order_unload_at(sid, {36, static_cast<double>(channel)});
+        if (ordered != ice.sail) return fail(kind, ordered ? "ship crossed ice that should block it" : "ship could not cross navigable ice");
+        if (ordered) {
+            double far = 24;
+            sim.run_until(sim.time + 20, [&](Simulation& live) {
+                if (Unit* ship = live.units.get(sid)) far = std::max(far, ship->position.x);
+            });
+            if (far < barrier + 1) return fail(kind, "ship did not sail across navigable ice");
+        }
+        sim.units.erase(sid);
+        passenger = sim.villagers.get(passenger_id);
+        passenger->mode = VMode::Idle;
+        passenger->position = {2, 2};
+
+        walker = sim.villagers.get(walker_id);
+        walker->mode = VMode::Idle;
+        walker->path.clear();
+        walker->position = {7, 9};
+        auto stock = [&]() {
+            sim.players[1].stock[(int)Resource::Food] = 1000;
+            sim.players[1].stock[(int)Resource::Wood] = 1000;
+            sim.players[1].stock[(int)Resource::Gold] = 1000;
+            sim.players[1].stock[(int)Resource::Stone] = 1000;
+        };
+        auto placed = [&](const char* building, Point origin) {
+            stock();
+            std::vector<int> ids = sim.world.buildings.order;
+            for (int id : ids)
+                if (id != mill.id) sim.world.buildings.erase(id);
+            sim.world.invalidate();
+            walker = sim.villagers.get(walker_id);
+            walker->mode = VMode::Idle;
+            walker->path.clear();
+            walker->position = {7, 9};
+            return sim.construct(building, origin, {walker_id}, 1) >= 0;
+        };
+        bool house = placed("house", {8, 8});
+        bool farm = placed("farm", {8, 8});
+        bool town = placed("town_center", {8, 8});
+        bool dock = placed("dock", {8, 8});
+        if (house != ice.build || farm != ice.build || town != ice.build || dock) {
+            std::ostringstream why;
+            why << "placement house=" << house << " farm=" << farm << " town_center=" << town << " dock=" << dock;
+            return fail(kind, why.str());
+        }
+        if (std::string(kind) == "grass" && !placed("dock", {50, 8})) return fail(kind, "dock refused ordinary water");
+    }
+    std::cout << "ice movement and construction follow the editor terrain\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1147,6 +1306,7 @@ int main(int argc, char** argv) {
     if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
     if (cmd == "relic-monk-housing" && argc == 3) return test_relic_monk_housing(argv[2]);
     if (cmd == "buy-age-building-wood" && argc == 3) return test_buy_age_building_wood(argv[2]);
+    if (cmd == "ice-import" && argc == 3) return test_ice_import(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
     if (cmd == "satellite-dropoffs" && argc == 3) {
         if (test_satellite_dropoffs(argv[2], false)) return 1;
