@@ -252,6 +252,7 @@ private:
     void production(Simulation& sim);
     bool ensure_first_tc(Simulation& sim);
     // First lumber camp and first Town Center only. A footprint that holds resources is cleared.
+    // Under fog the score uses known resources and explored tiles.
     bool place_over_resources(Simulation& sim, const std::string& kind, Point near, int radius);
     const char* next_age_name(Simulation& sim);
     double age_building_wood(Simulation& sim);
