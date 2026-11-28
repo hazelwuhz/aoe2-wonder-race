@@ -1156,12 +1156,28 @@ bool Simulation::find_build_site(Point point, const std::string& kind, int radiu
         }
     }
     if (site_tc_regions_only && !reach_from && builder_regions.empty()) return false;  // v13: no Town Center, no wider search
+    // A stone wall footprint is one tile, and it is a site only when the player has
+    // seen that tile. Hidden water or forest must not move the wall. An unseen tile
+    // in the spacing ring is not a block and does not count as a way onto the site.
+    // Water and the unbuildable flags are true ground; do not read them on an unseen
+    // tile. Fog off still uses the true ground. Houses, farms, mills, camps, lumber
+    // camps, docks, palisades, and wonders are unchanged.
+    const bool fog_wall = !on_water && kind == "stone_wall" && fog_enabled && player > 0 &&
+                          player < static_cast<int>(players.size()) && !players[player].fog.explored.empty();
+    auto wall_seen = [&](int x, int y) {
+        if (!fog_wall) return true;
+        if (!world.in_bounds_xy(x, y)) return false;
+        Point p{static_cast<double>(x), static_cast<double>(y)};
+        const FogMap& fog = players[player].fog;
+        return fog.is_explored(p) || fog.is_visible(p);
+    };
     auto touches_builder = [&](int x, int y) {
         if (builder_regions.empty()) return true;
         for (int xx = x - 1; xx <= x + width; ++xx)
             for (int yy = y - 1; yy <= y + height; ++yy) {
                 if (xx >= x && xx < x + width && yy >= y && yy < y + height) continue;
                 if (!world.in_bounds_xy(xx, yy)) continue;
+                if (fog_wall && !wall_seen(xx, yy)) continue;
                 int r = world.region[yy * world.width + xx];
                 if (r >= 0 && std::find(builder_regions.begin(), builder_regions.end(), r) != builder_regions.end()) return true;
             }
@@ -1182,6 +1198,16 @@ bool Simulation::find_build_site(Point point, const std::string& kind, int radiu
             double d = dx * dx + dy * dy;
             if (d >= best_d) continue;
             Point cand{double(x), double(y)};
+            // footprint_free reads water through the blocked map and the unbuildable
+            // flags. An unseen stone wall tile is not a site, so do not read it. A
+            // seen tile still uses the true ground.
+            if (fog_wall) {
+                bool seen_footprint = true;
+                for (int ox = 0; ox < width && seen_footprint; ++ox)
+                    for (int oy = 0; oy < height; ++oy)
+                        if (!wall_seen(x + ox, y + oy)) seen_footprint = false;
+                if (!seen_footprint) continue;
+            }
             if (!world.footprint_free(cand, width, height, on_water, kind == "farm")) continue;
             if (want_region >= 0 && world.region[y * world.width + x] != want_region) continue;
             if (site_explored_only && player > 0 && player < static_cast<int>(players.size()) &&
@@ -1195,6 +1221,7 @@ bool Simulation::find_build_site(Point point, const std::string& kind, int radiu
                         bool in_fp = xx >= x && xx < x + width && yy >= y && yy < y + height;
                         if (in_fp) continue;
                         if (!world.in_bounds_xy(xx, yy)) continue;
+                        if (fog_wall && !wall_seen(xx, yy)) continue;
                         if (world.blocked_at(xx, yy)) bad = true;
                     }
                 }
