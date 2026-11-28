@@ -1,0 +1,11 @@
+method ml_randomized
+age feudal
+villagers 70
+population 73
+pop_cap 75
+town_center 1
+wonder_done none
+steps 120
+states 35
+update ml_randomized
+wall_s 10.2875

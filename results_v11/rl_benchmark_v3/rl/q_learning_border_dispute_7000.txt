@@ -1,0 +1,11 @@
+method q_learning
+age feudal
+villagers 70
+population 72
+pop_cap 75
+town_center 1
+wonder_done none
+steps 120
+states 37
+update q_learning
+wall_s 13.1988

@@ -1714,6 +1714,7 @@ int main(int argc, char** argv) {
     if (wonder_mode && !seconds_set) seconds = 3600;
     g_logged_legacy = legacy;
     g_match_players = players;
+    if (map_name == "gen") map_name.clear();
     if (!map_name.empty() && !named_map_key(map_name)) {
         std::cerr << "unknown map " << map_name << "\n";
         return 2;

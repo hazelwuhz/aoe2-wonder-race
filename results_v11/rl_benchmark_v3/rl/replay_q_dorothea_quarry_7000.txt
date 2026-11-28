@@ -1,0 +1,12 @@
+method replay_q
+age castle
+villagers 64
+population 65
+pop_cap 70
+town_center 1
+wonder_done none
+steps 120
+states 33
+update replay_q
+grad_norm 0.105066
+wall_s 13.1958

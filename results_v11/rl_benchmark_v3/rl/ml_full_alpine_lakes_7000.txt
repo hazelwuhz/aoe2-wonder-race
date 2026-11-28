@@ -1,0 +1,11 @@
+method ml_full
+age feudal
+villagers 70
+population 73
+pop_cap 75
+town_center 1
+wonder_done none
+steps 120
+states 50
+update ml_full
+wall_s 13.6778

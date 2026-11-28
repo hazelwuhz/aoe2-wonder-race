@@ -20,10 +20,18 @@ Test fitness is the mean over test games (higher is better). Wonder rate is the 
 | Benchmark | Algorithm | Test fitness | Wonder rate | Games |
 |---|---|---|---|---|
 | v2 | fqi_trees | 0.656 | 13.8% | 65 |
-| v2 | mc_lin | 0.509 | 12.3% | 65 |
-| v2 | q_lin | 0.385 | 3.1% | 65 |
-| v2 | q_tab | 0.443 | 0.0% | 65 |
 | v2 | sarsa_lin | 0.521 | 4.6% | 65 |
+| v2 | mc_lin | 0.509 | 12.3% | 65 |
+| v2 | prior | 0.471 | 13.8% | 65 |
+| v2 | ac | 0.471 | 13.8% | 65 |
+| v2 | ac_shaped | 0.471 | 13.8% | 65 |
+| v2 | reinforce | 0.471 | 13.8% | 65 |
+| v2 | q_tab | 0.443 | 0.0% | 65 |
+| v2 | lspi | 0.404 | 3.1% | 65 |
+| v2 | q_lin | 0.385 | 3.1% | 65 |
+| v2 | ac_dirichlet | 0.381 | 0.0% | 65 |
+| v2 | random_legal | 0.374 | 1.5% | 65 |
+| v2 | ac_gae | 0.328 | 0.0% | 65 |
 | real split | ac_dirichlet_ac_dirichlet | 0.460 | 8.3% | 48 |
 | real split | ac_ac | 0.234 | 0.0% | 48 |
 | real split | ac_shaped_ac_shaped | 0.392 | 4.2% | 48 |
