@@ -3079,6 +3079,9 @@ void Policy::need_market(Simulation& sim) {
     double need[4];
     goal_need(sim, need);
     double target[4] = {need[0], need[1], need[2], need[3]};
+    const double building_wood = unreachable_[1] ? age_building_wood(sim) : 0;
+    const bool short_on_building_wood = p.stock[1] + 1e-9 < building_wood;
+    target[1] = std::max(target[1], building_wood);
     // In Castle, spare gold already buys the Wonder's stone when no stone can be reached (the Imperial gold is kept).
     if (p.age == "castle" && unreachable_[3]) target[3] = sim.mechanics["buildings"]["wonder"]["cost"].num("stone");
     bool want_buy = (unreachable_[1] && p.stock[1] < target[1]) || (unreachable_[3] && p.stock[3] < target[3]);
@@ -3093,10 +3096,13 @@ void Policy::need_market(Simulation& sim) {
     const Json& spec = sim.mechanics["extensions"]["market_trade"];
     static const char* names[4] = {"food", "wood", "gold", "stone"};
     // 1. Buy one lot of a missing resource with gold the goal does not need.
-    for (int r : {3, 1}) {
+    // When the age research is blocked by a building, its wood comes first.
+    const int buy_order[] = {short_on_building_wood ? 1 : 3, short_on_building_wood ? 3 : 1};
+    for (int r : buy_order) {
         if (!unreachable_[r] || p.stock[r] >= target[r]) continue;
         double price = spec["buy_multiplier"].n * sim.market_price[names[r]];
-        if (p.stock[2] - price >= need[2] - 1e-9 && sim.market_exchange(player, names[r], "buy", 1)) {
+        const double research_gold = r == 1 && short_on_building_wood ? 0 : need[2];
+        if (p.stock[2] - price >= research_gold - 1e-9 && sim.market_exchange(player, names[r], "buy", 1)) {
             ++v16_buys;
             return;
         }
@@ -3473,7 +3479,21 @@ void Policy::relic_monks(Simulation& sim) {
     bool queued = false;
     for (auto& it : pl(sim).side_queue)
         if (it.kind == "monk") queued = true;
-    if (!idle.empty() && monks.empty() && !queued) sim.queue_monk(player);
+    if (!idle.empty() && monks.empty() && !queued) {
+        const int capacity = sim.pop_cap(player);
+        if (sim.population(player) < capacity) {
+            sim.queue_monk(player);
+        } else if (pl(sim).age == "castle" && capacity < sim.mechanics.inum("population_ceiling", 200) &&
+                   sim.can_afford(sim.mechanics["monk"]["cost"], player) &&
+                   count_b(sim, "house") == count_b(sim, "house", true) &&
+                   std::any_of(idle.begin(), idle.end(), [&](const ResourceNode* relic) {
+                       const auto* known = pl(sim).known.get(relic->id);
+                       return known && sim.can_reach_building(known->position(), *monastery);
+                   })) {
+            // Age-up wood savings can otherwise prevent the first monk from earning relic gold.
+            build(sim, "house", sim.tc_center(player), 0, 32);
+        }
+    }
     for (Unit* monk : monks) {
         if (monk->mode == "fetch" || monk->mode == "return") continue;
         ResourceNode* carried = nullptr;

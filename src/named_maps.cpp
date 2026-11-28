@@ -655,10 +655,23 @@ std::string named_base_key(const std::string& key) {  // 19 Nov 2026: "alpine_la
     return h == std::string::npos ? key : key.substr(0, h);
 }
 
+// Imported editor samples use "name#seed", for example arabia#0. The name is lowercase
+// and may include digits and underscores; the seed is a decimal editor sample number.
+// Those keys are valid even when the name is outside the 20-map simulator list.
+static bool editor_map_key(const std::string& key) {
+    const auto hash = key.find('#');
+    if (hash == std::string::npos || hash == 0 || hash + 1 == key.size()) return false;
+    const std::string name = key.substr(0, hash);
+    const std::string seed = key.substr(hash + 1);
+    if (name.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") != std::string::npos) return false;
+    if (seed.find_first_not_of("0123456789") != std::string::npos) return false;
+    return true;
+}
+
 bool named_map_key(const std::string& key) {
-    std::string base = named_base_key(key);
+    if (key.find('#') != std::string::npos) return editor_map_key(key);
     for (const char* name : kNamedMaps)
-        if (base == name) return true;
+        if (key == name) return true;
     return false;
 }
 
@@ -835,7 +848,8 @@ void pilgrims_kit(WorldMap& world, const Json& mechanics) {
 }
 
 WorldMap generate_named(const std::string& key, int n_players, const Json& mechanics, int size) {
-    const bool from_editor = key.find('#') != std::string::npos;
+    // Only a well-formed editor key reads AOE_REAL_MAP_CACHE, and only under that exact key.
+    const bool from_editor = editor_map_key(key);
     if (!from_editor && !named_map_key(key)) throw std::runtime_error("unknown named map " + key);
     if (n_players != 1 && n_players != 2) throw std::runtime_error("n_players");
     if (size != 120 && !from_editor) throw std::runtime_error("named maps are Tiny, side 120");
