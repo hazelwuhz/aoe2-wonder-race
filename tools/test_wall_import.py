@@ -98,7 +98,62 @@ def main():
         return 1
     print("arena#0 before walls=0 gates=0; after walls=%d gates=%d; one-player keeps %d player-1 pieces"
           % (after_walls, after_gates, len(one_p1)))
-    print("source Arena.rms WALL_TYPE 117; no saved arena 1v1 seed file on this machine")
+    return saved_arena()
+
+
+def saved_arena():
+    """Write and re-read a two-player Arena enclosure. This machine has Arena.rms and no editor export."""
+    import tempfile
+    from AoE2ScenarioParser import settings
+    settings.PRINT_STATUS_UPDATES = False
+    settings.NOTIFY_UNKNOWN_BYTES = False
+    from AoE2ScenarioParser.scenarios.aoe2_de_scenario import AoE2DEScenario
+    from import_scenarios import load
+
+    scenario = AoE2DEScenario.from_default()
+    units = scenario.unit_manager
+    placed = [
+        (1, 109, 12, 12),      # town center, reference point; origin is 12-2
+        (2, 109, 40, 40),
+        (1, 117, 10, 6),       # stone wall
+        (1, 117, 11.5, 6),     # centered on tile 11
+        (1, 64, 10, 8),        # closed stone gate
+        (1, 78, 10.9, 14.1),   # open stone gate, floors to (10, 14)
+        (2, 117, 30, 30),
+        (0, 117, 1.2, 1.2),    # gaia wall
+        (1, 83, 12, 13),       # villager, not a building
+    ]
+    for player, const, x, y in placed:
+        units.add_unit(player=player, unit_const=const, x=x, y=y)
+    path = os.path.join(tempfile.gettempdir(), "arena 1v1 seed 0.aoe2scenario")
+    scenario.write_to_file(path)
+    _key, loaded = load(("arena#0", path))
+    got = sorted(tuple(row) for row in loaded["blds"])
+    want = sorted([
+        (0, "stone_wall", 1, 1, 0, 1, 1, 1),
+        (1, "town_center", 10, 10, 1, 4, 4),
+        (1, "stone_wall", 10, 6, 1, 1, 1, 1),
+        (1, "stone_wall", 11, 6, 1, 1, 1, 1),
+        (1, "stone_gate", 10, 8, 1, 1, 1, 1),
+        (1, "stone_gate", 10, 14, 1, 1, 1, 0),
+        (2, "town_center", 38, 38, 2, 4, 4),
+        (2, "stone_wall", 30, 30, 2, 1, 1, 1),
+    ])
+    if got != want or loaded["starts"][1] != [1, 10, 10] or loaded["su"][1]["v"] != 1:
+        print("saved arena", got, loaded["starts"], loaded["su"])
+        return 1
+    two = entry(loaded, 2)
+    one = entry(loaded, 1)
+    before = [row for row in two["buildings"] if row[1] == "town_center"]
+    after = [row for row in two["buildings"] if row[1] != "town_center"]
+    one_owners = {row[4] for row in one["buildings"]}
+    one_walls = [row for row in one["buildings"] if row[1] == "stone_wall"]
+    if len(before) != 2 or len(after) != 6 or one_owners != {1} or len(one_walls) != 2:
+        print("saved before", before, "after", after, "one", one["buildings"])
+        return 1
+    print("source arena 1v1 seed 0.aoe2scenario (Arena.rms stone wall 117; no Steam export on disk)")
+    print("before town_centers=%d walls=0 gates=0; after town_centers=%d other=%d; one-player owners %s"
+          % (len(before), len(before), len(after), sorted(one_owners)))
     return 0
 
 
