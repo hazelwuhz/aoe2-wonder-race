@@ -955,6 +955,30 @@ Point Policy::outside_tc(Simulation& sim, ResourceNode& boar) {
 void Policy::lure_step(Simulation& sim) {
     // The usual lure waits for boar_lure_at villagers. Castle food with every farm
     // slot taken does not: a boar (or the nearest deer) is hunted at that point.
+    // Fog uses the same known-node list as villager gathering. An unseen boar or
+    // deer is not a destination, even when it is the nearest one.
+    auto revealed = [&](const ResourceNode& node) {
+        if (!sim.fog_enabled || pl(sim).fog.explored.empty()) return true;
+        const KnownNode* known = pl(sim).known.get(node.id);
+        if (!known || known->kind != node.kind || !(known->amount > 0)) return false;
+        if (node.kind == "boar" && !known->alive) return false;
+        return true;
+    };
+    if (lure_on) {
+        ResourceNode* current = sim.world.resources.get(lure_boar);
+        if (current && current->alive && !revealed(*current)) {
+            if (Villager* lurer = sim.villagers.get(lure_lurer)) {
+                if (lurer->target_id == current->id) {
+                    lurer->mode = VMode::Idle;
+                    lurer->target_id = -1;
+                    lurer->resume_resource_id = -1;
+                    lurer->path.clear();
+                    lurer->has_retreat = false;
+                }
+            }
+            lure_on = false;
+        }
+    }
     bool hunt = age_food_needs_hunt(sim);
     if (!hunt && (boar_lure_count <= 0 || lures_done >= boar_lure_count)) return;
     Point tc = sim.tc_center(player);
@@ -973,7 +997,7 @@ void Policy::lure_step(Simulation& sim) {
             double boar_d = 1e300;
             for (int id : sim.world.resources.order) {
                 ResourceNode* node = sim.world.resources.get(id);
-                if (!node || node->kind != "boar" || !node->alive || !(node->amount > 0)) continue;
+                if (!node || node->kind != "boar" || !node->alive || !(node->amount > 0) || !revealed(*node)) continue;
                 double d = dist(node->position, tc);
                 if (d < boar_d) {
                     boar_d = d;
@@ -1004,11 +1028,21 @@ void Policy::lure_step(Simulation& sim) {
                 }
                 return;
             }
+            for (Villager* v : vils(sim)) {
+                if (v->target_id < 0) continue;
+                if (v->mode != VMode::Gather && v->mode != VMode::WalkResource) continue;
+                ResourceNode* node = sim.world.resources.get(v->target_id);
+                if (!node || node->kind != "deer" || revealed(*node)) continue;
+                v->mode = VMode::Idle;
+                v->target_id = -1;
+                v->resume_resource_id = -1;
+                v->path.clear();
+            }
             ResourceNode* deer = nullptr;
             double best = 1e300;
             for (int id : sim.world.resources.order) {
                 ResourceNode* node = sim.world.resources.get(id);
-                if (!node || node->kind != "deer" || !(node->amount > 0)) continue;
+                if (!node || node->kind != "deer" || !(node->amount > 0) || !revealed(*node)) continue;
                 double d = dist(node->position, tc);
                 if (d < best) {
                     best = d;
