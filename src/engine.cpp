@@ -1826,7 +1826,7 @@ void Simulation::advance_ship(Unit& unit, double dt) {
             unit.mode = "idle";
             return;
         }
-        if (fog_enabled && !legacy_gather_reach && !players[unit.owner].fog.explored.empty()) {
+        if (fog_enabled && !players[unit.owner].fog.explored.empty()) {
             while (!unit.path.empty() && dist(unit.position, unit.path.front()) < 0.3)
                 unit.path.erase(unit.path.begin());
             if (dist(unit.position, unit.sail_to) >= 0.8 && unit.path.empty() &&
@@ -2097,7 +2097,8 @@ bool Simulation::order_water_scout_impl(int unit_id) {
     if (unit->kind != "fishing_ship" && unit->kind != "transport_ship") return false;
     const FogMap& fog = players[unit->owner].fog;
     bool use_fog = fog_enabled && !fog.explored.empty();
-    const bool observed_only = use_fog && !legacy_gather_reach;
+    // Fog orders name an unexplored tile. sail_at on that tile would reveal hidden water.
+    const bool observed_only = use_fog;
     if (observed_only && unit->mode == "explore" && unit->has_sail) return true;
     Point best{-1, -1};
     double best_d = 1e300;

@@ -1198,36 +1198,25 @@ static bool order_safe_unexplored(Policy& pol, Simulation& sim, Unit* unit) {
         sim.scout_explore(unit->id, {goal});
         return true;
     }
-    struct Cand {
-        double d;
-        Point tile;
-    };
-    std::vector<Cand> best;
-    double ox = unit->position.x, oy = unit->position.y;
+    int selected = -1;
+    double best_distance = std::numeric_limits<double>::infinity();
     for (int y = 0; y < fog.height; ++y) {
         for (int x = 0; x < fog.width; ++x) {
             if (fog.explored[y * fog.width + x]) continue;
-            if (buffer[y * sim.world.width + x]) continue;
-            Point tile{double(x), double(y)};
-            if (!sim.world.walkable(tile)) continue;
-            double d = (x - ox) * (x - ox) + (y - oy) * (y - oy);
-            if (best.size() < 6 || d < best.back().d) {
-                best.push_back({d, tile});
-                std::sort(best.begin(), best.end(), [](const Cand& a, const Cand& b) { return a.d < b.d; });
-                if (best.size() > 6) best.pop_back();
+            if (y < sim.world.height && x < sim.world.width && buffer[y * sim.world.width + x]) continue;
+            const double dx = x - unit->position.x;
+            const double dy = y - unit->position.y;
+            const double distance = dx * dx + dy * dy;
+            if (distance < best_distance) {
+                best_distance = distance;
+                selected = y * fog.width + x;
             }
         }
     }
-    for (auto& cand : best) {
-        std::vector<Point> path = find_path(sim.world, unit->position, {cand.tile}, -1, &buffer);
-        Point here = tile_of(unit->position);
-        if (!path.empty() || (here.x == cand.tile.x && here.y == cand.tile.y)) {
-            unit->path = std::move(path);
-            unit->waypoints.clear();
-            unit->mode = "explore";
-            unit->target = -1;
-            return true;
-        }
+    if (selected >= 0) {
+        // Hidden land and water must not change the ordered tile. The engine pathfinds while moving.
+        sim.scout_explore(unit->id, {Point{double(selected % fog.width), double(selected / fog.width)}});
+        return true;
     }
     KnownNode* nearest = nullptr;
     double bd = 1e300;
@@ -1293,15 +1282,7 @@ static bool explore_chosen(Policy& pol, Simulation& sim, Unit* unit) {
         if (order_safe_unexplored(pol, sim, unit)) return true;
         return board_to_explore(sim, unit);
     }
-    Point tgt = nearest_unexplored(sim, pol.player, unit->position);
-    if (tgt.x < 0) return false;
-    std::vector<Point> path = find_path(sim.world, unit->position, {tgt});
-    Point here = tile_of(unit->position);
-    if (!path.empty() || (here.x == tgt.x && here.y == tgt.y)) {
-        if (order_safe_unexplored(pol, sim, unit)) return true;
-        sim.scout_explore(unit->id, {tgt});
-        return true;
-    }
+    if (order_safe_unexplored(pol, sim, unit)) return true;
     return board_to_explore(sim, unit);
 }
 

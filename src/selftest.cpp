@@ -599,8 +599,18 @@ static int test_transport_start_settlement(const std::string& mechanics) {
     return 0;
 }
 
+static int test_scout_target_under_fog_legacy(const std::string& mechanics, bool legacy);
+static int test_water_scout_under_fog_legacy(const std::string& mechanics, bool legacy);
+
 static int test_scout_target_under_fog(const std::string& mechanics) {
-    Simulation land(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    for (bool legacy : {false, true}) {
+        if (test_scout_target_under_fog_legacy(mechanics, legacy)) return 1;
+    }
+    return 0;
+}
+
+static int test_scout_target_under_fog_legacy(const std::string& mechanics, bool legacy) {
+    Simulation land(7000, 0.5, 96, 1, "none", 0, true, legacy, mechanics);
     const Point scout_start{48, 48};
     const Point nearest_target{49, 48};
     const Point other_target{51, 48};
@@ -642,7 +652,14 @@ static int test_scout_target_under_fog(const std::string& mechanics) {
 }
 
 static int test_water_scout_under_fog(const std::string& mechanics) {
-    Simulation land(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    for (bool legacy : {false, true}) {
+        if (test_water_scout_under_fog_legacy(mechanics, legacy)) return 1;
+    }
+    return 0;
+}
+
+static int test_water_scout_under_fog_legacy(const std::string& mechanics, bool legacy) {
+    Simulation land(7000, 0.5, 96, 1, "none", 0, true, legacy, mechanics);
     land.units = {};
     const Point start{48, 48};
     const Point target{49, 48};
