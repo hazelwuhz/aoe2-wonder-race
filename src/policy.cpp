@@ -1986,16 +1986,33 @@ bool Policy::place_over_resources(Simulation& sim, const std::string& kind, Poin
     };
     // v11 (17 Nov 2026): one pass over the resources into a tile grid (counts, and wood counts) instead of a
     // pass over every resource for every candidate site (this routine was 78% of a game's CPU on forest maps).
+    // Under fog, a node counts only when the player knows it or the tile has been explored. An unseen
+    // node must not move the site. With fog off, every resource on the map still counts.
     const int GW = sim.world.width, GH = sim.world.height;
     std::vector<int> res_n(static_cast<size_t>(GW) * GH, 0), wood_n(static_cast<size_t>(GW) * GH, 0);
+    const FogMap* fog = nullptr;
+    if (sim.fog_enabled && player >= 0 && player < static_cast<int>(sim.players.size()) &&
+        !sim.players[player].fog.explored.empty())
+        fog = &sim.players[player].fog;
+    auto scored = [&](const ResourceNode& node, int tx, int ty) {
+        if (!fog) return true;
+        Point tile{static_cast<double>(tx), static_cast<double>(ty)};
+        if (fog->is_explored(tile) || fog->is_visible(tile)) return true;
+        const KnownNode* known = sim.players[player].known.get(node.id);
+        return known && known->amount > 0;
+    };
+    int counted = 0;
     for (int id : sim.world.resources.order) {
         ResourceNode* node = sim.world.resources.get(id);
         if (!node || !(node->amount > 0)) continue;
         int tx = tile_coord(node->position.x), ty = tile_coord(node->position.y);
         if (tx < 0 || ty < 0 || tx >= GW || ty >= GH) continue;
+        if (!scored(*node, tx, ty)) continue;
         ++res_n[ty * GW + tx];
+        ++counted;
         if (node->kind == "wood") ++wood_n[ty * GW + tx];
     }
+    sim.probes["site_resources_counted"] = counted;
     for (int y = y_lo; y <= y_hi; ++y) {
         for (int x = x_lo; x <= x_hi; ++x) {
             bool bad = false;

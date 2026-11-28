@@ -4459,6 +4459,180 @@ static int test_known_wood(const std::string& mechanics) {
     return 0;
 }
 
+// Gold and stone cover every legal footprint, so the first lumber camp and Town
+// Center are chosen by how many resources the footprint and its stand tile hold.
+// An extra node on the nearer stand must not move that choice, or change the
+// number of resources scored, unless the player has seen it. Fog off still counts it.
+static int test_known_site_resources(const std::string& mechanics) {
+    struct Result {
+        int x = -1;
+        int y = -1;
+        long count = -1;
+    };
+    auto place = [&](bool fog, bool town, bool extra, bool know_extra, const char* what) -> Result {
+        Result result;
+        Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+        sim.world.resources = {};
+        sim.players[1].known = {};
+        sim.units = {};
+        sim.players[1].queue.clear();
+        sim.players[1].side_queue.clear();
+        sim.players[1].dock_queue.clear();
+        sim.players[1].town_queues.clear();
+        for (double& stock : sim.players[1].stock) stock = 0;
+        while (!sim.world.buildings.order.empty()) sim.world.buildings.erase(sim.world.buildings.order.back());
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 1);
+        sim.world.unbuildable.assign(sim.world.width * sim.world.height, 0);
+        if (!sim.players[1].fog.explored.empty()) {
+            std::fill(sim.players[1].fog.explored.begin(), sim.players[1].fog.explored.end(), 1);
+            std::fill(sim.players[1].fog.visible.begin(), sim.players[1].fog.visible.end(), 0);
+        }
+        const int span = town ? 4 : 2;
+        const int near_x = 20, near_y = 20;
+        const int far_x = town ? 28 : 24;
+        const int far_y = 20;
+        const int right = far_x + span - 1;
+        auto index = [&](int x, int y) { return y * sim.world.width + x; };
+        auto land = [&](int x, int y) { sim.world.water[index(x, y)] = 0; };
+        auto no_build = [&](int x, int y) { sim.world.unbuildable[index(x, y)] = 1; };
+        for (int x = 18; x <= right; ++x) {
+            land(x, 18);
+            no_build(x, 18);
+        }
+        land(20, 19);
+        no_build(20, 19);
+        land(far_x, 19);
+        no_build(far_x, 19);
+        land(19, 19);
+        land(far_x - 1, 19);
+        land(18, 17);
+        for (int dy = 0; dy < span; ++dy)
+            for (int dx = 0; dx < span; ++dx) {
+                land(near_x + dx, near_y + dy);
+                land(far_x + dx, far_y + dy);
+            }
+        auto add = [&](const char* kind, int x, int y, bool passable, bool remember) {
+            ResourceNode node;
+            node.id = sim.next_entity_id++;
+            node.kind = kind;
+            node.position = {double(x), double(y)};
+            node.amount = 100;
+            node.passable = passable;
+            sim.world.resources.set(node.id, node);
+            if (remember) {
+                sim.players[1].known.set(node.id, {node.id, node.kind, node.position.x, node.position.y, node.amount, true});
+            }
+            return node.id;
+        };
+        const char* pile = town ? "stone" : "gold";
+        for (int dy = 0; dy < span; ++dy)
+            for (int dx = 0; dx < span; ++dx) {
+                add(pile, near_x + dx, near_y + dy, false, true);
+                add(pile, far_x + dx, far_y + dy, false, true);
+            }
+        add("wood", 18, 17, false, true);
+        if (extra) {
+            add(pile, 19, 19, true, know_extra);
+            if (fog && !know_extra && !sim.players[1].fog.explored.empty())
+                sim.players[1].fog.explored[static_cast<size_t>(index(19, 19))] = 0;
+        }
+        if (town) {
+            Building camp;
+            camp.id = sim.next_entity_id++;
+            camp.kind = "lumber_camp";
+            camp.owner = 1;
+            camp.position = {40, 40};
+            camp.width = camp.height = 2;
+            camp.progress = 1;
+            sim.world.buildings.set(camp.id, camp);
+            sim.players[1].stock[static_cast<int>(Resource::Wood)] = 275;
+            sim.players[1].stock[static_cast<int>(Resource::Stone)] = 100;
+        } else {
+            sim.players[1].stock[static_cast<int>(Resource::Wood)] = 100;
+        }
+        while (sim.villagers.order.size() > 1) sim.villagers.erase(sim.villagers.order.back());
+        Villager* worker = sim.villagers.order.empty() ? nullptr : sim.villagers.get(sim.villagers.order.front());
+        if (!worker) {
+            std::cerr << what << ": fixture is missing a villager\n";
+            return result;
+        }
+        worker->position = {18, 18};
+        worker->mode = VMode::Idle;
+        worker->target_id = -1;
+        worker->resume_resource_id = -1;
+        worker->path.clear();
+        worker->carried_amount = 0;
+        worker->has_carried = false;
+        worker->has_retreat = false;
+        sim.world.invalidate();
+        sim.world.region_valid = false;
+        Policy policy = Policy::boom_rule();
+        policy.initialized = true;
+        policy.update(sim);
+        const char* want = town ? "town_center" : "lumber_camp";
+        const Building* built = nullptr;
+        for (int id : sim.world.buildings.order) {
+            const Building* building = sim.world.buildings.get(id);
+            if (!building || building->owner != 1 || building->kind != want) continue;
+            built = building;
+            break;
+        }
+        if (!built) {
+            std::cerr << what << ": no " << want << " was placed\n";
+            return result;
+        }
+        result.x = static_cast<int>(built->position.x);
+        result.y = static_cast<int>(built->position.y);
+        result.count = sim.probes["site_resources_counted"];
+        return result;
+    };
+    auto check = [&](bool town) {
+        const char* name = town ? "Town Center" : "lumber camp";
+        const int far_x = town ? 28 : 24;
+        Result base = place(true, town, false, false, name);
+        Result unseen = place(true, town, true, false, name);
+        if (base.x < 0 || unseen.x < 0) return 1;
+        if (unseen.x != base.x || unseen.y != base.y) {
+            std::cerr << "unseen resource changed the " << name << " site from " << base.x << "," << base.y << " to "
+                      << unseen.x << "," << unseen.y << "\n";
+            return 1;
+        }
+        if (unseen.count != base.count) {
+            std::cerr << "unseen resource changed how many resources were counted for the " << name << " from "
+                      << base.count << " to " << unseen.count << "\n";
+            return 1;
+        }
+        if (base.x != 20 || base.y != 20 || base.count <= 0) {
+            std::cerr << name << " baseline site " << base.x << "," << base.y << " counted " << base.count << "\n";
+            return 1;
+        }
+        Result known = place(true, town, true, true, name);
+        if (known.x < 0) return 1;
+        if (known.x != far_x || known.y != 20) {
+            std::cerr << "known resource did not change the " << name << " site (" << known.x << "," << known.y
+                      << ")\n";
+            return 1;
+        }
+        if (known.count != base.count + 1) {
+            std::cerr << "known resource did not change how many resources were counted for the " << name << " ("
+                      << known.count << " vs " << base.count << ")\n";
+            return 1;
+        }
+        Result open = place(false, town, true, false, name);
+        Result clear = place(false, town, false, false, name);
+        if (open.x < 0 || clear.x < 0) return 1;
+        if (clear.x != 20 || clear.y != 20 || open.x != far_x || open.y != 20 || open.count != clear.count + 1) {
+            std::cerr << "full vision " << name << " clear " << clear.x << "," << clear.y << " counted " << clear.count
+                      << " extra " << open.x << "," << open.y << " counted " << open.count << "\n";
+            return 1;
+        }
+        return 0;
+    };
+    if (check(false) || check(true)) return 1;
+    std::cout << "lumber camp and Town Center site scores ignore resources the player has not seen\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -4501,6 +4675,7 @@ int main(int argc, char** argv) {
     if (cmd == "action-scores" && argc == 3) return test_action_scores(argv[2]);
     if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
     if (cmd == "wood-known" && argc == 3) return test_known_wood(argv[2]);
+    if (cmd == "site-known" && argc == 3) return test_known_site_resources(argv[2]);
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
     return 2;
 }
