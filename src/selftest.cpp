@@ -449,6 +449,19 @@ static int test_race_combat(const std::string& mechanics) {
     wolf.position = own->position;
     sim.units.set(wolf.id, wolf);
     if (!sim.attack(own->id, wolf.id)) return 1;
+    for (const char* hunt_kind : {"deer", "boar"}) {
+        ResourceNode prey;
+        prey.id = sim.next_entity_id++;
+        prey.kind = hunt_kind;
+        prey.owner = 0;
+        prey.alive = true;
+        prey.hp = prey.max_hp = 25.0;
+        prey.amount = 140.0;
+        prey.position = own->position;
+        sim.world.resources.set(prey.id, prey);
+        if (!sim.attack(own->id, prey.id)) return 1;
+    }
+    if (sim.attack(own->id, other->id)) return 1;
     sim.victory_mode = "none";
     return sim.attack(own->id, other->id) ? 0 : 1;
 }
