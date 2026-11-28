@@ -3079,6 +3079,9 @@ void Policy::need_market(Simulation& sim) {
     double need[4];
     goal_need(sim, need);
     double target[4] = {need[0], need[1], need[2], need[3]};
+    const double building_wood = unreachable_[1] ? age_building_wood(sim) : 0;
+    const bool short_on_building_wood = p.stock[1] + 1e-9 < building_wood;
+    target[1] = std::max(target[1], building_wood);
     // In Castle, spare gold already buys the Wonder's stone when no stone can be reached (the Imperial gold is kept).
     if (p.age == "castle" && unreachable_[3]) target[3] = sim.mechanics["buildings"]["wonder"]["cost"].num("stone");
     bool want_buy = (unreachable_[1] && p.stock[1] < target[1]) || (unreachable_[3] && p.stock[3] < target[3]);
@@ -3093,10 +3096,13 @@ void Policy::need_market(Simulation& sim) {
     const Json& spec = sim.mechanics["extensions"]["market_trade"];
     static const char* names[4] = {"food", "wood", "gold", "stone"};
     // 1. Buy one lot of a missing resource with gold the goal does not need.
-    for (int r : {3, 1}) {
+    // When the age research is blocked by a building, its wood comes first.
+    const int buy_order[] = {short_on_building_wood ? 1 : 3, short_on_building_wood ? 3 : 1};
+    for (int r : buy_order) {
         if (!unreachable_[r] || p.stock[r] >= target[r]) continue;
         double price = spec["buy_multiplier"].n * sim.market_price[names[r]];
-        if (p.stock[2] - price >= need[2] - 1e-9 && sim.market_exchange(player, names[r], "buy", 1)) {
+        const double research_gold = r == 1 && short_on_building_wood ? 0 : need[2];
+        if (p.stock[2] - price >= research_gold - 1e-9 && sim.market_exchange(player, names[r], "buy", 1)) {
             ++v16_buys;
             return;
         }
