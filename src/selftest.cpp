@@ -860,7 +860,6 @@ static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for
     return 0;
 }
 
-<<<<<<< HEAD
 static int test_scout_resumes_for_unseen_stone(const std::string& mechanics) {
     Simulation sim(7000, 0.5, 96, 1, "none", 0, true, true, mechanics);
     sim.world.resources = {};
@@ -1010,7 +1009,6 @@ static int test_relic_monk_housing(const std::string& mechanics) {
     std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
     sim.world.unbuildable.clear();
     auto* town = sim.tc(1);
-<<<<<<< HEAD
     if (!town) return 1;
     town->position = {32, 32};
 
