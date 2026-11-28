@@ -2176,17 +2176,22 @@ int main(int argc, char** argv) {
             usage();
             return 2;
         }
-        Json mech = load_json_file(MECH);
-        WorldMap named = generate_named(map_name, players, mech, 120);
-        int water_n = 0;
-        for (uint8_t cell : named.water) water_n += cell ? 1 : 0;
-        std::cout << "map " << map_name << "\n";
-        std::cout << "water " << water_n << "\n";
-        std::cout << "resources " << named.resources.order.size() << "\n";
-        std::cout << "buildings " << named.buildings.order.size() << "\n";
-        std::cout << "start " << static_cast<int>(named.start1.x) << " " << static_cast<int>(named.start1.y) << "\n";
-        std::cout << "fingerprint " << named_map_fingerprint(named) << "\n";
-        return 0;
+        try {
+            Json mech = load_json_file(MECH);
+            WorldMap named = generate_named(map_name, players, mech, 120);
+            int water_n = 0;
+            for (uint8_t cell : named.water) water_n += cell ? 1 : 0;
+            std::cout << "map " << map_name << "\n";
+            std::cout << "water " << water_n << "\n";
+            std::cout << "resources " << named.resources.order.size() << "\n";
+            std::cout << "buildings " << named.buildings.order.size() << "\n";
+            std::cout << "start " << static_cast<int>(named.start1.x) << " " << static_cast<int>(named.start1.y) << "\n";
+            std::cout << "fingerprint " << named_map_fingerprint(named) << "\n";
+            return 0;
+        } catch (const std::exception& ex) {
+            std::cerr << ex.what() << "\n";
+            return 1;
+        }
     } else if (cmd == "wondersearch") {
         const int seeds[1] = {seed};
         double horizon = seconds_set ? seconds : 3600;
