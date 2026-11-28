@@ -346,4 +346,7 @@ struct Mcts {
     int choose(MacroEnv& env);
 };
 
+// Depth-two deterministic backup: one visit and one return per traversed edge.
+int test_mcts_edge_visits();
+
 }  // namespace aoe
