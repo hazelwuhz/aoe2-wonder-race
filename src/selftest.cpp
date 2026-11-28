@@ -4960,6 +4960,55 @@ static int test_mdp_actions(const std::string& mechanics) {
     return 0;
 }
 
+static int test_transport_crossing_water(const std::string& mechanics = "") {
+    WorldMap world;
+    world.width = 11;
+    world.height = 11;
+    const auto index = [&](int x, int y) { return y * world.width + x; };
+    world.water.assign(world.width * world.height, 1);
+    for (int y = 2; y <= 7; ++y)
+        for (int x = 2; x <= 7; ++x) world.water[index(x, y)] = 0;
+    // The nearest water tile is a pond on the home island. The sea meets
+    // both home and a second island.
+    world.water[index(3, 3)] = 1;
+    world.water[index(9, 3)] = 0;
+    auto eligible = world.transport_crossing_water({4, 4});
+    if (eligible[index(3, 3)] || !eligible[index(1, 4)]) return 1;
+
+    world.water[index(9, 3)] = 1;
+    world.invalidate();
+    eligible = world.transport_crossing_water({4, 4});
+    if (std::any_of(eligible.begin(), eligible.end(), [](uint8_t x) { return x != 0; })) return 1;
+
+    if (!mechanics.empty() && std::getenv("AOE_REAL_MAP_CACHE")) {
+        for (const auto& [map_key, exp_x, exp_y] : std::vector<std::tuple<std::string, int, int>>{
+                 {"pilgrims#0", 21, 68}, {"graupel#0", 63, 69}}) {
+            Simulation sim(7000, 0.5, 120, 1, "none", -1, true, false, mechanics, map_key);
+            const Unit* tr = nullptr;
+            for (int id : sim.units.order) {
+                const Unit* u = sim.units.get(id);
+                if (u && u->owner == 1 && u->kind == "transport_ship") {
+                    tr = u;
+                    break;
+                }
+            }
+            if (!tr) {
+                std::cerr << map_key << ": missing spawned transport\n";
+                return 1;
+            }
+            int tx = tile_coord(tr->position.x), ty = tile_coord(tr->position.y);
+            auto cross = sim.world.transport_crossing_water(sim.villagers.get(sim.villagers.order.front())->position);
+            if (!cross[ty * sim.world.width + tx] || tx != exp_x || ty != exp_y) {
+                std::cerr << map_key << ": unexpected transport spawn (" << tx << "," << ty << ")\n";
+                return 1;
+            }
+            std::cout << map_key << " transport spawn (" << tx << "," << ty << ") crossing=1\n";
+        }
+    }
+    std::cout << "inferred transport spawn prefers water connecting two islands\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -5005,6 +5054,7 @@ int main(int argc, char** argv) {
     if (cmd == "site-known" && argc == 3) return test_known_site_resources(argv[2]);
     if (cmd == "observation-v2" && argc == 3) return test_observation_v2(argv[2]);
     if (cmd == "mdp-actions" && argc == 3) return test_mdp_actions(argv[2]);
+    if (cmd == "transport-crossing-water") return test_transport_crossing_water(argc >= 3 ? argv[2] : "");
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
     return 2;
 }

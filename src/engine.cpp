@@ -28,7 +28,8 @@ Resource kind_resource(const std::string& k) {
     return Resource::Food;
 }
 
-std::vector<Point> take_start_water(const WorldMap& world, std::vector<uint8_t>& used, Point origin, int n) {
+std::vector<Point> take_start_water(const WorldMap& world, std::vector<uint8_t>& used, Point origin, int n,
+                                    const std::vector<uint8_t>& eligible = {}) {
     struct Spot {
         double d;
         int y;
@@ -40,6 +41,7 @@ std::vector<Point> take_start_water(const WorldMap& world, std::vector<uint8_t>&
         for (int x = 0; x < world.width; ++x) {
             int i = y * world.width + x;
             if (!world.sail_at(x, y) || (i < static_cast<int>(used.size()) && used[i])) continue;
+            if (!eligible.empty() && !eligible[i]) continue;
             double dx = x - origin.x, dy = y - origin.y;
             spots.push_back({dx * dx + dy * dy, y, x});
         }
@@ -315,7 +317,11 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
             spawn_unit("scout", spawn[(count + i) % spawn.size()], pid);
         Point origin = pid == 2 && world.has_start2 ? world.start2 : world.start1;
         if (world.start_transports > 0) {
-            for (Point tile : take_start_water(world, used_water, origin, world.start_transports))
+            const auto eligible = world.transport_crossing_water(spawn.front());
+            const auto preferred = take_start_water(world, used_water, origin, world.start_transports, eligible);
+            for (Point tile : preferred) spawn_unit("transport_ship", tile, pid);
+            const int remaining = world.start_transports - static_cast<int>(preferred.size());
+            for (Point tile : take_start_water(world, used_water, origin, remaining))
                 spawn_unit("transport_ship", tile, pid);
         }
         if (world.start_fishing_ships > 0) {
