@@ -6,6 +6,7 @@
 #include <memory>
 #include <random>
 #include <set>
+#include <tuple>
 #include <unordered_map>
 
 namespace aoe {
@@ -1171,64 +1172,31 @@ static bool order_safe_unexplored(Policy& pol, Simulation& sim, Unit* unit) {
     const FogMap& fog = sim.players[pol.player].fog;
     if (!sim.fog_enabled || fog.explored.empty()) return false;
     std::vector<uint8_t> buffer = deer_buffer(pol, sim);
-    if (!sim.legacy_gather_reach) {
-        if (pol.exploring_scout != unit->id) {
-            pol.exploring_scout = unit->id;
-            pol.attempted_scout_tiles.clear();
-        }
-        int selected = -1;
-        double best_distance = std::numeric_limits<double>::infinity();
-        for (int y = 0; y < fog.height; ++y) {
-            for (int x = 0; x < fog.width; ++x) {
-                const int tile = y * fog.width + x;
-                if (fog.explored[tile] || buffer[tile] || pol.attempted_scout_tiles.count(tile)) continue;
-                const double dx = x - unit->position.x;
-                const double dy = y - unit->position.y;
-                const double distance = dx * dx + dy * dy;
-                if (distance < best_distance) {
-                    best_distance = distance;
-                    selected = tile;
-                }
-            }
-        }
-        if (selected < 0) return false;
-        pol.attempted_scout_tiles.insert(selected);
-        const Point goal{double(selected % fog.width), double(selected / fog.width)};
-        // The policy issues its order before the engine consults the true terrain.
-        sim.scout_explore(unit->id, {goal});
-        return true;
+    if (pol.exploring_scout != unit->id) {
+        pol.exploring_scout = unit->id;
+        pol.attempted_scout_tiles.clear();
     }
-    struct Cand {
-        double d;
-        Point tile;
-    };
-    std::vector<Cand> best;
-    double ox = unit->position.x, oy = unit->position.y;
+    int selected = -1;
+    double best_distance = std::numeric_limits<double>::infinity();
     for (int y = 0; y < fog.height; ++y) {
         for (int x = 0; x < fog.width; ++x) {
-            if (fog.explored[y * fog.width + x]) continue;
-            if (buffer[y * sim.world.width + x]) continue;
-            Point tile{double(x), double(y)};
-            if (!sim.world.walkable(tile)) continue;
-            double d = (x - ox) * (x - ox) + (y - oy) * (y - oy);
-            if (best.size() < 6 || d < best.back().d) {
-                best.push_back({d, tile});
-                std::sort(best.begin(), best.end(), [](const Cand& a, const Cand& b) { return a.d < b.d; });
-                if (best.size() > 6) best.pop_back();
+            const int tile = y * fog.width + x;
+            if (fog.explored[tile] || buffer[tile] || pol.attempted_scout_tiles.count(tile)) continue;
+            const double dx = x - unit->position.x;
+            const double dy = y - unit->position.y;
+            const double distance = dx * dx + dy * dy;
+            if (distance < best_distance) {
+                best_distance = distance;
+                selected = tile;
             }
         }
     }
-    for (auto& cand : best) {
-        std::vector<Point> path = find_path(sim.world, unit->position, {cand.tile}, -1, &buffer);
-        Point here = tile_of(unit->position);
-        if (!path.empty() || (here.x == cand.tile.x && here.y == cand.tile.y)) {
-            unit->path = std::move(path);
-            unit->waypoints.clear();
-            unit->mode = "explore";
-            unit->target = -1;
-            return true;
-        }
+    if (selected >= 0) {
+        pol.attempted_scout_tiles.insert(selected);
+        sim.scout_explore(unit->id, {Point{double(selected % fog.width), double(selected / fog.width)}});
+        return true;
     }
+    if (!sim.legacy_gather_reach) return false;
     KnownNode* nearest = nullptr;
     double bd = 1e300;
     for (int id : sim.players[pol.player].known.order) {
@@ -1293,15 +1261,7 @@ static bool explore_chosen(Policy& pol, Simulation& sim, Unit* unit) {
         if (order_safe_unexplored(pol, sim, unit)) return true;
         return board_to_explore(sim, unit);
     }
-    Point tgt = nearest_unexplored(sim, pol.player, unit->position);
-    if (tgt.x < 0) return false;
-    std::vector<Point> path = find_path(sim.world, unit->position, {tgt});
-    Point here = tile_of(unit->position);
-    if (!path.empty() || (here.x == tgt.x && here.y == tgt.y)) {
-        if (order_safe_unexplored(pol, sim, unit)) return true;
-        sim.scout_explore(unit->id, {tgt});
-        return true;
-    }
+    if (order_safe_unexplored(pol, sim, unit)) return true;
     return board_to_explore(sim, unit);
 }
 
@@ -1536,81 +1496,102 @@ static bool delete_to_place(Simulation& sim, int player, const std::string& kind
     return false;
 }
 
-// v13 (17 Nov 2026): delete the player's own farms and houses inside the best 5x5 (Wonder footprint) within `radius` of `near`,
-// so the Wonder can stand there. A tile qualifies if it is dry, buildable, and either free or covered by an own farm or house;
-// trees, mines, other buildings and cliffs disqualify it. Cost: farms 1, houses 3 (houses also hold population), then distance.
-static bool clear_for_wonder(Simulation& sim, int player, Point near, int radius) {
-    WorldMap& W = sim.world;
-    if (!W.blocked_valid) W.recompute_blocked();
-    const Json& spec = sim.mechanics["buildings"]["wonder"];
-    int fw = static_cast<int>(spec["footprint"][0].n), fh = static_cast<int>(spec["footprint"][1].n);
-    std::vector<int> cover(W.width * W.height, -1);  // -1 free of buildings, -2 another building, else deletable id
-    for (int id : W.buildings.order) {
-        const Building* b = W.buildings.get(id);
-        if (!b) continue;
-        bool del = b->owner == player && (b->kind == "farm" || b->kind == "house");
-        for (Point t : building_tiles(*b)) {
-            int x = static_cast<int>(t.x), y = static_cast<int>(t.y);
-            if (W.in_bounds_xy(x, y)) cover[y * W.width + x] = del ? id : -2;
+struct WonderClearance {
+    Point site;
+    std::vector<int> buildings;
+    int cost;
+    double distance;
+};
+
+static std::vector<WonderClearance> wonder_clearances(Simulation& sim, int player, Point center,
+                                                     const std::vector<Villager*>& builders) {
+    auto& world = sim.world;
+    const auto& spec = sim.mechanics["buildings"]["wonder"];
+    const int width = static_cast<int>(spec["footprint"][0].n);
+    const int height = static_cast<int>(spec["footprint"][1].n);
+    std::unordered_set<int> builder_regions;
+    for (const auto* builder : builders) {
+        int regions[5];
+        const int count = sim.regions_at(builder->position, regions);
+        builder_regions.insert(regions, regions + count);
+    }
+
+    // Track which tiles would become free if an owned farm or house were removed.
+    std::vector<int> cover(world.width * world.height, -1);
+    for (int id : world.buildings.order) {
+        const auto* building = world.buildings.get(id);
+        if (!building) continue;
+        const bool removable = building->owner == player && (building->kind == "farm" || building->kind == "house");
+        for (Point tile : building_tiles(*building)) {
+            const int x = static_cast<int>(tile.x);
+            const int y = static_cast<int>(tile.y);
+            if (world.in_bounds_xy(x, y)) cover[y * world.width + x] = removable ? id : -2;
         }
     }
-    int px = static_cast<int>(near.x), py = static_cast<int>(near.y);
-    double best = 1e18;
-    std::vector<int> best_ids;
-    for (int x = std::max(0, px - radius); x <= std::min(W.width - fw, px + radius); ++x)
-        for (int y = std::max(0, py - radius); y <= std::min(W.height - fh, py + radius); ++y) {
-            std::vector<int> ids;
-            bool ok = true;
-            for (int xx = x; xx < x + fw && ok; ++xx)
-                for (int yy = y; yy < y + fh && ok; ++yy) {
-                    int i = yy * W.width + xx;
-                    if ((i < static_cast<int>(W.water.size()) && W.water[i]) || (!W.unbuildable.empty() && W.unbuildable[i])) ok = false;
-                    else if (cover[i] == -2) ok = false;
-                    else if (cover[i] >= 0) {
-                        if (std::find(ids.begin(), ids.end(), cover[i]) == ids.end()) ids.push_back(cover[i]);
-                    } else if (W.blocked[i]) ok = false;  // tree, mine, cliff
+
+    const auto& fog = sim.players[player].fog;
+    std::vector<WonderClearance> candidates;
+    for (int x = 0; x <= world.width - width; ++x) {
+        for (int y = 0; y <= world.height - height; ++y) {
+            std::vector<int> buildings;
+            bool clearable = true;
+            for (int xx = x; xx < x + width && clearable; ++xx) {
+                for (int yy = y; yy < y + height && clearable; ++yy) {
+                    const int tile = yy * world.width + xx;
+                    if (!fog.is_explored({double(xx), double(yy)}) ||
+                        (!world.unbuildable.empty() && world.unbuildable[tile]) ||
+                        (!world.water.empty() && world.water[tile]) || cover[tile] == -2 ||
+                        (cover[tile] < 0 && world.blocked[tile])) {
+                        clearable = false;
+                    } else if (cover[tile] >= 0 && std::find(buildings.begin(), buildings.end(), cover[tile]) == buildings.end()) {
+                        buildings.push_back(cover[tile]);
+                    }
                 }
-            if (!ok || ids.empty()) continue;
-            double cost = 0;
-            for (int id : ids) cost += W.buildings.get(id)->kind == "house" ? 3.0 : 1.0;
-            double dx = x + fw / 2.0 - near.x, dy = y + fh / 2.0 - near.y;
-            double score = cost * 1000.0 + std::sqrt(dx * dx + dy * dy);
-            if (score < best) {
-                best = score;
-                best_ids = ids;
             }
+            if (!clearable || buildings.empty()) continue;
+
+            // Keep sites with a standing position that a builder can reach. The
+            // construction preview below checks the exact path around the foundation.
+            bool accessible = false;
+            for (int xx = x - 1; xx <= x + width && !accessible; ++xx) {
+                for (int yy = y - 1; yy <= y + height && !accessible; ++yy) {
+                    if ((xx >= x && xx < x + width && yy >= y && yy < y + height) ||
+                        !world.in_bounds_xy(xx, yy))
+                        continue;
+                    accessible = builder_regions.count(world.region[yy * world.width + xx]) != 0;
+                }
+            }
+            if (!accessible) continue;
+
+            int cost = 0;
+            for (int id : buildings) cost += world.buildings.get(id)->kind == "house" ? 3 : 1;
+            const Point site{double(x), double(y)};
+            const Point midpoint{site.x + (width - 1) / 2.0, site.y + (height - 1) / 2.0};
+            candidates.push_back({site, std::move(buildings), cost, dist(midpoint, center)});
         }
-    if (best_ids.empty()) return false;
-    for (int id : best_ids) {
-        ++sim.probes["delete_for_wonder:" + W.buildings.get(id)->kind];
-        sim.delete_building(id);
     }
-    W.invalidate();
-    return true;
+    std::stable_sort(candidates.begin(), candidates.end(), [](const auto& a, const auto& b) {
+        return std::tie(a.cost, a.distance) < std::tie(b.cost, b.distance);
+    });
+    return candidates;
 }
 
-// v13 (17 Nov 2026): where to put the Wonder. v12 asked for a 2-tile clear margin within 18 tiles of the TC and, when deleting
-// one building did not open such a site, gave up without any order or refusal. On Bog Islands, Crater Lake and Enclosed the
-// player then sat in Imperial with 1,000+ of every resource and never placed the Wonder (5 of the 20 Imperial-without-Wonder
-// games of the v12 benchmark). The game needs only the 5x5 footprint free and reachable. Order: the v12 rule (margin 2 within
-// 18, then delete one building), margin 1 then 0 within 18, margin 0 within 30 and then anywhere on explored land, and last,
-// clear own farms/houses from the best 5x5 within 18. With AOE_V13_WONDER_SITE=0 only the v12 rule runs.
 static bool wonder_site(Simulation& sim, int player, Point tc, Point& site) {
     if (sim.find_build_site(tc, "wonder", 18, player, 2, site)) return true;
-    if (delete_to_place(sim, player, "wonder", tc, 18, 2) && sim.find_build_site(tc, "wonder", 18, player, 2, site)) return true;
-    if (!sim.v13_wonder_site) return false;
+    if (!sim.v13_wonder_site)
+        return delete_to_place(sim, player, "wonder", tc, 18, 2) &&
+               sim.find_build_site(tc, "wonder", 18, player, 2, site);
     if (sim.find_build_site(tc, "wonder", 18, player, 1, site)) return true;
     if (sim.find_build_site(tc, "wonder", 18, player, 0, site)) return true;
+
+    const bool explored_only = sim.site_explored_only;
+    const bool town_center_regions = sim.site_tc_regions_only;
     sim.site_explored_only = true;
     sim.site_tc_regions_only = true;
-    bool ok = sim.find_build_site(tc, "wonder", 30, player, 0, site) ||
-              sim.find_build_site(tc, "wonder", std::max(sim.world.width, sim.world.height), player, 0, site);
-    sim.site_explored_only = false;
-    sim.site_tc_regions_only = false;
-    if (ok) return true;
-    if (clear_for_wonder(sim, player, tc, 18) && sim.find_build_site(tc, "wonder", 18, player, 0, site)) return true;
-    ++sim.probes["build:wonder|no_site"];
-    return false;
+    const bool found = sim.find_build_site(tc, "wonder", std::max(sim.world.width, sim.world.height), player, 0, site);
+    sim.site_explored_only = explored_only;
+    sim.site_tc_regions_only = town_center_regions;
+    return found;
 }
 
 namespace {
@@ -3548,28 +3529,66 @@ void Policy::stone_camp_for_wonder(Simulation& sim) {
     if (camp_site(sim, "stone", false, where)) build(sim, "mining_camp", where);
 }
 
-void Policy::place_wonder(Simulation& sim) {
-    Point tc = sim.tc_center(player);
-    if (!wonder_started) {
-        if (!sim.can_afford(sim.mechanics["buildings"]["wonder"]["cost"], player)) return;
-        if (sim.v13_wonder_site && sim.time < wonder_site_next) return;  // v13: the widened search is costly; retry every 20 s
-        Point site;
-        if (!wonder_site(sim, player, tc, site)) {
-            wonder_site_next = sim.time + 20.0;
-            return;
-        }
-        std::vector<Villager*> vs = vils(sim);
-        vs.erase(std::remove_if(vs.begin(), vs.end(),
-                                [&](Villager* v) {
-                                    return v->mode == VMode::Garrison || v->mode == VMode::Flee || v->mode == VMode::Attack ||
-                                           is_lurer(v->id);
-                                }),
-                 vs.end());
-        std::stable_sort(vs.begin(), vs.end(), [&](Villager* a, Villager* b) { return dist(a->position, site) < dist(b->position, site); });
+bool Policy::start_wonder(Simulation& sim) {
+    if (wonder_started || !sim.can_afford(sim.building_cost("wonder", player), player)) return false;
+    if (sim.v13_wonder_site && sim.time < wonder_site_next) return false;
+
+    auto builders = vils(sim);
+    builders.erase(std::remove_if(builders.begin(), builders.end(), [&](const Villager* builder) {
+        return builder->mode == VMode::Garrison || builder->mode == VMode::Flee ||
+               builder->mode == VMode::Attack || builder->mode == VMode::Aboard ||
+               builder->mode == VMode::Boarding || is_lurer(builder->id);
+    }), builders.end());
+    if (builders.empty() || wonder_builders <= 0) return false;
+
+    auto builders_for = [&](Point site, Simulation* preview) {
+        std::stable_sort(builders.begin(), builders.end(), [&](const Villager* a, const Villager* b) {
+            return dist(a->position, site) < dist(b->position, site);
+        });
+        const auto& size = sim.mechanics["buildings"]["wonder"]["footprint"];
+        Building foundation;
+        foundation.position = site;
+        foundation.width = static_cast<int>(size[0].n);
+        foundation.height = static_cast<int>(size[1].n);
         std::vector<int> ids;
-        for (int i = 0; i < static_cast<int>(vs.size()) && i < wonder_builders; ++i) ids.push_back(vs[i]->id);
-        if (ids.empty() || sim.construct("wonder", site, ids, player) < 0) return;
-        wonder_started = true;
+        for (const Villager* builder : builders) {
+            if (static_cast<int>(ids.size()) == wonder_builders) break;
+            if (!preview || preview->can_reach_building(builder->position, foundation)) ids.push_back(builder->id);
+        }
+        return ids;
+    };
+
+    const Point tc = sim.tc_center(player);
+    Point site;
+    if (wonder_site(sim, player, tc, site)) {
+        wonder_started = sim.construct("wonder", site, builders_for(site, nullptr), player) >= 0;
+        if (wonder_started) return true;
+    }
+
+    if (sim.v13_wonder_site) {
+        for (const auto& candidate : wonder_clearances(sim, player, tc, builders)) {
+            // Validate the clearance and placement together before changing the live game.
+            Simulation preview = sim;
+            for (int id : candidate.buildings) preview.delete_building(id);
+            preview.region_tick_ = -1;
+            const auto ids = builders_for(candidate.site, &preview);
+            if (preview.construct("wonder", candidate.site, ids, player) < 0) continue;
+            for (int id : candidate.buildings) {
+                ++sim.probes["delete_for_wonder:" + sim.world.buildings.get(id)->kind];
+                sim.delete_building(id);
+            }
+            wonder_started = sim.construct("wonder", candidate.site, ids, player) >= 0;
+            return wonder_started;
+        }
+        ++sim.probes["build:wonder|no_site"];
+    }
+    wonder_site_next = sim.time + 20.0;
+    return false;
+}
+
+void Policy::place_wonder(Simulation& sim) {
+    if (!wonder_started) {
+        start_wonder(sim);
         return;
     }
     for (int id : sim.world.buildings.order) {
@@ -4707,25 +4726,7 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
         }
         return best && build(sim, best_camp, best->position(), 0) >= 0;
     }
-    if (action == "wonder") {
-        Point site;
-        if (sim.v13_wonder_site && sim.time < wonder_site_next) return false;
-        if (!wonder_site(sim, player, tc, site)) {
-            wonder_site_next = sim.time + 20.0;
-            return false;
-        }
-        std::vector<Villager*> vs = vils(sim);
-        vs.erase(std::remove_if(vs.begin(), vs.end(), [&](Villager* v) {
-                     return v->mode == VMode::Garrison || v->mode == VMode::Flee || v->mode == VMode::Attack || is_lurer(v->id);
-                 }),
-                 vs.end());
-        std::sort(vs.begin(), vs.end(), [&](Villager* a, Villager* b) { return dist(a->position, site) < dist(b->position, site); });
-        std::vector<int> ids;
-        for (int i = 0; i < static_cast<int>(vs.size()) && i < wonder_builders; ++i) ids.push_back(vs[i]->id);
-        if (ids.empty() || sim.construct("wonder", site, ids, player) < 0) return false;
-        wonder_started = true;
-        return true;
-    }
+    if (action == "wonder") return start_wonder(sim);
     return false;
 }
 

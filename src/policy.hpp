@@ -263,6 +263,7 @@ private:
     void macro_plan(Simulation& sim);
     void place_extra_town_centers(Simulation& sim);
     void place_wonder(Simulation& sim);
+    bool start_wonder(Simulation& sim);
     void stone_camp_for_wonder(Simulation& sim);
     void market_desk(Simulation& sim);
     // v16 market (AOE_V16_MARKET): which of wood/gold/stone have no known node any villager on land can walk to
