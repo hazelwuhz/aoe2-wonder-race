@@ -1,0 +1,11 @@
+method bayesian_mdp
+age feudal
+villagers 69
+population 70
+pop_cap 70
+town_center 1
+wonder_done none
+steps 120
+states 37
+update bayesian_mdp
+wall_s 10.0922

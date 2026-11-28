@@ -1,0 +1,11 @@
+method sarsa_lambda
+age feudal
+villagers 54
+population 55
+pop_cap 55
+town_center 1
+wonder_done none
+steps 120
+states 36
+update sarsa_lambda
+wall_s 7.04713

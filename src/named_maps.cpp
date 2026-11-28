@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -861,7 +862,13 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
             return real_cache;
         }
         const char* path = std::getenv("AOE_NAMED_MAP_CACHE");
-        static const Json named_cache = load_json_file(path ? path : AOE2_REVISED_DIR "/data/named_map_cache_v13.json");
+        static const Json named_cache = [&]() {
+            if (path) return load_json_file(path);
+            const std::string v13 = AOE2_REVISED_DIR "/data/named_map_cache_v13.json";
+            std::ifstream probe(v13);
+            if (probe.good()) return load_json_file(v13);
+            return load_json_file(AOE2_REVISED_DIR "/data/named_map_cache.json");
+        }();
         return named_cache;
     }();
     const Json& table = cache[std::to_string(n_players)];
@@ -917,7 +924,9 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
         b.owner = static_cast<int>(item[4].n);
         b.width = static_cast<int>(item[5].n);
         b.height = static_cast<int>(item[6].n);
-        b.hp = mechanics["buildings"][b.kind]["hp"].n;
+        // Optional 8th field: 0 means the piece does not block walking (an open gate).
+        b.blocks_movement = item.a.size() < 8 || item[7].n != 0;
+        b.hp = building_mechanics(mechanics, b.kind)["hp"].n;
         b.progress = 1;
         world.buildings.set(b.id, b);
         next_id = std::max(next_id, b.id + 1);

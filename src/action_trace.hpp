@@ -27,6 +27,8 @@ struct ActionDecisionTrace {
     int chosen = -1;
     ActionScoreKind kind = ActionScoreKind::Undefined;
     std::vector<LegalActionScore> legal;
+    bool has_logits = false;
+    std::vector<double> logits;
 };
 
 inline const char* action_score_kind_name(ActionScoreKind kind) {
@@ -74,12 +76,12 @@ inline int choose_scored_action(const std::vector<int>& legal, const std::vector
     return legal[best_j];
 }
 
-inline void softmax_probabilities(const double* weights, int n_features, const double* phi,
-                                  const std::vector<int>& legal, int prior, double prior_bonus,
-                                  std::vector<double>& probabilities) {
+inline void softmax_logits_and_probabilities(const double* weights, int n_features, const double* phi,
+                                             const std::vector<int>& legal, int prior, double prior_bonus,
+                                             std::vector<double>& logits, std::vector<double>& probabilities) {
+    logits.assign(legal.size(), 0.0);
     probabilities.assign(legal.size(), 0.0);
     if (legal.empty()) return;
-    std::vector<double> logits(legal.size());
     double maximum = 0;
     for (size_t j = 0; j < legal.size(); ++j) {
         const double* row = weights + static_cast<size_t>(legal[j]) * static_cast<size_t>(n_features);
@@ -96,10 +98,17 @@ inline void softmax_probabilities(const double* weights, int n_features, const d
     for (double& probability : probabilities) probability /= sum;
 }
 
+inline void softmax_probabilities(const double* weights, int n_features, const double* phi,
+                                  const std::vector<int>& legal, int prior, double prior_bonus,
+                                  std::vector<double>& probabilities) {
+    std::vector<double> logits;
+    softmax_logits_and_probabilities(weights, n_features, phi, legal, prior, prior_bonus, logits, probabilities);
+}
+
 inline ActionDecisionTrace make_action_trace(const std::string& checkpoint, int map_seed, int game_tick,
                                              int player, const std::vector<int>& legal, int chosen,
                                              ActionScoreKind kind, const std::vector<double>* scores,
-                                             double epsilon) {
+                                             double epsilon, const std::vector<double>* logits = nullptr) {
     ActionDecisionTrace row;
     row.checkpoint = checkpoint;
     row.map_seed = map_seed;
@@ -117,6 +126,10 @@ inline ActionDecisionTrace make_action_trace(const std::string& checkpoint, int 
             row.legal[j].defined = true;
             row.legal[j].value = (*scores)[j];
         }
+    }
+    if (kind == ActionScoreKind::Probability && logits && logits->size() == legal.size()) {
+        row.has_logits = true;
+        row.logits = *logits;
     }
     return row;
 }

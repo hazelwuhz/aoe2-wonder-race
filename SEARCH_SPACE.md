@@ -6,15 +6,9 @@ Canonical row SHA-256: `0ae9fe322a4ff315c588b7ed36a7fb2449257bc88487aa176866b9eb
 
 A canonical row is index, name, unit, low, high, kind, default, and subsets, separated by tabs. Bump the revision id when those rows change.
 
-## Issue status
+## Scope and issue status
 
-Issue #29 stays open. This revision records every coordinate's index, name, unit, bounds, kind, search default, and the subsets named in code. It leaves the following uncatalogued:
-
-- Search runs whose active coordinates come from a rank file, a top-k pool, a Thompson draw, a weighted draw, a uniform block, or a comma-separated list.
-- The perturb draws that change 1, 4, or 16 random coordinates.
-- `search_v11.py` phase set 4, which appends 93 numbers after this vector. Those numbers reuse the 31 `micro` bounds for Feudal, Castle, and Imperial.
-- The v11 start file `results_v10/v8_vectors.txt`.
-- Sampling probabilities, training budgets, map splits, and rewards.
+Issue #29 stays open for the uniform vs. script-derived KDE multi-start optimizer experiments. This specification catalogues all 119 coordinates (index, name, unit, bounds, kind, search default, static subsets), dynamic coordinate selection (`rank_v11.json`, `topk`, `pool`, `weighted`, `thompson`, `uniform`, `perturb`, comma lists), the `phase4` 93-number per-age micro extension, the checked-in `start.vec` and `all_fixes.vec` baselines, exact box-rounding sampling probabilities, and the v11 split/budget/reward protocol.
 
 ## How a coordinate is applied
 
@@ -287,7 +281,7 @@ The Policy member initializer is included in `prior_rule` when `prior_rule()` do
 - `analysis/param_guide.py` calls `gold_camp_min_piles` and `stone_camp_min_piles` tile counts. Camp placement counts known nodes whose tiles lie within Chebyshev distance 2. The wood minimum uses that same clump count.
 - The header says the index order follows `experiments.SEARCH_SPACE`, plus coordinates 101 and 102. That module is not in this repository, so this revision checks the C++ mapping and does not re-derive a Python list for indices 0–100.
 - Every `start_vector` literal already lies inside its box. Loading the start vector does not change a coordinate.
-- `analysis/search_v11.py` starts from `results_v10/v8_vectors.txt` when that command is used with the default start, from the second line of that file with `--start-from fixes`, or from a uniform point with `--random-start`. The vector file is not in this revision, so those baselines are not numbers in this spec.
+- `analysis/search_v11.py` prefers `results_v10/v8_vectors.txt` when present and falls back to the checked-in `results_v11/vectors/start.vec` and `results_v11/vectors/all_fixes.vec` when `results_v10/` is absent.
 
 ## Batches
 
@@ -300,3 +294,53 @@ The header records the order in which the coordinates were appended. The names a
 | 101–102 | 2 | 15 Nov 2026, `sell_food_for_age_gold` and `fishing_ships`, described as C++-only |
 | 103–107 | 5 | 16 Nov 2026 v6 stall fixes |
 | 108–118 | 11 | 16 Nov 2026 v7 gather-node, cap, and landing coordinates |
+
+## Dynamic coordinate selection and per-age extension
+
+Beyond the static subsets above, `analysis/search_driver.py` and `analysis/search_v11.py` select active coordinates dynamically per run or per step:
+
+| Driver | Option / Mode | Active coordinates per step |
+| --- | --- | --- |
+| `search_driver.py` | `--coords i,j,...` | Explicit comma-separated indices in `0..118` (`aoe2sim --coords` accepts `all`, `micro`, `macro` only). |
+| `search_driver.py` | `--coords topK` / `sgd --k-top K --block B` | Top `K` coordinates of `rank.json` with `sensitivity > 1e-9`, partitioned into blocks of `B`. |
+| `search_driver.py` | `perturb` | `k1` (`1`), `k4` (`4`), `k16` (`16`) uniform draws without replacement from `0..118`, plus `micro` (`31`), `macro` (`88`), and `all` (`119`), moved by `N(0, 0.04^2)` on `[0, 1]`. |
+| `search_v11.py` | `--select topk --block B` | Cycles deterministically in blocks of `B` over the `88` coordinates of `results_v11/rank_v11.json` with `sensitivity > 1e-9`. |
+| `search_v11.py` | `--select pool --pool K --block B` | Draws `B` coordinates uniformly without replacement from the top `max(B, K)` ranked coordinates (e.g. `K = 8` or `32`). |
+| `search_v11.py` | `--select weighted --block B` | Draws `B` coordinates without replacement with weights `w_i = sens_i + 1e-3 * max(sens_max, 1e-9)`. |
+| `search_v11.py` | `--select thompson --block B` | Draws `theta_i ~ Beta(alpha_i, beta_i)` and takes top `B`; default prior `Beta(1 + 4*s_i, 1)` (`s_i = sens_i / sens_max`), or `--ts-prior S` `Beta(1 + S*s_i, 1 + S*(1 - s_i))`; accepted step increments `alpha_i`, rejected increments `beta_i` for `i in C`. |
+| `search_v11.py` | `--select uniform --block B` | Draws `B` coordinates uniformly without replacement from all `119` coordinates. |
+| `search_v11.py` | `phase --phase-sets 4` | Appends `93` extra numbers (`119..211`, total `212` numbers per candidate line) reusing the `31` `MICRO` (`PHASE_MICRO_IDX`) bounds for Feudal (`119..149`), Castle (`150..180`), and Imperial (`181..211`), while `0..118` hold Dark Age micro (`src/main.cpp::play_task`). |
+
+In `results_v11/rank_v11.json` (`6`-game screen subset of `split_v11.json`), `88/119` coordinates have `sensitivity > 1e-9` (`31` have `0` effect at `delta = max(0.1, 1/(HI - LO))`); top 8: `111` `max_drop_distance` (0.395), `101` `sell_food_for_age_gold` (0.322), `48` `age_food_fraction` (0.294), `36` `builder_carry_weight` (0.267), `87` `hunt_vs_berry` (0.250), `97` `idle_rule` (0.246), `59` `tc_farm_radius` (0.215), `81` `per_sheep` (0.198).
+
+## Checked-in v11 baseline vectors
+
+- `results_v11/vectors/start.vec` (SHA-256 `743f2991a2f4e651f3dda4abdc14a6de2542b9d766656c7a78dc1e205f910b07`): matches `start_vector` on all 119 coordinates (`2/3` serialized as `0.666667`, `1/3` as `0.333333`).
+- `results_v11/vectors/all_fixes.vec` (SHA-256 `0a79d4f4d6a7c49d05bdc1d1610910948d67257650b725a584c28ba71180a87a`, selected by `--start-from fixes`): equals `start.vec` everywhere except the 5 `fix` coordinates `103..107`:
+
+| Index | Name | `start.vec` | `all_fixes.vec` |
+| --- | --- | --- | --- |
+| 103 | wonder_reserve | 0 | 1 |
+| 104 | age_bank | 0 | 2 |
+| 105 | market_gold_floor | 0 | 1 |
+| 106 | prospect_needed | 0 | 1 |
+| 107 | farm_when_no_food | 0 | 1 |
+
+## Sampling probabilities, map splits, budgets, and rewards
+
+### Box-uniform initialization (`--random-start K`, `--init random`) and rounding mass
+
+Random starts draw `u_i ~ Uniform(0, 1)` independently, map `x_i = BOX_LO[i] + u_i * (BOX_HI[i] - BOX_LO[i])`, and pass `x_i` to `apply_search_vector`:
+
+- **Continuous coordinates (`BOX_INT == 0`, 27 coordinates):** `x_i` is uniform on `[BOX_LO[i], BOX_HI[i]]`; exact `0` (including continuous sentinel-0 coordinates `59..62`, `65`, `68`, `111`, `112`, `117`) has Lebesgue probability `0` unless set by a clipped step or explicit start.
+- **Integer, enum, and flag coordinates (`BOX_INT == 1`, 92 coordinates):** `std::lround(x_i)` assigns half-width bins to endpoints `L = BOX_LO[i]` and `H = BOX_HI[i]` (`P = 0.5 / (H - L)` each) and full unit bins to interior integers `L < m < H` (`P = 1 / (H - L)`):
+  - `[0, 1]` binary flags/switches (`20` coordinates): `P(0) = 1/2`, `P(1) = 1/2`.
+  - `[0, 2]` 3-label enums (`95 scout_mode`, `97 idle_rule`): `P(0) = 1/4`, `P(1) = 1/2`, `P(2) = 1/4` (vs. `1/3` each under a discrete uniform prior).
+  - `[0, 3]` 4-option enums/counts (`24 extra_town_centers`, `96 scout_then`, `98 priority`, `104 age_bank`): `P(0) = 1/6`, `P(1) = 1/3`, `P(2) = 1/3`, `P(3) = 1/6`.
+  - Sentinel-`0` integer thresholds `[0, H]` receive `P(0) = 1 / (2 * H)`: `1/8000` on `[0, 4000]` (`26..28 sell_*_above`), `1/4000` on `[0, 2000]` (`29..31 buy_*_below`), `1/200` on `[0, 100]` (`80 villager_goal_fixed`), `1/120` on `[0, 60]` (`113 max_farms`, `114 max_houses`), `1/80` on `[0, 40]` (`25 market_at`, `100 dock_at`).
+
+### Perturbation distributions, map split (`split_v11.json`), budgets, and rewards
+
+- **Local search steps on `[0, 1]`:** `search_driver.py` uses `N(0, 0.04^2)` (`hill`, `perturb`), `sigma = 0.05` with `pmut = 0.3` (`ea`), and `h = lr = 0.08` (`sgd`). `search_v11.py` uses `step = 0.08` (`hill`), `3 * step = 0.24` (`random`), `CEM` initial `sigma = 2.5 * step = 0.20` (floor `0.01`, elite top `max(2, lam // 4)`, smoothing `0.7`), `SPSA` Rademacher `+-step` with per-step clip `+-0.03`, and `SGD` central difference `max(step, 1/(HI - LO))`.
+- **Map split (`results_v11/split_v11.json`, RNG seed `1117`):** map-disjoint across `20` named editor maps + `gen` (`10` civilizations including `huns` and `khmer`): `12` training games (`8` named `@7100` + `4` `gen` `@7100..7103`), `30` held-out test games (`12` disjoint named `@7200,7201` + `6` `gen` `@7200..7205`), and `6` screen games (`1` per map class + `2` `gen`) for `rank_v11.json`.
+- **Budgets and rewards:** `search_v11.py` counts training budget in full-game equivalents (`--budget 360` default; `1.0` per 3600 s game, `T / 3600` under `--reward surrogate:T`; held-out checkpoints do not consume budget, `--val K` validation games do). `--reward full` scores graded Wonder fitness `F` (`1 + (3600 - t_wonder)/3600` when finished, else `0.999 * (stage + frac)/4`); `--reward surrogate:T` truncates training games at `T + 1` s and predicts `F` via `surrogate_v11.py`; `search_driver.py --reward vmfit` imputes unfinished games via `value_stats.py` OLS `T_hat`.

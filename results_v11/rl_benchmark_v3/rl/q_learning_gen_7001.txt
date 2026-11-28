@@ -1,0 +1,11 @@
+method q_learning
+age castle
+villagers 70
+population 71
+pop_cap 75
+town_center 1
+wonder_done none
+steps 120
+states 52
+update q_learning
+wall_s 6.69408

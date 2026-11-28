@@ -103,6 +103,8 @@ struct Building {
     ISet builders;
     int owner = 1;
     double hp = 0;
+    // Closed walls and gates block walking. An open gate stays on the map and does not.
+    bool blocks_movement = true;
     ISet garrison;
     std::unordered_map<std::string, double> cost_paid;
     double arrow_cd = 0;
@@ -269,6 +271,7 @@ struct WorldMap {
     std::vector<int> region;
     bool region_valid = false;
     void recompute_regions();
+    std::vector<uint8_t> transport_crossing_water(Point start);
     Point start1, start2;
     bool has_start2 = false;
 

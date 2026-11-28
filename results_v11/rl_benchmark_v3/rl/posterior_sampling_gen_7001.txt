@@ -1,0 +1,11 @@
+method posterior_sampling
+age imperial
+villagers 70
+population 71
+pop_cap 75
+town_center 1
+wonder_done 3410
+steps 114
+states 52
+update posterior_sampling
+wall_s 9.17309

@@ -1,0 +1,11 @@
+method posterior_sampling
+age feudal
+villagers 70
+population 72
+pop_cap 75
+town_center 1
+wonder_done none
+steps 120
+states 36
+update posterior_sampling
+wall_s 38.4272

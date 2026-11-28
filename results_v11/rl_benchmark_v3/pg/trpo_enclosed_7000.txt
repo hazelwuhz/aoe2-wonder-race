@@ -1,0 +1,17 @@
+method trpo
+age imperial
+villagers 71
+population 75
+pop_cap 80
+wonder_done 3486
+town_center 1
+wonder_buildings 1
+update trpo
+grad_norm 0.0175968
+step_norm 0.682327
+update_note TRPO conjugate-gradient trust region, mean KL(old||new) <= 0.01 accepted
+trpo_accepted 1
+trpo_kl 0.00918282
+trpo_backtracks 0
+steps 117
+wall_s 18.1152

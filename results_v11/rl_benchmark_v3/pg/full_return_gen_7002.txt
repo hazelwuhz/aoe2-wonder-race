@@ -1,0 +1,14 @@
+method full_return
+age castle
+villagers 71
+population 75
+pop_cap 85
+wonder_done none
+town_center 1
+wonder_buildings 0
+update full_return
+grad_norm 1.7139
+step_norm 1.7139
+update_note likelihood-ratio ascent step_size 1
+steps 120
+wall_s 5.09261

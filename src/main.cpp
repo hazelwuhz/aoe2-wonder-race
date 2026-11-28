@@ -1696,7 +1696,7 @@ int main(int argc, char** argv) {
         else if (a == "--tag") g_tag = need("--tag");
         else if (a == "--snap-every") {
             g_snap_every = std::stod(need("--snap-every"));
-            if (g_snap_every <= 0) { std::cerr << "--snap-every must be positive\n"; return 1; }
+            if (!std::isfinite(g_snap_every) || g_snap_every <= 0) { std::cerr << "--snap-every must be positive\n"; return 1; }
         }
         else if (a == "--dataset") dataset_path = need("--dataset");
         else if (a == "--vectors") vectors_path = need("--vectors");
@@ -1714,6 +1714,7 @@ int main(int argc, char** argv) {
     if (wonder_mode && !seconds_set) seconds = 3600;
     g_logged_legacy = legacy;
     g_match_players = players;
+    if (map_name == "gen") map_name.clear();
     if (!map_name.empty() && !named_map_key(map_name)) {
         std::cerr << "unknown map " << map_name << "\n";
         return 2;

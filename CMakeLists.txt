@@ -20,8 +20,13 @@ add_executable(aoe2sim
 )
 target_include_directories(aoe2sim PRIVATE src)
 target_compile_options(aoe2sim PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function -Wno-unused-variable)
-find_package(LAPACK REQUIRED)
-target_link_libraries(aoe2sim PRIVATE ${LAPACK_LIBRARIES})
+find_package(LAPACK QUIET)
+if(LAPACK_FOUND)
+  target_compile_definitions(aoe2sim PRIVATE AOE2_HAS_LAPACK=1)
+  target_link_libraries(aoe2sim PRIVATE ${LAPACK_LIBRARIES})
+else()
+  message(STATUS "System LAPACK not found; building aoe2sim with in-tree dgesv_ fallback")
+endif()
 
 set(AOE2_ENGINE
   src/world.cpp
@@ -56,6 +61,10 @@ target_compile_options(map_belief_probe PRIVATE -O2 -ffp-contract=off)
 add_executable(rollout_probe EXCLUDE_FROM_ALL tools/rollout_probe.cpp)
 target_link_libraries(rollout_probe PRIVATE aoe2live)
 target_compile_options(rollout_probe PRIVATE -O2 -ffp-contract=off)
+
+add_executable(scouting_eval EXCLUDE_FROM_ALL tools/scouting_eval.cpp)
+target_link_libraries(scouting_eval PRIVATE aoe2live)
+target_compile_options(scouting_eval PRIVATE -O2 -ffp-contract=off)
 
 add_executable(aoe2selftest EXCLUDE_FROM_ALL src/selftest.cpp)
 target_link_libraries(aoe2selftest PRIVATE aoe2live)

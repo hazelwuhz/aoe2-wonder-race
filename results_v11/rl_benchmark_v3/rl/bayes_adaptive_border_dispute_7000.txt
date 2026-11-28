@@ -1,0 +1,11 @@
+method bayes_adaptive
+age feudal
+villagers 61
+population 62
+pop_cap 65
+town_center 1
+wonder_done none
+steps 120
+states 31
+update bayes_adaptive
+wall_s 12.5994

@@ -5,9 +5,11 @@
 #include "policy.hpp"
 #include "pomcp_scout.hpp"
 #include "search_space.hpp"
+#include "sha256.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <fstream>
 #include <iomanip>
@@ -448,6 +450,19 @@ static int test_race_combat(const std::string& mechanics) {
     wolf.position = own->position;
     sim.units.set(wolf.id, wolf);
     if (!sim.attack(own->id, wolf.id)) return 1;
+    for (const char* hunt_kind : {"deer", "boar"}) {
+        ResourceNode prey;
+        prey.id = sim.next_entity_id++;
+        prey.kind = hunt_kind;
+        prey.owner = 0;
+        prey.alive = true;
+        prey.hp = prey.max_hp = 25.0;
+        prey.amount = 140.0;
+        prey.position = own->position;
+        sim.world.resources.set(prey.id, prey);
+        if (!sim.attack(own->id, prey.id)) return 1;
+    }
+    if (sim.attack(own->id, other->id)) return 1;
     sim.victory_mode = "none";
     return sim.attack(own->id, other->id) ? 0 : 1;
 }
@@ -785,7 +800,7 @@ static int test_water_scout_under_fog_legacy(const std::string& mechanics, bool 
     std::fill(fog.explored.begin(), fog.explored.end(), 1);
     std::fill(fog.visible.begin(), fog.visible.end(), 0);
     fog.explored[index(49, 48)] = fog.explored[index(51, 48)] = 0;
-    land.world.water[index(48, 48)] = land.world.water[index(51, 48)] = 1;
+    land.world.water[index(48, 48)] = land.world.water[index(50, 48)] = land.world.water[index(51, 48)] = 1;
     land.world.water[index(49, 48)] = 0;
     land.world.invalidate();
     Simulation water = land;
@@ -811,6 +826,73 @@ static int test_water_scout_under_fog_legacy(const std::string& mechanics, bool 
                 (state == &water && position.x <= start.x)) return 1;
         }
     }
+
+    // Second-order progression beyond ship LOS (los=5) and full-visibility (fog_enabled=false) behavior.
+    Simulation frontier_land(7000, 0.5, 96, 1, "none", 0, true, legacy, mechanics);
+    frontier_land.units = {};
+    frontier_land.villagers = {};
+    frontier_land.world.buildings = {};
+    std::fill(frontier_land.world.water.begin(), frontier_land.world.water.end(), 0);
+    for (int x = 48; x <= 56; ++x) frontier_land.world.water[index(x, 48)] = 1;
+    for (int x = 53; x <= 55; ++x) frontier_land.world.water[index(x, 47)] = 1;
+    frontier_land.world.water[index(54, 48)] = 0;  // hidden land blocking the nearer unexplored candidate
+    frontier_land.world.invalidate();
+    FogMap& ffog = frontier_land.players[1].fog;
+    std::fill(ffog.explored.begin(), ffog.explored.end(), 1);
+    std::fill(ffog.visible.begin(), ffog.visible.end(), 0);
+    ffog.explored[index(54, 48)] = ffog.explored[index(56, 48)] = 0;
+
+    Simulation frontier_water = frontier_land;
+    frontier_water.world.water[index(54, 48)] = 1;
+    frontier_water.world.invalidate();
+
+    for (const char* kind : {"transport_ship", "fishing_ship"}) {
+        for (const Simulation* state : {&frontier_land, &frontier_water}) {
+            Simulation sim = *state;
+            Unit ship;
+            ship.id = sim.next_entity_id++;
+            ship.kind = kind;
+            ship.owner = 1;
+            ship.hp = 60;
+            ship.position = start;
+            sim.units.set(ship.id, ship);
+            if (!sim.order_water_scout(ship.id)) return 1;
+            const Point first_dest = sim.units.get(ship.id)->sail_to;
+            if (first_dest.x != 54 || first_dest.y != 48) return 1;
+            sim.step();
+            const Unit* after_first = sim.units.get(ship.id);
+            if (state == &frontier_land) {
+                if (after_first->position.x != start.x || after_first->has_sail || after_first->mode != "idle") return 1;
+                if (sim.players[1].fog.explored[index(54, 48)] || sim.players[1].fog.explored[index(56, 48)]) return 1;
+                if (!sim.order_water_scout(ship.id)) return 1;
+                const Point second_dest = sim.units.get(ship.id)->sail_to;
+                if (second_dest.x != 56 || second_dest.y != 48) return 1;
+                sim.step();
+                if (sim.units.get(ship.id)->position.x <= start.x) return 1;
+            } else {
+                if (after_first->position.x <= start.x) return 1;
+            }
+        }
+
+        // Fog-off check: full visibility selects a reachable sailable tile and moves toward it.
+        Simulation full_vis = frontier_land;
+        full_vis.fog_enabled = false;
+        std::fill(full_vis.players[1].fog.explored.begin(), full_vis.players[1].fog.explored.end(), 1);
+        Unit ship;
+        ship.id = full_vis.next_entity_id++;
+        ship.kind = kind;
+        ship.owner = 1;
+        ship.hp = 60;
+        ship.position = start;
+        full_vis.units.set(ship.id, ship);
+        if (!full_vis.order_water_scout(ship.id)) return 1;
+        const Point fv_dest = full_vis.units.get(ship.id)->sail_to;
+        if (!full_vis.world.sail_at(tile_coord(fv_dest.x), tile_coord(fv_dest.y))) return 1;
+        if (fv_dest.x != 56 || fv_dest.y != 48) return 1;
+        full_vis.step();
+        if (full_vis.units.get(ship.id)->position.x <= start.x) return 1;
+    }
+
     std::cout << "water scout destination independent of hidden terrain; movement respects terrain\n";
     return 0;
 }
@@ -1040,38 +1122,70 @@ static int test_transport_reachable_unload(const std::string& mechanics) {
 }
 
 static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for_wonder) {
+    auto setup_island = [&](Simulation& sim) -> std::pair<int, int> {
+        sim.world.resources = {};
+        auto* town = sim.tc(1);
+        if (!town || sim.villagers.order.size() < 2) return {-1, -1};
+        town->position = {20, 40};
+        for (int y = 0; y < sim.world.height; ++y)
+            for (int x = 0; x < sim.world.width; ++x)
+                sim.world.water[y * sim.world.width + x] = x >= 44 && x <= 47;
+        const int first = sim.villagers.order[0];
+        const int second = sim.villagers.order[1];
+        sim.villagers.get(first)->position = {60, 40};
+        sim.villagers.get(second)->position = {61, 40};
+
+        Building mine;
+        mine.id = sim.next_entity_id++;
+        mine.kind = "mining_camp";
+        mine.position = {58, 44};
+        mine.width = mine.height = 2;
+        sim.world.buildings.set(mine.id, mine);
+
+        ResourceNode tree;
+        tree.id = sim.next_entity_id++;
+        tree.kind = "wood";
+        tree.position = {62, 43};
+        tree.amount = 100;
+        tree.passable = false;
+        sim.world.resources.set(tree.id, tree);
+        sim.players[1].known.set(tree.id, {tree.id, tree.kind, tree.position.x, tree.position.y, tree.amount, true});
+
+        ResourceNode berry;
+        berry.id = sim.next_entity_id++;
+        berry.kind = "berries";
+        berry.position = {54, 43};
+        berry.amount = 125;
+        berry.passable = false;
+        sim.world.resources.set(berry.id, berry);
+        sim.players[1].known.set(berry.id, {berry.id, berry.kind, berry.position.x, berry.position.y, berry.amount, true});
+
+        sim.players[1].stock[static_cast<int>(Resource::Wood)] = 500;
+        if (saving_for_wonder) sim.players[1].age = "imperial";
+        sim.world.invalidate();
+        return {first, second};
+    };
+
+    if (!saving_for_wonder) {
+        Simulation off_sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+        if (off_sim.v16_camps) {
+            std::cerr << "Expected v16_camps to default to false\n";
+            return 1;
+        }
+        if (setup_island(off_sim).first < 0) return 1;
+        Policy off_pol = Policy::prior_rule();
+        off_pol.initialized = true;
+        off_pol.update(off_sim);
+        if (off_sim.probes["v16_satellite:lumber_camp"] != 0 || off_sim.probes["v16_satellite:mill"] != 0) {
+            std::cerr << "Default v16_camps=false should not order satellite camps\n";
+            return 1;
+        }
+    }
+
     Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
     sim.v16_camps = true;
-    sim.world.resources = {};
-    auto* town = sim.tc(1);
-    if (!town || sim.villagers.order.size() < 2) return 1;
-    town->position = {20, 40};
-    for (int y = 0; y < sim.world.height; ++y)
-        for (int x = 0; x < sim.world.width; ++x)
-            sim.world.water[y * sim.world.width + x] = x >= 44 && x <= 47;
-    const int first = sim.villagers.order[0];
-    const int second = sim.villagers.order[1];
-    sim.villagers.get(first)->position = {60, 40};
-    sim.villagers.get(second)->position = {61, 40};
-
-    Building mine;
-    mine.id = sim.next_entity_id++;
-    mine.kind = "mining_camp";
-    mine.position = {58, 44};
-    mine.width = mine.height = 2;
-    sim.world.buildings.set(mine.id, mine);
-
-    ResourceNode tree;
-    tree.id = sim.next_entity_id++;
-    tree.kind = "wood";
-    tree.position = {62, 43};
-    tree.amount = 100;
-    tree.passable = false;
-    sim.world.resources.set(tree.id, tree);
-    sim.players[1].known.set(tree.id, {tree.id, tree.kind, tree.position.x, tree.position.y, tree.amount, true});
-    sim.players[1].stock[static_cast<int>(Resource::Wood)] = 500;
-    if (saving_for_wonder) sim.players[1].age = "imperial";
-    sim.world.invalidate();
+    auto [first, second] = setup_island(sim);
+    if (first < 0) return 1;
 
     Policy policy = Policy::prior_rule();
     policy.initialized = true;
@@ -1080,25 +1194,34 @@ static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for
         policy.wonder_reserve = true;
     }
     policy.update(sim);
-    const auto built_lumber_camps = sim.probes["v16_satellite:lumber_camp"];
-    if (built_lumber_camps != 1) {
-        std::cerr << "Expected a lumber camp on the island with a mining camp\n";
+    if (sim.probes["v16_satellite:lumber_camp"] != 1 || sim.probes["v16_satellite:mill"] != 0) {
+        std::cerr << "Expected exactly one lumber camp first on the island with a mining camp\n";
         return 1;
     }
-    for (int id : {first, second}) {
-        auto* worker = sim.villagers.get(id);
-        worker->mode = VMode::Idle;
-        worker->target_id = -1;
-        worker->path.clear();
-    }
+    auto reset_workers = [&]() {
+        for (int id : {first, second}) {
+            auto* worker = sim.villagers.get(id);
+            worker->mode = VMode::Idle;
+            worker->target_id = -1;
+            worker->path.clear();
+        }
+    };
+    reset_workers();
     sim.time += 10;
     policy.update(sim);
-    if (sim.probes["v16_satellite:lumber_camp"] != 1) {
-        std::cerr << "A pending lumber camp should prevent a duplicate order\n";
+    if (sim.probes["v16_satellite:lumber_camp"] != 1 || sim.probes["v16_satellite:mill"] != 1) {
+        std::cerr << "Expected pending lumber camp to block duplicate lumber camp and next visit to order one mill\n";
+        return 1;
+    }
+    reset_workers();
+    sim.time += 10;
+    policy.update(sim);
+    if (sim.probes["v16_satellite:lumber_camp"] != 1 || sim.probes["v16_satellite:mill"] != 1) {
+        std::cerr << "Pending lumber camp and mill foundations should prevent duplicate orders\n";
         return 1;
     }
     if (saving_for_wonder) std::cout << "satellite camp can help fund an unaffordable Wonder\n";
-    else std::cout << "satellite camps cover their own resource types\n";
+    else std::cout << "satellite camps cover lumber and mill resource types without duplicates\n";
     return 0;
 }
 
@@ -4707,6 +4830,380 @@ static int test_landing_known_resources(const std::string& mechanics) {
     return 0;
 }
 
+static int test_observation_v2(const std::string& mechanics) {
+    auto fail = [](const char* msg) {
+        std::cerr << "observation-v2: " << msg << "\n";
+        return 1;
+    };
+    const std::pair<const char*, size_t> expected[] = {
+        {"v1", 27}, {"v2", 32}, {"v2_priority", 36}, {"v3", 52}, {"v3_priority", 56}
+    };
+    MacroEnv env(7000, 600, 0.5, false, mechanics, "", 2);
+    for (const auto& [ver, width] : expected) {
+        if (!valid_macro_observation_version(ver)) return fail("valid version rejected");
+        auto names = macro_observation_names(ver);
+        auto scales = macro_observation_scales(ver);
+        auto vals = macro_observation(env, ver);
+        if (names.size() != width || scales.size() != width || vals.size() != width)
+            return fail("schema width mismatch");
+    }
+    if (valid_macro_observation_version("v0")) return fail("invalid version accepted");
+
+    auto idx_of = [](const std::vector<const char*>& names, const std::string& want) -> int {
+        for (size_t i = 0; i < names.size(); ++i)
+            if (want == names[i]) return static_cast<int>(i);
+        return -1;
+    };
+    const auto v2_names = macro_observation_names("v2");
+    if (idx_of(v2_names, "economy_priority") >= 0) return fail("economy_priority remained in default v2");
+
+    // Populate controlled resources, workers across WalkResource/Gather/Return/resume, fishing ships, and buildings.
+    Simulation& sim = env.sim;
+    sim.villagers = {};
+    sim.units = {};
+    auto add_res = [&](const std::string& kind, double x, double y) {
+        ResourceNode n;
+        n.id = sim.next_entity_id++;
+        n.kind = kind;
+        n.position = {x, y};
+        n.amount = 200;
+        n.alive = true;
+        sim.world.resources.set(n.id, n);
+        return n.id;
+    };
+    const int sheep_id = add_res("sheep", 10, 10);
+    const int boar_id  = add_res("boar", 11, 10);
+    const int deer_id  = add_res("deer", 12, 10);
+    const int stone_id = add_res("stone", 13, 10);
+    const int fish_id  = add_res("fish", 14, 10);
+
+    auto add_vil = [&](int owner, VMode mode, int target_id, int resume_id) {
+        Villager v;
+        v.id = sim.next_entity_id++;
+        v.owner = owner;
+        v.position = {10, 10};
+        v.mode = mode;
+        v.target_id = target_id;
+        v.resume_resource_id = resume_id;
+        sim.villagers.set(v.id, v);
+    };
+    add_vil(1, VMode::WalkResource, sheep_id, -1);
+    add_vil(1, VMode::Gather, sheep_id, -1);
+    add_vil(1, VMode::Return, -1, boar_id);       // returning worker via resume_resource_id
+    add_vil(1, VMode::Gather, deer_id, -1);
+    add_vil(1, VMode::WalkResource, stone_id, -1);
+    add_vil(1, VMode::Return, stone_id, -1);
+    add_vil(1, VMode::Gather, fish_id, -1);
+    add_vil(1, VMode::Idle, sheep_id, -1);        // idle must not count
+    add_vil(2, VMode::Gather, sheep_id, -1);      // opponent must not count for player 1
+
+    auto add_ship = [&](int owner, const std::string& mode, double hp) {
+        Unit u;
+        u.id = sim.next_entity_id++;
+        u.owner = owner;
+        u.kind = "fishing_ship";
+        u.mode = mode;
+        u.hp = hp;
+        u.position = {15, 15};
+        sim.units.set(u.id, u);
+    };
+    add_ship(1, "fish", 50);
+    add_ship(1, "fish", 50);
+    add_ship(1, "explore", 50);
+    add_ship(1, "fish", 0);
+    add_ship(2, "fish", 50);
+
+    auto add_bld = [&](int owner, const std::string& kind, double progress, double x, double y) {
+        Building b;
+        b.id = sim.next_entity_id++;
+        b.owner = owner;
+        b.kind = kind;
+        b.position = {x, y};
+        b.width = (kind == "town_center") ? 4 : 2;
+        b.height = b.width;
+        b.progress = progress;
+        b.hp = 100;
+        sim.world.buildings.set(b.id, b);
+        return b.id;
+    };
+    add_bld(1, "lumber_camp", 1.0, 20, 20);
+    add_bld(1, "lumber_camp", 1.0, 23, 20);
+    add_bld(1, "lumber_camp", 0.4, 26, 20);  // incomplete
+    add_bld(2, "lumber_camp", 1.0, 29, 20);  // enemy
+    add_bld(1, "mill", 1.0, 20, 24);
+    add_bld(1, "mining_camp", 1.0, 24, 24);
+    add_bld(1, "mining_camp", 1.0, 27, 24);
+    add_bld(1, "mining_camp", 1.0, 30, 24);
+    add_bld(1, "barracks", 1.0, 20, 28);
+    const int extra_tc = add_bld(1, "town_center", 1.0, 34, 34);
+    add_bld(1, "town_center", 0.2, 40, 34);  // incomplete TC
+    sim.players[1].queue.clear();
+    sim.players[1].town_queues.clear();
+    sim.players[1].town_queues[extra_tc].push_back(ProdItem{"feudal_age", 30});
+
+    env.pol.player = 1;
+    env.pol.priority = "wood";
+    const auto v1 = macro_observation(env, "v1");
+    const auto v2 = macro_observation(env, "v2");
+    const auto v2p = macro_observation(env, "v2_priority");
+    const auto v2p_names = macro_observation_names("v2_priority");
+
+    if (v1[12] != 4.0 / 10.0) return fail("v1 hunt_workers_over_10 changed");
+    if (v2[idx_of(v2_names, "sheep_workers")] != 2.0) return fail("sheep_workers count");
+    if (v2[idx_of(v2_names, "boar_workers")] != 1.0) return fail("boar_workers resume count");
+    if (v2[idx_of(v2_names, "deer_workers")] != 1.0) return fail("deer_workers count");
+    if (v2[idx_of(v2_names, "stone_workers")] != 2.0) return fail("stone_workers walk+return count");
+    if (v2[idx_of(v2_names, "shore_fish_workers")] != 1.0) return fail("shore_fish_workers count");
+    if (v2[idx_of(v2_names, "active_fishing_ships")] != 2.0) return fail("active_fishing_ships count");
+    if (v2[idx_of(v2_names, "completed_lumber_camps")] != 2.0) return fail("completed_lumber_camps count");
+    if (v2[idx_of(v2_names, "completed_mills")] != 1.0) return fail("completed_mills count");
+    if (v2[idx_of(v2_names, "completed_mining_camps")] != 3.0) return fail("completed_mining_camps count");
+    if (v2[idx_of(v2_names, "completed_barracks")] != 1.0) return fail("completed_barracks count");
+    if (v2[idx_of(v2_names, "completed_town_centers")] != 2.0) return fail("completed_town_centers count");
+    if (v2[idx_of(v2_names, "busy_town_centers")] != 1.0) return fail("busy_town_centers count");
+    if (v2[idx_of(v2_names, "tc_queued_age")] != 1.0) return fail("secondary TC age queue flag");
+
+    if (v2p[idx_of(v2p_names, "priority_balanced")] != 0.0 ||
+        v2p[idx_of(v2p_names, "priority_food")] != 0.0 ||
+        v2p[idx_of(v2p_names, "priority_wood")] != 1.0 ||
+        v2p[idx_of(v2p_names, "priority_gold")] != 0.0)
+        return fail("categorical priority ablation one-hot");
+
+    // Player-2 seat observation parity
+    env.pol.player = 2;
+    const auto p2_v2 = macro_observation(env, "v2");
+    if (p2_v2[idx_of(v2_names, "sheep_workers")] != 1.0 ||
+        p2_v2[idx_of(v2_names, "active_fishing_ships")] != 1.0 ||
+        p2_v2[idx_of(v2_names, "completed_lumber_camps")] != 1.0)
+        return fail("player-2 observation failed to isolate owner=2");
+
+    // Softmax logits + probabilities trace check
+    std::vector<double> w_soft{0.5, -0.25, 1.0, 0.5};
+    std::vector<double> phi_soft{1.0, 2.0};
+    std::vector<int> leg_soft{0, 1};
+    std::vector<double> logits, probs;
+    softmax_logits_and_probabilities(w_soft.data(), 2, phi_soft.data(), leg_soft, 0, 2.0, logits, probs);
+    auto tr = make_action_trace("ac@4", 7000, 20, 1, leg_soft, 0, ActionScoreKind::Probability, &probs, 0.0, &logits);
+    if (!tr.has_logits || tr.logits.size() != 2 || std::abs(tr.logits[0] - 2.0) > 1e-12 ||
+        std::abs(tr.logits[1] - 2.0) > 1e-12 || std::abs(tr.legal[0].value - 0.5) > 1e-12)
+        return fail("softmax trace logits and probabilities");
+
+    std::cout << "observation schemas v1/v2/v2_priority/v3/v3_priority and trace logits ok\n";
+    return 0;
+}
+
+static int test_mdp_actions(const std::string& mechanics) {
+    static const char* pinned[] = {
+        "noop", "lumber_camp", "mill", "mining_camp", "barracks", "farm", "loom", "eco_tech",
+        "age_building", "age_up", "priority_food", "priority_wood", "priority_gold", "priority_balanced",
+        "priority_hunt", "priority_boar", "priority_berries", "priority_farm", "priority_fish",
+        "train_villager", "house", "dock", "scout", "water_scout", "push_deer", "sheep_scout",
+        "sheep_to_tc", "sheep_away", "garrison", "ungarrison", "attack_animal", "extra_tc",
+        "delete_building", "fishing_ship", "transport_ship", "board_transport", "unload_transport",
+        "trade_cart", "market_buy_food", "market_sell_food", "market_buy_wood", "market_sell_wood",
+        "market_buy_stone", "market_sell_stone", "market_buy_food_500", "market_sell_food_500",
+        "market_buy_wood_500", "market_sell_wood_500", "market_buy_stone_500", "market_sell_stone_500",
+        "market_buy_food_1000", "market_sell_food_1000", "market_buy_wood_1000", "market_sell_wood_1000",
+        "market_buy_stone_1000", "market_sell_stone_1000", "stone_wall", "closer_dropoff", "wonder",
+    };
+    const auto& names = macro_action_names();
+    if (names.size() != 59) {
+        std::cerr << "macro catalog has " << names.size() << " names\n";
+        return 1;
+    }
+    std::string joined;
+    for (int i = 0; i < 59; ++i) {
+        if (names[i] != pinned[i]) {
+            std::cerr << "macro catalog[" << i << "] is " << names[i] << "\n";
+            return 1;
+        }
+        if (i > 0) joined.push_back('\n');
+        joined += names[i];
+    }
+    if (sha256(joined) != "6b4bfcb60eef6f2c0be3028144a815ccfb294fc0a89fdc22b1bfc434e99b115a") {
+        std::cerr << "macro catalog sha256 mismatch\n";
+        return 1;
+    }
+    MacroEnv env(7000, 1800, 0.5, true, mechanics);
+    const auto features = macro_features(env);
+    if (env.interval != 20 || features.size() != 27 || features[0] != 1) return 1;
+    const auto legal = env.legal_indices();
+    if (legal.empty() || std::find(legal.begin(), legal.end(), 0) == legal.end()) return 1;
+    for (int index : legal)
+        if (index < 0 || index >= 59) return 1;
+    Policy policy = Policy::prior_rule();
+    if (policy.legal(env.sim, "not_in_catalog")) return 1;
+
+    MacroEnv start(7000, 20, 0.5, true, mechanics, "", 2);
+    start.enable_wonder(20);
+    if (start.sim.victory_mode != "wonder_race" || !start.play_to_wonder || start.horizon != 20) return 1;
+    for (int result : {-1, 0, 1}) {
+        MacroEnv race = start;
+        race.sim.players[1].age_completed_at[0] = 1;
+        if (result >= 0) race.sim.players[1].wonder_done_at = 0;
+        if (result <= 0) race.sim.players[2].wonder_done_at = 0;
+        if (race.step(0) != result || !race.done || race.ret != result) return 1;
+    }
+    std::cout << "wonder race mdp revision pins 59 actions, 27 features, and race returns\n";
+    return 0;
+}
+
+static int test_transport_crossing_water(const std::string& mechanics = "") {
+    WorldMap world;
+    world.width = 11;
+    world.height = 11;
+    const auto index = [&](int x, int y) { return y * world.width + x; };
+    world.water.assign(world.width * world.height, 1);
+    for (int y = 2; y <= 7; ++y)
+        for (int x = 2; x <= 7; ++x) world.water[index(x, y)] = 0;
+    // The nearest water tile is a pond on the home island. The sea meets
+    // both home and a second island.
+    world.water[index(3, 3)] = 1;
+    world.water[index(9, 3)] = 0;
+    auto eligible = world.transport_crossing_water({4, 4});
+    if (eligible[index(3, 3)] || !eligible[index(1, 4)]) return 1;
+
+    world.water[index(9, 3)] = 1;
+    world.invalidate();
+    eligible = world.transport_crossing_water({4, 4});
+    if (std::any_of(eligible.begin(), eligible.end(), [](uint8_t x) { return x != 0; })) return 1;
+
+    if (!mechanics.empty() && std::getenv("AOE_REAL_MAP_CACHE")) {
+        for (const auto& [map_key, exp_x, exp_y] : std::vector<std::tuple<std::string, int, int>>{
+                 {"pilgrims#0", 21, 68}, {"graupel#0", 63, 69}}) {
+            Simulation sim(7000, 0.5, 120, 1, "none", -1, true, false, mechanics, map_key);
+            const Unit* tr = nullptr;
+            for (int id : sim.units.order) {
+                const Unit* u = sim.units.get(id);
+                if (u && u->owner == 1 && u->kind == "transport_ship") {
+                    tr = u;
+                    break;
+                }
+            }
+            if (!tr) {
+                std::cerr << map_key << ": missing spawned transport\n";
+                return 1;
+            }
+            int tx = tile_coord(tr->position.x), ty = tile_coord(tr->position.y);
+            auto cross = sim.world.transport_crossing_water(sim.villagers.get(sim.villagers.order.front())->position);
+            if (!cross[ty * sim.world.width + tx] || tx != exp_x || ty != exp_y) {
+                std::cerr << map_key << ": unexpected transport spawn (" << tx << "," << ty << ")\n";
+                return 1;
+            }
+            std::cout << map_key << " transport spawn (" << tx << "," << ty << ") crossing=1\n";
+        }
+    }
+    std::cout << "inferred transport spawn prefers water connecting two islands\n";
+    return 0;
+}
+
+// Arena.rms places stone wall 117 on a ring for every player (includes/walls.inc). The saved
+// scenario export of that ring was dropped, so a villager could walk through the enclosure.
+static int test_imported_walls(const std::string& mechanics) {
+    const int n = 20;
+    const std::string water(n * n, '0');
+    auto buildings = [](bool player2, bool gate_open) {
+        std::ostringstream out;
+        out << "[";
+        bool first = true;
+        int id = 1000;
+        auto add = [&](const char* kind, int x, int y, int owner, int blocks) {
+            if (!first) out << ",";
+            first = false;
+            out << "[" << id++ << ",\"" << kind << "\"," << x << "," << y << "," << owner << ",1,1," << blocks << "]";
+        };
+        for (int x = 6; x <= 14; ++x)
+            for (int y : {6, 14}) {
+                if (x == 10 && y == 6) add("stone_gate", x, y, 1, gate_open ? 0 : 1);
+                else add("stone_wall", x, y, 1, 1);
+            }
+        for (int y = 7; y <= 13; ++y) {
+            add("stone_wall", 6, y, 1, 1);
+            add("stone_wall", 14, y, 1, 1);
+        }
+        if (player2) add("stone_wall", 1, 1, 2, 1);
+        out << "]";
+        return out.str();
+    };
+    auto table = [&](bool player2, bool gate_open) {
+        std::ostringstream out;
+        out << "{\"water\":\"" << water << "\",\"resources\":[],\"buildings\":" << buildings(player2, gate_open)
+            << ",\"starts\":[[1,10,10]";
+        if (player2) out << ",[2,10,4]";
+        out << "],\"start_villagers\":1,\"start_scouts\":0}";
+        return out.str();
+    };
+    const std::string cache_path = "/tmp/aoe2-wall-import-cache.json";
+    {
+        std::ofstream out(cache_path);
+        out << "{\"1\":{\"arena#0\":" << table(false, false) << "},\"2\":{\"arena#0\":" << table(true, false)
+            << ",\"arena_open#0\":" << table(true, true) << "}}";
+    }
+    if (setenv("AOE_REAL_MAP_CACHE", cache_path.c_str(), 1) != 0) return 1;
+
+    auto outside = [](const Villager* villager) {
+        int x = static_cast<int>(villager->position.x), y = static_cast<int>(villager->position.y);
+        return x <= 6 || x >= 14 || y <= 6 || y >= 14;
+    };
+    auto enemy = [](const Simulation& sim) -> const Villager* {
+        for (int id : sim.villagers.order) {
+            const Villager* villager = sim.villagers.get(id);
+            if (villager && villager->owner == 2) return villager;
+        }
+        return nullptr;
+    };
+
+    Simulation closed(7000, 0.5, n, 2, "none", 0, false, false, mechanics, "arena#0");
+    closed.step();
+    const Building* gate = nullptr;
+    int owner2 = 0;
+    for (int id : closed.world.buildings.order) {
+        const Building* building = closed.world.buildings.get(id);
+        if (!building) return 1;
+        if (building->owner == 2) ++owner2;
+        if (building->kind == "stone_gate") gate = building;
+    }
+    const Villager* foe = enemy(closed);
+    if (!gate || !gate->blocks_movement || gate->position.x != 10 || gate->position.y != 6 || gate->width != 1 ||
+        gate->owner != 1 || owner2 != 1 || !foe || !outside(foe) || closed.world.walkable({10, 6}) ||
+        !find_path(closed.world, foe->position, {{10, 10}}).empty()) {
+        std::cerr << "closed imported enclosure should stop the enemy villager\n";
+        return 1;
+    }
+
+    Simulation open(7000, 0.5, n, 2, "none", 0, false, false, mechanics, "arena_open#0");
+    const Villager* opener = enemy(open);
+    auto route = opener ? find_path(open.world, opener->position, {{10, 10}}) : std::vector<Point>{};
+    bool through_gate = false;
+    for (const Point& step : route)
+        if (step.x == 10 && step.y == 6) through_gate = true;
+    const Building* open_gate = nullptr;
+    for (int id : open.world.buildings.order) {
+        const Building* building = open.world.buildings.get(id);
+        if (building && building->kind == "stone_gate") open_gate = building;
+    }
+    if (!opener || !outside(opener) || !open_gate || open_gate->blocks_movement || route.empty() || !through_gate ||
+        !open.world.walkable({10, 6}) || open.world.footprint_free({10, 6}, 1, 1, false)) {
+        std::cerr << "open imported gate should be the only way through the enclosure\n";
+        return 1;
+    }
+
+    Simulation solo(7000, 0.5, n, 1, "none", 0, false, false, mechanics, "arena#0");
+    for (int id : solo.world.buildings.order) {
+        const Building* building = solo.world.buildings.get(id);
+        if (building && building->owner != 1) {
+            std::cerr << "one-player export should keep player one's enclosure only\n";
+            return 1;
+        }
+    }
+    if (!solo.world.buildings.get(1000) || find_path(solo.world, {10, 4}, {{10, 10}}).empty() == false) {
+        std::cerr << "one-player enclosure should still be closed\n";
+        return 1;
+    }
+    std::cout << "imported walls and closed gates block the enclosure; an open gate does not\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -4737,6 +5234,7 @@ int main(int argc, char** argv) {
     }
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
+    if (cmd == "import-walls" && argc == 3) return test_imported_walls(argv[2]);
     if (cmd == "dropoff-access" && argc == 3) return test_dropoff_access(argv[2]);
     if (cmd == "map-particles" && argc == 3) return test_map_particles(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
@@ -4751,6 +5249,9 @@ int main(int argc, char** argv) {
     if (cmd == "wood-known" && argc == 3) return test_known_wood(argv[2]);
     if (cmd == "site-known" && argc == 3) return test_known_site_resources(argv[2]);
     if (cmd == "landing-known" && argc == 3) return test_landing_known_resources(argv[2]);
+    if (cmd == "observation-v2" && argc == 3) return test_observation_v2(argv[2]);
+    if (cmd == "mdp-actions" && argc == 3) return test_mdp_actions(argv[2]);
+    if (cmd == "transport-crossing-water") return test_transport_crossing_water(argc >= 3 ? argv[2] : "");
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
     return 2;
 }

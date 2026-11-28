@@ -1,0 +1,12 @@
+method gradient_q
+age feudal
+villagers 47
+population 48
+pop_cap 50
+town_center 1
+wonder_done none
+steps 120
+states 28
+update gradient_q
+grad_norm 7.02979
+wall_s 28.3117

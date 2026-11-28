@@ -1,0 +1,11 @@
+method prioritized_sweeping
+age castle
+villagers 70
+population 71
+pop_cap 75
+town_center 1
+wonder_done none
+steps 120
+states 52
+update prioritized_sweeping
+wall_s 4.59856
