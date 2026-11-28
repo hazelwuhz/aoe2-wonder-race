@@ -1156,12 +1156,26 @@ bool Simulation::find_build_site(Point point, const std::string& kind, int radiu
         }
     }
     if (site_tc_regions_only && !reach_from && builder_regions.empty()) return false;  // v13: no Town Center, no wider search
+    // A mining camp footprint is a site only when the player has seen every tile. Hidden
+    // water or forest must not move the camp. An unseen tile in the spacing ring is not
+    // a block and does not count as a way onto the site. Fog off still uses the true
+    // ground. Houses, farms, mills, lumber camps, docks, and wonders are unchanged.
+    const bool fog_camp = !on_water && kind == "mining_camp" && fog_enabled && player > 0 &&
+                          player < static_cast<int>(players.size()) && !players[player].fog.explored.empty();
+    auto camp_seen = [&](int x, int y) {
+        if (!fog_camp) return true;
+        if (!world.in_bounds_xy(x, y)) return false;
+        Point p{static_cast<double>(x), static_cast<double>(y)};
+        const FogMap& fog = players[player].fog;
+        return fog.is_explored(p) || fog.is_visible(p);
+    };
     auto touches_builder = [&](int x, int y) {
         if (builder_regions.empty()) return true;
         for (int xx = x - 1; xx <= x + width; ++xx)
             for (int yy = y - 1; yy <= y + height; ++yy) {
                 if (xx >= x && xx < x + width && yy >= y && yy < y + height) continue;
                 if (!world.in_bounds_xy(xx, yy)) continue;
+                if (fog_camp && !camp_seen(xx, yy)) continue;
                 int r = world.region[yy * world.width + xx];
                 if (r >= 0 && std::find(builder_regions.begin(), builder_regions.end(), r) != builder_regions.end()) return true;
             }
@@ -1183,6 +1197,13 @@ bool Simulation::find_build_site(Point point, const std::string& kind, int radiu
             if (d >= best_d) continue;
             Point cand{double(x), double(y)};
             if (!world.footprint_free(cand, width, height, on_water, kind == "farm")) continue;
+            if (fog_camp) {
+                bool seen_footprint = true;
+                for (int ox = 0; ox < width && seen_footprint; ++ox)
+                    for (int oy = 0; oy < height; ++oy)
+                        if (!camp_seen(x + ox, y + oy)) seen_footprint = false;
+                if (!seen_footprint) continue;
+            }
             if (want_region >= 0 && world.region[y * world.width + x] != want_region) continue;
             if (site_explored_only && player > 0 && player < static_cast<int>(players.size()) &&
                 !players[player].fog.is_explored(Point{x + width / 2.0, y + height / 2.0}))
@@ -1195,6 +1216,7 @@ bool Simulation::find_build_site(Point point, const std::string& kind, int radiu
                         bool in_fp = xx >= x && xx < x + width && yy >= y && yy < y + height;
                         if (in_fp) continue;
                         if (!world.in_bounds_xy(xx, yy)) continue;
+                        if (fog_camp && !camp_seen(xx, yy)) continue;
                         if (world.blocked_at(xx, yy)) bad = true;
                     }
                 }
