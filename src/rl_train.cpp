@@ -22,10 +22,51 @@
 #include <thread>
 #include <vector>
 
-// LAPACK (Accelerate framework on macOS) — for LSPI 1809×1809 solve
+// LAPACK (Accelerate framework on macOS / system LAPACK on Linux) — for LSPI 1809×1809 solve
+#if defined(AOE2_HAS_LAPACK)
 extern "C" {
     void dgesv_(int* n, int* nrhs, double* a, int* lda, int* ipiv, double* b, int* ldb, int* info);
 }
+#else
+static void dgesv_(int* n_ptr, int* nrhs_ptr, double* a, int* lda_ptr, int* ipiv, double* b, int* ldb_ptr, int* info) {
+    const int n = *n_ptr, nrhs = *nrhs_ptr, lda = *lda_ptr, ldb = *ldb_ptr;
+    *info = 0;
+    for (int k = 0; k < n; ++k) {
+        int piv = k;
+        double max_abs = std::abs(a[(size_t)k * lda + k]);
+        for (int i = k + 1; i < n; ++i) {
+            double v = std::abs(a[(size_t)k * lda + i]);
+            if (v > max_abs) { max_abs = v; piv = i; }
+        }
+        ipiv[k] = piv + 1;
+        if (!(max_abs > 0.0) || !std::isfinite(max_abs)) { *info = k + 1; return; }
+        if (piv != k) {
+            for (int col = k; col < n; ++col)
+                std::swap(a[(size_t)col * lda + k], a[(size_t)col * lda + piv]);
+            for (int rhs = 0; rhs < nrhs; ++rhs)
+                std::swap(b[(size_t)rhs * ldb + k], b[(size_t)rhs * ldb + piv]);
+        }
+        const double diag = a[(size_t)k * lda + k];
+        for (int i = k + 1; i < n; ++i) {
+            a[(size_t)k * lda + i] /= diag;
+            const double mult = a[(size_t)k * lda + i];
+            if (mult == 0.0) continue;
+            for (int col = k + 1; col < n; ++col)
+                a[(size_t)col * lda + i] -= mult * a[(size_t)col * lda + k];
+            for (int rhs = 0; rhs < nrhs; ++rhs)
+                b[(size_t)rhs * ldb + i] -= mult * b[(size_t)rhs * ldb + k];
+        }
+    }
+    for (int rhs = 0; rhs < nrhs; ++rhs) {
+        for (int k = n - 1; k >= 0; --k) {
+            double s = b[(size_t)rhs * ldb + k];
+            for (int col = k + 1; col < n; ++col)
+                s -= a[(size_t)col * lda + k] * b[(size_t)rhs * ldb + col];
+            b[(size_t)rhs * ldb + k] = s / a[(size_t)k * lda + k];
+        }
+    }
+}
+#endif
 
 using namespace aoe;
 

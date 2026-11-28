@@ -1696,7 +1696,7 @@ int main(int argc, char** argv) {
         else if (a == "--tag") g_tag = need("--tag");
         else if (a == "--snap-every") {
             g_snap_every = std::stod(need("--snap-every"));
-            if (g_snap_every <= 0) { std::cerr << "--snap-every must be positive\n"; return 1; }
+            if (!std::isfinite(g_snap_every) || g_snap_every <= 0) { std::cerr << "--snap-every must be positive\n"; return 1; }
         }
         else if (a == "--dataset") dataset_path = need("--dataset");
         else if (a == "--vectors") vectors_path = need("--vectors");

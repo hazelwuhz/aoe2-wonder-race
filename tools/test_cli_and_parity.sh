@@ -1,0 +1,68 @@
+#!/bin/bash
+# End-to-end CLI, data-root, evalvecs, and parity exit-code regression checks (#2, #4, #5, #14).
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+AOE2SIM="${AOE2SIM:-$HERE/build-local/aoe2sim}"
+export AOE2_REVISED_DIR="${AOE2_REVISED_DIR:-/home/w/strategy-games-ai/aoe2_revised}"
+
+TMP="$(mktemp -d)"
+trap 'rm -rf -- "$TMP"' EXIT
+
+# 1. Issue #14: non-positive or non-finite --snap-every must exit 1 before starting evaluation
+for bad_snap in 0 -1 nan inf; do
+    set +e
+    out="$("$AOE2SIM" prior --seed 7000 --seconds 20 --snap-every "$bad_snap" 2>&1)"
+    rc=$?
+    set -e
+    if [[ "$rc" -ne 1 ]] || [[ "$out" != *"--snap-every must be positive"* ]]; then
+        echo "FAIL #14: --snap-every $bad_snap returned rc=$rc out=$out" >&2
+        exit 1
+    fi
+done
+
+# 2. Issue #5: evalvecs fails fast (rc=1) on unwritable --out and succeeds (rc=0) on writable --out
+"$AOE2SIM" startvec > "$TMP/start.vec"
+set +e
+bad_eval="$("$AOE2SIM" evalvecs --vectors "$TMP/start.vec" --tasks 'gen@7000:aztecs' --seconds 20 --threads 1 --out "$TMP/no_such_dir/out.jsonl" 2>&1)"
+rc_bad=$?
+set -e
+if [[ "$rc_bad" -ne 1 ]] || [[ "$bad_eval" != *"evalvecs: cannot open output file"* ]]; then
+    echo "FAIL #5 (unwritable): rc=$rc_bad out=$bad_eval" >&2
+    exit 1
+fi
+
+"$AOE2SIM" evalvecs --vectors "$TMP/start.vec" --tasks 'gen@7000:aztecs' --seconds 20 --threads 1 --out "$TMP/ok.jsonl" >/dev/null
+test -s "$TMP/ok.jsonl"
+grep -q '"cand":0' "$TMP/ok.jsonl"
+
+# 3. Issue #4: prior launched from outside the repository root succeeds using configured AOE2_REVISED_DIR
+smoke_out="$(cd "$TMP" && "$AOE2SIM" prior --seed 7000 --seconds 300 --tick 0.5 --legacy 1)"
+grep -q '^events 566$' <<<"$smoke_out"
+
+# 4. Issue #2: tools/parity.sh exits 0 on identical streams and exits 1 printing DIFFERENT on mismatch
+match_out="$(AOE2SIM="$AOE2SIM" "$HERE/tools/parity.sh" 7000)"
+grep -q 'identical (566 events)' <<<"$match_out"
+
+cat > "$TMP/aoe2sim_mismatch" <<EOF
+#!/bin/bash
+"$AOE2SIM" "\$@"
+for ((i=1; i<=\$#; i++)); do
+    if [[ "\${!i}" == "--events" ]]; then
+        next=\$((i+1))
+        printf 'injected_mismatch\t999999\tnone\n' >> "\${!next}"
+    fi
+done
+EOF
+chmod +x "$TMP/aoe2sim_mismatch"
+
+set +e
+diff_out="$(AOE2SIM="$TMP/aoe2sim_mismatch" "$HERE/tools/parity.sh" 7000 2>&1)"
+rc_diff=$?
+set -e
+if [[ "$rc_diff" -ne 1 ]] || [[ "$diff_out" != *"DIFFERENT"* ]]; then
+    echo "FAIL #2 (mismatch): rc=$rc_diff out=$diff_out" >&2
+    exit 1
+fi
+
+echo "test_cli_and_parity: all checks (#2, #4, #5, #14) passed"
