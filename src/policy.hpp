@@ -332,6 +332,13 @@ struct MacroEnv {
 const std::vector<std::string>& macro_action_names();
 std::vector<double> macro_features(MacroEnv& env);
 
+// Walking distance from villagers assigned to a resource to a completed drop-off
+// that accepts it. Five values per food, wood, gold, and stone: assigned workers,
+// workers with no route, then mean, median, and nearest-rank p90 of the routes
+// that exist. Unreachable workers stay out of those three summaries.
+const std::vector<const char*>& dropoff_access_feature_names();
+std::vector<double> dropoff_access_features(Simulation& sim, int player);
+
 // Same UCT wrapper as aoe2_revised/mcts.py: prior action expanded first, then
 // the other legal macro actions, rollout is prior_action. The shuffle is
 // PyRandom, the same Fisher-Yates as random.Random.shuffle. Zero simulations

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <random>
 #include <set>
 #include <tuple>
@@ -4839,6 +4840,144 @@ std::vector<double> macro_features(MacroEnv& env) {
         sim.idle_villagers(1).size() / 10.0,
         priority,
     };
+}
+
+const std::vector<const char*>& dropoff_access_feature_names() {
+    static const std::vector<const char*> names = {
+        "food_workers", "food_unreachable", "food_dropoff_mean", "food_dropoff_median", "food_dropoff_p90",
+        "wood_workers", "wood_unreachable", "wood_dropoff_mean", "wood_dropoff_median", "wood_dropoff_p90",
+        "gold_workers", "gold_unreachable", "gold_dropoff_mean", "gold_dropoff_median", "gold_dropoff_p90",
+        "stone_workers", "stone_unreachable", "stone_dropoff_mean", "stone_dropoff_median", "stone_dropoff_p90",
+    };
+    return names;
+}
+
+static int access_group(const std::string& kind) {
+    if (kind == "wood") return 1;
+    if (kind == "gold") return 2;
+    if (kind == "stone") return 3;
+    if (kind == "sheep" || kind == "boar" || kind == "deer" || kind == "berries" || kind == "farm" || kind == "fish")
+        return 0;
+    return -1;
+}
+
+static bool building_drops(const Simulation& sim, const std::string& building, const std::string& resource) {
+    const Json& spec = sim.mechanics["buildings"][building];
+    if (!spec.has("dropoff")) return false;
+    for (const Json& item : spec["dropoff"].a)
+        if (item.s == resource) return true;
+    return false;
+}
+
+// Shortest deposit walk. Fog uses explored tiles only, so an unseen shortcut
+// cannot change the distance when its hidden terrain changes.
+static std::optional<double> dropoff_walk(Simulation& sim, const Villager& villager, const std::string& resource,
+                                          const std::vector<uint8_t>* unseen) {
+    double best = 1e300;
+    for (int id : sim.world.buildings.order) {
+        const Building* building = sim.world.buildings.get(id);
+        if (!building || building->owner != villager.owner || !building->complete()) continue;
+        if (!building_drops(sim, building->kind, resource)) continue;
+        const double x0 = building->position.x, y0 = building->position.y;
+        const double x1 = x0 + building->width - 1, y1 = y0 + building->height - 1;
+        const Point edge = closest_on_tiles(villager.position, x0, y0, x1, y1);
+        if (sim.drop_edge >= 0) {
+            if (dist(villager.position, edge) <= sim.drop_edge + 1e-9) return 0.0;
+        } else {
+            for (Point tile : building_tiles(*building))
+                if (dist(villager.position, tile) <= 1.5) return 0.0;
+        }
+        std::vector<Point> path = find_path(sim.world, villager.position, adjacent_tiles(building_tiles(*building)), -1, unseen);
+        if (path.empty()) continue;
+        if (sim.drop_edge >= 0) {
+            const Point stand = path.back();
+            const Point fin = approach_point(stand, closest_on_tiles(stand, x0, y0, x1, y1), sim.drop_edge * 0.5);
+            if (fin.x != stand.x || fin.y != stand.y) path.push_back(fin);
+        }
+        double distance = 0;
+        Point previous = villager.position;
+        for (Point next : path) {
+            distance += dist(previous, next);
+            previous = next;
+        }
+        best = std::min(best, distance);
+    }
+    if (!(best < 1e299)) return std::nullopt;
+    return best;
+}
+
+static double access_median(std::vector<double> values) {
+    if (values.empty()) return 0;
+    std::sort(values.begin(), values.end());
+    const int n = static_cast<int>(values.size());
+    if (n % 2) return values[n / 2];
+    return 0.5 * (values[n / 2 - 1] + values[n / 2]);
+}
+
+static double access_p90(std::vector<double> values) {
+    if (values.empty()) return 0;
+    std::sort(values.begin(), values.end());
+    const int n = static_cast<int>(values.size());
+    const int rank = std::max(1, static_cast<int>(std::ceil(0.9 * n)));
+    return values[std::min(rank, n) - 1];
+}
+
+std::vector<double> dropoff_access_features(Simulation& sim, int player) {
+    const std::vector<const char*>& names = dropoff_access_feature_names();
+    std::vector<double> out(names.size(), 0);
+    if (player <= 0 || player >= static_cast<int>(sim.players.size())) return out;
+    const Player& owner = sim.players[player];
+    std::vector<uint8_t> unseen_tiles;
+    const std::vector<uint8_t>* unseen = nullptr;
+    if (sim.fog_enabled && !owner.fog.explored.empty()) {
+        unseen_tiles.assign(static_cast<size_t>(sim.world.width * sim.world.height), 1);
+        const int n = std::min(static_cast<int>(unseen_tiles.size()), static_cast<int>(owner.fog.explored.size()));
+        for (int i = 0; i < n; ++i)
+            if (owner.fog.explored[i]) unseen_tiles[i] = 0;
+        unseen = &unseen_tiles;
+    }
+    struct Group {
+        int workers = 0;
+        int unreachable = 0;
+        std::vector<double> reachable;
+    };
+    Group groups[4];
+    for (int id : sim.villagers.order) {
+        const Villager* villager = sim.villagers.get(id);
+        if (!villager || villager->owner != player) continue;
+        const ResourceNode* target = nullptr;
+        if ((villager->mode == VMode::WalkResource || villager->mode == VMode::Gather || villager->mode == VMode::Return) &&
+            villager->target_id >= 0)
+            target = sim.world.resources.get(villager->target_id);
+        const ResourceNode* resume =
+            villager->resume_resource_id >= 0 ? sim.world.resources.get(villager->resume_resource_id) : nullptr;
+        bool counted[4] = {};
+        for (const ResourceNode* node : {target, resume}) {
+            if (!node) continue;
+            const int group = access_group(node->kind);
+            if (group < 0 || counted[group]) continue;
+            counted[group] = true;
+            Group& stats = groups[group];
+            ++stats.workers;
+            if (const std::optional<double> distance = dropoff_walk(sim, *villager, node->kind, unseen))
+                stats.reachable.push_back(*distance);
+            else
+                ++stats.unreachable;
+        }
+    }
+    for (int group = 0; group < 4; ++group) {
+        const Group& stats = groups[group];
+        const int base = group * 5;
+        out[base] = stats.workers;
+        out[base + 1] = stats.unreachable;
+        if (stats.reachable.empty()) continue;
+        double sum = 0;
+        for (double distance : stats.reachable) sum += distance;
+        out[base + 2] = sum / static_cast<double>(stats.reachable.size());
+        out[base + 3] = access_median(stats.reachable);
+        out[base + 4] = access_p90(stats.reachable);
+    }
+    return out;
 }
 
 std::string Policy::prior_action(Simulation& sim) {

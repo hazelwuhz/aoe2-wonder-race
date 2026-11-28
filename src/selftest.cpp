@@ -2,6 +2,7 @@
 #include "policy.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -1575,6 +1576,192 @@ static int test_imported_town_centers(const std::string& mechanics_path) {
     return 0;
 }
 
+static Simulation access_map(const std::string& mechanics, bool fog) {
+    Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    sim.world.invalidate();
+    for (int id : sim.villagers.order) {
+        Villager* villager = sim.villagers.get(id);
+        villager->mode = VMode::Idle;
+        villager->target_id = -1;
+        villager->resume_resource_id = -1;
+        villager->path.clear();
+        villager->position = {2, 2};
+    }
+    if (fog) std::fill(sim.players[1].fog.explored.begin(), sim.players[1].fog.explored.end(), 1);
+    return sim;
+}
+
+static void add_node(Simulation& sim, int id, const char* kind, Point at) {
+    ResourceNode node;
+    node.id = id;
+    node.kind = kind;
+    node.position = at;
+    node.amount = 100;
+    node.passable = true;
+    sim.world.resources.set(id, node);
+}
+
+static void add_dropoff(Simulation& sim, int id, const char* kind, Point at, int owner, bool complete) {
+    Building building;
+    building.id = id;
+    building.kind = kind;
+    building.position = at;
+    building.width = building.height = 2;
+    building.owner = owner;
+    building.progress = complete ? 1 : 0;
+    sim.world.buildings.set(id, building);
+    sim.world.invalidate();
+}
+
+static void assign_wood(Simulation& sim, int villager_id, int node_id, Point at) {
+    Villager* villager = sim.villagers.get(villager_id);
+    villager->position = at;
+    villager->mode = VMode::Gather;
+    villager->target_id = node_id;
+    villager->resume_resource_id = -1;
+}
+
+static int test_dropoff_access(const std::string& mechanics) {
+    const auto& names = dropoff_access_feature_names();
+    if (names.size() != 20 || std::string(names[5]) != "wood_workers" || std::string(names[9]) != "wood_dropoff_p90")
+        return 1;
+    constexpr int kWorkers = 5, kUnreachable = 6, kMean = 7, kMedian = 8, kP90 = 9;
+    auto wood = [&](Simulation& sim) { return dropoff_access_features(sim, 1); };
+
+    Simulation open = access_map(mechanics, true);
+    const int width = open.world.width;
+    const int tree = open.next_entity_id++;
+    const int camp = open.next_entity_id++;
+    const int worker = open.villagers.order.front();
+    add_node(open, tree, "wood", {4, 4});
+    add_dropoff(open, camp, "lumber_camp", {16, 9}, 1, true);
+    assign_wood(open, worker, tree, {8, 10});
+    for (int y = 0; y < open.world.height; ++y) open.world.water[y * width + 12] = 1;
+    open.world.water[10 * width + 12] = 0;
+    open.world.water[40 * width + 12] = 0;
+    open.world.invalidate();
+
+    const int shortcut = 10 * width + 12;
+    Simulation hidden_land = open;
+    hidden_land.players[1].fog.explored[shortcut] = 0;
+    Simulation hidden_water = hidden_land;
+    hidden_water.world.water[shortcut] = 1;
+    hidden_water.world.invalidate();
+    Simulation seen_water = open;
+    seen_water.world.water[shortcut] = 1;
+    seen_water.world.invalidate();
+    Simulation full_land = open;
+    full_land.fog_enabled = false;
+    Simulation full_water = seen_water;
+    full_water.fog_enabled = false;
+
+    const auto seen_land = wood(open);
+    const auto unseen_land = wood(hidden_land);
+    const auto unseen_water = wood(hidden_water);
+    const auto blocked = wood(seen_water);
+    const auto true_land = wood(full_land);
+    const auto true_water = wood(full_water);
+    auto close = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+    if (seen_land[kWorkers] != 1 || seen_land[kUnreachable] != 0 || !(seen_land[kMean] > 0) ||
+        !close(seen_land[kMean], seen_land[kMedian]) || !close(seen_land[kMean], seen_land[kP90])) {
+        std::cerr << "drop-off access: explored shortcut should be one finite route\n";
+        return 1;
+    }
+    if (!close(true_land[kMean], seen_land[kMean]) || !(true_land[kMean] < true_water[kMean]) ||
+        !close(true_water[kMean], blocked[kMean])) {
+        std::cerr << "drop-off access: full vision should use the true shortcut\n";
+        return 1;
+    }
+    if (!close(unseen_land[kMean], unseen_water[kMean]) || !close(unseen_land[kMean], blocked[kMean]) ||
+        !(seen_land[kMean] < unseen_land[kMean])) {
+        std::cerr << "drop-off access: hidden land and hidden water changed the route\n";
+        return 1;
+    }
+
+    Simulation sealed = open;
+    sealed.world.water[shortcut] = 1;
+    sealed.world.water[40 * width + 12] = 1;
+    sealed.world.invalidate();
+    const auto none = wood(sealed);
+    if (none[kWorkers] != 1 || none[kUnreachable] != 1 || none[kMean] != 0 || none[kMedian] != 0 || none[kP90] != 0) {
+        std::cerr << "drop-off access: a sealed route should stay out of the distance summaries\n";
+        return 1;
+    }
+
+    Simulation clear = access_map(mechanics, false);
+    const int near_id = clear.villagers.order[0];
+    const int far_id = clear.villagers.order[1];
+    const int clear_tree = clear.next_entity_id++;
+    const int clear_camp = clear.next_entity_id++;
+    add_node(clear, clear_tree, "wood", {4, 4});
+    add_dropoff(clear, clear_camp, "lumber_camp", {30, 30}, 1, true);
+    assign_wood(clear, near_id, clear_tree, {30, 26});
+    Simulation near_only = clear;
+    const double near = wood(near_only)[kMean];
+    assign_wood(clear, near_id, clear_tree, {2, 2});
+    clear.villagers.get(near_id)->mode = VMode::Idle;
+    clear.villagers.get(near_id)->target_id = -1;
+    assign_wood(clear, far_id, clear_tree, {30, 8});
+    const double far = wood(clear)[kMean];
+    assign_wood(clear, near_id, clear_tree, {30, 26});
+    const auto both = wood(clear);
+    if (!(near > 0) || !(far > near) || both[kWorkers] != 2 || both[kUnreachable] != 0 ||
+        !close(both[kMean], 0.5 * (near + far)) || !close(both[kMedian], 0.5 * (near + far)) ||
+        !close(both[kP90], far)) {
+        std::cerr << "drop-off access: mean " << both[kMean] << " median " << both[kMedian] << " p90 " << both[kP90]
+                  << " from " << near << " and " << far << "\n";
+        return 1;
+    }
+
+    Simulation idle = clear;
+    for (int id : idle.villagers.order) {
+        Villager* villager = idle.villagers.get(id);
+        villager->mode = VMode::Idle;
+        villager->target_id = -1;
+    }
+    if (wood(idle)[kWorkers] != 0) return 1;
+
+    Simulation mill = access_map(mechanics, false);
+    const int mill_tree = mill.next_entity_id++;
+    const int mill_id = mill.next_entity_id++;
+    add_node(mill, mill_tree, "wood", {4, 4});
+    add_dropoff(mill, mill_id, "mill", {16, 9}, 1, false);
+    mill.world.buildings.get(mill_id)->progress = 1;
+    assign_wood(mill, mill.villagers.order.front(), mill_tree, {8, 10});
+    if (wood(mill)[kUnreachable] != 1) {
+        std::cerr << "drop-off access: a mill is not a wood drop-off\n";
+        return 1;
+    }
+    Simulation unfinished = mill;
+    unfinished.world.buildings.get(mill_id)->kind = "lumber_camp";
+    unfinished.world.buildings.get(mill_id)->progress = 0;
+    unfinished.world.invalidate();
+    if (wood(unfinished)[kUnreachable] != 1) return 1;
+    Simulation enemy = unfinished;
+    enemy.world.buildings.get(mill_id)->progress = 1;
+    enemy.world.buildings.get(mill_id)->owner = 2;
+    enemy.world.invalidate();
+    if (wood(enemy)[kUnreachable] != 1) return 1;
+
+    Simulation gold = open;
+    const int ore = gold.next_entity_id++;
+    add_node(gold, ore, "gold", {4, 6});
+    Villager* miner = gold.villagers.get(gold.villagers.order[1]);
+    miner->position = {8, 14};
+    miner->mode = VMode::Gather;
+    miner->target_id = ore;
+    const auto mixed = wood(gold);
+    if (mixed[kWorkers] != 1 || mixed[0] != 0 || mixed[10] != 1 || mixed[11] != 1) {
+        std::cerr << "drop-off access: gold assignment leaked into wood\n";
+        return 1;
+    }
+    std::cout << "drop-off access uses explored routes and keeps unreachable workers separate\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1601,6 +1788,7 @@ int main(int argc, char** argv) {
     }
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
+    if (cmd == "dropoff-access" && argc == 3) return test_dropoff_access(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
     return 2;
 }
