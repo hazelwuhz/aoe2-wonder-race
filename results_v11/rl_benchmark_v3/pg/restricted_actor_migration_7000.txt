@@ -1,0 +1,14 @@
+method restricted_actor
+age imperial
+villagers 70
+population 75
+pop_cap 75
+wonder_done 3517.5
+town_center 1
+wonder_buildings 1
+update restricted_actor
+grad_norm 0.0153819
+step_norm 3
+update_note restricted step sqrt(2*4.5) * g/||g|| on the baseline likelihood-ratio gradient
+steps 118
+wall_s 119.863

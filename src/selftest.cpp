@@ -1,3 +1,4 @@
+#include "online_ch9.hpp"
 #include "paths.hpp"
 #include "policy.hpp"
 #include "pomcp_scout.hpp"
@@ -8,6 +9,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 using namespace aoe;
 
@@ -649,6 +651,115 @@ static int test_scout_target_under_fog_legacy(const std::string& mechanics, bool
         }
     }
     std::cout << "scout destination independent of hidden land or water\n";
+    return 0;
+}
+
+// Sheep scouting and the no-scout villager walk name the nearest unexplored tile.
+// One world has hidden land there and the other hidden water. Both orders must match.
+static int test_walk_explore_ignores_hidden_terrain(const std::string& mechanics) {
+    const Point origin{48, 48};
+    const Point near{49, 48};
+    const Point far{51, 48};
+    auto index = [](const Simulation& sim, Point p) {
+        return static_cast<int>(p.y) * sim.players[1].fog.width + static_cast<int>(p.x);
+    };
+    auto fail = [](const char* msg) {
+        std::cerr << msg << "\n";
+        return 1;
+    };
+    auto prepare = [&](bool hidden_water) {
+        Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+        sim.world.resources = {};
+        sim.world.buildings = {};
+        sim.units = {};
+        sim.world.unbuildable.clear();
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        if (hidden_water)
+            sim.world.water[static_cast<int>(near.y) * sim.world.width + static_cast<int>(near.x)] = 1;
+        sim.world.invalidate();
+
+        Building town;
+        town.id = sim.next_entity_id++;
+        town.kind = "town_center";
+        town.owner = 1;
+        town.position = {8, 8};
+        town.width = town.height = 4;
+        town.progress = 1;
+        sim.world.buildings.set(town.id, town);
+        sim.players[1].tc_id = town.id;
+
+        FogMap& fog = sim.players[1].fog;
+        std::fill(fog.explored.begin(), fog.explored.end(), 1);
+        std::fill(fog.visible.begin(), fog.visible.end(), 0);
+        if (!fog.explored.empty()) {
+            fog.explored[index(sim, near)] = 0;
+            fog.explored[index(sim, far)] = 0;
+        }
+
+        if (sim.villagers.order.empty()) {
+            Villager worker;
+            worker.id = sim.next_entity_id++;
+            worker.owner = 1;
+            worker.position = origin;
+            worker.mode = VMode::Idle;
+            sim.villagers.set(worker.id, worker);
+        } else {
+            bool first = true;
+            for (int id : sim.villagers.order) {
+                Villager* v = sim.villagers.get(id);
+                if (!v) continue;
+                v->path.clear();
+                if (first) {
+                    v->position = origin;
+                    v->mode = VMode::Idle;
+                    v->owner = 1;
+                    first = false;
+                } else {
+                    v->mode = VMode::Build;
+                }
+            }
+        }
+
+        ResourceNode sheep;
+        sheep.id = sim.next_entity_id++;
+        sheep.kind = "sheep";
+        sheep.owner = 1;
+        sheep.alive = true;
+        sheep.amount = 100;
+        sheep.passable = true;
+        sheep.position = origin;
+        sim.world.resources.set(sheep.id, sheep);
+        return sim;
+    };
+
+    for (bool hidden_water : {false, true}) {
+        Simulation sim = prepare(hidden_water);
+        if (sim.players[1].fog.explored.empty()) return fail("fog missing");
+        const int near_i = index(sim, near);
+        const int far_i = index(sim, far);
+        Policy sheep_pol = Policy::prior_rule();
+        if (!sheep_pol.execute(sim, "sheep_scout")) return fail("sheep scout refused");
+        if (!sheep_pol.attempted_explore_tiles.count(near_i) || sheep_pol.attempted_explore_tiles.count(far_i))
+            return fail("sheep scout used hidden terrain");
+        bool goal_ok = false;
+        for (int id : sim.owned_sheep(1)) {
+            const ResourceNode* node = sim.world.resources.get(id);
+            if (node && node->has_goal && node->goal.x == near.x && node->goal.y == near.y) goal_ok = true;
+        }
+        if (!goal_ok) return fail("sheep goal is not the nearest unexplored tile");
+
+        Simulation walk = prepare(hidden_water);
+        Policy walk_pol = Policy::prior_rule();
+        walk_pol.initialized = true;
+        walk_pol.prospect_rule = 0;
+        walk_pol.prospect_needed = 0;
+        walk_pol.auto_macro = false;
+        walk_pol.update(walk);
+        if (!walk_pol.attempted_explore_tiles.count(index(walk, near)) ||
+            walk_pol.attempted_explore_tiles.count(index(walk, far)))
+            return fail("villager scout used hidden terrain");
+    }
+    std::cout << "sheep and villager explore targets ignore hidden walkability\n";
     return 0;
 }
 
@@ -1925,6 +2036,262 @@ static int test_pomcp_scout() {
     return 0;
 }
 
+// Near completion: the second macro step finishes a Wonder (+20) and reaches
+// Imperial (+8 from Dark in the toy, +3 from Castle in the simulator). A sale
+// on the first step is worth another sale on the second. score+23 prunes that
+// first sale; an admissible ceiling keeps it, matching exhaustive search.
+static int test_branch_bound(const std::string& mechanics) {
+    struct Near {
+        int t = 0;
+        int sales = 0;
+    };
+    auto score = [](const Near& state) {
+        double value = state.sales * 30.0;
+        if (state.t >= 2) value += 28;
+        return value;
+    };
+    auto step = [](Near state, int action) {
+        state.t += 1;
+        if (action == 1 && state.sales < 2) state.sales += 1;
+        return state;
+    };
+    auto legal = [](Near&) { return std::vector<int>{0, 1}; };
+    auto done = [](const Near& state) { return state.t >= 2; };
+    auto infinite = [](const Near&) { return 1.0e300; };
+    auto plus_23 = [&](const Near& state) { return score(state) + 23.0; };
+    auto proven = [&](const Near& state) {
+        if (state.t >= 2) return score(state);
+        double value = (state.sales + (state.sales < 2 ? 1 : 0)) * 30.0;
+        if (state.t + 1 >= 2) value += 28;
+        return value;
+    };
+    const std::vector<int> actions{0, 1};
+    int exhaustive = best_branch_and_bound(actions, Near{}, legal, step, done, score, infinite);
+    int capped = best_branch_and_bound(actions, Near{}, legal, step, done, score, plus_23);
+    int kept = best_branch_and_bound(actions, Near{}, legal, step, done, score, proven);
+    if (exhaustive != 1 || capped != 0 || kept != 1) {
+        std::cerr << "toy search exhaustive " << exhaustive << " +23 " << capped << " ceiling " << kept << "\n";
+        return 1;
+    }
+
+    MacroEnv sale(1, 60, 1.0, true, mechanics);
+    Player& seller = sale.sim.players[1];
+    seller.stock[(int)Resource::Stone] = 5000;
+    const Json& trade = sale.sim.mechanics["extensions"]["market_trade"];
+    sale.sim.market_price["stone"] = trade["ceiling"].n;
+    Building market;
+    market.id = sale.sim.next_entity_id++;
+    market.kind = "market";
+    market.owner = 1;
+    market.progress = 1;
+    market.width = market.height = 4;
+    sale.sim.world.buildings.set(market.id, market);
+    double before = macro_score_state(sale);
+    double ceiling = macro_score_ceiling(sale);
+    if (!sale.sim.market_exchange(1, "stone", "sell", 10)) {
+        std::cerr << "stone sale was refused\n";
+        return 1;
+    }
+    sale.sim.players[1].wonder_done_at = 0;
+    double after = macro_score_state(sale);
+    if (!(after > before + 23.0) || ceiling + 1e-6 < after) {
+        std::cerr << "wonder sale gain " << (after - before) << " ceiling " << ceiling << " score " << after << "\n";
+        return 1;
+    }
+
+    MacroEnv env(2, 60, 1.0, true, mechanics);
+    env.interval = 4;
+    env.sim.fog_enabled = false;
+    env.pol.initialized = true;
+    env.pol.go_wonder = false;
+    env.pol.wonder_started = true;
+    // Short wood would pull the builder off the Wonder. Build orders stay illegal
+    // because the stock is zero; this only keeps the villager on the foundation.
+    env.pol.pull_builders_when_wood_short = 0;
+    Player& player = env.sim.players[1];
+    player.age = "castle";
+    player.stock[(int)Resource::Food] = 0;
+    player.stock[(int)Resource::Wood] = 0;
+    player.stock[(int)Resource::Gold] = 50000;
+    player.stock[(int)Resource::Stone] = 20000;
+    player.techs.erase("imperial_age");
+    player.queue.clear();
+    player.queue.push_back({"imperial_age", 6.0});
+    env.sim.market_price["stone"] = trade["ceiling"].n;
+
+    Building yard;
+    yard.id = env.sim.next_entity_id++;
+    yard.kind = "market";
+    yard.owner = 1;
+    yard.progress = 1;
+    yard.width = yard.height = 4;
+    yard.position = {8, 8};
+    env.sim.world.buildings.set(yard.id, yard);
+
+    Building monastery;
+    monastery.id = env.sim.next_entity_id++;
+    monastery.kind = "monastery";
+    monastery.owner = 1;
+    monastery.progress = 1;
+    monastery.width = monastery.height = 3;
+    monastery.position = {16, 8};
+    env.sim.world.buildings.set(monastery.id, monastery);
+
+    ResourceNode relic;
+    relic.id = env.sim.next_entity_id++;
+    relic.kind = "relic";
+    relic.mode = "garrisoned";
+    relic.alive = true;
+    relic.amount = 1;
+    relic.target_id = monastery.id;
+    relic.position = monastery.center();
+    env.sim.world.resources.set(relic.id, relic);
+
+    // One builder, four seconds per decision. Remaining build time is six
+    // seconds, so the Wonder and Imperial research both finish on step two.
+    Building wonder;
+    wonder.id = env.sim.next_entity_id++;
+    wonder.kind = "wonder";
+    wonder.owner = 1;
+    wonder.progress = 1.0 - 6.0 / 3500.0;
+    wonder.width = wonder.height = 5;
+    wonder.position = {24, 24};
+    env.sim.world.buildings.set(wonder.id, wonder);
+    Villager* builder = nullptr;
+    for (int id : env.sim.villagers.order) {
+        Villager* villager = env.sim.villagers.get(id);
+        if (villager && villager->owner == 1) {
+            builder = villager;
+            break;
+        }
+    }
+    if (!builder) return 1;
+    builder->mode = VMode::Build;
+    builder->target_id = wonder.id;
+    builder->position = {24, 30};
+    // Construction counts villagers recorded on the foundation, not every Build order.
+    env.sim.world.buildings.get(wonder.id)->builders.add(builder->id);
+    // Construction only counts villagers listed on the building.
+    env.sim.world.buildings.get(wonder.id)->builders.add(builder->id);
+
+    int sell = -1;
+    const auto& names = macro_action_names();
+    for (int i = 0; i < static_cast<int>(names.size()); ++i)
+        if (names[i] == "market_sell_stone_1000") sell = i;
+    if (sell < 0 || !env.pol.legal(env.sim, "market_sell_stone_1000")) {
+        std::cerr << "market_sell_stone_1000 is not legal\n";
+        return 1;
+    }
+
+    MacroEnv probe = env;
+    probe.step(0);
+    const Player& mid = probe.sim.players[1];
+    if (mid.wonder_done_at >= 0 || mid.age != "castle") {
+        std::cerr << "step 1 age " << mid.age << " wonder " << mid.wonder_done_at << "\n";
+        return 1;
+    }
+    MacroEnv finish = probe;
+    finish.step(sell);
+    const Player& end = finish.sim.players[1];
+    double gain = macro_score_state(finish) - macro_score_state(probe);
+    if (end.wonder_done_at < 0 || end.age != "imperial" || !(gain > 23.0)) {
+        std::cerr << "step 2 age " << end.age << " wonder " << end.wonder_done_at << " gain " << gain << "\n";
+        return 1;
+    }
+
+    int exact = plan_online_action("forward_search", env);
+    int bounded = plan_online_action("branch_and_bound", env);
+    if (exact != sell || bounded != exact) {
+        std::cerr << "planner exact " << exact << " bounded " << bounded << " sell " << sell << "\n";
+        return 1;
+    }
+    std::cout << "branch-and-bound keeps the wonder sale that +23 would prune\n";
+    return 0;
+}
+
+// Hand-enumerated depth-two problem. Sequences from the fixed list {0, 1}:
+// (0,0)=1, (0,1)=5, (1,0)=4, (1,1)=3. Open-loop therefore starts with 0.
+// Continuing every candidate with the prior action 0 prefers (1,0). A search
+// that reads the state after action 1 and adds action 2 there scores 100 and
+// also starts with 1. Neither of those menus is available to open-loop.
+static int test_open_loop_sequences() {
+    struct Toy {
+        int steps = 0;
+        int first = -1;
+        int second = -1;
+    };
+    const std::vector<int> actions{0, 1};
+    auto score = [](const Toy& state) {
+        if (state.first == 0 && state.second == 0) return 1.0;
+        if (state.first == 0 && state.second == 1) return 5.0;
+        if (state.first == 1 && state.second == 0) return 4.0;
+        if (state.first == 1 && state.second == 1) return 3.0;
+        return -1.0;
+    };
+    int leaves = 0;
+    int open = best_open_loop_first(
+        actions, 2, Toy{},
+        [](const Toy& state, int action) {
+            Toy next = state;
+            if (next.steps == 0) next.first = action;
+            else next.second = action;
+            next.steps += 1;
+            return next;
+        },
+        [](const Toy&) { return false; },
+        [&](const Toy& state) {
+            ++leaves;
+            return score(state);
+        });
+    if (open != 0 || leaves != 4) return 1;
+
+    int prior_first = actions.front();
+    double prior_best = -1.0e300;
+    for (int action : actions) {
+        Toy rolled;
+        rolled.first = action;
+        rolled.second = 0;
+        double value = score(rolled);
+        if (value > prior_best) {
+            prior_best = value;
+            prior_first = action;
+        }
+    }
+    if (prior_first != 1) return 1;
+
+    int closed_first = actions.front();
+    double closed_best = -1.0e300;
+    for (int first : actions) {
+        std::vector<int> future = actions;
+        if (first == 1) future.push_back(2);
+        for (int second : future) {
+            double value = second == 2 ? 100.0 : score(Toy{2, first, second});
+            if (value > closed_best) {
+                closed_best = value;
+                closed_first = first;
+            }
+        }
+    }
+    if (closed_first != 1) return 1;
+
+    int continued = 0;
+    int stopped = best_open_loop_first(
+        actions, 2, Toy{},
+        [&](const Toy& state, int action) {
+            if (state.first == 0) ++continued;
+            Toy next = state;
+            if (next.steps == 0) next.first = action;
+            else next.second = action;
+            next.steps += 1;
+            return next;
+        },
+        [](const Toy& state) { return state.first == 0; },
+        [](const Toy& state) { return state.first == 0 ? 7.0 : (state.second == 0 ? 4.0 : 3.0); });
+    if (stopped != 0 || continued != 0) return 1;
+    std::cout << "open-loop search scores fixed sequences and ignores later action sets\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -1935,6 +2302,7 @@ int main(int argc, char** argv) {
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
     if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
+    if (cmd == "explore-hidden" && argc == 3) return test_walk_explore_ignores_hidden_terrain(argv[2]);
     if (cmd == "scout-resume" && argc == 3) return test_scout_resumes_for_unseen_stone(argv[2]);
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
@@ -1952,6 +2320,8 @@ int main(int argc, char** argv) {
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
     if (cmd == "ships") return test_ships() ? 1 : 0;
+    if (cmd == "open-loop") return test_open_loop_sequences();
+    if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
     if (cmd == "pomcp-scout") return test_pomcp_scout();
     return 2;
 }

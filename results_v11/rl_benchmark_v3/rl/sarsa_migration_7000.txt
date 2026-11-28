@@ -1,0 +1,11 @@
+method sarsa
+age imperial
+villagers 68
+population 70
+pop_cap 70
+town_center 1
+wonder_done 2419
+steps 81
+states 52
+update sarsa
+wall_s 72.8562
