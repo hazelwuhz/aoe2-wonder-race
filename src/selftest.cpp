@@ -843,6 +843,100 @@ static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for
     return 0;
 }
 
+static int test_wonder_clearance(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.v13_wonder_site = true;
+    sim.world.resources = {};
+    sim.units = {};
+    auto* town = sim.tc(1);
+    if (!town || sim.villagers.order.empty()) return 1;
+    town->position = {20, 40};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    std::fill(sim.world.amphibious.begin(), sim.world.amphibious.end(), 0);
+    sim.world.unbuildable.assign(sim.world.width * sim.world.height, 1);
+    const auto tile = [&](int x, int y) { return y * sim.world.width + x; };
+    const auto allow_site = [&](Simulation& game, int left, int top) {
+        for (int y = top; y < top + 5; ++y)
+            for (int x = left; x < left + 5; ++x)
+                game.world.unbuildable[tile(x, y)] = 0;
+        game.world.invalidate();
+    };
+    allow_site(sim, 62, 42);
+
+    Building farm;
+    farm.id = sim.next_entity_id++;
+    farm.kind = "farm";
+    farm.position = {63, 43};
+    farm.width = farm.height = 3;
+    sim.world.buildings.set(farm.id, farm);
+    Building house;
+    house.id = sim.next_entity_id++;
+    house.kind = "house";
+    house.position = {35, 42};
+    house.width = house.height = 2;
+    sim.world.buildings.set(house.id, house);
+
+    for (int id : sim.villagers.order) {
+        auto* builder = sim.villagers.get(id);
+        builder->position = {25, 42};
+        builder->mode = VMode::Idle;
+    }
+    auto& player = sim.players[1];
+    player.age = "imperial";
+    for (double& resource : player.stock) resource = 1000;
+    std::fill(player.fog.explored.begin(), player.fog.explored.end(), 1);
+    sim.world.invalidate();
+
+    Simulation free_alternative = sim;
+    allow_site(free_alternative, 62, 51);
+    auto free_policy = Policy::prior_rule();
+    if (!free_policy.execute(free_alternative, "wonder") || !free_alternative.world.buildings.get(farm.id)) {
+        std::cerr << "An available site should be preferred to clearing a farm\n";
+        return 1;
+    }
+
+    Simulation hidden = sim;
+    hidden.players[1].fog.explored[tile(62, 42)] = 0;
+    auto hidden_policy = Policy::prior_rule();
+    if (hidden_policy.execute(hidden, "wonder") || !hidden.world.buildings.get(farm.id)) {
+        std::cerr << "An unexplored footprint should leave the farm intact\n";
+        return 1;
+    }
+
+    Simulation unreachable = sim;
+    for (int y = 0; y < unreachable.world.height; ++y)
+        unreachable.world.water[tile(50, y)] = 1;
+    unreachable.world.invalidate();
+    auto unreachable_policy = Policy::prior_rule();
+    if (unreachable_policy.execute(unreachable, "wonder") || !unreachable.world.buildings.get(farm.id)) {
+        std::cerr << "An unreachable footprint should leave the farm intact\n";
+        return 1;
+    }
+
+    Simulation occupied = sim;
+    Unit visitor;
+    visitor.id = occupied.next_entity_id++;
+    visitor.owner = 2;
+    visitor.kind = "scout";
+    visitor.position = {62, 42};
+    occupied.units.set(visitor.id, visitor);
+    auto occupied_policy = Policy::prior_rule();
+    if (occupied_policy.execute(occupied, "wonder") || !occupied.world.buildings.get(farm.id)) {
+        std::cerr << "A failed placement should leave the farm intact\n";
+        return 1;
+    }
+
+    auto policy = Policy::prior_rule();
+    if (!policy.execute(sim, "wonder") || sim.world.buildings.get(farm.id) || !sim.world.buildings.get(house.id)) {
+        std::cerr << "Expected a Wonder on the cleared distant site and the unrelated house intact\n";
+        return 1;
+    }
+    const auto* wonder = sim.world.buildings.get(sim.villagers.get(sim.villagers.order.front())->target_id);
+    if (!wonder || wonder->kind != "wonder" || wonder->position.x != 62 || wonder->position.y != 42) return 1;
+    std::cout << "Wonder clears a reachable explored site and preserves unrelated buildings\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -856,6 +950,7 @@ int main(int argc, char** argv) {
     if (cmd == "water-scout-fog" && argc == 3) return test_water_scout_under_fog(argv[2]);
     if (cmd == "dropoff-walking-distance" && argc == 3) return test_dropoff_walking_distance(argv[2]);
     if (cmd == "keep-dock-builder" && argc == 3) return test_keep_dock_builder(argv[2]);
+    if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
     if (cmd == "satellite-dropoffs" && argc == 3) {
         if (test_satellite_dropoffs(argv[2], false)) return 1;
