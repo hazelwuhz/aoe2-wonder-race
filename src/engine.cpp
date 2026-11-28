@@ -1156,12 +1156,25 @@ bool Simulation::find_build_site(Point point, const std::string& kind, int radiu
         }
     }
     if (site_tc_regions_only && !reach_from && builder_regions.empty()) return false;  // v13: no Town Center, no wider search
+    // A dock footprint, or the dry tile that makes it a shore, is a site only when the
+    // player has seen that tile. Hidden water or land must not move the dock. Fog off
+    // still uses the true shore. Other buildings are unchanged.
+    const bool fog_dock = on_water && fog_enabled && player > 0 && player < static_cast<int>(players.size()) &&
+                          !players[player].fog.explored.empty();
+    auto seen_tile = [&](int x, int y) {
+        if (!fog_dock) return true;
+        if (!world.in_bounds_xy(x, y)) return false;
+        Point p{static_cast<double>(x), static_cast<double>(y)};
+        const FogMap& fog = players[player].fog;
+        return fog.is_explored(p) || fog.is_visible(p);
+    };
     auto touches_builder = [&](int x, int y) {
         if (builder_regions.empty()) return true;
         for (int xx = x - 1; xx <= x + width; ++xx)
             for (int yy = y - 1; yy <= y + height; ++yy) {
                 if (xx >= x && xx < x + width && yy >= y && yy < y + height) continue;
                 if (!world.in_bounds_xy(xx, yy)) continue;
+                if (fog_dock && !seen_tile(xx, yy)) continue;
                 int r = world.region[yy * world.width + xx];
                 if (r >= 0 && std::find(builder_regions.begin(), builder_regions.end(), r) != builder_regions.end()) return true;
             }
@@ -1183,6 +1196,31 @@ bool Simulation::find_build_site(Point point, const std::string& kind, int radiu
             if (d >= best_d) continue;
             Point cand{double(x), double(y)};
             if (!world.footprint_free(cand, width, height, on_water, kind == "farm")) continue;
+            if (fog_dock) {
+                bool seen_footprint = true;
+                bool amp_only = true;
+                for (int ox = 0; ox < width && seen_footprint; ++ox) {
+                    for (int oy = 0; oy < height; ++oy) {
+                        int xx = x + ox, yy = y + oy;
+                        if (!seen_tile(xx, yy)) seen_footprint = false;
+                        int i = yy * world.width + xx;
+                        bool amp = i >= 0 && i < static_cast<int>(world.amphibious.size()) && world.amphibious[i];
+                        if (!amp) amp_only = false;
+                    }
+                }
+                if (!seen_footprint) continue;
+                if (!amp_only) {
+                    bool dry = false;
+                    for (int xx = x - 1; xx <= x + width && !dry; ++xx) {
+                        for (int yy = y - 1; yy <= y + height && !dry; ++yy) {
+                            if (xx >= x && xx < x + width && yy >= y && yy < y + height) continue;
+                            if (!world.in_bounds_xy(xx, yy) || !seen_tile(xx, yy)) continue;
+                            if (!world.water[yy * world.width + xx]) dry = true;
+                        }
+                    }
+                    if (!dry) continue;
+                }
+            }
             if (want_region >= 0 && world.region[y * world.width + x] != want_region) continue;
             if (site_explored_only && player > 0 && player < static_cast<int>(players.size()) &&
                 !players[player].fog.is_explored(Point{x + width / 2.0, y + height / 2.0}))

@@ -4633,6 +4633,64 @@ static int test_known_site_resources(const std::string& mechanics) {
     return 0;
 }
 
+static int test_dock_site_under_fog(const std::string& mechanics) {
+    // The nearer 3x3 is unexplored. It is a dock only when that hidden ground is water.
+    // The farther 3x3 is explored water beside seen land. Both observations match.
+    auto prepare = [](Simulation& sim, bool near_water) {
+        sim.world.resources = {};
+        sim.world.amphibious.clear();
+        std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+        const int width = sim.world.width;
+        for (int y = 50; y <= 52; ++y)
+            for (int x = 34; x <= 36; ++x) sim.world.water[y * width + x] = 1;
+        if (near_water)
+            for (int y = 32; y <= 34; ++y)
+                for (int x = 34; x <= 36; ++x) sim.world.water[y * width + x] = 1;
+        sim.world.invalidate();
+        FogMap& fog = sim.players[1].fog;
+        if (fog.explored.empty()) return false;
+        std::fill(fog.explored.begin(), fog.explored.end(), 1);
+        std::fill(fog.visible.begin(), fog.visible.end(), 0);
+        for (int y = 32; y <= 34; ++y)
+            for (int x = 34; x <= 36; ++x) fog.explored[y * width + x] = 0;
+        return true;
+    };
+    Simulation water(7000, 0.5, 64, 1, "none", 0, true, false, mechanics);
+    Simulation land = water;
+    if (!prepare(water, true) || !prepare(land, false)) {
+        std::cerr << "dock fog: fog missing\n";
+        return 1;
+    }
+    if (water.players[1].fog.explored != land.players[1].fog.explored ||
+        water.players[1].fog.visible != land.players[1].fog.visible) {
+        std::cerr << "dock fog: observations differ\n";
+        return 1;
+    }
+    Point water_site, land_site;
+    if (!water.find_dock_site(1, water_site) || !land.find_dock_site(1, land_site)) {
+        std::cerr << "dock fog: no site\n";
+        return 1;
+    }
+    if (water_site.x != land_site.x || water_site.y != land_site.y || water_site.x != 34 || water_site.y != 50) {
+        std::cerr << "unseen water changed the dock site: water (" << water_site.x << ", " << water_site.y
+                  << ") land (" << land_site.x << ", " << land_site.y << ")\n";
+        return 1;
+    }
+    Simulation open_water = water;
+    Simulation open_land = land;
+    open_water.fog_enabled = false;
+    open_land.fog_enabled = false;
+    Point open_water_site, open_land_site;
+    if (!open_water.find_dock_site(1, open_water_site) || !open_land.find_dock_site(1, open_land_site) ||
+        open_water_site.x != 34 || open_water_site.y != 32 || open_land_site.x != 34 || open_land_site.y != 50) {
+        std::cerr << "full vision dock water (" << open_water_site.x << ", " << open_water_site.y << ") land ("
+                  << open_land_site.x << ", " << open_land_site.y << ")\n";
+        return 1;
+    }
+    std::cout << "dock sites ignore water the player has not seen\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -4676,6 +4734,7 @@ int main(int argc, char** argv) {
     if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
     if (cmd == "wood-known" && argc == 3) return test_known_wood(argv[2]);
     if (cmd == "site-known" && argc == 3) return test_known_site_resources(argv[2]);
+    if (cmd == "dock-fog" && argc == 3) return test_dock_site_under_fog(argv[2]);
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
     return 2;
 }
