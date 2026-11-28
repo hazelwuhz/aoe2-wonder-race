@@ -1370,6 +1370,29 @@ bool Simulation::approach_transport_unit_impl(int ship_id, int unit_id) {
     return true;
 }
 
+// Tiles a transport can sail to: 8-neighbour, no diagonal corner cutting, as water_path.
+static void mark_reachable_water(const WorldMap& world, Point from, std::vector<char>& wet) {
+    const int W = world.width, H = world.height;
+    wet.assign(static_cast<size_t>(W) * H, 0);
+    Point start = tile_of(from);
+    int sx = static_cast<int>(start.x), sy = static_cast<int>(start.y);
+    if (!world.in_bounds_xy(sx, sy)) return;
+    std::vector<int> q{sy * W + sx};
+    wet[sy * W + sx] = 1;
+    const int dx8[8] = {1, -1, 0, 0, 1, 1, -1, -1};
+    const int dy8[8] = {0, 0, 1, -1, 1, -1, 1, -1};
+    for (size_t head = 0; head < q.size(); ++head) {
+        int c = q[head], cx = c % W, cy = c / W;
+        for (int k = 0; k < 8; ++k) {
+            int nx = cx + dx8[k], ny = cy + dy8[k];
+            if (!world.in_bounds_xy(nx, ny) || wet[ny * W + nx] || !world.sail_at(nx, ny)) continue;
+            if (k >= 4 && (!world.sail_at(cx + dx8[k], cy) || !world.sail_at(cx, cy + dy8[k]))) continue;
+            wet[ny * W + nx] = 1;
+            q.push_back(ny * W + nx);
+        }
+    }
+}
+
 bool Simulation::other_shore(const Unit& ship, Point& out) const {
     const int w = world.width, h = world.height;
     std::vector<int> label(w * h, -1);
@@ -1416,34 +1439,42 @@ bool Simulation::other_shore(const Unit& ship, Point& out) const {
         }
         if (found) break;
     }
+    // The largest other landmass can face a different sea. Only a shore on water this ship can
+    // reach is usable; otherwise the order used to start a trip with an empty route.
+    std::vector<char> reachable;
+    mark_reachable_water(world, ship.position, reachable);
     int dest = -1;
     int dest_n = -1;
+    Point best{0, 0};
     for (int c = 0; c < static_cast<int>(comps.size()); ++c) {
         if (c == home || comps[c].empty()) continue;
         int n = static_cast<int>(comps[c].size());
-        if (n > dest_n) {
-            dest_n = n;
-            dest = c;
-        }
-    }
-    if (dest < 0) return false;
-    bool any = false;
-    double best_d = 1e300;
-    for (Point tile : comps[dest]) {
-        const int dirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-        for (auto& dxy : dirs) {
-            int wx = static_cast<int>(tile.x) + dxy[0], wy = static_cast<int>(tile.y) + dxy[1];
-            if (!water_at(world, wx, wy)) continue;
-            double dx = wx - ship.position.x, dy = wy - ship.position.y;
-            double dist2 = dx * dx + dy * dy;
-            if (dist2 < best_d) {
-                best_d = dist2;
-                out = {static_cast<double>(wx), static_cast<double>(wy)};
-                any = true;
+        if (n <= dest_n) continue;
+        bool any = false;
+        double best_d = 1e300;
+        Point shore{0, 0};
+        for (Point tile : comps[c]) {
+            const int dirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+            for (auto& dxy : dirs) {
+                int wx = static_cast<int>(tile.x) + dxy[0], wy = static_cast<int>(tile.y) + dxy[1];
+                if (!water_at(world, wx, wy) || !reachable[wy * w + wx]) continue;
+                double dx = wx - ship.position.x, dy = wy - ship.position.y;
+                double dist2 = dx * dx + dy * dy;
+                if (dist2 < best_d) {
+                    best_d = dist2;
+                    shore = {static_cast<double>(wx), static_cast<double>(wy)};
+                    any = true;
+                }
             }
         }
+        if (!any) continue;
+        dest_n = n;
+        dest = c;
+        best = shore;
     }
-    return any;
+    if (dest < 0) return false;
+    out = best;
+    return true;
 }
 
 int Simulation::unload_passengers(int ship_id) {
@@ -1607,11 +1638,17 @@ bool Simulation::order_unload_impl(int ship_id) {
     if (!ship || ship->kind != "transport_ship" || ship->passengers.empty()) return reject("no_passengers");
     Point goal;
     if (!other_shore(*ship, goal)) return reject("no_shore");
-    if (dist(ship->position, goal) < 1.2) return unload_passengers(ship_id) > 0;
+    const Point current_tile = tile_of(ship->position);
+    if (current_tile.x == goal.x && current_tile.y == goal.y) {
+        if (unload_passengers(ship_id) > 0) return true;
+        return reject("no_shore_tile");
+    }
+    auto path = water_path(world, ship->position, goal);
+    if (path.empty()) return reject("no_water_path");
     ship->sail_to = goal;
     ship->has_sail = true;
     ship->mode = "sail_unload";
-    ship->path = water_path(world, ship->position, goal);
+    ship->path = std::move(path);
     record("transport_ordered", sid("unit", ship->id));
     return true;
 }

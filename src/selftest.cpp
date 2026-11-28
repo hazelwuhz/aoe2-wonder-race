@@ -797,6 +797,99 @@ static int test_transport_unload_location(const std::string& mechanics) {
     return 0;
 }
 
+static bool embark_on(Simulation& sim, Point ship_at, Point shore, int& ship_id) {
+    if (sim.villagers.order.empty()) return false;
+    Unit transport;
+    transport.id = sim.next_entity_id++;
+    transport.kind = "transport_ship";
+    transport.owner = 1;
+    transport.hp = 60;
+    transport.position = ship_at;
+    ship_id = transport.id;
+    sim.units.set(ship_id, std::move(transport));
+    const int passenger = sim.villagers.order.front();
+    Villager* villager = sim.villagers.get(passenger);
+    villager->position = shore;
+    villager->mode = VMode::Idle;
+    villager->path.clear();
+    villager->target_id = -1;
+    return sim.embark(ship_id, passenger);
+}
+
+static int test_transport_reachable_unload(const std::string& mechanics) {
+    // A land strip splits two seas. The largest island is on the far sea; a smaller island
+    // shares the ship's water. Automatic unload must sail to that reachable island.
+    Simulation crossing(7000, 0.5, 64, 1, "none", 0, true, false, mechanics);
+    crossing.world.resources = {};
+    crossing.world.buildings = {};
+    crossing.world.amphibious.clear();
+    std::fill(crossing.world.water.begin(), crossing.world.water.end(), 1);
+    const int width = crossing.world.width;
+    for (int y = 0; y < crossing.world.height; ++y) crossing.world.water[y * width + 24] = 0;
+    crossing.world.water[24 * width + 5] = 0;
+    for (int y = 20; y <= 27; ++y)
+        for (int x = 10; x <= 18; ++x) crossing.world.water[y * width + x] = 0;
+    for (int y = 2; y <= 61; ++y)
+        for (int x = 30; x <= 62; ++x) crossing.world.water[y * width + x] = 0;
+    crossing.world.invalidate();
+
+    int ship = -1;
+    if (!embark_on(crossing, {6, 24}, {5, 24}, ship)) {
+        std::cerr << "reachable unload: embark failed\n";
+        return 1;
+    }
+    const int passenger = crossing.villagers.order.front();
+    if (!crossing.order_unload(ship)) {
+        std::cerr << "reachable unload: order failed\n";
+        return 1;
+    }
+    const Unit* live = crossing.units.get(ship);
+    if (!live || live->mode != "sail_unload" || live->path.empty() || live->sail_to.x != 9 || live->sail_to.y != 24) {
+        std::cerr << "reachable unload: expected shore (9, 24), got ("
+                  << (live ? live->sail_to.x : -1) << ", " << (live ? live->sail_to.y : -1) << ") path "
+                  << (live ? live->path.size() : 0) << "\n";
+        return 1;
+    }
+    for (int i = 0; i < 30 && crossing.villagers.get(passenger)->mode == VMode::Aboard; ++i) crossing.step();
+    const Villager& landed = *crossing.villagers.get(passenger);
+    Point tile = tile_of(landed.position);
+    if (landed.mode == VMode::Aboard || tile.x < 10 || tile.x > 18 || tile.y < 20 || tile.y > 27) {
+        std::cerr << "reachable unload: passenger not on the near island (" << tile.x << ", " << tile.y << ")\n";
+        return 1;
+    }
+
+    // The only other island is across a pond wall. The order must fail instead of sailing nowhere.
+    Simulation pond(7000, 0.5, 64, 1, "none", 0, true, false, mechanics);
+    pond.world.resources = {};
+    pond.world.buildings = {};
+    pond.world.amphibious.clear();
+    std::fill(pond.world.water.begin(), pond.world.water.end(), 0);
+    for (int x = 20; x <= 22; ++x) pond.world.water[20 * width + x] = 1;
+    for (int y = 40; y <= 55; ++y)
+        for (int x = 40; x <= 55; ++x) pond.world.water[y * width + x] = 1;
+    for (int y = 46; y <= 50; ++y)
+        for (int x = 46; x <= 50; ++x) pond.world.water[y * width + x] = 0;
+    pond.world.invalidate();
+    int trapped = -1;
+    if (!embark_on(pond, {21, 20}, {21, 19}, trapped)) {
+        std::cerr << "disconnected unload: embark failed\n";
+        return 1;
+    }
+    const int held = pond.villagers.order.front();
+    if (pond.order_unload(trapped)) {
+        std::cerr << "disconnected unload: impossible trip was accepted\n";
+        return 1;
+    }
+    const Unit* stuck = pond.units.get(trapped);
+    const Villager* aboard = pond.villagers.get(held);
+    if (!stuck || stuck->mode == "sail_unload" || !stuck->path.empty() || !aboard || aboard->mode != VMode::Aboard) {
+        std::cerr << "disconnected unload: passengers should stay aboard\n";
+        return 1;
+    }
+    std::cout << "transport unload uses a reachable shore\n";
+    return 0;
+}
+
 static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for_wonder) {
     Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
     sim.v16_camps = true;
@@ -1082,6 +1175,7 @@ int main(int argc, char** argv) {
     if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
     if (cmd == "relic-monk-housing" && argc == 3) return test_relic_monk_housing(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
+    if (cmd == "transport-reachable-unload" && argc == 3) return test_transport_reachable_unload(argv[2]);
     if (cmd == "satellite-dropoffs" && argc == 3) {
         if (test_satellite_dropoffs(argv[2], false)) return 1;
         return test_satellite_dropoffs(argv[2], true);
