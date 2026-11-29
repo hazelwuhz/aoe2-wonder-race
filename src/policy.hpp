@@ -98,7 +98,7 @@ public:
     bool choose_for_ferry = false;
     bool ferry_target_set = false, first_target_set = false;
     Point ferry_target, first_target;
-    bool unload_home(Simulation& sim, Unit& ship);
+    bool unload_home(Simulation& sim, Unit& ship, const Building* foundation = nullptr);
     int choose_landing(Simulation& sim, Unit& ship, Point& water_tile, LandingLog& lg);
     bool ferry_destination_ok(Simulation& sim, Unit& ship);
     bool ferry_unload(Simulation& sim, Unit& ship);
