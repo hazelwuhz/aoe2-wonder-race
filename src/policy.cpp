@@ -2879,7 +2879,11 @@ void Policy::gather_for_next_age(Simulation& sim) {
 }
 
 void Policy::buildings(Simulation& sim) {
-    if (island_should_sail(sim, player)) {
+    // After an opening landing, let first-Town-Center logic finish exploring
+    // and decide whether to retry before the emergency ferry can reboard.
+    bool settling_after_landing = landing_rule == 1 && landing_explore_s > 0 &&
+                                  first_tc_landings > 0 && !have(sim, "town_center", true);
+    if (!settling_after_landing && island_should_sail(sim, player)) {
         ferry(sim, -1, 0, true);
         return;
     }
