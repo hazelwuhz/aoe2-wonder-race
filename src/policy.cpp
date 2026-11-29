@@ -2484,7 +2484,25 @@ bool Policy::ensure_first_tc(Simulation& sim) {
     // v5: the drop-off point was checked before sailing (unload_vetted), so the party settles
     // where it landed and is never ferried back.
     // Before the first boarding the land underfoot gets the same test; a start that passes stays.
-    if (landing_rule == 1 && first_tc_landings == 0 && !anyone_aboard && owns_ship && land_passes(sim, anchor)) owns_ship = false;
+    if (landing_rule == 1 && first_tc_landings == 0 && !anyone_aboard && owns_ship) {
+        if (land_passes(sim, anchor)) {
+            owns_ship = false;
+        } else if (known_mine) {
+            // Seeing a mine alone is insufficient to found a transport-start
+            // economy. Require enough known, reachable wood on its shore.
+            const auto counts = reachable_counts(sim, player);
+            int regions[5];
+            const int region_count = sim.regions_at(anchor, regions);
+            known_mine = false;
+            for (int i = 0; i < region_count; ++i) {
+                const auto it = counts.find(regions[i]);
+                if (it != counts.end() && it->second.trees >= landing_min_trees) {
+                    known_mine = true;
+                    break;
+                }
+            }
+        }
+    }
     if (first_tc_landings > 0 && !anyone_aboard && landing_rule == 1 && (last_landing_vetted || landing_explore_s > 0)) {
         if (landing_explore_s <= 0 || landing_settled) {
             owns_ship = false;
@@ -2573,7 +2591,7 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             if (!walking && ship->has_passengers() && unload_vetted(sim, *ship)) ++first_tc_landings;
         }
     };
-    if (owns_ship && !known_mine) {
+    if (owns_ship && (!known_mine || anyone_aboard)) {
         board_first_tc_ship();
         return true;
     }
