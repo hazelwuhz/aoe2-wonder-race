@@ -622,6 +622,54 @@ static int test_transport_start_settlement(const std::string& mechanics) {
     return 0;
 }
 
+static int test_landing_exploration_window(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
+    sim.world.buildings = {};
+    sim.world.resources = {};
+    sim.units = {};
+    for (int y = 0; y < sim.world.height; ++y)
+        for (int x = 0; x < sim.world.width; ++x)
+            sim.world.water[y * sim.world.width + x] = x >= 64 && x <= 68;
+    sim.world.invalidate();
+    for (int id : sim.villagers.order) sim.villagers.get(id)->position = {69, 40};
+
+    Unit ship;
+    ship.id = sim.next_entity_id++;
+    ship.kind = "transport_ship";
+    ship.owner = 1;
+    ship.position = {68, 40};
+    sim.units.set(ship.id, ship);
+    auto& player = sim.players[1];
+    player.stock[static_cast<int>(Resource::Wood)] = 475;
+    player.stock[static_cast<int>(Resource::Stone)] = 300;
+    ResourceNode tree;
+    tree.id = sim.next_entity_id++;
+    tree.kind = "wood";
+    tree.position = {74, 46};
+    tree.amount = 100;
+    sim.world.resources.set(tree.id, tree);
+    player.known.set(tree.id, {tree.id, tree.kind, tree.position.x, tree.position.y, tree.amount, true});
+
+    Policy policy = Policy::boom_rule();
+    policy.initialized = true;
+    policy.first_tc_landings = 1;
+    policy.last_landing_vetted = true;
+    policy.landing_min_trees = 1;
+    policy.landing_explore_s = 8;
+    policy.landing_backoff = 1;
+    sim.run_until(6, [&](Simulation& state) { policy.update(state); }, true);
+    if (sim.commands["transport:board"][0] || sim.commands["build:town_center"][1]) {
+        std::cerr << "Opening ferry interrupted the landing exploration window\n";
+        return 1;
+    }
+    sim.run_until(240, [&](Simulation& state) { policy.update(state); }, true);
+    if (!sim.completed_kind(1, "town_center")) {
+        std::cerr << "Exploration window did not lead to a completed Town Center\n";
+        return 1;
+    }
+    return 0;
+}
+
 static int test_abandoned_first_town_center(const std::string& mechanics) {
     Simulation sim(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
     sim.world.buildings = {};
@@ -5647,6 +5695,7 @@ int main(int argc, char** argv) {
     if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
+    if (cmd == "landing-exploration-window" && argc == 3) return test_landing_exploration_window(argv[2]);
     if (cmd == "abandoned-first-town-center" && argc == 3) return test_abandoned_first_town_center(argv[2]);
     if (cmd == "transport-herdables" && argc == 3) return test_transport_herdables(argv[2]);
     if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
