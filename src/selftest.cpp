@@ -4273,6 +4273,36 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: Mongol scouting bonus is owner-specific and off in legacy games\n";
         return 1;
     }
+    Simulation italians = make_sim("italians");
+    auto& italian_player = italians.players[1];
+    italian_player.age = "feudal";
+    Building dock;
+    dock.id = italians.next_entity_id++;
+    dock.kind = "dock";
+    dock.owner = 1;
+    dock.progress = 1;
+    italians.world.buildings.set(dock.id, dock);
+    const auto& italian_research = italians.mechanics["research"];
+    for (const std::string tech : {"fishing_lines", "gillnets", "wheelbarrow"}) {
+        double mul = tech == "wheelbarrow" ? 1 : 0.75;
+        const auto& base_cost = italian_research[tech]["cost"];
+        const auto discounted_cost = italians.research_cost(tech, 1);
+        for (const auto& cost : base_cost.o) {
+            if (!near(discounted_cost.num(cost.first), std::round(cost.second.n * mul))) {
+                std::cerr << "civ economy: incorrect Italian research cost for " << tech << "\n";
+                return 1;
+            }
+        }
+    }
+    const auto& fishing_base = italian_research["fishing_lines"]["cost"];
+    italian_player.stock[0] = std::round(fishing_base.num("food") * 0.75);
+    italian_player.stock[1] = std::round(fishing_base.num("wood") * 0.75);
+    if (!italians.queue_research("fishing_lines", 1) || !near(italian_player.stock[0], 0) ||
+        !near(italian_player.stock[1], 0) || italian_player.side_queue.size() != 1 ||
+        italian_player.side_queue.front().kind != "fishing_lines") {
+        std::cerr << "civ economy: Italian dock research failed to spend its discounted price\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }

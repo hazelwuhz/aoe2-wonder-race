@@ -28,7 +28,7 @@ whole units, as it does for historical civilization discounts.
 | Mayans | One extra villager and 50 less starting food | Technologies 227, 554 |
 | Koreans | Stone miners work 20% faster, villagers see three tiles farther | Koreans Tech Tree and Team Bonus |
 | Mongols | The player's scout sees two tiles farther | Mongols Team Bonus |
-| Italians | Age-ups and fishing ships cost 85% of normal | Italians Tech Tree |
+| Italians | Age-ups and fishing ships cost 85% of normal; Fishing Lines and Gillnets cost 75% | Italians Tech Tree (research IDs 906 and 65) |
 | Incas | Houses hold five additional population and Town Centers cost 85% of their usual stone | Technologies 158, 495 |
 | Slavs | Farmers work 23% faster | Slavs Tech Tree |
 | Ethiopians | Each age-up grants 100 food and 100 gold | Technologies 587–589 |
@@ -63,6 +63,9 @@ benchmark models land trade carts and has no trade ships.
 The Mongol scouting effect applies to the owner's scout in solo and 1v1.
 Shared team vision and upgraded military cavalry units fall outside this
 benchmark action set.
+The Italian discount also covers other research in the DAT. Fishing Lines and
+Gillnets are the discounted Dock or University technologies this benchmark
+currently offers.
 
 ## Remaining work
 

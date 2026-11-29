@@ -148,6 +148,7 @@ Json Simulation::research_cost(const std::string& name, int player) const {
     if (!civ_v10 || player <= 0 || player >= static_cast<int>(players.size())) return c;
     const CivInfo& civ = civ_info(player);
     double mul = civ.research_cost_mul[std::clamp(age_rank(players[player].age), 0, 3)];
+    if (auto tech = civ.tech_cost_mul.find(name); tech != civ.tech_cost_mul.end()) mul *= tech->second;
     if (ends_age(name)) mul *= civ.age_cost_mul;
     if (name == "imperial_age") mul *= civ.imperial_age_cost_mul;
     for (auto& kv : c.o) {

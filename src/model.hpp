@@ -348,6 +348,7 @@ struct CivInfo {
     int start_villagers_add = 0;      // added to the map's starting villagers (Chinese +3; replaces the absolute 6)
     double start_food = 0, start_gold = 0, start_stone = 0;
     double research_cost_mul[4] = {1, 1, 1, 1};  // by the age a research is started in: dark, feudal, castle, imperial
+    std::unordered_map<std::string, double> tech_cost_mul;  // additional factors for named research
     int tc_pop = -1;                  // Town Center population space (-1: the mechanics value, 5)
     double tc_los_add = 0;            // Town Center line of sight
     double farm_food_mul = 1;         // food in a new or reseeded farm (Chinese team bonus, applies to self)
@@ -502,6 +503,7 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         m["muisca"].age_gold_cost_mul = 0.5;
         m["italians"].age_cost_mul = 0.85;
         m["italians"].fishing_ship_wood_cost_mul = 0.85;
+        m["italians"].tech_cost_mul = {{"fishing_lines", 0.75}, {"gillnets", 0.75}};
         m["byzantines"].imperial_age_cost_mul = 0.67;
         m["bulgarians"].tc_stone_cost_mul = 0.5;
         m["incas"].house_pop_add = 5;
