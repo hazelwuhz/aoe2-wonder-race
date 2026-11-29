@@ -142,10 +142,12 @@ def kind_of(n):
     return None
 
 
-def add_bamboo_wood(terrain, resources):
+def add_bamboo_wood(terrain, resources, buildings):
     # Bamboo forest can be painted directly as terrain, with no tree object.
     # Keep explicit resources authoritative where both records share a tile.
     occupied = {(x, y) for table in resources.values() for _, x, y in table}
+    for _, _, x, y, _, width, height, *_ in buildings:
+        occupied.update((x + dx, y + dy) for dy in range(height) for dx in range(width))
     for tile in terrain:
         if int(tile.terrain_id) == 18:  # FOREST_BAMBOO
             x, y = tile.xy
@@ -193,7 +195,7 @@ def load(job):
         if k:
             item = [k, int(math.floor(u.x)), int(math.floor(u.y))]
             res[2 if p == 2 else 1].append(item)
-    add_bamboo_wood(ter, res)
+    add_bamboo_wood(ter, res, blds)
     for p in (1, 2):
         if p not in starts and vpos[p]:
             starts[p] = [p, int(sum(x for x, _ in vpos[p]) / len(vpos[p])), int(sum(y for _, y in vpos[p]) / len(vpos[p]))]
