@@ -129,7 +129,7 @@ def apply_terrain(terrain_ids):
 
 
 def kind_of(n):
-    if n.startswith("tree"): return "wood"
+    if n.startswith("tree") or n in ("bush_a", "bush_b"): return "wood"
     if n == "gold_mine": return "gold"
     if n == "stone_mine": return "stone"
     if n == "wild_boar": return "boar"
@@ -140,6 +140,17 @@ def kind_of(n):
     if n == "shore_fish": return "fish"
     if n.startswith("fish_"): return "deep_fish"
     return None
+
+
+def add_bamboo_wood(terrain, resources):
+    # Bamboo forest can be painted directly as terrain, with no tree object.
+    # Keep explicit resources authoritative where both records share a tile.
+    occupied = {(x, y) for table in resources.values() for _, x, y in table}
+    for tile in terrain:
+        if int(tile.terrain_id) == 18:  # FOREST_BAMBOO
+            x, y = tile.xy
+            if (x, y) not in occupied:
+                resources[1].append(["wood", x, y])
 
 
 def load(job):
@@ -180,13 +191,9 @@ def load(job):
             elif "fishing" in nm: start_units[p]["fish"] += 1
         k = kind_of(nm)
         if k:
-            for table in ((1, 2) if p in (0,) else (p,)):
-                pass
-            owner = p
             item = [k, int(math.floor(u.x)), int(math.floor(u.y))]
-            res[1 if owner != 2 else 2].append(item) if False else None
-            (res[1] if owner != 2 else res[2]).append(item)
-            if owner != 1 and owner != 2: res[2].append(item) if False else None
+            res[2 if p == 2 else 1].append(item)
+    add_bamboo_wood(ter, res)
     for p in (1, 2):
         if p not in starts and vpos[p]:
             starts[p] = [p, int(sum(x for x, _ in vpos[p]) / len(vpos[p])), int(sum(y for _, y in vpos[p]) / len(vpos[p]))]
