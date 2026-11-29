@@ -178,6 +178,9 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
     if (legacy) gather_edge = drop_edge = -1;
     if (const char* cl = std::getenv("AOE_CIV_LEGACY")) civ_v10 = std::atoi(cl) == 0;
     if (legacy) civ_v10 = false;
+    if (!civ_v10 && !civ_table_legacy().count(default_civ())) {
+        throw std::invalid_argument("civilization '" + default_civ() + "' is unavailable under legacy rules");
+    }
     if (const char* ml = std::getenv("AOE_MOVE_LEGACY")) move_closest = site_needs_builder_region = v11_ferry = std::atoi(ml) == 0;
     // Separate switches for the A/B (each 0 turns one v11 change off).
     if (const char* s = std::getenv("AOE_V11_MOVE")) move_closest = std::atoi(s) != 0;
@@ -655,6 +658,7 @@ bool Simulation::queue_research_impl(const std::string& name, int player, int bu
     if (!can_afford(cost, player)) return reject("cost");
     pay(cost, player);
     double time_needed = spec["time"].n;
+    if (ends_age(name)) time_needed *= civ_info(player).age_research_time_mul;
     if (name == "loom" && civ_table().at(p.civ).instant_loom) time_needed = 0;
     ProdItem item{name, time_needed};
     if (bld == "town_center") {

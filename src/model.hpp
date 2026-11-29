@@ -356,6 +356,8 @@ struct CivInfo {
     int imperial_pop_add = 0;         // population ceiling in Imperial Age
     double tc_wood_mul_castle = 1;    // Town Center wood cost from Castle Age on
     bool nomad_scout = false;         // Huns: the first Town Center on a nomad start spawns a scouting unit
+    double construction_rate_mul = 1;
+    double age_research_time_mul = 1;
 };
 
 // Civ given to every player at Simulation construction. Set once before games start.
@@ -442,6 +444,9 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         m["khmer"].rate["farm"] = 0.95;
         m["britons"].tc_wood_mul_castle = 0.5;
         m["huns"].nomad_scout = true;
+        // Verified from the base DE data by tools/read_civ_timing.py.
+        m["spanish"].construction_rate_mul = 1.3;
+        m["malay"].age_research_time_mul = 0.60241;
         return m;
     }();
     return t;

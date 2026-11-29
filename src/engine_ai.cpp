@@ -647,6 +647,7 @@ void Simulation::advance_construction(double dt) {
         double n_build = static_cast<double>(active.size());
         if (v17_walk) n_build = std::min(n_build, static_cast<double>(build_spots(*building)));  // v17: one ring of builders
         double work_rate = (n_build + 2) / (3 * build_time);
+        work_rate *= civ_info(building->owner).construction_rate_mul;
         building->progress = std::min(1.0, building->progress + work_rate * dt);
         if (!building->complete()) continue;
         building->hp = building_mechanics(mechanics, building->kind)["hp"].n;

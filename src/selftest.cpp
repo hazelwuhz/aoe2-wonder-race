@@ -4038,6 +4038,66 @@ static int test_action_scores(const std::string& mechanics) {
 // Each completed Town Center owns the production and research queued there.
 // An unfinished center, another player's center, and a non-center queue do not count as busy.
 // v1 still reports only whether the primary center's queue is nonempty.
+static int test_civ_timing(const std::string& mechanics) {
+    if (civ_table_legacy().size() != 10 || civ_table_legacy().count("spanish") || civ_table_legacy().count("malay")) {
+        std::cerr << "civ timing: historical roster changed\n";
+        return 1;
+    }
+    auto near = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+    for (const std::string civ : {"generic", "spanish", "malay"}) {
+        Simulation sim(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
+        sim.civ_v10 = true;
+        Player& player = sim.players[1];
+        player.civ = civ;
+        for (double& resource : player.stock) resource = 10000;
+        auto add_building = [&](const std::string& kind, double progress) {
+            Building building;
+            building.id = sim.next_entity_id++;
+            building.kind = kind;
+            building.position = {8.0 + 4.0 * sim.world.buildings.order.size(), 8.0};
+            building.progress = progress;
+            sim.world.buildings.set(building.id, std::move(building));
+            sim.world.invalidate();
+            return sim.next_entity_id - 1;
+        };
+        const auto& required = sim.mechanics["age_requirements"]["feudal_age"]["any_two_of"].a;
+        if (required.size() < 2) return 1;
+        add_building(required[0].s, 1);
+        add_building(required[1].s, 1);
+        if (!sim.queue_research("loom", 1) || !sim.queue_feudal_age(1) || player.queue.size() != 2) {
+            std::cerr << "civ timing: research could not be queued for " << civ << "\n";
+            return 1;
+        }
+        const auto& research = sim.mechanics["research"];
+        const double age_mul = civ == "malay" ? 0.60241 : 1;
+        if (!near(player.queue[0].remaining, research["loom"]["time"].n) ||
+            !near(player.queue[1].remaining, research["feudal_age"]["time"].n * age_mul)) {
+            std::cerr << "civ timing: incorrect technology or age-up duration for " << civ << "\n";
+            return 1;
+        }
+        const int id = add_building("wonder", 0);
+        Building* wonder = sim.world.buildings.get(id);
+        int builders = 0;
+        for (int villager_id : sim.villagers.order) {
+            Villager* v = sim.villagers.get(villager_id);
+            v->target_id = id;
+            v->mode = VMode::Build;
+            wonder->builders.add(v->id);
+            if (++builders == 2) break;
+        }
+        if (builders != 2) return 1;
+        sim.step();
+        double rate_mul = civ == "spanish" ? 1.3 : 1;
+        double expected = 0.5 * rate_mul * 4 / (3 * sim.mechanics["buildings"]["wonder"]["build_time"].n);
+        if (!near(sim.world.buildings.get(id)->progress, expected)) {
+            std::cerr << "civ timing: work rate did not scale the two-builder Wonder progress for " << civ << "\n";
+            return 1;
+        }
+    }
+    std::cout << "Spanish construction and Malay age-up timing passed; legacy roster preserved\n";
+    return 0;
+}
+
 static int test_town_center_queues(const std::string& mechanics) {
     Simulation sim(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
     Player& player = sim.players[1];
@@ -5730,6 +5790,7 @@ int main(int argc, char** argv) {
     if (cmd == "pomcp-scout") return test_pomcp_scout();
     if (cmd == "opening-scout" && argc == 3) return test_opening_scout_sweep(argv[2]);
     if (cmd == "action-scores" && argc == 3) return test_action_scores(argv[2]);
+    if (cmd == "civ-timing" && argc == 3) return test_civ_timing(argv[2]);
     if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
     if (cmd == "wood-known" && argc == 3) return test_known_wood(argv[2]);
     if (cmd == "site-known" && argc == 3) return test_known_site_resources(argv[2]);

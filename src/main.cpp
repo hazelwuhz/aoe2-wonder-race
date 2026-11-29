@@ -825,6 +825,10 @@ static std::vector<Task> parse_tasks(const std::string& spec) {
         auto at = item.find('@');
         Task t{item.substr(0, at), at == std::string::npos ? 7000 : std::stoi(item.substr(at + 1)), civ};
         if (t.map != "gen" && !named_map_key(t.map)) throw std::runtime_error("unknown map " + t.map);
+        if (!civ_table().count(t.civ)) throw std::runtime_error("unknown civ " + t.civ);
+        const char* civ_legacy = std::getenv("AOE_CIV_LEGACY");
+        if ((g_play_legacy || (civ_legacy && std::atoi(civ_legacy) != 0)) && !civ_table_legacy().count(t.civ))
+            throw std::runtime_error("civilization '" + t.civ + "' requires --reach fixed and modern civilization rules");
         out.push_back(t);
     }
     return out;
@@ -1833,7 +1837,13 @@ int main(int argc, char** argv) {
         }
         for (size_t c = 0; c < cands.size(); ++c)  // v12: per-age micro sets (pointers are stable now)
             if (!phase_lines[c].empty()) g_phase_micro[cands[c].data()] = phase_lines[c];
-        std::vector<Task> tasks = parse_tasks(tasks_spec);
+        std::vector<Task> tasks;
+        try {
+            tasks = parse_tasks(tasks_spec);
+        } catch (const std::exception& error) {
+            std::cerr << "evalvecs: " << error.what() << "\n";
+            return 2;
+        }
         double horizon = seconds_set ? seconds : 3600;
         std::ofstream o(events_path);
         if (!o) {

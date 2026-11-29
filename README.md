@@ -63,6 +63,18 @@ study or disjoint lists for civilization transfer. Choose source layouts that
 match the intended map generalization question. For legacy civilization rules,
 select the roster using `--legacy` and set `AOE_CIV_LEGACY=1` when running the games.
 
+The modern roster includes two timing profiles for issue #111. Spanish builders
+work at 1.30× speed, including on the Wonder. Malay Feudal, Castle and Imperial
+research takes 0.60241× the base time. Other Malay technologies retain their
+normal duration. Use `--reach fixed` with `evalvecs` for these profiles. They model
+the named economic bonuses for this benchmark. Other civilization bonuses and
+tech-tree restrictions are outside these profiles.
+
+Verify both factors against a local standard-mode DE install with
+`python3 tools/read_civ_timing.py /path/to/empires2_x2_p1.dat`. The tool reports
+the source hash and the two measured factors. It supports the `VER 8.9` effect
+record layout and fails if it cannot identify each record unambiguously.
+
 ## Intentionally left in Python
 
 These do not change simulation outcomes and are not ported:
