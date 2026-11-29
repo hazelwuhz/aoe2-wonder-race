@@ -22,6 +22,7 @@ Commands
                         uniform  : B coordinates uniformly at random;  all: every coordinate
                         pool     : B coordinates uniformly at random from the top --pool K of rank_v11 only (17 Nov 2026)
                         The incumbent is re-scored on the same minibatch as its challengers (common random numbers).
+                        --step-schedule fixed|exp|hooke_jeeves|rechenberg selects step-size adaptation.
   random | cem | spsa   random search, cross-entropy method, SPSA on all coordinates (or --select / --block)
   any search takes --random-start K: start from a uniform random point of the box (seed K) instead of the start vector.
 Budget = training games played (--budget). Test games are scored at checkpoints and at the end; they never steer.
@@ -34,6 +35,7 @@ import json
 import math
 import os
 import random
+import resource
 import subprocess
 import sys
 import time
@@ -73,8 +75,13 @@ def vectors():
     return np.array([float(v) for v in s_vals]), np.array([float(v) for v in f_vals])
 
 
+def child_cpu_seconds():
+    usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return usage.ru_utime + usage.ru_stime
+
+
 class Engine:
-    def __init__(self, run_dir, threads, surrogate=None):
+    def __init__(self, run_dir, threads, surrogate=None, eval_seconds=3600):
         self.dir, self.threads = run_dir, threads
         os.makedirs(run_dir, exist_ok=True)
         self.calls, self.train_games, self.cpu = 0, 0, 0.0
@@ -82,7 +89,9 @@ class Engine:
         # T/3600 per game stopped at T, so a surrogate search gets the same simulated time as a full-game search.
         # With --reward full it equals train_games, so earlier runs are unchanged. Simulated and CPU seconds are kept too.
         self.train_cost, self.train_sim, self.train_cpu = 0.0, 0.0, 0.0
+        self.train_process_cpu = 0.0
         self.sur = surrogate
+        self.eval_seconds = eval_seconds
         self.log = open(os.path.join(run_dir, "games.jsonl"), "a")
 
     def play(self, vecs, tasks, tag, train=True):
@@ -93,10 +102,15 @@ class Engine:
             for v in vecs:
                 f.write(" ".join(repr(float(a)) for a in v) + "\n")
         cut = train and self.sur is not None
-        secs = str(self.sur.T + 1) if cut else "3600"  # T + 1: the snapshot at T is taken inside the game loop
+        # T + 1 lets the engine capture the snapshot at T inside the game loop.
+        secs = str(self.sur.T + 1 if cut else 3600 if train else self.eval_seconds)
         cmd = [BIN, "evalvecs", "--vectors", vf, "--tasks", spec(tasks), "--seconds", secs, "--threads", str(self.threads),
                "--snap-every", "600", "--reach", "fixed", "--out", of]
+        if train:
+            before = child_cpu_seconds()
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if train:
+            self.train_process_cpu += child_cpu_seconds() - before
         games = [[None] * len(tasks) for _ in vecs]
         for line in open(of):
             r = json.loads(line)
@@ -303,6 +317,11 @@ class Selector:
 
 # ------------------------------------------------------------------------------------------------ searches
 def start_point(a, rng):
+    if a.start_vector:
+        v = np.loadtxt(a.start_vector)
+        if v.shape != (N,) or not np.all(np.isfinite(v)) or np.any(v < LO) or np.any(v > HI):
+            raise ValueError(f"--start-vector requires {N} finite values within the search bounds")
+        return sd.to_unit(v)
     x0, x_fixes = vectors()
     if a.random_start is None:
         # --start-from fixes (17 Nov 2026): begin at the all-fixes vector (the start vector with the five stall fixes on).
@@ -328,17 +347,83 @@ def checkpoint(eng, s, u, label, curve, extra=None):
     return pt
 
 
+def scheduled_hill_move(a, eng, u, coords, step, tasks, rng, tag):
+    """Compare distinct decoded challengers with the incumbent on the same maps."""
+    span = HI[coords] - LO[coords]
+    floors = np.divide(1.0, span, out=np.zeros_like(span, dtype=float), where=span > 0)
+    scales = np.maximum(step, np.where(ISINT[coords], floors, a.step_min))
+    incumbent = sd.from_unit(u)
+
+    def effective_key(vector):
+        key = vector.copy()
+        values = key[ISINT]
+        key[ISINT] = np.copysign(np.floor(np.abs(values) + 0.5), values)
+        return tuple(key)
+
+    incumbent_key = effective_key(incumbent)
+    seen = {incumbent_key}
+    candidates = []
+    decoded = []
+    noops = 0
+
+    def add(candidate):
+        nonlocal noops
+        vector = sd.from_unit(candidate)
+        key = effective_key(vector)
+        if key == incumbent_key:
+            noops += 1
+        if key not in seen:
+            seen.add(key)
+            candidates.append(candidate)
+            decoded.append(vector)
+
+    if a.step_schedule == "hooke_jeeves":
+        for coord, distance in zip(coords, scales):
+            for direction in (-1, 1):
+                v = u.copy()
+                v[coord] = np.clip(u[coord] + direction * distance, 0, 1)
+                add(v)
+    else:
+        for _ in range(8 * a.lam):
+            if len(candidates) >= a.lam:
+                break
+            v = u.copy()
+            v[coords] = np.clip(u[coords] + rng.normal(0, scales), 0, 1)
+            add(v)
+
+    scores = fit_matrix(eng.play([incumbent, *decoded], tasks, tag)).mean(axis=1)
+    margin = max(1e-12, a.accept_margin)
+    if not candidates:
+        return u, False, noops
+    winner = int(np.argmax(scores[1:]))
+    if scores[winner + 1] <= scores[0] + margin:
+        return u, False, noops
+    moved = candidates[winner]
+    if a.step_schedule == "hooke_jeeves" and a.hj_pattern:
+        pattern = np.clip(2 * moved - u, 0, 1)
+        count = len(candidates)
+        add(pattern)
+        if len(candidates) > count:
+            score = fit_matrix(eng.play([decoded[-1]], tasks, tag + ":pattern")).mean()
+            if score > scores[winner + 1] + margin:
+                moved = pattern
+    return moved, True, noops
+
+
 def run_search(a):
     s = load_split()
     rng = np.random.default_rng(a.seed)
     name = a.name or f"{a.cmd}_{a.select}_b{a.block}" + (f"_rs{a.random_start}" if a.random_start is not None else "")
+    scheduled = a.cmd == "hill" and a.step_schedule != "fixed"
+    if scheduled and not a.name:
+        name += "_" + a.step_schedule
     sur = None
     if a.reward.startswith("surrogate:"):
         # Surrogate reward (17 Nov 2026, Q6): training games stop at T and are scored by the value model of
         # surrogate_v11.py (fitted on full v11 games of the same 12 training games). Test games are always full.
         import surrogate_v11
         sur = surrogate_v11.Surrogate(int(a.reward.split(":")[1]))
-    eng = Engine(os.path.join(OUT, "search", name), a.threads, sur)
+    eng = Engine(os.path.join(OUT, "search", name), a.threads, sur, a.eval_seconds)
     u = start_point(a, rng)
     sel = Selector(a.select, a.block, rng)
     sel.pool = a.pool
@@ -368,26 +453,55 @@ def run_search(a):
 
     curve = []
     checkpoint(eng, s, deployed(), "start", curve)
-    marks = [int(a.budget * f) for f in (0.25, 0.5, 0.75)]
+    def budget_used():
+        return eng.train_cost if a.train_cpu_budget is None else eng.train_process_cpu
+
+    budget = a.budget if a.train_cpu_budget is None else a.train_cpu_budget
+    marks = [budget * fraction for fraction in (0.25, 0.5, 0.75)]
+    if a.train_cpu_budget is None:
+        marks = [int(mark) for mark in marks]
     step = a.step
     mu, sigma = u.copy(), np.full(N, a.step * 2.5)  # CEM state
     gen = 0
     accepted = 0
-    while eng.train_cost < a.budget - 1e-9:
+    step_history = []
+    rejected_in_a_row = 0
+    while budget_used() < budget - 1e-9:
         gen += 1
         mb = minibatch(train_pool, a.minibatch, rng)
         C = sel.pick() if a.cmd != "cem" or a.select != "all" else list(range(N))
         if a.cmd == "hill":
-            cands = []
-            for _ in range(a.lam):
-                v = u.copy()
-                v[C] = np.clip(v[C] + rng.normal(0, step, len(C)), 0, 1)
-                cands.append(v)
-            F = fit_matrix(eng.play([sd.from_unit(u)] + [sd.from_unit(v) for v in cands], mb, f"{name}:g{gen}")).mean(axis=1)
-            j = int(np.argmax(F[1:]))
-            ok = F[1 + j] > F[0] + max(1e-12, a.accept_margin)  # --accept-margin (17 Nov 2026): keep only clear wins
+            if scheduled:
+                if a.step_schedule == "exp":
+                    step = max(a.step_min, a.step * a.step_decay ** (gen - 1))
+                u, ok, noops = scheduled_hill_move(a, eng, u, C, step, mb, rng, f"{name}:g{gen}")
+                recent = [entry["accepted"] for entry in step_history[-a.rec_window:]] + [ok]
+                recent = recent[-a.rec_window:]
+                rate = sum(recent) / len(recent)
+                step_history.append({"generation": gen, "step": step, "accepted": ok,
+                                     "rolling_acceptance": rate, "noop_candidates_skipped": noops})
+                if a.step_schedule == "hooke_jeeves":
+                    rejected_in_a_row = 0 if ok else rejected_in_a_row + 1
+                    if rejected_in_a_row >= a.hj_patience:
+                        step = max(a.step_min, step * a.hj_shrink)
+                        rejected_in_a_row = 0
+                elif a.step_schedule == "rechenberg" and len(recent) == a.rec_window:
+                    if rate > 0.20:
+                        step = min(a.step_max, step * a.rec_grow)
+                    elif rate < 0.20:
+                        step = max(a.step_min, step * a.rec_shrink)
+            else:
+                cands = []
+                for _ in range(a.lam):
+                    v = u.copy()
+                    v[C] = np.clip(v[C] + rng.normal(0, step, len(C)), 0, 1)
+                    cands.append(v)
+                F = fit_matrix(eng.play([sd.from_unit(u)] + [sd.from_unit(v) for v in cands], mb, f"{name}:g{gen}")).mean(axis=1)
+                j = int(np.argmax(F[1:]))
+                ok = F[1 + j] > F[0] + max(1e-12, a.accept_margin)  # --accept-margin (17 Nov 2026): keep only clear wins
+                if ok:
+                    u = cands[j]
             if ok:
-                u = cands[j]
                 accepted += 1
                 if val_games:
                     vs = val_score(u)
@@ -446,7 +560,8 @@ def run_search(a):
             sel.feedback(C, nrm > 1e-12)
         else:
             raise ValueError(a.cmd)
-        while marks and eng.train_cost >= marks[0] - 1e-9:
+        progress = budget_used()
+        while marks and progress >= marks[0] - 1e-9:
             marks.pop(0)
             extra = {"generation": gen, "accepted": accepted, **({"best_val": best_val} if val_games else {})}
             checkpoint(eng, s, deployed(), f"{eng.train_games} games", curve, extra)
@@ -456,6 +571,21 @@ def run_search(a):
            "cpu_s": eng.cpu, "generations": gen, "accepted": accepted, "accept_margin": a.accept_margin,
            "val_games": [(t["map"], t["seed"]) for t in val_games], "reward": a.reward, "train_games": eng.train_games,
            "train_cost_fge": eng.train_cost, "train_sim_s": eng.train_sim, "train_cpu_s": eng.train_cpu}
+    if a.train_cpu_budget is not None:
+        out["train_cpu_budget_s"] = a.train_cpu_budget
+        out["train_process_cpu_s"] = eng.train_process_cpu
+        out.pop("budget_train_games")
+    if a.eval_seconds != 3600:
+        out["eval_seconds"] = a.eval_seconds
+    if a.start_vector:
+        out["start_vector_file"] = a.start_vector
+    if scheduled:
+        out["step_schedule"] = a.step_schedule
+        out["step_settings"] = {key: getattr(a, key) for key in (
+            "step_min", "step_max", "step_decay", "hj_shrink", "hj_patience",
+            "hj_pattern", "rec_window", "rec_grow", "rec_shrink")}
+        out["step_history"] = step_history
+        out["noop_candidates_skipped"] = sum(row["noop_candidates_skipped"] for row in step_history)
     if a.select == "thompson":
         out["thompson_posterior_mean"] = (sel.succ / (sel.succ + sel.fail)).tolist()
     json.dump(out, open(os.path.join(OUT, "search", name + ".json"), "w"), indent=1)
@@ -539,19 +669,48 @@ def main():
     p.add_argument("--lam", type=int, default=4)
     p.add_argument("--minibatch", type=int, default=6)
     p.add_argument("--step", type=float, default=0.08)
+    p.add_argument("--step-schedule", choices=["fixed", "exp", "hooke_jeeves", "rechenberg"], default="fixed")
+    p.add_argument("--step-min", type=float, default=0.005)
+    p.add_argument("--step-max", type=float, default=0.35)
+    p.add_argument("--step-decay", type=float, default=0.92)
+    p.add_argument("--hj-shrink", type=float, default=0.5)
+    p.add_argument("--hj-patience", type=int, default=1)
+    p.add_argument("--hj-pattern", action=argparse.BooleanOptionalAction, default=True)
+    p.add_argument("--rec-window", type=int, default=5)
+    p.add_argument("--rec-grow", type=float, default=1.2)
+    p.add_argument("--rec-shrink", type=float, default=0.82)
     p.add_argument("--lr", type=float, default=0.08)
     p.add_argument("--budget", type=int, default=360, help="training games")
+    p.add_argument("--eval-seconds", type=int, default=3600, help="game seconds for checkpoint evaluation")
+    p.add_argument("--train-cpu-budget", type=float,
+                   help="simulator CPU seconds for training; finish the current generation before stopping")
     p.add_argument("--random-start", dest="random_start", type=int, default=None)
     p.add_argument("--pool", type=int, default=0, help="--select pool: size K of the top-ranked pool")
     p.add_argument("--accept-margin", dest="accept_margin", type=float, default=0.0, help="hill: keep a move only if it wins by this much")
     p.add_argument("--val", type=int, default=0, help="hill: hold out this many training games for early stopping")
     p.add_argument("--ts-prior", dest="ts_prior", type=float, default=None, help="thompson: informative prior strength S")
     p.add_argument("--cem-elitist", dest="cem_elitist", action="store_true", help="cem: the incumbent competes with each generation")
+    p.add_argument("--start-vector", help="path to a single policy vector in engine units")
     p.add_argument("--start-from", dest="start_from", default="start", choices=["start", "fixes"], help="starting vector")
     p.add_argument("--reward", default="full", help="full | surrogate:T (training games stop at T s, scored by surrogate_v11's model)")
     p.add_argument("--seed", type=int, default=5)
     p.add_argument("--name", default="")
     a = p.parse_args()
+    if a.eval_seconds <= 0:
+        p.error("--eval-seconds must be positive")
+    if a.train_cpu_budget is not None and (a.cmd != "hill" or not 0 < a.train_cpu_budget < math.inf):
+        p.error("--train-cpu-budget requires hill and a positive finite time")
+    if a.start_vector and a.random_start is not None:
+        p.error("--start-vector and --random-start are mutually exclusive")
+    if a.step_schedule != "fixed":
+        if a.cmd != "hill":
+            p.error("--step-schedule applies to hill")
+        if not 0 < a.step_min <= a.step <= a.step_max <= 1:
+            p.error("require 0 < step-min <= step <= step-max <= 1")
+        if not all(0 < value < 1 for value in (a.step_decay, a.hj_shrink, a.rec_shrink)):
+            p.error("step-decay, hj-shrink, and rec-shrink must be between 0 and 1")
+        if a.hj_patience < 1 or a.rec_window < 1 or a.lam < 1 or not 1 < a.rec_grow < math.inf:
+            p.error("patience, window, and lam must be positive and rec-grow must be finite and greater than 1")
     os.makedirs(os.path.join(OUT, "search"), exist_ok=True)
     {"split": cmd_split, "bench": cmd_bench, "rank": cmd_rank, "phase": run_phase}.get(a.cmd, run_search)(a)
 
