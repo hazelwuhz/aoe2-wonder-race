@@ -2448,9 +2448,26 @@ bool Policy::ensure_first_tc(Simulation& sim) {
     // A foundation is not a Town Center yet. Returning here left it without a builder,
     // so the wood was spent and pop_cap stayed 0.
     if (have(sim, "town_center", true)) return false;
+    std::vector<Villager*> people = vils(sim);
+    // Finish the first foundation before considering another voyage. A
+    // landing retry can otherwise board its builder and abandon the site.
+    for (int id : sim.world.buildings.order) {
+        Building* foundation = sim.world.buildings.get(id);
+        if (!foundation || foundation->owner != player ||
+            foundation->kind != "town_center" || foundation->complete())
+            continue;
+        for (Villager* v : people)
+            if (v->target_id == id && (v->mode == VMode::Build || v->mode == VMode::WalkBuild))
+                return true;
+        for (Villager* v : people) {
+            if (v->mode == VMode::Aboard || v->mode == VMode::Boarding || v->mode == VMode::Garrison) continue;
+            if (sim.can_reach_building(v->position, *foundation) && sim.assign_build(v->id, id))
+                break;
+        }
+        return true;
+    }
     Land land = label_land(sim.world);
     Point anchor = sim.tc_center(player);
-    std::vector<Villager*> people = vils(sim);
     for (Villager* v : people) {
         if (v->mode == VMode::Aboard || v->mode == VMode::Boarding) continue;
         anchor = v->position;
@@ -2613,7 +2630,7 @@ bool Policy::ensure_first_tc(Simulation& sim) {
     for (int id : sim.world.buildings.order) {
         Building* b = sim.world.buildings.get(id);
         if (!b || b->owner != player || b->complete()) continue;
-        if (b->kind != "lumber_camp" && b->kind != "town_center") continue;
+        if (b->kind != "lumber_camp") continue;
         bool busy = false;
         for (Villager* v : people)
             if (v->target_id == b->id && (v->mode == VMode::Build || v->mode == VMode::WalkBuild)) busy = true;
