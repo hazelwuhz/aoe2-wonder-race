@@ -36,6 +36,21 @@ fi
 test -s "$TMP/ok.jsonl"
 grep -q '"cand":0' "$TMP/ok.jsonl"
 
+# A missing editor map must not look like an ordinary unfinished match.
+printf '%s\n' '{"1":{}}' > "$TMP/empty-map-cache.json"
+tasks='gen@7000:aztecs,land_madness#0@7000:aztecs'
+set +e
+AOE_REAL_MAP_CACHE="$TMP/empty-map-cache.json" "$AOE2SIM" evalvecs \
+    --vectors "$TMP/start.vec" --tasks "$tasks" --seconds 20 --threads 1 --out "$TMP/partial.jsonl"
+rc_vector=$?
+AOE_REAL_MAP_CACHE="$TMP/empty-map-cache.json" "$AOE2SIM" macroeval \
+    --method prior --tasks "$tasks" --seconds 20 --threads 1 --out "$TMP/partial-macro.json"
+rc_macro=$?
+set -e
+[[ "$rc_vector" -eq 1 && "$rc_macro" -eq 1 ]]
+jq -es 'map(.game.status) == ["played", "failed"]' "$TMP/partial.jsonl" >/dev/null
+jq -e '(.algos.prior.games|map(.status)) == ["played", "failed"]' "$TMP/partial-macro.json" >/dev/null
+
 # 3. Issue #4: prior launched from outside the repository root succeeds using configured AOE2_REVISED_DIR
 smoke_out="$(cd "$TMP" && "$AOE2SIM" prior --seed 7000 --seconds 300 --tick 0.5 --legacy 1)"
 grep -q '^events 566$' <<<"$smoke_out"

@@ -1060,9 +1060,10 @@ static int test_transport_unload_location(const std::string& mechanics) {
     sim.world.buildings = {};
     sim.world.amphibious.clear();
     std::fill(sim.world.water.begin(), sim.world.water.end(), 1);
-    // Each adjacent water tile touches a different one-tile island.
+    // Three one-tile islands allow two distinct trips with the same ship and rider.
     sim.world.water[40 * sim.world.width + 39] = 0;
     sim.world.water[40 * sim.world.width + 42] = 0;
+    sim.world.water[40 * sim.world.width + 45] = 0;
     sim.world.invalidate();
 
     Unit transport;
@@ -1085,6 +1086,12 @@ static int test_transport_unload_location(const std::string& mechanics) {
     if (landing.ship != ship || landing.passenger != passenger ||
         std::string(landing.kind) != "villager" || landing.from.x != 39 || landing.to.x != 42)
         return 1;
+    if (!sim.embark(ship, passenger) || !sim.order_unload_at(ship, {44, 40})) return 1;
+    for (int i = 0; i < 16 && villager.mode == VMode::Aboard; ++i) sim.step();
+    if (villager.mode == VMode::Aboard || villager.position.x != 45 || villager.position.y != 40) {
+        std::cerr << "Expected the same ship and passenger to reach a new shore on the second trip\n";
+        return 1;
+    }
 
     // The original island touches the requested water tile only on a diagonal.
     // Unloading must still use the shore beside that tile, not the island the ship left.
@@ -1311,6 +1318,25 @@ static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for
     policy.update(sim);
     if (sim.probes["v16_satellite:lumber_camp"] != 1 || sim.probes["v16_satellite:mill"] != 1) {
         std::cerr << "Pending lumber camp and mill foundations should prevent duplicate orders\n";
+        return 1;
+    }
+    int cancelled = -1;
+    for (int id : sim.world.buildings.order) {
+        const auto* building = sim.world.buildings.get(id);
+        if (building && building->owner == 1 && building->kind == "lumber_camp" && !building->complete()) {
+            cancelled = id;
+            break;
+        }
+    }
+    if (cancelled < 0 || !sim.delete_building(cancelled)) {
+        std::cerr << "Expected an incomplete lumber camp that can be cancelled\n";
+        return 1;
+    }
+    reset_workers();
+    sim.time += 10;
+    policy.update(sim);
+    if (sim.probes["v16_satellite:lumber_camp"] != 2 || sim.probes["v16_satellite:mill"] != 1) {
+        std::cerr << "Expected the cancelled lumber camp to be replaced without duplicating the mill\n";
         return 1;
     }
     if (saving_for_wonder) std::cout << "satellite camp can help fund an unaffordable Wonder\n";
