@@ -1,0 +1,149 @@
+{
+  "n_maps": 138,
+  "m_draws_per_map": 5,
+  "feature_names": [
+    "wonder_rate",
+    "imperial_rate",
+    "castle_rate",
+    "feudal_rate",
+    "food_spent",
+    "wood_spent",
+    "gold_spent",
+    "stone_spent",
+    "transport_landings",
+    "map_explored"
+  ],
+  "log1p_features": [
+    "food_spent",
+    "wood_spent",
+    "gold_spent",
+    "stone_spent",
+    "transport_landings"
+  ],
+  "standard_pca": {
+    "explained_variance_pct": [
+      57.82,
+      15.08,
+      10.7,
+      5.24,
+      3.75,
+      3.11,
+      2.26,
+      1.07,
+      0.97,
+      0.0
+    ],
+    "cumulative_variance_pct": [
+      57.82,
+      72.9,
+      83.6,
+      88.84,
+      92.58,
+      95.69,
+      97.95,
+      99.03,
+      100.0,
+      100.0
+    ],
+    "loadings_pc1_to_pc5": {
+      "PC1": {
+        "wonder_rate": -0.241,
+        "imperial_rate": -0.363,
+        "castle_rate": -0.388,
+        "feudal_rate": -0.356,
+        "food_spent": -0.32,
+        "wood_spent": -0.365,
+        "gold_spent": -0.383,
+        "stone_spent": -0.367,
+        "transport_landings": 0.0,
+        "map_explored": -0.124
+      },
+      "PC2": {
+        "wonder_rate": -0.558,
+        "imperial_rate": -0.391,
+        "castle_rate": -0.131,
+        "feudal_rate": 0.242,
+        "food_spent": 0.416,
+        "wood_spent": 0.332,
+        "gold_spent": 0.193,
+        "stone_spent": -0.12,
+        "transport_landings": 0.0,
+        "map_explored": -0.353
+      },
+      "PC3": {
+        "wonder_rate": -0.284,
+        "imperial_rate": -0.14,
+        "castle_rate": -0.03,
+        "feudal_rate": 0.259,
+        "food_spent": 0.11,
+        "wood_spent": -0.169,
+        "gold_spent": 0.069,
+        "stone_spent": -0.188,
+        "transport_landings": 0.0,
+        "map_explored": 0.867
+      },
+      "PC4": {
+        "wonder_rate": 0.562,
+        "imperial_rate": -0.107,
+        "castle_rate": -0.42,
+        "feudal_rate": -0.206,
+        "food_spent": 0.598,
+        "wood_spent": 0.14,
+        "gold_spent": -0.078,
+        "stone_spent": -0.239,
+        "transport_landings": 0.0,
+        "map_explored": 0.119
+      },
+      "PC5": {
+        "wonder_rate": 0.25,
+        "imperial_rate": 0.11,
+        "castle_rate": 0.204,
+        "feudal_rate": 0.527,
+        "food_spent": -0.133,
+        "wood_spent": -0.059,
+        "gold_spent": -0.018,
+        "stone_spent": -0.737,
+        "transport_landings": 0.0,
+        "map_explored": -0.203
+      }
+    }
+  },
+  "block_weighted_pca": {
+    "weights": {
+      "wonder_rate": 0.25,
+      "imperial_rate": 0.25,
+      "castle_rate": 0.25,
+      "feudal_rate": 0.25,
+      "food_spent": 0.25,
+      "wood_spent": 0.25,
+      "gold_spent": 0.25,
+      "stone_spent": 0.25,
+      "transport_landings": 1.0,
+      "map_explored": 1.0
+    },
+    "explained_variance_pct": [
+      48.14,
+      28.81,
+      10.61,
+      3.96,
+      2.88,
+      2.35,
+      1.7,
+      0.81,
+      0.74,
+      0.0
+    ],
+    "cumulative_variance_pct": [
+      48.14,
+      76.95,
+      87.56,
+      91.52,
+      94.4,
+      96.74,
+      98.44,
+      99.26,
+      100.0,
+      100.0
+    ]
+  }
+}
