@@ -4238,6 +4238,41 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: Berber boats move faster without changing the fishing work rate\n";
         return 1;
     }
+    auto scout_reveals_bonus_tile = [&](bool legacy) {
+        Simulation sim(7000, 0.5, 96, 2, "none", 0, true, legacy, mechanics);
+        sim.players[1].civ = "mongols";
+        sim.players[2].civ = "generic";
+        sim.civ_v10 = !legacy;
+        sim.world.buildings = {};
+        sim.villagers = {};
+        sim.units = {};
+        sim.world.invalidate();
+        for (int owner : {1, 2}) {
+            Unit scout;
+            scout.id = sim.next_entity_id++;
+            scout.kind = "scout";
+            scout.position = {20, 20.0 * owner};
+            scout.owner = owner;
+            scout.mode = "idle";
+            scout.hp = scout.max_hp = sim.mechanics["scout"]["hp"].n;
+            sim.units.set(scout.id, scout);
+        }
+        const double base = sim.mechanics["scout"]["los"]["dark"].n;
+        if (!near(sim.scout_stats(1).at("los"), base + (legacy ? 0 : 2)) ||
+            !near(sim.scout_stats(2).at("los"), base))
+            return false;
+        sim.run_until(2, [](Simulation&) {});
+        const auto& mongol_fog = sim.players[1].fog;
+        const auto& generic_fog = sim.players[2].fog;
+        return mongol_fog.is_visible({20 + base + 1, 20}) == !legacy &&
+               !mongol_fog.is_visible({20 + base + 3, 20}) &&
+               generic_fog.is_visible({20 + base - 1, 40}) &&
+               !generic_fog.is_visible({20 + base + 1, 40});
+    };
+    if (!scout_reveals_bonus_tile(false) || !scout_reveals_bonus_tile(true)) {
+        std::cerr << "civ economy: Mongol scouting bonus is owner-specific and off in legacy games\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }

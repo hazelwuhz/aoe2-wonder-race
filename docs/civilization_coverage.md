@@ -27,6 +27,7 @@ whole units, as it does for historical civilization discounts.
 | Turks | Gold miners work 25% faster | Technology 300 |
 | Mayans | One extra villager and 50 less starting food | Technologies 227, 554 |
 | Koreans | Stone miners work 20% faster, villagers see three tiles farther | Koreans Tech Tree and Team Bonus |
+| Mongols | The player's scout sees two tiles farther | Mongols Team Bonus |
 | Italians | Age-ups and fishing ships cost 85% of normal | Italians Tech Tree |
 | Incas | Houses hold five additional population and Town Centers cost 85% of their usual stone | Technologies 158, 495 |
 | Slavs | Farmers work 23% faster | Slavs Tech Tree |
@@ -59,6 +60,9 @@ for later-age starts. The Ethiopian outpost line-of-sight team bonus and
 Dravidian military-unit discounts fall outside the benchmark action set.
 The Berber ship bonus also changes trade-ship work rate in the DAT. The
 benchmark models land trade carts and has no trade ships.
+The Mongol scouting effect applies to the owner's scout in solo and 1v1.
+Shared team vision and upgraded military cavalry units fall outside this
+benchmark action set.
 
 ## Remaining work
 

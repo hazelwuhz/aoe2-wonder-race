@@ -365,6 +365,7 @@ struct CivInfo {
     double age_reward[4] = {};        // food, wood, gold, stone on advancing an age
     double villager_speed_mul[4] = {1, 1, 1, 1};
     double villager_los_add = 0;
+    double scout_los_add = 0;
     double ship_speed_mul = 1;
     double tc_dock_work_rate[4] = {1, 1, 1, 1};
     double fishing_ship_rate[4] = {1, 1, 1, 1};
@@ -466,6 +467,7 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         m["khmer"].rate["farm"] = 0.95;
         m["britons"].tc_wood_mul_castle = 0.5;
         m["huns"].nomad_scout = true;
+        m["mongols"].scout_los_add = 2;
         // Verified from the base DE data by tools/read_civ_timing.py.
         m["spanish"].construction_rate_mul = 1.3;
         m["malay"].age_research_time_mul = 0.60241;

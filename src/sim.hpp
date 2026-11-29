@@ -375,6 +375,7 @@ public:
     double villager_max_hp(int owner) const;
     int villager_armor(int owner, const std::string& kind) const;
     std::unordered_map<std::string, double> scout_stats(int owner) const;
+    double scout_los(int owner) const;
 
     void record(const std::string& kind, const std::string& actor, const std::string& research = "");
 

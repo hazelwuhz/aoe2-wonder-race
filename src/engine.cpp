@@ -521,8 +521,12 @@ std::unordered_map<std::string, double> Simulation::scout_stats(int owner) const
     if (age != "dark") hp_mult = civ_table().at(players[owner].civ).scout_hp_mult_feudal;
     return {{"attack", spec["attack"][age].n},
             {"speed", spec["speed"][age].n},
-            {"los", spec["los"][age].n},
+            {"los", scout_los(owner)},
             {"max_hp", spec["hp"].n * hp_mult}};
+}
+
+double Simulation::scout_los(int owner) const {
+    return mechanics["scout"]["los"][players[owner].age].n + civ_info(owner).scout_los_add;
 }
 
 double Simulation::villager_speed(const Villager& v) const {

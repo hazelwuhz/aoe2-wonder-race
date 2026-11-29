@@ -718,13 +718,7 @@ std::vector<std::tuple<double, double, double>> Simulation::los_sources(int pid)
         const Villager* v = villagers.get(id);
         if (v && v->owner == pid && v->mode != VMode::Garrison) src.emplace_back(v->position.x, v->position.y, vlos);
     }
-    double sc = 4;
-    if (pid >= 1 && pid < (int)players.size()) {
-        // const method can't call scout_stats easily if non-const; duplicate
-        const Json& spec = mechanics["scout"];
-        const std::string& age = players[pid].age;
-        sc = spec["los"][age].n;
-    }
+    double sc = pid >= 1 && pid < static_cast<int>(players.size()) ? scout_los(pid) : 4;
     for (int id : units.order) {
         const Unit* u = units.get(id);
         if (u && u->owner == pid && u->kind == "scout") src.emplace_back(u->position.x, u->position.y, sc);
