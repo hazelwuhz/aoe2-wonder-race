@@ -1059,9 +1059,10 @@ static int test_transport_unload_location(const std::string& mechanics) {
     sim.world.buildings = {};
     sim.world.amphibious.clear();
     std::fill(sim.world.water.begin(), sim.world.water.end(), 1);
-    // Each adjacent water tile touches a different one-tile island.
+    // Three one-tile islands allow two distinct trips with the same ship and rider.
     sim.world.water[40 * sim.world.width + 39] = 0;
     sim.world.water[40 * sim.world.width + 42] = 0;
+    sim.world.water[40 * sim.world.width + 45] = 0;
     sim.world.invalidate();
 
     Unit transport;
@@ -1079,6 +1080,12 @@ static int test_transport_unload_location(const std::string& mechanics) {
     for (int i = 0; i < 8 && sim.villagers.get(passenger)->mode == VMode::Aboard; ++i) sim.step();
     const auto& villager = *sim.villagers.get(passenger);
     if (villager.mode == VMode::Aboard || villager.position.x != 42 || villager.position.y != 40) return 1;
+    if (!sim.embark(ship, passenger) || !sim.order_unload_at(ship, {44, 40})) return 1;
+    for (int i = 0; i < 16 && villager.mode == VMode::Aboard; ++i) sim.step();
+    if (villager.mode == VMode::Aboard || villager.position.x != 45 || villager.position.y != 40) {
+        std::cerr << "Expected the same ship and passenger to reach a new shore on the second trip\n";
+        return 1;
+    }
 
     // The original island touches the requested water tile only on a diagonal.
     // Unloading must still use the shore beside that tile, not the island the ship left.
