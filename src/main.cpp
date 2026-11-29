@@ -1301,7 +1301,12 @@ static void run_transfer(const std::string& method, const std::string& coords, c
 // Any of them can run with a micro vector: the micro coordinates of a searched vector
 // replace the scripted villager/scout settings of the macro policy.
 // ---------------------------------------------------------------------------
+static bool g_macro_full_vector = false;
 static void apply_micro(Policy& dst, const double* x) {
+    if (g_macro_full_vector) {
+        apply_search_vector(dst, x);
+        return;
+    }
     Policy t = dst;
     apply_search_vector(t, x);
     dst.boar_retreat_distance = t.boar_retreat_distance;
@@ -1644,6 +1649,7 @@ int main(int argc, char** argv) {
     std::string map_name;
     std::string split = "A", train_spec, test_spec, coords = "all", vector_path, civ = "generic", civs_mode, dataset_path, ac_out_path;
     std::string vectors_path, tasks_spec, ac_ckpt_spec;  // v5: evalvecs and AC checkpoints
+    std::string ac_in_path;
     int budget = 48;
     for (int i = 2; i < argc; ++i) {
         std::string a = argv[i];
@@ -1689,6 +1695,11 @@ int main(int argc, char** argv) {
         else if (a == "--init") g_init_path = need("--init");
         else if (a == "--step") g_step = std::stod(need("--step"));
         else if (a == "--ac-out") ac_out_path = need("--ac-out");
+        else if (a == "--ac-in") ac_in_path = need("--ac-in");
+        else if (a == "--macro-vector") {
+            vector_path = need("--macro-vector");
+            g_macro_full_vector = true;
+        }
         else if (a == "--micro") vector_path = need("--micro");
         else if (a == "--reach") g_play_legacy = need("--reach") == "legacy";
         else if (a == "--train-all-maps") g_train_exclude_slow = false;
@@ -2046,7 +2057,17 @@ int main(int argc, char** argv) {
         std::vector<double> curve;
         bool need_ac = std::find(algos.begin(), algos.end(), "ac") != algos.end() || std::find(algos.begin(), algos.end(), "acmcts") != algos.end();
         double ac_wall = 0;
-        if (need_ac) {
+        if (!ac_in_path.empty()) {
+            if (!need_ac || !ac_out_path.empty()) {
+                std::cerr << "--ac-in requires ac or acmcts and cannot be combined with --ac-out\n";
+                return 1;
+            }
+            const AcModel expected = new_ac(test.at(0), 0);
+            if (!load_ac(ac_in_path, ac, true) || ac.A != expected.A || ac.F != expected.F) {
+                std::cerr << "Actor checkpoint does not match the current action or feature schema\n";
+                return 1;
+            }
+        } else if (need_ac) {
             auto ta = std::chrono::steady_clock::now();
             ac = train_ac(train, episodes, horizon, mp, 2.0, &curve);
             ac_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - ta).count();
@@ -2054,7 +2075,7 @@ int main(int argc, char** argv) {
         }
         std::ofstream o(events_path.empty() ? "/dev/stdout" : events_path);
         o << std::setprecision(10) << "{\"engine\":\"aoe2_cpp\",\"split\":\"" << split << "\",\"micro\":\"" << vector_path << "\",\"sims\":" << sims
-          << ",\"ac_episodes\":" << (need_ac ? episodes : 0) << ",\"ac_train_wall_s\":" << ac_wall << ",\"ac_curve\":[";
+          << ",\"ac_episodes\":" << (need_ac && ac_in_path.empty() ? episodes : 0) << ",\"ac_train_wall_s\":" << ac_wall << ",\"ac_curve\":[";
         for (size_t i = 0; i < curve.size(); ++i) o << (i ? "," : "") << curve[i];
         o << "],\"train_tasks\":[";
         for (size_t t = 0; t < train.size(); ++t) o << (t ? "," : "") << "\"" << train[t].map << "@" << train[t].seed << ":" << train[t].civ << "\"";

@@ -55,8 +55,14 @@ struct AcModel {
 };
 
 
-inline bool load_ac(const std::string& path, AcModel& m) {
+inline bool load_ac(const std::string& path, AcModel& m, bool check_action_names = false) {
     Json d = load_json_file(path);
+    if (check_action_names) {
+        const auto& names = macro_action_names();
+        if (d["action_names"].a.size() != names.size()) return false;
+        for (size_t i = 0; i < names.size(); ++i)
+            if (d["action_names"].a[i].s != names[i]) return false;
+    }
     m.A = static_cast<int>(d["actions"].n);
     m.F = static_cast<int>(d["features"].n);
     m.beta = d["beta"].n;
