@@ -1654,32 +1654,7 @@ struct Land {
 };
 
 Land label_land(const WorldMap& world) {
-    Land land;
-    land.w = world.width;
-    land.h = world.height;
-    land.id.assign(land.w * land.h, -1);
-    if (land.w <= 0 || (int)world.water.size() != land.w * land.h) return land;
-    int next = 0;
-    for (int y = 0; y < land.h; ++y) {
-        for (int x = 0; x < land.w; ++x) {
-            int start = y * land.w + x;
-            if (world.water[start] || land.id[start] >= 0) continue;
-            std::vector<int> stack{start};
-            while (!stack.empty()) {
-                int t = stack.back();
-                stack.pop_back();
-                if (t < 0 || t >= land.w * land.h || land.id[t] >= 0 || world.water[t]) continue;
-                land.id[t] = next;
-                int tx = t % land.w, ty = t / land.w;
-                if (tx + 1 < land.w) stack.push_back(t + 1);
-                if (tx > 0) stack.push_back(t - 1);
-                if (ty + 1 < land.h) stack.push_back(t + land.w);
-                if (ty > 0) stack.push_back(t - land.w);
-            }
-            ++next;
-        }
-    }
-    return land;
+    return {world.width, world.height, world.terrain_land_components()};
 }
 
 // Explored or currently visible. The player's own transport counts as seen

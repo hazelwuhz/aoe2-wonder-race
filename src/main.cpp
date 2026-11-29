@@ -593,9 +593,11 @@ struct GameOut {
     std::map<std::string, long> rejects, probes;  // "key|reason" counts (v5)
     double end_time = 0;
     std::string final_json, snaps_json, extra_json;  // v5: snapshot at the end, timeline, landing log
+    std::string transport_json;
     int decisions = 0, disagree = 0;                   // v5: macro decisions, and ones where ac != prior
 };
 static bool g_keep_snaps = false;  // v5: keep snapshots in GameOut even without a dataset file
+static bool g_trace_landings = false;
 static int g_landing_rule = 1;     // v5: Policy::landing_rule for every game (0 = v4 rule)
 static double g_ac_lr = 0.03;      // v5: actor learning rate (critic 0.05, beta 0.03 unchanged)
 
@@ -837,6 +839,38 @@ static void score_and_log(const Task& task, const double* x, Simulation& sim, do
     g.rejects = sim.rejects;
     g.probes = sim.probes;
     g.end_time = sim.time;
+    if (sim.trace_landings) {
+        std::ostringstream out;
+        out << std::setprecision(10) << "{\"first_wood_delivery_seconds\":";
+        if (sim.first_wood_delivery[1] < 0) out << "null";
+        else out << sim.first_wood_delivery[1];
+        out << ",\"passenger_landings\":[";
+        const auto land = sim.landing_trace.empty() ? std::vector<int>{} : sim.world.terrain_land_components();
+        const auto component_at = [&](Point pos) {
+            Point tile = tile_of(pos);
+            const int x = static_cast<int>(tile.x), y = static_cast<int>(tile.y);
+            return sim.world.in_bounds_xy(x, y) ? land[y * sim.world.width + x] : -1;
+        };
+        bool first = true;
+        for (const auto& landing : sim.landing_trace) {
+            out << (first ? "" : ",") << "{\"seconds\":" << landing.time
+                << ",\"ship_id\":" << landing.ship << ",\"passenger_id\":" << landing.passenger
+                << ",\"player\":" << landing.player << ",\"kind\":\"" << landing.kind
+                << "\",\"from\":[" << landing.from.x << "," << landing.from.y
+                << "],\"to\":[" << landing.to.x << "," << landing.to.y
+                << "],\"crossed_land_components\":";
+            const int from = component_at(landing.from), to = component_at(landing.to);
+            if (from < 0 || to < 0) out << "null";
+            else out << (from != to ? "true" : "false");
+            out << ",\"first_deposit_after_landing_seconds\":";
+            if (landing.first_deposit < 0) out << "null";
+            else out << landing.first_deposit;
+            out << "}";
+            first = false;
+        }
+        out << "]}";
+        g.transport_json = out.str();
+    }
     if (g_keep_snaps) {
         std::ostringstream fs;
         fs << std::setprecision(8);
@@ -901,6 +935,7 @@ static GameOut play_task(const Task& task, const double* x, double horizon) {
         default_civ() = task.civ;
         Simulation sim(task.seed, 0.5, 120, 1, "none", -1, true, g_play_legacy, MECH, task.map == "gen" ? "" : task.map);
         sim.victory_mode = "wonder_race";
+        sim.trace_landings = g_trace_landings;
         Policy pol = Policy::boom_rule();
         apply_search_vector(pol, x);
         pol.landing_rule = g_landing_rule;
@@ -1215,6 +1250,7 @@ static void json_game(std::ostream& o, const Task& t, const GameOut& g) {
     counts_json(o, g.probes);
     o << ",\"decisions\":" << g.decisions << ",\"disagree\":" << g.disagree;
     if (!g.extra_json.empty()) o << ",\"extra\":" << g.extra_json;
+    if (!g.transport_json.empty()) o << ",\"transport\":" << g.transport_json;
     if (!g.final_json.empty()) o << ",\"final\":" << g.final_json << ",\"snaps\":[" << g.snaps_json << "]";
     o << "}";
 }
@@ -1463,6 +1499,7 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
     auto t0 = std::chrono::steady_clock::now();
     try {
         MacroEnv env = make_macro_env(task, horizon);
+        env.sim.trace_landings = g_trace_landings;
         if (micro) apply_micro(env.pol, micro);
         if ((algo == "ac" || algo == "acmcts") && !ac) throw std::runtime_error("ac model missing");
         if (algo == "acmcts") {
@@ -1705,6 +1742,7 @@ int main(int argc, char** argv) {
         else if (a == "--ac-lr") g_ac_lr = std::stod(need("--ac-lr"));
         else if (a == "--ac-checkpoints") ac_ckpt_spec = need("--ac-checkpoints");
         else if (a == "--keep-snaps") g_keep_snaps = true;
+        else if (a == "--trace-landings") g_trace_landings = true;
         else if (a == "--at") ac_ckpt_spec = need("--at");
         else {
             usage();

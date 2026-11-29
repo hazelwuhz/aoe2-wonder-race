@@ -269,6 +269,15 @@ void Simulation::send_to_dropoff(Villager& villager, const std::string& node_kin
 void Simulation::deposit(Villager& villager) {
     if (villager.has_carried) {
         double amount = villager.carried_amount;
+        if (trace_landings && amount > 0) {
+            if (villager.carried_kind == Resource::Wood && first_wood_delivery[villager.owner] < 0)
+                first_wood_delivery[villager.owner] = time;
+            const auto landing = pending_landing_deposits.find(villager.id);
+            if (landing != pending_landing_deposits.end()) {
+                landing_trace[landing->second].first_deposit = time;
+                pending_landing_deposits.erase(landing);
+            }
+        }
         if (measure_gathering && amount > 0) {
             auto& stats = gathering_stats[villager.owner];
             const int resource = static_cast<int>(villager.carried_kind);
