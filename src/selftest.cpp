@@ -5343,6 +5343,262 @@ static int test_land_build_site_under_fog(const std::string& mechanics, const ch
     return 0;
 }
 
+static int test_transport_herdables(const std::string& mechanics) {
+    auto add_sheep = [](Simulation& sim, Point pos, int owner) {
+        ResourceNode s;
+        s.id = sim.next_entity_id++;
+        s.kind = "sheep";
+        s.position = pos;
+        s.amount = 100;
+        s.passable = true;
+        s.mobile = "herd";
+        s.alive = true;
+        s.owner = owner;
+        s.mode = "idle";
+        sim.world.resources.set(s.id, s);
+        return s.id;
+    };
+
+    // 1. Sheep walks to shore, embarks, stays protected while sailing, unloads onto far island, then can move/gather.
+    Simulation sim(7000, 0.5, 64, 2, "none", 0, false, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    sim.world.amphibious.clear();
+    const int w = sim.world.width, h = sim.world.height;
+    sim.world.water.assign(w * h, 0);
+    for (int y = 0; y < h; ++y)
+        for (int x = 20; x <= 26; ++x) sim.world.water[y * w + x] = 1;
+    sim.world.invalidate();
+
+    Unit boat;
+    boat.id = sim.next_entity_id++;
+    boat.kind = "transport_ship";
+    boat.owner = 1;
+    boat.hp = boat.max_hp = 70;
+    boat.position = {20, 30};
+    sim.units.set(boat.id, boat);
+
+    const int gaia_sheep = add_sheep(sim, {19, 30}, 0);
+    const int enemy_sheep = add_sheep(sim, {19, 31}, 2);
+    if (sim.embark_sheep(boat.id, gaia_sheep) || sim.approach_transport_sheep(boat.id, gaia_sheep)) {
+        std::cerr << "gaia sheep should not board\n";
+        return 1;
+    }
+    if (sim.embark_sheep(boat.id, enemy_sheep) || sim.approach_transport_sheep(boat.id, enemy_sheep)) {
+        std::cerr << "enemy sheep should not board\n";
+        return 1;
+    }
+    sim.world.resources.erase(gaia_sheep);
+    sim.world.resources.erase(enemy_sheep);
+
+    const int sheep_id = add_sheep(sim, {17, 30}, 1);
+    Villager* enemy_v = nullptr;
+    for (int vid : sim.villagers.order) {
+        Villager* v = sim.villagers.get(vid);
+        if (v && v->owner == 2) {
+            v->position = {19, 31};
+            v->mode = VMode::Idle;
+            v->path.clear();
+            enemy_v = v;
+            break;
+        }
+    }
+    Villager* p1_v = nullptr;
+    for (int vid : sim.villagers.order) {
+        Villager* v = sim.villagers.get(vid);
+        if (v && v->owner == 1) {
+            v->position = {19, 29};
+            v->mode = VMode::Idle;
+            v->path.clear();
+            p1_v = v;
+            break;
+        }
+    }
+    if (!enemy_v || !p1_v) return 1;
+
+    if (!sim.approach_transport_sheep(boat.id, sheep_id)) {
+        std::cerr << "sheep boarding approach failed\n";
+        return 1;
+    }
+    for (int i = 0; i < 20 && sim.world.resources.get(sheep_id)->mode == "boarding"; ++i) sim.step();
+    ResourceNode* aboard_sheep = sim.world.resources.get(sheep_id);
+    Unit* live_ship = sim.units.get(boat.id);
+    if (!aboard_sheep || aboard_sheep->mode != "aboard" || !live_ship ||
+        live_ship->sheep_passengers != std::vector<int>{sheep_id} || live_ship->passenger_count() != 1) {
+        std::cerr << "sheep failed to embark\n";
+        return 1;
+    }
+    if (sim.assign_gather(p1_v->id, sheep_id) || sim.move_sheep(sheep_id, {18, 30}, 1)) {
+        std::cerr << "aboard sheep should reject gather and move orders\n";
+        return 1;
+    }
+    for (int i = 0; i < 8; ++i) sim.step();
+    if (sim.world.resources.get(sheep_id)->owner != 1 || sim.world.resources.get(sheep_id)->mode != "aboard") {
+        std::cerr << "aboard sheep was converted or dislodged\n";
+        return 1;
+    }
+    if (!sim.order_unload(boat.id)) {
+        std::cerr << "order_unload with only sheep passenger failed\n";
+        return 1;
+    }
+    for (int i = 0; i < 40 && sim.world.resources.get(sheep_id)->mode == "aboard"; ++i) sim.step();
+    ResourceNode* landed_sheep = sim.world.resources.get(sheep_id);
+    live_ship = sim.units.get(boat.id);
+    if (!landed_sheep || landed_sheep->mode != "idle" || landed_sheep->position.x < 27 ||
+        !live_ship || live_ship->has_passengers()) {
+        std::cerr << "sheep failed to unload on far shore x=" << (landed_sheep ? landed_sheep->position.x : -1) << "\n";
+        return 1;
+    }
+    p1_v->position = {28, 30};
+    if (!sim.move_sheep(sheep_id, {29, 30}, 1) || !sim.assign_gather(p1_v->id, sheep_id)) {
+        std::cerr << "landed sheep should accept move and gather\n";
+        return 1;
+    }
+
+    auto add_villager = [](Simulation& sim, Point pos, int owner) {
+        Villager v;
+        v.id = sim.next_entity_id++;
+        v.position = pos;
+        v.owner = owner;
+        v.mode = VMode::Idle;
+        sim.villagers.set(v.id, v);
+        return sim.villagers.get(v.id);
+    };
+    auto add_scout = [](Simulation& sim, Point pos, int owner) {
+        Unit u;
+        u.id = sim.next_entity_id++;
+        u.kind = "scout";
+        u.position = pos;
+        u.hp = u.max_hp = 45;
+        u.owner = owner;
+        u.mode = "idle";
+        sim.units.set(u.id, u);
+        return sim.units.get(u.id);
+    };
+    auto set_transport_cap = [](Json& mech, double cap) {
+        for (auto& kv1 : mech.o) {
+            if (kv1.first != "extensions") continue;
+            for (auto& kv2 : kv1.second.o) {
+                if (kv2.first != "transport_ship") continue;
+                for (auto& kv3 : kv2.second.o) {
+                    if (kv3.first == "capacity") kv3.second.n = cap;
+                }
+            }
+        }
+    };
+
+    // 2. Enforce upper bound of at most 20 total passengers across villagers + scouts + herdables.
+    Simulation cap_sim(7000, 0.5, 64, 1, "none", 0, false, false, mechanics);
+    cap_sim.world.resources = {};
+    cap_sim.world.buildings = {};
+    cap_sim.world.amphibious.clear();
+    cap_sim.world.water.assign(cap_sim.world.width * cap_sim.world.height, 0);
+    for (int y = 0; y < cap_sim.world.height; ++y)
+        for (int x = 30; x <= 34; ++x) cap_sim.world.water[y * cap_sim.world.width + x] = 1;
+    cap_sim.world.invalidate();
+    set_transport_cap(cap_sim.mechanics, 30.0);
+    if (cap_sim.transport_capacity() != 20) {
+        std::cerr << "transport_capacity must stay capped at <= 20, got " << cap_sim.transport_capacity() << "\n";
+        return 1;
+    }
+    Unit cap_ship;
+    cap_ship.id = cap_sim.next_entity_id++;
+    cap_ship.kind = "transport_ship";
+    cap_ship.owner = 1;
+    cap_ship.hp = cap_ship.max_hp = 70;
+    cap_ship.position = {30, 30};
+    cap_sim.units.set(cap_ship.id, cap_ship);
+
+    int boarded = 0;
+    for (int i = 0; i < 12; ++i) {
+        Villager* v = add_villager(cap_sim, {29, 30}, 1);
+        if (!v || !cap_sim.embark(cap_ship.id, v->id)) {
+            std::cerr << "villager embark failed at " << i << "\n";
+            return 1;
+        }
+        ++boarded;
+    }
+    Unit* sc = add_scout(cap_sim, {29, 30}, 1);
+    if (!sc || !cap_sim.embark_unit(cap_ship.id, sc->id)) {
+        std::cerr << "scout embark failed\n";
+        return 1;
+    }
+    ++boarded;
+    for (int i = 0; i < 7; ++i) {
+        int s = add_sheep(cap_sim, {29, 30}, 1);
+        if (!cap_sim.embark_sheep(cap_ship.id, s)) {
+            std::cerr << "sheep embark failed at " << i << "\n";
+            return 1;
+        }
+        ++boarded;
+    }
+    Unit* full_ship = cap_sim.units.get(cap_ship.id);
+    if (boarded != 20 || !full_ship || full_ship->passenger_count() != 20) {
+        std::cerr << "expected 20 passengers total, got " << (full_ship ? full_ship->passenger_count() : -1) << "\n";
+        return 1;
+    }
+    const int extra_sheep = add_sheep(cap_sim, {29, 30}, 1);
+    Villager* extra_v = add_villager(cap_sim, {29, 30}, 1);
+    Unit* extra_sc = add_scout(cap_sim, {29, 30}, 1);
+    if (cap_sim.embark_sheep(cap_ship.id, extra_sheep) || cap_sim.approach_transport_sheep(cap_ship.id, extra_sheep) ||
+        cap_sim.embark(cap_ship.id, extra_v->id) || cap_sim.approach_transport(cap_ship.id, extra_v->id) ||
+        cap_sim.embark_unit(cap_ship.id, extra_sc->id) || cap_sim.approach_transport_unit(cap_ship.id, extra_sc->id) ||
+        full_ship->passenger_count() != 20) {
+        std::cerr << "21st passenger bypassed the 20-passenger ship cap\n";
+        return 1;
+    }
+
+    // 3. Macro actions board_transport and unload_transport also board and unload herdables within capacity.
+    Simulation pol_sim(7000, 0.5, 64, 1, "none", 0, false, false, mechanics);
+    pol_sim.world.resources = {};
+    pol_sim.world.buildings = {};
+    pol_sim.world.amphibious.clear();
+    pol_sim.world.water.assign(pol_sim.world.width * pol_sim.world.height, 0);
+    for (int y = 0; y < pol_sim.world.height; ++y)
+        for (int x = 20; x <= 25; ++x) pol_sim.world.water[y * pol_sim.world.width + x] = 1;
+    pol_sim.world.invalidate();
+    pol_sim.units = {};
+    pol_sim.villagers = {};
+    Unit pship;
+    pship.id = pol_sim.next_entity_id++;
+    pship.kind = "transport_ship";
+    pship.owner = 1;
+    pship.hp = pship.max_hp = 70;
+    pship.position = {20, 20};
+    pol_sim.units.set(pship.id, pship);
+    const int pv_id = add_villager(pol_sim, {19, 20}, 1)->id;
+    int ps1 = add_sheep(pol_sim, {19, 20}, 1);
+    int ps2 = add_sheep(pol_sim, {18, 20}, 1);
+    Policy pol = Policy::prior_rule();
+    pol.ferry_passengers = 3;
+    pol.ferry_wait_villagers = 0;
+    if (!pol.legal(pol_sim, "board_transport") || !pol.execute(pol_sim, "board_transport")) {
+        std::cerr << "policy board_transport failed for villager + sheep\n";
+        return 1;
+    }
+    for (int i = 0; i < 12 && pol_sim.world.resources.get(ps2)->mode == "boarding"; ++i) pol_sim.step();
+    Unit* loaded = pol_sim.units.get(pship.id);
+    Villager* pv = pol_sim.villagers.get(pv_id);
+    if (!loaded || loaded->passengers.size() != 1 || loaded->sheep_passengers.size() != 2 ||
+        loaded->passenger_count() != 3 || !pv || pv->mode != VMode::Aboard) {
+        std::cerr << "policy board_transport did not board villager and both sheep\n";
+        return 1;
+    }
+    if (!pol.legal(pol_sim, "unload_transport") || !pol.execute(pol_sim, "unload_transport")) {
+        std::cerr << "policy unload_transport failed\n";
+        return 1;
+    }
+    for (int i = 0; i < 40 && loaded->has_passengers(); ++i) pol_sim.step();
+    if (loaded->has_passengers() || pol_sim.world.resources.get(ps1)->position.x < 26 ||
+        pol_sim.world.resources.get(ps2)->position.x < 26) {
+        std::cerr << "policy unload_transport did not land herdables\n";
+        return 1;
+    }
+
+    std::cout << "herdables board, sail, respect the 20-passenger cap, and unload\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -5352,6 +5608,7 @@ int main(int argc, char** argv) {
     if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
+    if (cmd == "transport-herdables" && argc == 3) return test_transport_herdables(argv[2]);
     if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
     if (cmd == "explore-hidden" && argc == 3) return test_walk_explore_ignores_hidden_terrain(argv[2]);
     if (cmd == "scout-resume" && argc == 3) return test_scout_resumes_for_unseen_stone(argv[2]);

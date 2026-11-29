@@ -175,6 +175,11 @@ struct Unit {
     double last_hit_time = -1e9;
     int last_attacker = -1;
     std::vector<int> passengers;
+    std::vector<int> sheep_passengers;
+    int passenger_count() const {
+        return static_cast<int>(passengers.size() + sheep_passengers.size());
+    }
+    bool has_passengers() const { return !passengers.empty() || !sheep_passengers.empty(); }
     int home_id = -1;
     double carried_amount = 0;
     Point sail_to;

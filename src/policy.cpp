@@ -2389,6 +2389,56 @@ int Policy::choose_landing(Simulation& sim, Unit& ship, Point& water_tile, Landi
     return best_pass >= 0 ? 1 : 0;
 }
 
+static int transport_seats_reserved(const Simulation& sim, const Unit& ship) {
+    int reserved = ship.passenger_count();
+    for (int vid : sim.villagers.order) {
+        const Villager* v = sim.villagers.get(vid);
+        if (v && v->mode == VMode::Boarding && v->target_id == ship.id) ++reserved;
+    }
+    for (int uid : sim.units.order) {
+        const Unit* u = sim.units.get(uid);
+        if (u && u->kind == "scout" && u->mode == "boarding" && u->target == ship.id) ++reserved;
+    }
+    for (int nid : sim.world.resources.order) {
+        const ResourceNode* n = sim.world.resources.get(nid);
+        if (n && n->kind == "sheep" && n->alive && n->mode == "boarding" && n->target_id == ship.id) ++reserved;
+    }
+    return reserved;
+}
+
+static bool any_sheep_boarding(const Simulation& sim, int player) {
+    for (int nid : sim.world.resources.order) {
+        const ResourceNode* n = sim.world.resources.get(nid);
+        if (n && n->kind == "sheep" && n->alive && n->owner == player && n->mode == "boarding") return true;
+    }
+    return false;
+}
+
+static bool board_owned_herdables(Simulation& sim, Unit& ship, int player, int cap) {
+    int seats_left = cap - transport_seats_reserved(sim, ship);
+    if (seats_left <= 0) return false;
+    std::vector<ResourceNode*> herd;
+    for (int sid : sim.owned_sheep(player)) {
+        ResourceNode* s = sim.world.resources.get(sid);
+        if (!s || !s->alive || s->mode == "aboard" || s->mode == "boarding") continue;
+        herd.push_back(s);
+    }
+    std::stable_sort(herd.begin(), herd.end(), [&](const ResourceNode* a, const ResourceNode* b) {
+        double da = dist(a->position, ship.position), db = dist(b->position, ship.position);
+        if (da != db) return da < db;
+        return a->id < b->id;
+    });
+    bool ordered = false;
+    for (ResourceNode* sheep : herd) {
+        if (seats_left <= 0) break;
+        if (sim.approach_transport_sheep(ship.id, sheep->id)) {
+            ordered = true;
+            --seats_left;
+        }
+    }
+    return ordered;
+}
+
 bool Policy::ensure_first_tc(Simulation& sim) {
     // No Town Center means pop cap 0. Pilgrims, Nomad, Graupel, and Water Nomad start that way.
     // The Town Center cost is mechanics.json buildings.town_center. Graupel's ice has no wood,
@@ -2496,7 +2546,7 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             known_mine = false;
         }
     }
-    if (owns_ship && !known_mine) {
+    auto board_first_tc_ship = [&]() {
         Unit* ship = nullptr;
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
@@ -2510,16 +2560,21 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             }
             if (Unit* scout = scout_unit(sim)) {
                 if (scout->hp > 0 && scout->mode != "aboard" && scout->mode != "boarding" &&
-                    static_cast<int>(ship->passengers.size()) < sim.transport_capacity())
+                    ship->passenger_count() < sim.transport_capacity())
                     sim.approach_transport_unit(ship->id, scout->id);
             }
+            if (!sim.legacy_gather_reach) board_owned_herdables(sim, *ship, player, sim.transport_capacity());
             bool walking = false;
             for (Villager* v : people)
                 if (v->mode == VMode::Boarding) walking = true;
             if (Unit* scout = scout_unit(sim))
                 if (scout->mode == "boarding") walking = true;
-            if (!walking && !ship->passengers.empty() && unload_vetted(sim, *ship)) ++first_tc_landings;
+            if (!sim.legacy_gather_reach && any_sheep_boarding(sim, player)) walking = true;
+            if (!walking && ship->has_passengers() && unload_vetted(sim, *ship)) ++first_tc_landings;
         }
+    };
+    if (owns_ship && !known_mine) {
+        board_first_tc_ship();
         return true;
     }
     // A dry patch that can hold the Town Center is built on, including one with no trees.
@@ -2534,29 +2589,7 @@ bool Policy::ensure_first_tc(Simulation& sim) {
     // Sail from seen land only. The owned transport is known without a seen mainland.
     Land seen_land = label_land_seen(sim, player);
     if ((first_tc_landings == 0 || anyone_aboard) && !wood_on_component(sim, player, comp_at(seen_land, anchor), seen_land)) {
-        Unit* ship = nullptr;
-        for (int id : sim.units.order) {
-            Unit* u = sim.units.get(id);
-            if (!u || u->owner != player || u->kind != "transport_ship") continue;
-            if (!ship || u->mode == "idle") ship = u;
-        }
-        if (ship && ship->mode != "sail_unload") {
-            for (Villager* v : people) {
-                if (v->mode == VMode::Aboard) continue;
-                sim.approach_transport(ship->id, v->id);
-            }
-            if (Unit* scout = scout_unit(sim)) {
-                if (scout->hp > 0 && scout->mode != "aboard" && scout->mode != "boarding" &&
-                    static_cast<int>(ship->passengers.size()) < sim.transport_capacity())
-                    sim.approach_transport_unit(ship->id, scout->id);
-            }
-            bool walking = false;
-            for (Villager* v : people)
-                if (v->mode == VMode::Boarding) walking = true;
-            if (Unit* scout = scout_unit(sim))
-                if (scout->mode == "boarding") walking = true;
-            if (!walking && !ship->passengers.empty() && unload_vetted(sim, *ship)) ++first_tc_landings;
-        }
+        board_first_tc_ship();
         return true;
     }
     for (int id : sim.world.buildings.order) {
@@ -3309,13 +3342,14 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
             if (v->mode == VMode::Boarding) return true;
         if (Unit* scout = scout_unit(sim))
             if (scout->mode == "boarding") return true;
+        if (!sim.legacy_gather_reach && any_sheep_boarding(sim, player)) return true;
         return false;
     };
     auto board_scout = [&](Unit* ship) {
         Unit* scout = scout_unit(sim);
         if (!scout || !(scout->hp > 0)) return;
         if (scout->mode == "aboard" || scout->mode == "boarding") return;
-        if (static_cast<int>(ship->passengers.size()) >= sim.transport_capacity()) return;
+        if (ship->passenger_count() >= sim.transport_capacity()) return;
         sim.approach_transport_unit(ship->id, scout->id);
     };
     // v11: a villager is only told to board when it can walk to a tile beside the ship; if nobody can, the empty
@@ -3328,7 +3362,7 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
         return false;
     };
     auto board_people = [&](Unit* ship, bool idle_only) {
-        int seated = static_cast<int>(ship->passengers.size());
+        int seated = ship->passenger_count();
         auto consider = [&](Villager* v) {
             if (seated >= seats || seated >= sim.transport_capacity()) return;
             if (keep > 0 && n - seated <= keep) return;
@@ -3377,7 +3411,7 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
             if (a.d != b.d) return a.d < b.d;
             return a.v->id < b.v->id;
         });
-        int seated = static_cast<int>(ship->passengers.size());
+        int seated = ship->passenger_count();
         for (const Cand& c : cands) {
             if (seated >= seats || seated >= sim.transport_capacity()) break;
             if (keep > 0 && n - seated <= keep) break;
@@ -3385,12 +3419,13 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
             if (sim.approach_transport(ship->id, c.v->id)) ++seated;
         }
         board_scout(ship);
+        if (!sim.legacy_gather_reach) board_owned_herdables(sim, *ship, player, sim.transport_capacity());
     };
     auto board_trip = [&](Unit* ship) {
         stranded = nullptr;
         if (escape) board_small_island(ship);
         else board_people(ship, true);
-        if (sim.v11_guard && stranded && ship->passengers.empty() && ship->mode == "idle")
+        if (sim.v11_guard && stranded && !ship->has_passengers() && ship->mode == "idle")
             sim.ship_meet(ship->id, stranded->position);
     };
     std::vector<Unit*> owned_ships;
@@ -3410,7 +3445,7 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
         if (someone_boarding()) return;
         board_trip(ship);
         if (someone_boarding()) return;
-        if (!ship->passengers.empty()) {
+        if (ship->has_passengers()) {
             if (landing_rule == 1) unload_vetted(sim, *ship);
             else sim.order_unload(ship->id);
             ++ferry_landings;
@@ -3451,7 +3486,7 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
     if (ship->mode == "sail_unload") return;
     if (!escape && n < need) return;
     if (someone_boarding()) return;
-    if (!escape && !ship->passengers.empty()) {
+    if (!escape && ship->has_passengers()) {
         board_scout(ship);
         if (someone_boarding()) return;
         if (landing_rule == 1) ferry_unload(sim, *ship);
@@ -3462,7 +3497,7 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
     if (!escape && landing_rule == 1 && !ferry_destination_ok(sim, *ship)) return;
     board_trip(ship);
     if (someone_boarding()) return;
-    if (!ship->passengers.empty()) {
+    if (ship->has_passengers()) {
         if (landing_rule == 1) {
             if (escape) unload_vetted(sim, *ship);
             else ferry_unload(sim, *ship);
@@ -3876,7 +3911,8 @@ void Policy::manage_sheep(Simulation& sim) {
     Point tc = sim.tc_center(player);
     std::vector<ResourceNode*> all;
     for (int id : owned)
-        if (ResourceNode* s = sim.world.resources.get(id)) all.push_back(s);
+        if (ResourceNode* s = sim.world.resources.get(id); s && s->mode != "aboard" && s->mode != "boarding")
+            all.push_back(s);
     std::stable_sort(all.begin(), all.end(), [&](ResourceNode* a, ResourceNode* b) {
         return dist(a->position, tc) < dist(b->position, tc);
     });
@@ -3896,7 +3932,7 @@ void Policy::manage_sheep(Simulation& sim) {
         std::vector<Point> taken;
         for (int id2 : sim.owned_sheep(player)) {
             ResourceNode* o = sim.world.resources.get(id2);
-            if (!o) continue;
+            if (!o || o->mode == "aboard") continue;
             taken.push_back(o->has_goal ? tile_of(o->goal) : tile_of(o->position));
         }
         for (int k = 0; k < 16; ++k) {
@@ -4034,6 +4070,7 @@ bool Policy::assign_meat(Simulation& sim, Villager& v, const std::string& only) 
         if (!only.empty() && k->kind != only) continue;
         ResourceNode* node = sim.world.resources.get(k->id);
         if (!node) continue;
+        if (node->kind == "sheep" && node->mode == "aboard") continue;
         if (node->kind == "sheep" && node->owner != 0 && node->owner != player) continue;
         if (node->kind == "boar" && node->alive) continue;
         // v5: the same reachability test as assign_kind; unreachable sheep across a lake were
@@ -4414,7 +4451,7 @@ bool Policy::legal(Simulation& sim, const std::string& action) {
     if (action == "sheep_scout" || action == "sheep_to_tc" || action == "sheep_away") {
         for (int id : sim.owned_sheep(player)) {
             ResourceNode* s = sim.world.resources.get(id);
-            if (s && s->alive) return true;
+            if (s && s->alive && s->mode != "aboard") return true;
         }
         return false;
     }
@@ -4470,22 +4507,26 @@ bool Policy::legal(Simulation& sim, const std::string& action) {
         if (have(sim, "town_center") &&
             (ferry_passengers <= 0 || static_cast<int>(vils(sim).size()) < ferry_wait_villagers))
             return false;
-        int cap = static_cast<int>(sim.mechanics["extensions"]["transport_ship"]["capacity"].n);
+        int cap = sim.transport_capacity();
         int limit = std::min(ferry_passengers, cap);
         bool room = false;
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
-            if (u && u->owner == player && u->kind == "transport_ship" && static_cast<int>(u->passengers.size()) < limit) room = true;
+            if (u && u->owner == player && u->kind == "transport_ship" && u->passenger_count() < limit) room = true;
         }
         if (!room) return false;
         for (Villager* v : vils(sim))
             if (v->mode != VMode::Aboard) return true;
+        for (int sid : sim.owned_sheep(player)) {
+            ResourceNode* s = sim.world.resources.get(sid);
+            if (s && s->alive && s->mode != "aboard") return true;
+        }
         return false;
     }
     if (action == "unload_transport") {
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
-            if (u && u->owner == player && u->kind == "transport_ship" && !u->passengers.empty()) return true;
+            if (u && u->owner == player && u->kind == "transport_ship" && u->has_passengers()) return true;
         }
         return false;
     }
@@ -4676,7 +4717,7 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
         ResourceNode* sheep = nullptr;
         for (int id : sim.owned_sheep(player)) {
             ResourceNode* s = sim.world.resources.get(id);
-            if (s && s->alive) {
+            if (s && s->alive && s->mode != "aboard") {
                 sheep = s;
                 break;
             }
@@ -4769,7 +4810,7 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
             if (!u || u->owner != player || u->kind != "transport_ship") continue;
-            int n = static_cast<int>(u->passengers.size());
+            int n = u->passenger_count();
             if (n >= seats) continue;
             double d = dist(u->position, tc);
             if (!ship || n < fewest || (n == fewest && d < nearest)) {
@@ -4781,11 +4822,11 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
         if (!ship) return false;
         std::vector<Villager*> waiting;
         for (Villager* v : vils(sim))
-            if (v->mode != VMode::Aboard) waiting.push_back(v);
+            if (v->mode != VMode::Aboard && v->mode != VMode::Boarding) waiting.push_back(v);
         std::sort(waiting.begin(), waiting.end(), [&](Villager* a, Villager* b) {
             return dist(a->position, ship->position) < dist(b->position, ship->position);
         });
-        int ordered = static_cast<int>(ship->passengers.size());
+        int ordered = transport_seats_reserved(sim, *ship);
         bool moved = false;
         for (Villager* villager : waiting) {
             if (ordered >= seats) break;
@@ -4797,17 +4838,20 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
         Unit* scout = nullptr;
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
-            if (u && u->owner == player && u->kind == "scout" && u->hp > 0 && u->mode != "aboard") scout = u;
+            if (u && u->owner == player && u->kind == "scout" && u->hp > 0 && u->mode != "aboard" &&
+                u->mode != "boarding")
+                scout = u;
         }
-        if (scout && static_cast<int>(ship->passengers.size()) < cap) {
+        if (scout && transport_seats_reserved(sim, *ship) < cap) {
             if (sim.approach_transport_unit(ship->id, scout->id)) moved = true;
         }
+        if (board_owned_herdables(sim, *ship, player, cap)) moved = true;
         return moved;
     }
     if (action == "unload_transport") {
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
-            if (u && u->owner == player && u->kind == "transport_ship" && !u->passengers.empty())
+            if (u && u->owner == player && u->kind == "transport_ship" && u->has_passengers())
                 return sim.order_unload(u->id);
         }
         return false;

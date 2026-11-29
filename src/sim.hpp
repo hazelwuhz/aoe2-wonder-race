@@ -328,10 +328,13 @@ public:
     int transport_capacity() const;
     bool embark(int ship_id, int villager_id);
     bool embark_unit(int ship_id, int unit_id);
+    bool embark_sheep(int ship_id, int sheep_id);
     bool approach_transport(int ship_id, int villager_id);
     bool approach_transport_impl(int ship_id, int villager_id);
     bool approach_transport_unit(int ship_id, int unit_id);
     bool approach_transport_unit_impl(int ship_id, int unit_id);
+    bool approach_transport_sheep(int ship_id, int sheep_id);
+    bool approach_transport_sheep_impl(int ship_id, int sheep_id);
     bool order_unload(int ship_id);
     bool order_unload_impl(int ship_id);
     // v5: sail to a chosen sailable tile next to land and unload there (the policy picks it).
