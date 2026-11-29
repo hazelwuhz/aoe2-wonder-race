@@ -1485,15 +1485,20 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
         double next_snap = g_snap_every;
         int nsnap = 0;
         while (!env.done && env.sim.time + 1e-9 < horizon) {
-            int a;
-            if (algo == "prior") a = env.prior_index();
-            else if (algo == "ac") {
-                int prior = -1;
-                a = static_cast<int>(ac->logits_pick(env, true, nullptr, nullptr, nullptr, &prior));
-                ++g.decisions;
-                if (prior >= 0 && a != prior) ++g.disagree;
-            } else a = search.choose(env);  // mcts and acmcts
-            env.step(a);
+            int prior = -1;
+            int action;
+            if (algo == "prior") {
+                action = prior = env.prior_index();
+            } else if (algo == "ac") {
+                action = static_cast<int>(ac->logits_pick(env, true, nullptr, nullptr, nullptr, &prior));
+            } else {
+                const MctsPick pick = search.choose_pick(env);
+                action = pick.action;
+                prior = pick.prior_action;
+            }
+            ++g.decisions;
+            if (prior >= 0 && action != prior) ++g.disagree;
+            env.step(action);
             if (g.tc_idle_at_feudal < 0 && env.sim.players[1].age != "dark") g.tc_idle_at_feudal = env.sim.players[1].tc_idle_seconds;
             while ((g_dataset || g_keep_snaps) && env.sim.time + 1e-9 >= next_snap) {
                 if (nsnap++) snaps << ",";
