@@ -4185,6 +4185,59 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: Dravidian shore-fish carry adds 15 before scaling and leaves forage unchanged\n";
         return 1;
     }
+    auto ship_tick = [&](const std::string& civ) {
+        Simulation sim = make_sim(civ);
+        for (int x = 20; x <= 24; ++x) {
+            for (int y = 20; y <= 22; ++y) sim.world.water[y * sim.world.width + x] = 1;
+        }
+        sim.world.invalidate();
+
+        ResourceNode shoal;
+        shoal.id = sim.next_entity_id++;
+        shoal.kind = "fish";
+        shoal.position = {24, 20};
+        shoal.amount = 100;
+        sim.world.resources.set(shoal.id, shoal);
+
+        Unit fisher;
+        fisher.id = sim.next_entity_id++;
+        fisher.kind = "fishing_ship";
+        fisher.position = {20, 20};
+        fisher.owner = 1;
+        fisher.mode = "fish";
+        fisher.target = shoal.id;
+        sim.units.set(fisher.id, fisher);
+
+        Unit working_fisher = fisher;
+        working_fisher.id = sim.next_entity_id++;
+        working_fisher.position = shoal.position;
+        sim.units.set(working_fisher.id, working_fisher);
+
+        Unit transport;
+        transport.id = sim.next_entity_id++;
+        transport.kind = "transport_ship";
+        transport.position = {20, 22};
+        transport.owner = 1;
+        transport.mode = "sail_meet";
+        transport.sail_to = {24, 22};
+        transport.has_sail = true;
+        transport.path = {transport.sail_to};
+        sim.units.set(transport.id, transport);
+
+        sim.step();
+        return std::array<double, 3>{sim.units.get(fisher.id)->position.x - fisher.position.x,
+                                     sim.units.get(transport.id)->position.x - transport.position.x,
+                                     sim.units.get(working_fisher.id)->carried_amount};
+    };
+    const auto generic_ships = ship_tick("generic");
+    const auto berber_ships = ship_tick("berbers");
+    if (generic_ships[0] <= 0 || generic_ships[1] <= 0 || generic_ships[2] <= 0 ||
+        !near(berber_ships[0], generic_ships[0] * 1.1) ||
+        !near(berber_ships[1], generic_ships[1] * 1.1) ||
+        !near(berber_ships[2], generic_ships[2])) {
+        std::cerr << "civ economy: Berber boats move faster without changing the fishing work rate\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }

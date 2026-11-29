@@ -365,6 +365,7 @@ struct CivInfo {
     double age_reward[4] = {};        // food, wood, gold, stone on advancing an age
     double villager_speed_mul[4] = {1, 1, 1, 1};
     double villager_los_add = 0;
+    double ship_speed_mul = 1;
     double tc_dock_work_rate[4] = {1, 1, 1, 1};
     double fishing_ship_rate[4] = {1, 1, 1, 1};
     double fishing_ship_carry_add = 0;
@@ -487,6 +488,7 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         m["slavs"].rate["farm"] = 1.23;
         m["ethiopians"].age_reward[0] = m["ethiopians"].age_reward[2] = 100;
         for (int age = 0; age < 4; ++age) m["berbers"].villager_speed_mul[age] = age == 0 ? 1.05 : 1.1;
+        m["berbers"].ship_speed_mul = 1.1;
         m["dravidians"].age_reward[1] = 200;
         m["dravidians"].fishing_ship_carry_add = 15;
         m["dravidians"].shore_fish_carry_add = 15;

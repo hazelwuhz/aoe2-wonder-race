@@ -31,7 +31,7 @@ whole units, as it does for historical civilization discounts.
 | Incas | Houses hold five additional population and Town Centers cost 85% of their usual stone | Technologies 158, 495 |
 | Slavs | Farmers work 23% faster | Slavs Tech Tree |
 | Ethiopians | Each age-up grants 100 food and 100 gold | Technologies 587–589 |
-| Berbers | Villagers move 5% faster in Dark Age and 10% faster afterward | Technologies 584, 600 |
+| Berbers | Villagers move 5% faster in Dark Age and 10% faster afterward; fishing and transport ships move 10% faster | Technologies 584, 585, 600 |
 | Bulgarians | Town Centers require half their normal stone | Technology 694 |
 | Sicilians | 100 extra starting stone, Town Center and castle construction durations 0.5× and 0.66667× | Technologies 228, 770 |
 | Dravidians | 200 wood per age-up; fishing ships and villagers gathering shore fish carry 15 more food | Technologies 844, 851–853 |
@@ -57,6 +57,8 @@ Ethiopian and Dravidian stock rewards apply to age advancements during the
 match. The benchmark starts in Dark Age and does not model separate rewards
 for later-age starts. The Ethiopian outpost line-of-sight team bonus and
 Dravidian military-unit discounts fall outside the benchmark action set.
+The Berber ship bonus also changes trade-ship work rate in the DAT. The
+benchmark models land trade carts and has no trade ships.
 
 ## Remaining work
 

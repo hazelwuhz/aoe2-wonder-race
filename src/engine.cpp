@@ -2109,6 +2109,8 @@ void Simulation::follow_trade_path(Unit& unit, Point goal, double speed, double 
 void Simulation::advance_ship(Unit& unit, double dt) {
     const Json& spec = mechanics["extensions"][unit.kind];
     double speed = spec["speed"].n;
+    if (unit.kind == "fishing_ship" || unit.kind == "transport_ship")
+        speed *= civ_info(unit.owner).ship_speed_mul;
     if ((unit.kind == "fishing_ship" || unit.kind == "transport_ship") && unit.mode == "explore") {
         if (!unit.has_sail) {
             unit.mode = "idle";
