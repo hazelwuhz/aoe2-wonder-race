@@ -605,6 +605,15 @@ static std::ofstream* g_dataset = nullptr;
 static std::mutex g_dataset_mu;
 static std::string g_tag;
 static double g_snap_every = 600;
+
+// A caller can only capture one distinct state at each sampling opportunity.
+static bool snapshot_due(double time, double& next) {
+    constexpr double tolerance = 1e-9;
+    if (time + tolerance < next) return false;
+    next += g_snap_every;
+    if (next <= time + tolerance) next = time + g_snap_every;
+    return true;
+}
 static std::string g_init_path;
 // Local step sizes in unit-box coordinates (fraction of each coordinate's range). The first
 // v3 runs used 0.12 / 0.25 / 0.1 / 0.15: with 103 coordinates every candidate was worse than
@@ -934,10 +943,9 @@ static GameOut play_task(const Task& task, const double* x, double horizon) {
                     if (b->complete()) tc_done = s.time;
                 }
             }
-            if ((g_dataset || g_keep_snaps) && s.time + 1e-9 >= next_snap) {
+            if ((g_dataset || g_keep_snaps) && snapshot_due(s.time, next_snap)) {
                 if (nsnap++) snaps << ",";
                 snapshot_json(snaps, s);
-                next_snap += g_snap_every;
             }
         }, true);
         score_and_log(task, x, sim, horizon, g, snaps.str(), "vector");
@@ -1495,10 +1503,9 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             } else a = search.choose(env);  // mcts and acmcts
             env.step(a);
             if (g.tc_idle_at_feudal < 0 && env.sim.players[1].age != "dark") g.tc_idle_at_feudal = env.sim.players[1].tc_idle_seconds;
-            while ((g_dataset || g_keep_snaps) && env.sim.time + 1e-9 >= next_snap) {
+            if ((g_dataset || g_keep_snaps) && snapshot_due(env.sim.time, next_snap)) {
                 if (nsnap++) snaps << ",";
                 snapshot_json(snaps, env.sim);
-                next_snap += g_snap_every;
             }
         }
         double x[NCOORD];
@@ -1710,8 +1717,17 @@ int main(int argc, char** argv) {
         else if (a == "--agg") g_agg = need("--agg");
         else if (a == "--tag") g_tag = need("--tag");
         else if (a == "--snap-every") {
-            g_snap_every = std::stod(need("--snap-every"));
-            if (!std::isfinite(g_snap_every) || g_snap_every <= 0) { std::cerr << "--snap-every must be positive\n"; return 1; }
+            const std::string value = need("--snap-every");
+            std::size_t consumed = 0;
+            try {
+                g_snap_every = std::stod(value, &consumed);
+            } catch (const std::logic_error&) {
+                consumed = 0;
+            }
+            if (consumed != value.size() || !std::isfinite(g_snap_every) || g_snap_every <= 0) {
+                std::cerr << "--snap-every must be positive and finite\n";
+                return 1;
+            }
         }
         else if (a == "--dataset") dataset_path = need("--dataset");
         else if (a == "--vectors") vectors_path = need("--vectors");

@@ -9,8 +9,8 @@ export AOE2_REVISED_DIR="${AOE2_REVISED_DIR:-/home/w/strategy-games-ai/aoe2_revi
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
 
-# 1. Issue #14: non-positive or non-finite --snap-every must exit 1 before starting evaluation
-for bad_snap in 0 -1 nan inf; do
+# 1. Issue #14: invalid --snap-every must exit 1 before starting evaluation
+for bad_snap in 0 -1 nan inf junk 5abc 1e999; do
     set +e
     out="$("$AOE2SIM" prior --seed 7000 --seconds 20 --snap-every "$bad_snap" 2>&1)"
     rc=$?
@@ -35,6 +35,14 @@ fi
 "$AOE2SIM" evalvecs --vectors "$TMP/start.vec" --tasks 'gen@7000:aztecs' --seconds 20 --threads 1 --out "$TMP/ok.jsonl" >/dev/null
 test -s "$TMP/ok.jsonl"
 grep -q '"cand":0' "$TMP/ok.jsonl"
+
+# A requested interval smaller than the engine tick can only sample observed states.
+timeout 15 "$AOE2SIM" evalvecs --vectors "$TMP/start.vec" --tasks 'gen@7000:aztecs' \
+    --seconds 60 --threads 1 --keep-snaps --snap-every 1e-300 --out "$TMP/tiny-vector.jsonl"
+timeout 15 "$AOE2SIM" macroeval --method prior --tasks 'gen@7000:aztecs' \
+    --seconds 60 --threads 1 --keep-snaps --snap-every 1e-300 --out "$TMP/tiny-macro.json"
+jq -e '[.game.snaps[].t] | length > 0 and length <= 120 and . == (unique | sort)' "$TMP/tiny-vector.jsonl" >/dev/null
+jq -e '[.algos.prior.games[0].snaps[].t] == [20, 40, 60]' "$TMP/tiny-macro.json" >/dev/null
 
 # A missing editor map must not look like an ordinary unfinished match.
 printf '%s\n' '{"1":{}}' > "$TMP/empty-map-cache.json"
