@@ -146,20 +146,40 @@ const CivInfo& Simulation::civ_info(int pid) const {
 Json Simulation::research_cost(const std::string& name, int player) const {
     Json c = mechanics["research"][name]["cost"];
     if (!civ_v10 || player <= 0 || player >= static_cast<int>(players.size())) return c;
-    double mul = civ_info(player).research_cost_mul[std::clamp(age_rank(players[player].age), 0, 3)];
-    if (mul != 1)
-        for (auto& kv : c.o) kv.second.n = std::round(kv.second.n * mul);
+    const CivInfo& civ = civ_info(player);
+    double mul = civ.research_cost_mul[std::clamp(age_rank(players[player].age), 0, 3)];
+    if (ends_age(name)) mul *= civ.age_cost_mul;
+    if (name == "imperial_age") mul *= civ.imperial_age_cost_mul;
+    for (auto& kv : c.o) {
+        double rate = mul;
+        if (ends_age(name) && kv.first == "gold") rate *= civ.age_gold_cost_mul;
+        if (rate != 1) kv.second.n = std::round(kv.second.n * rate);
+    }
     return c;
 }
 
 Json Simulation::building_cost(const std::string& kind, int player) const {
     Json c = mechanics["buildings"][kind]["cost"];
-    if (!civ_v10 || kind != "town_center" || player <= 0 || player >= static_cast<int>(players.size())) return c;
-    double mul = civ_info(player).tc_wood_mul_castle;
-    if (mul != 1 && age_rank(players[player].age) >= age_rank("castle"))
+    if (!civ_v10 || player <= 0 || player >= static_cast<int>(players.size())) return c;
+    const CivInfo& civ = civ_info(player);
+    auto found = civ.building_wood_cost_mul.find(kind);
+    double mul = found == civ.building_wood_cost_mul.end() ? 1 : found->second;
+    if (kind == "town_center" && age_rank(players[player].age) >= age_rank("castle"))
+        mul *= civ.tc_wood_mul_castle;
+    double adjustment = kind == "market" ? civ.market_wood_cost_add : 0;
+    if (mul != 1 || adjustment != 0)
         for (auto& kv : c.o)
-            if (kv.first == "wood") kv.second.n = std::round(kv.second.n * mul);
+            if (kv.first == "wood") kv.second.n = std::max(0.0, std::round(kv.second.n * mul + adjustment));
+    if (kind == "town_center" && civ.tc_stone_cost_mul != 1)
+        for (auto& kv : c.o)
+            if (kv.first == "stone") kv.second.n = std::round(kv.second.n * civ.tc_stone_cost_mul);
     return c;
+}
+
+double Simulation::market_multiplier(int player, bool buy) const {
+    const double fee = civ_info(player).market_fee;
+    if (fee >= 0) return buy ? 1 + fee : 1 - fee;
+    return mechanics["extensions"]["market_trade"][buy ? "buy_multiplier" : "sell_multiplier"].n;
 }
 
 void Simulation::record(const std::string& kind, const std::string& actor, const std::string& research) {
@@ -351,11 +371,14 @@ int Simulation::pop_cap(int owner) const {
     int s = 0;
     bool real = owner > 0 && owner < static_cast<int>(players.size());
     int tc_pop = real ? civ_info(owner).tc_pop : -1;
+    int house_pop_add = real ? civ_info(owner).house_pop_add : 0;
     for (int id : world.buildings.order) {
         const Building* b = world.buildings.get(id);
-        if (b && b->complete() && b->owner == owner)
+        if (b && b->complete() && b->owner == owner) {
             s += b->kind == "town_center" && tc_pop >= 0 ? tc_pop
                                                           : static_cast<int>(building_mechanics(mechanics, b->kind)["population"].n);
+            if (b->kind == "house") s += house_pop_add;
+        }
     }
     int ceiling = 200;
     if (mechanics.has("population_ceiling")) ceiling = static_cast<int>(mechanics["population_ceiling"].n);
@@ -503,7 +526,9 @@ std::unordered_map<std::string, double> Simulation::scout_stats(int owner) const
 }
 
 double Simulation::villager_speed(const Villager& v) const {
-    return mechanics["villager"]["speed"].n * players[v.owner].speed_multiplier;
+    const Player& p = players[v.owner];
+    return mechanics["villager"]["speed"].n * p.speed_multiplier *
+           civ_info(v.owner).villager_speed_mul[std::clamp(age_rank(p.age), 0, 3)];
 }
 
 double Simulation::hunt_range() const { return mechanics["villager"]["hunt_range_assumed"].n; }
@@ -1287,8 +1312,15 @@ bool Simulation::queue_dock_unit_impl(const std::string& kind, int player, bool 
     if (!ignore_pop && (have_tc || kind != "transport_ship") &&
         population(player) + static_cast<int>(players[player].dock_queue.size()) >= pop_cap(player))
         return reject("pop_cap");
-    if (!can_afford(spec["cost"], player)) return reject("cost");
-    pay(spec["cost"], player);
+    Json cost = spec["cost"];
+    if (kind == "fishing_ship") {
+        const double mul = civ_info(player).fishing_ship_wood_cost_mul;
+        if (mul != 1)
+            for (auto& kv : cost.o)
+                if (kv.first == "wood") kv.second.n = std::round(kv.second.n * mul);
+    }
+    if (!can_afford(cost, player)) return reject("cost");
+    pay(cost, player);
     ProdItem item;
     item.kind = kind;
     item.remaining = spec["train_time"].n;
@@ -1306,7 +1338,7 @@ bool Simulation::market_exchange_impl(int player, const std::string& resource, c
     int done = 0;
     for (int i = 0; i < clicks; ++i) {
         double rate = market_price[resource];
-        double gold = (side == "buy" ? spec["buy_multiplier"].n : spec["sell_multiplier"].n) * rate;
+        double gold = market_multiplier(player, side == "buy") * rate;
         Player& p = players[player];
         if (side == "buy") {
             if (p.stock[(int)Resource::Gold] + 1e-9 < gold) break;
@@ -1330,6 +1362,8 @@ bool Simulation::market_exchange_impl(int player, const std::string& resource, c
 void Simulation::advance_dock_queue(int pid, double dt) {
     auto& q = players[pid].dock_queue;
     if (q.empty()) return;
+    const bool dock_item = q[0].kind == "fishing_ship" || q[0].kind == "transport_ship";
+    if (dock_item) dt *= civ_info(pid).tc_dock_work_rate[std::clamp(age_rank(players[pid].age), 0, 3)];
     q[0].remaining -= dt;
     if (q[0].remaining > 1e-9) return;
     std::string kind = q[0].kind;
@@ -2150,7 +2184,8 @@ void Simulation::advance_ship(Unit& unit, double dt) {
     if (unit.kind != "fishing_ship") return;
     if (unit.mode == "idle") task_fishing_ship(unit.id);
     if (unit.mode != "fish") return;
-    double carry_cap = spec["carry"].n;
+    const CivInfo& civ = civ_info(unit.owner);
+    double carry_cap = spec["carry"].n + civ.fishing_ship_carry_add;
     if (spec.has("fishing_techs")) {
         for (auto& kv : spec["fishing_techs"].o)
             if (players[unit.owner].techs.count(kv.first)) carry_cap += kv.second["carry_bonus"].n;
@@ -2178,15 +2213,14 @@ void Simulation::advance_ship(Unit& unit, double dt) {
     if (dist(unit.position, node->position) < 1.3) {
         double mult = node->kind == "deep_fish" ? spec["deep_multiplier"].n : spec["shore_multiplier"].n;
         double rate = spec["work_rate"].n * mult;
-        double carry = spec["carry"].n;
         if (spec.has("fishing_techs")) {
             for (auto& kv : spec["fishing_techs"].o) {
                 if (!players[unit.owner].techs.count(kv.first)) continue;
                 rate += spec["work_rate"].n * mult * kv.second["rate_bonus"].n;
-                carry += kv.second["carry_bonus"].n;
             }
         }
-        double room = carry - unit.carried_amount;
+        rate *= civ.fishing_ship_rate[std::clamp(age_rank(players[unit.owner].age), 0, 3)];
+        double room = carry_cap - unit.carried_amount;
         double take = std::min(rate * dt, std::min(node->amount, room));
         if (measure_gathering && take > 0) gathering_stats[unit.owner].fishing_ship_food_taken += take;
         node->amount -= take;
@@ -2839,7 +2873,7 @@ void Simulation::advance_owned_town_queue(int pid, int building_id, std::vector<
     if (q.empty()) return;
     Player& player = players[pid];
     ProdItem& item = q[0];
-    item.remaining -= dt;
+    item.remaining -= dt * civ_info(pid).tc_dock_work_rate[std::clamp(age_rank(player.age), 0, 3)];
     if (item.remaining > 1e-9) return;
     if (item.kind == "villager" && population(pid) >= pop_cap(pid)) {
         item.remaining = 0;
@@ -2869,7 +2903,7 @@ void Simulation::advance_queue(int pid, double dt) {
     }
     if (!player.queue.empty()) {
         ProdItem& item = player.queue[0];
-        item.remaining -= dt;
+        item.remaining -= dt * civ_info(pid).tc_dock_work_rate[std::clamp(age_rank(player.age), 0, 3)];
         bool capped = false;
         if (item.remaining <= 1e-9) {
             if (item.kind == "villager" && population(pid) >= pop_cap(pid)) {
@@ -2927,7 +2961,11 @@ void Simulation::finish_research(const std::string& name, int pid, int building_
     else if (name == "imperial_age") p.age = "imperial";
     if (ends_age(name)) {
         const int rank = age_rank(p.age);
-        if (rank > 0 && rank <= 3 && p.age_completed_at[rank - 1] < 0) p.age_completed_at[rank - 1] = time;
+        if (rank > 0 && rank <= 3 && p.age_completed_at[rank - 1] < 0) {
+            p.age_completed_at[rank - 1] = time;
+            const auto& reward = civ_info(pid).age_reward;
+            for (int resource = 0; resource < 4; ++resource) p.stock[resource] += reward[resource];
+        }
         auto st = scout_stats(pid);
         for (int id : units.order) {
             Unit* u = units.get(id);

@@ -358,6 +358,26 @@ struct CivInfo {
     bool nomad_scout = false;         // Huns: the first Town Center on a nomad start spawns a scouting unit
     double construction_rate_mul = 1;
     double age_research_time_mul = 1;
+    double age_gold_cost_mul = 1;
+    double age_cost_mul = 1;
+    double imperial_age_cost_mul = 1;
+    double age_reward[4] = {};        // food, wood, gold, stone on advancing an age
+    double villager_speed_mul[4] = {1, 1, 1, 1};
+    double villager_los_add = 0;
+    double tc_dock_work_rate[4] = {1, 1, 1, 1};
+    double fishing_ship_rate[4] = {1, 1, 1, 1};
+    double fishing_ship_carry_add = 0;
+    double fishing_ship_wood_cost_mul = 1;
+    double market_fee = -1;          // negative uses the simulator's standard rates
+    double market_wood_cost_add = 0;
+    std::unordered_map<std::string, double> building_wood_cost_mul;
+    double tc_stone_cost_mul = 1;
+    int house_pop_add = 0;
+    std::unordered_map<std::string, double> construction_time_mul;
+
+    bool has_special_age_cost() const {
+        return age_gold_cost_mul != 1 || age_cost_mul != 1 || imperial_age_cost_mul != 1;
+    }
 };
 
 // Civ given to every player at Simulation construction. Set once before games start.
@@ -447,6 +467,43 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         // Verified from the base DE data by tools/read_civ_timing.py.
         m["spanish"].construction_rate_mul = 1.3;
         m["malay"].age_research_time_mul = 0.60241;
+        // Scalar effects verified against the standard VER 8.9 DAT. Effect IDs
+        // and uncovered mechanics are tracked in docs/civilization_coverage.md.
+        m["teutons"].building_wood_cost_mul["farm"] = 0.6;
+        CivInfo& japanese = m["japanese"];
+        japanese.building_wood_cost_mul = {{"mill", 0.5}, {"lumber_camp", 0.5}, {"mining_camp", 0.5}};
+        for (int age = 0; age < 4; ++age) japanese.fishing_ship_rate[age] = 1.05 + 0.05 * age;
+        CivInfo& persians = m["persians"];
+        persians.start_food = persians.start_wood = 50;
+        for (int age = 0; age < 4; ++age) persians.tc_dock_work_rate[age] = 1.05 + 0.05 * age;
+        m["saracens"].market_fee = 0.05;
+        m["saracens"].market_wood_cost_add = -100;
+        m["turks"].rate["gold"] = 1.25;
+        m["mayans"].start_food = -50;
+        m["mayans"].start_villagers_add = 1;
+        m["koreans"].rate["stone"] = 1.2;
+        m["koreans"].villager_los_add = 3;
+        m["slavs"].rate["farm"] = 1.23;
+        m["ethiopians"].age_reward[0] = m["ethiopians"].age_reward[2] = 100;
+        for (int age = 0; age < 4; ++age) m["berbers"].villager_speed_mul[age] = age == 0 ? 1.05 : 1.1;
+        m["dravidians"].age_reward[1] = 200;
+        m["dravidians"].fishing_ship_carry_add = 15;
+        CivInfo& romans = m["romans"];
+        romans.construction_rate_mul = 1.05;
+        for (const char* kind : {"wood", "gold", "stone", "berries", "sheep", "boar", "deer", "fish"})
+            romans.rate[kind] = 1.05;
+        romans.rate["farm"] = 1.05 * 1.0381;
+        m["muisca"].age_gold_cost_mul = 0.5;
+        m["italians"].age_cost_mul = 0.85;
+        m["italians"].fishing_ship_wood_cost_mul = 0.85;
+        m["byzantines"].imperial_age_cost_mul = 0.67;
+        m["bulgarians"].tc_stone_cost_mul = 0.5;
+        m["incas"].house_pop_add = 5;
+        m["incas"].tc_stone_cost_mul = 0.85;
+        m["sicilians"].start_stone = 100;
+        m["sicilians"].construction_time_mul = {{"town_center", 0.5}, {"castle", 0.66667}};
+        CivInfo& tupi = m["tupi"];
+        tupi.start_food = tupi.start_wood = tupi.start_gold = tupi.start_stone = 25;
         return m;
     }();
     return t;

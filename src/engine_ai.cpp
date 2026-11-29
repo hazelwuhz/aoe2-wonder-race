@@ -644,10 +644,13 @@ void Simulation::advance_construction(double dt) {
         if (active.empty()) continue;
         if (building->progress <= 0) clear_footprint(*building);
         double build_time = building_mechanics(mechanics, building->kind)["build_time"].n;
+        const CivInfo& civ = civ_info(building->owner);
+        auto duration = civ.construction_time_mul.find(building->kind);
+        if (duration != civ.construction_time_mul.end()) build_time *= duration->second;
         double n_build = static_cast<double>(active.size());
         if (v17_walk) n_build = std::min(n_build, static_cast<double>(build_spots(*building)));  // v17: one ring of builders
         double work_rate = (n_build + 2) / (3 * build_time);
-        work_rate *= civ_info(building->owner).construction_rate_mul;
+        work_rate *= civ.construction_rate_mul;
         building->progress = std::min(1.0, building->progress + work_rate * dt);
         if (!building->complete()) continue;
         building->hp = building_mechanics(mechanics, building->kind)["hp"].n;
@@ -708,7 +711,7 @@ void Simulation::rot_resources(double dt) {
 
 std::vector<std::tuple<double, double, double>> Simulation::los_sources(int pid) const {
     std::vector<std::tuple<double, double, double>> src;
-    double vlos = mechanics["villager"]["los"].n;
+    double vlos = mechanics["villager"]["los"].n + civ_info(pid).villager_los_add;
     for (int id : villagers.order) {
         const Villager* v = villagers.get(id);
         if (v && v->owner == pid && v->mode != VMode::Garrison) src.emplace_back(v->position.x, v->position.y, vlos);

@@ -102,7 +102,7 @@ static bool market_if_ready(Simulation& sim, int player, const std::string& reso
     if (it != sim.market_price.end() && clicks >= 1) {
         const Json& spec = sim.mechanics["extensions"]["market_trade"];
         const Player& p = sim.players[player];
-        double price = spec["buy_multiplier"].n * it->second;
+        double price = sim.market_multiplier(player, true) * it->second;
         if (side == "buy" && p.stock[(int)Resource::Gold] + 1e-9 < price) return false;
         if (side == "sell" && p.stock[(int)resource_from(resource)] + 1e-9 < spec["lot"].n) return false;
         double gold_keep = std::max(t_market_gold, t_floor[(int)Resource::Gold]);
@@ -111,6 +111,11 @@ static bool market_if_ready(Simulation& sim, int player, const std::string& reso
         if (side == "sell" && t_floor[r] > 0 && p.stock[r] - spec["lot"].n < t_floor[r] - 1e-9) return false;
     }
     return sim.market_exchange(player, resource, side, clicks);
+}
+
+static Json age_reserve_cost(const Simulation& sim, const std::string& name, int player) {
+    if (sim.civ_info(player).has_special_age_cost()) return sim.research_cost(name, player);
+    return sim.mechanics["research"][name]["cost"];
 }
 
 static std::string next_age_building(Policy& pol, Simulation& sim);
@@ -3243,7 +3248,7 @@ void Policy::goal_need(Simulation& sim, double need[4]) {
     const Json& research = sim.mechanics["research"];
     const char* next = p.age == "dark" ? "feudal_age" : p.age == "feudal" ? "castle_age" : p.age == "castle" ? "imperial_age" : nullptr;
     if (next && research.has(next)) {
-        for (auto& kv : research[next]["cost"].o) need[(int)resource_from(kv.first)] = kv.second.n;
+        for (auto& kv : age_reserve_cost(sim, next, player).o) need[(int)resource_from(kv.first)] = kv.second.n;
     } else if (p.age == "imperial" && !wonder_started) {
         for (auto& kv : sim.mechanics["buildings"]["wonder"]["cost"].o) need[(int)resource_from(kv.first)] = kv.second.n;
     }
@@ -3261,7 +3266,8 @@ double Policy::missing_buy_cost(Simulation& sim, const double target[4]) {
         auto it = sim.market_price.find(names[r]);
         if (it == sim.market_price.end()) continue;
         int lots = static_cast<int>(std::ceil((target[r] - p.stock[r]) / spec["lot"].n - 1e-9));
-        for (int k = 0; k < lots; ++k) gold += spec["buy_multiplier"].n * std::min(spec["ceiling"].n, it->second + k * spec["step"].n);
+        for (int k = 0; k < lots; ++k)
+            gold += sim.market_multiplier(player, true) * std::min(spec["ceiling"].n, it->second + k * spec["step"].n);
     }
     return gold;
 }
@@ -3294,7 +3300,7 @@ void Policy::need_market(Simulation& sim) {
     const int buy_order[] = {short_on_building_wood ? 1 : 3, short_on_building_wood ? 3 : 1};
     for (int r : buy_order) {
         if (!unreachable_[r] || p.stock[r] >= target[r]) continue;
-        double price = spec["buy_multiplier"].n * sim.market_price[names[r]];
+        double price = sim.market_multiplier(player, true) * sim.market_price[names[r]];
         const double research_gold = r == 1 && short_on_building_wood ? 0 : need[2];
         if (p.stock[2] - price >= research_gold - 1e-9 && sim.market_exchange(player, names[r], "buy", 1)) {
             ++v16_buys;
@@ -4277,13 +4283,13 @@ void Policy::set_floors(Simulation& sim) {
         for (auto& it : p.queue)
             if (it.kind == next) queued = true;
         if (rank > 3 - age_bank && !queued && static_cast<int>(vils(sim).size()) >= quota && sim.age_requirements_met(next, player))
-            for (auto& kv : research[next]["cost"].o) {
+            for (auto& kv : age_reserve_cost(sim, next, player).o) {
                 int r = (int)resource_from(kv.first);
                 t_floor[r] = std::max(t_floor[r], kv.second.n);
             }
     }
     if (market_gold_floor) {
-        if (next && research.has(next)) t_market_gold = research[next]["cost"].num("gold");
+        if (next && research.has(next)) t_market_gold = age_reserve_cost(sim, next, player).num("gold");
         else if (p.age == "imperial" && !wonder_started) t_market_gold = sim.mechanics["buildings"]["wonder"]["cost"].num("gold");
     }
 }

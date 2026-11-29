@@ -4098,6 +4098,65 @@ static int test_civ_timing(const std::string& mechanics) {
     return 0;
 }
 
+static int test_civ_economy(const std::string& mechanics) {
+    auto make_sim = [&](const std::string& civ) {
+        Simulation sim(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
+        sim.civ_v10 = true;
+        sim.players[1].civ = civ;
+        return sim;
+    };
+    auto near = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+    Simulation saracens = make_sim("saracens");
+    Building market;
+    market.id = saracens.next_entity_id++;
+    market.kind = "market";
+    market.position = {10, 10};
+    saracens.world.buildings.set(market.id, market);
+    const double base_market = saracens.mechanics["buildings"]["market"]["cost"].num("wood");
+    const double base_rate = saracens.market_price.at("wood");
+    saracens.players[1].stock[2] = 200;
+    if (!near(saracens.building_cost("market", 1).num("wood"), base_market - 100) ||
+        !saracens.market_exchange(1, "wood", "buy") ||
+        !near(saracens.players[1].stock[2], 200 - 1.05 * base_rate)) {
+        std::cerr << "civ economy: Saracen Market price or trade debit\n";
+        return 1;
+    }
+    Simulation teutons = make_sim("teutons");
+    const auto& buildings = teutons.mechanics["buildings"];
+    if (!near(teutons.building_cost("farm", 1).num("wood"), std::round(buildings["farm"]["cost"].num("wood") * 0.6)) ||
+        !near(teutons.building_cost("mill", 1).num("wood"), buildings["mill"]["cost"].num("wood"))) {
+        std::cerr << "civ economy: Teuton discount applies to farms only\n";
+        return 1;
+    }
+    Simulation muisca = make_sim("muisca");
+    const auto& base_age = muisca.mechanics["research"]["castle_age"]["cost"];
+    const auto cost = muisca.research_cost("castle_age", 1);
+    if (!near(cost.num("gold"), std::round(base_age.num("gold") * 0.5)) ||
+        !near(cost.num("food"), base_age.num("food"))) {
+        std::cerr << "civ economy: Muisca age discount applies to gold only\n";
+        return 1;
+    }
+    Simulation persians = make_sim("persians");
+    persians.players[1].age = "castle";
+    persians.players[1].queue.push_back({"villager", 10});
+    persians.step();
+    if (!near(persians.players[1].queue.front().remaining, 10 - 0.5 * 1.15)) {
+        std::cerr << "civ economy: Persian Castle Age Town Center work rate\n";
+        return 1;
+    }
+    Simulation ethiopians = make_sim("ethiopians");
+    auto& p = ethiopians.players[1];
+    const double food = p.stock[0], gold = p.stock[2];
+    p.queue.push_back({"feudal_age", 0.5});
+    ethiopians.step();
+    if (p.age != "feudal" || !near(p.stock[0], food + 100) || !near(p.stock[2], gold + 100)) {
+        std::cerr << "civ economy: Ethiopian stock award on advancing an age\n";
+        return 1;
+    }
+    std::cout << "Civilization building, market, age and training economy checks passed\n";
+    return 0;
+}
+
 static int test_town_center_queues(const std::string& mechanics) {
     Simulation sim(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
     Player& player = sim.players[1];
@@ -5791,6 +5850,7 @@ int main(int argc, char** argv) {
     if (cmd == "opening-scout" && argc == 3) return test_opening_scout_sweep(argv[2]);
     if (cmd == "action-scores" && argc == 3) return test_action_scores(argv[2]);
     if (cmd == "civ-timing" && argc == 3) return test_civ_timing(argv[2]);
+    if (cmd == "civ-economy" && argc == 3) return test_civ_economy(argv[2]);
     if (cmd == "town-queues" && argc == 3) return test_town_center_queues(argv[2]);
     if (cmd == "wood-known" && argc == 3) return test_known_wood(argv[2]);
     if (cmd == "site-known" && argc == 3) return test_known_site_resources(argv[2]);

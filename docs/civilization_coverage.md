@@ -1,0 +1,68 @@
+# Wonder Race civilization coverage
+
+The standard roster is 56 playable civilizations in the installed base data
+index, plus the simulator's generic control. The six Antiquity civilizations
+use a different ruleset. The original nine playable civilizations and generic
+remain available under the legacy settings. A selectable profile can include
+only a subset of that civilization's economic bonuses.
+
+## Verified effects in this patch
+
+The data source is the standard-mode `empires2_x2_p1.dat` in the installed
+game, format `VER 8.9`, SHA-256
+`d0aefd92428e2215d6f4d9b1d544901e6f171e19183f9e0b88218de5153a337f`.
+The numbers below were cross-checked by reading the named civilization
+tech-tree and team-bonus effects or the civilization-specific technologies
+with `genieutils-py==0.1.2`. Numeric technology IDs are DAT indices, not the
+simulator's macro action IDs. The simulator rounds modified stock costs to
+whole units, as it does for historical civilization discounts.
+
+| Civilization | Simulator effects implemented here | DAT evidence |
+|---|---|---|
+| Teutons | Farms cost 60% of normal | Technology 314 |
+| Japanese | Three gathering camps half price, fishing ship work rate 1.05/1.10/1.15/1.20 by age | Technologies 306, 340, 422–424 |
+| Byzantines | Imperial research costs 67% of normal | Byzantines Tech Tree |
+| Persians | Start with 50 extra food and wood, Town Center and dock work 5/10/15/20% faster by age | Technologies 223, 409 |
+| Saracens | Market costs 100 less wood, market fee 5% under the simulator's existing pricing model | Technology 355 |
+| Turks | Gold miners work 25% faster | Technology 300 |
+| Mayans | One extra villager and 50 less starting food | Technologies 227, 554 |
+| Koreans | Stone miners work 20% faster, villagers see three tiles farther | Koreans Tech Tree and Team Bonus |
+| Italians | Age-ups and fishing ships cost 85% of normal | Italians Tech Tree |
+| Incas | Houses hold five additional population and Town Centers cost 85% of their usual stone | Technologies 158, 495 |
+| Slavs | Farmers work 23% faster | Slavs Tech Tree |
+| Ethiopians | Each age-up grants 100 food and 100 gold | Technologies 587–589 |
+| Berbers | Villagers move 5% faster in Dark Age and 10% faster afterward | Technologies 584, 600 |
+| Bulgarians | Town Centers require half their normal stone | Technology 694 |
+| Sicilians | 100 extra starting stone, Town Center and castle construction durations 0.5× and 0.66667× | Technologies 228, 770 |
+| Dravidians | 200 wood per age-up, fishing ships carry 15 more food | Technologies 844, 851–853 |
+| Romans | Villager construction and gathering 5% faster, with an additional farmer work-rate factor | Technology 887 |
+| Muisca | Half the usual gold cost to age up | Technology 1367 |
+| Tupi | 25 more of each starting resource | Technology 1394 |
+
+For Spanish and Malay timing, use `tools/read_civ_timing.py`. Run
+the effect inspector to reproduce a specific DAT lookup from the table. For
+example, with the pinned Python reader installed:
+
+```sh
+python3 tools/read_civ_effect.py /path/to/empires2_x2_p1.dat --civilization Saracens --technology 355
+```
+
+Run
+`tools/check_civ_coverage.py /path/to/civilizations.json --engine build-local/aoe2sim`
+to enumerate the unimplemented standard IDs against the local install. That
+check measures roster coverage. It cannot establish economic parity for a
+selectable profile.
+
+## Remaining work
+
+- Complete economic coverage within the selectable profiles. Examples include
+  Mayan resource longevity, Saracen transport bonuses, and Byzantine free
+  scouting technology.
+- Add poolable engine rules for the remaining profiles. Examples include
+  age-gated free villagers and upgrades, earlier production buildings,
+  secondary resource income, movable drop-off points, herdable garrisoning,
+  and civilization-specific economy buildings.
+- Run same-start comparisons on land and water using versioned manifests.
+  Compare unchanged scripted openings first, then compare independently tuned
+  openings on untouched starts. Record the game-data revision, each profile's
+  modeled effects, the scenario cache and all timeout counts.
