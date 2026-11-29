@@ -32,6 +32,7 @@ whole units, as it does for historical civilization discounts.
 | Incas | Houses hold five additional population and Town Centers cost 85% of their usual stone | Technologies 158, 495 |
 | Slavs | Farmers work 23% faster | Slavs Tech Tree |
 | Ethiopians | Each age-up grants 100 food and 100 gold | Technologies 587–589 |
+| Malay | Completed Docks see six tiles farther | Malay Team Bonus |
 | Berbers | Villagers move 5% faster in Dark Age and 10% faster afterward; fishing and transport ships move 10% faster | Technologies 584, 585, 600 |
 | Bulgarians | Town Centers require half their normal stone | Technology 694 |
 | Sicilians | 100 extra starting stone, Town Center and castle construction durations 0.5× and 0.66667× | Technologies 228, 770 |
@@ -66,6 +67,8 @@ benchmark action set.
 The Italian discount also covers other research in the DAT. Fishing Lines and
 Gillnets are the discounted Dock or University technologies this benchmark
 currently offers.
+The simulator covers Malay age-up timing and Dock sight. Fish traps and
+upgraded coastal buildings are outside the current benchmark action set.
 
 ## Remaining work
 

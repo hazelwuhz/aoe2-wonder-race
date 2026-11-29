@@ -351,6 +351,7 @@ struct CivInfo {
     std::unordered_map<std::string, double> tech_cost_mul;  // additional factors for named research
     int tc_pop = -1;                  // Town Center population space (-1: the mechanics value, 5)
     double tc_los_add = 0;            // Town Center line of sight
+    double dock_los_add = 0;          // Dock line of sight
     double farm_food_mul = 1;         // food in a new or reseeded farm (Chinese team bonus, applies to self)
     double hunt_carry_add = 0;        // boar and deer carry
     double shore_fish_carry_add = 0;  // food carried by villagers gathering shore fish
@@ -472,6 +473,7 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         // Verified from the base DE data by tools/read_civ_timing.py.
         m["spanish"].construction_rate_mul = 1.3;
         m["malay"].age_research_time_mul = 0.60241;
+        m["malay"].dock_los_add = 6;
         // Scalar effects verified against the standard VER 8.9 DAT. Effect IDs
         // and uncovered mechanics are tracked in docs/civilization_coverage.md.
         m["teutons"].building_wood_cost_mul["farm"] = 0.6;

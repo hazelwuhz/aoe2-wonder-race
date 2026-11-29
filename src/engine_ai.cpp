@@ -713,7 +713,8 @@ void Simulation::rot_resources(double dt) {
 
 std::vector<std::tuple<double, double, double>> Simulation::los_sources(int pid) const {
     std::vector<std::tuple<double, double, double>> src;
-    double vlos = mechanics["villager"]["los"].n + civ_info(pid).villager_los_add;
+    const CivInfo& civ = civ_info(pid);
+    double vlos = mechanics["villager"]["los"].n + civ.villager_los_add;
     for (int id : villagers.order) {
         const Villager* v = villagers.get(id);
         if (v && v->owner == pid && v->mode != VMode::Garrison) src.emplace_back(v->position.x, v->position.y, vlos);
@@ -733,7 +734,8 @@ std::vector<std::tuple<double, double, double>> Simulation::los_sources(int pid)
         if (b && b->owner == pid && b->complete()) {
             Point c = b->center();
             double los = building_mechanics(mechanics, b->kind)["los"].n;
-            if (b->kind == "town_center") los += civ_info(pid).tc_los_add;  // v10 Chinese +7
+            if (b->kind == "town_center") los += civ.tc_los_add;
+            if (b->kind == "dock") los += civ.dock_los_add;
             src.emplace_back(c.x, c.y, los);
         }
     }

@@ -4303,6 +4303,38 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: Italian dock research failed to spend its discounted price\n";
         return 1;
     }
+    Simulation coastal(7000, 0.5, 96, 2, "none", 0, true, false, mechanics);
+    coastal.civ_v10 = true;
+    coastal.players[1].civ = "malay";
+    coastal.players[2].civ = "generic";
+    coastal.world.buildings = {};
+    coastal.villagers = {};
+    coastal.units = {};
+    for (int owner : {1, 2}) {
+        Building observer = dock;
+        observer.id = coastal.next_entity_id++;
+        observer.owner = owner;
+        observer.position = {20, 25.0 * owner};
+        coastal.world.buildings.set(observer.id, observer);
+    }
+    Building foundation = dock;
+    foundation.id = coastal.next_entity_id++;
+    foundation.position = {65, 25};
+    foundation.progress = 0.5;
+    coastal.world.buildings.set(foundation.id, foundation);
+    coastal.world.invalidate();
+    coastal.run_until(2, [](Simulation&) {});
+    const double dock_los = coastal.mechanics["buildings"]["dock"]["los"].n;
+    const auto& malay_fog = coastal.players[1].fog;
+    const auto& control_fog = coastal.players[2].fog;
+    if (!malay_fog.is_visible({20 + dock_los + 5, 25}) ||
+        malay_fog.is_visible({20 + dock_los + 7, 25}) ||
+        !control_fog.is_visible({20 + dock_los - 1, 50}) ||
+        control_fog.is_visible({20 + dock_los + 1, 50}) ||
+        malay_fog.is_visible(foundation.position)) {
+        std::cerr << "civ economy: only the completed Malay Dock should gain six tiles of sight\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }
