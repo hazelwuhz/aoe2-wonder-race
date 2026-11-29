@@ -171,6 +171,7 @@ static void usage() {
     std::cerr << "         score the start sheet once on --map. They do not run the search iterations\n";
     std::cerr << "       ac --episodes N plays that many games (default 4)\n";
     std::cerr << "       mapcheck --map name prints the named-map fingerprint\n";
+    std::cerr << "       civ-list [--legacy 0|1] lists supported civilization IDs\n";
     std::cerr << "       transfer --method random|hill|cem|spsa|reinforce --split A|B|all [--train m@s,..] [--test m@s,..]\n";
     std::cerr << "                --coords all|micro|macro --budget N --threads T --out FILE.json  (fit on train, play test)\n";
     std::cerr << "       playtasks --split A|B|all [--vector FILE] [--civ NAME] --out FILE.json  (one vector on tasks)\n";
@@ -1633,6 +1634,20 @@ int main(int argc, char** argv) {
     std::string cmd = argv[1];
     // rl_train has its own arg parser; dispatch before the main parser touches argv
     if (cmd == "rl_train") return run_rl_train(argc, argv);
+    if (cmd == "civ-list") {
+        if (argc != 2 &&
+            (argc != 4 || std::string(argv[2]) != "--legacy" ||
+             (std::string(argv[3]) != "0" && std::string(argv[3]) != "1"))) {
+            usage();
+            return 2;
+        }
+        const auto& table = argc == 4 && std::string(argv[3]) == "1" ? civ_table_legacy() : civ_table();
+        std::vector<std::string> names;
+        for (const auto& record : table) names.push_back(record.first);
+        std::sort(names.begin(), names.end());
+        for (const std::string& name : names) std::cout << name << '\n';
+        return 0;
+    }
     int seed = 7000;
     double seconds = (cmd == "wonder" || cmd == "pg" || cmd == "rl") ? 3600 : 300, tick = 0.5;
     int legacy = (cmd == "prior" || cmd == "wonder") ? 1 : 0;

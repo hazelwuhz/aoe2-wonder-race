@@ -42,6 +42,27 @@ AOE2SIM="$PWD/build-local/aoe2sim" tools/parity.sh 7000
 
 Mechanics are read from `aoe2_revised/data/mechanics.json` (parsed in-tree; no nlohmann dependency). CPython `random.Random` is implemented directly: `random()` is MT19937 `genrand_res53`, and `math.hypot` is CPython's fma-based `vector_norm`.
 
+## Paired civilization experiments
+
+`aoe2sim civ-list` prints the civilization IDs supported by the built engine. Use
+`tools/make_civ_split.py` to create a new manifest with every selected civilization
+on the same map and seed starts within each partition:
+
+```bash
+python3 tools/make_civ_split.py --engine build-local/aoe2sim \
+  --split results_v11/split_real.json --train-civs generic,britons \
+  --test-civs chinese,khmer --out split_civ_transfer.json
+```
+
+Pass the generated manifest to `analysis/search_v11.py` through `AOE_SPLIT`. The
+source split must use one row per map and seed, and an optional screen must be a
+subset of train. The tool preserves the source layout selection and rejects
+shared map/seed starts across partitions. It records the source and engine hashes,
+civilization rules and explicit civilization lists. Use the same list in both partitions for a sensitivity
+study or disjoint lists for civilization transfer. Choose source layouts that
+match the intended map generalization question. For legacy civilization rules,
+select the roster using `--legacy` and set `AOE_CIV_LEGACY=1` when running the games.
+
 ## Intentionally left in Python
 
 These do not change simulation outcomes and are not ported:
