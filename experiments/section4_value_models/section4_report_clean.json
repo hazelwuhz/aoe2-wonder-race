@@ -1,0 +1,217 @@
+{
+  "part1_training_metric_predictiveness": {
+    "n_policies": 50,
+    "rankings": [
+      {
+        "metric": "2h Wonder speed (-time)",
+        "col": "train_neg_wonder_2h",
+        "spearman_heldout_comp_rate": 0.815,
+        "spearman_heldout_speed": 0.791,
+        "top5_heldout_comp_rate": 0.85,
+        "top5_heldout_cens_mean_min": 89.1
+      },
+      {
+        "metric": "2h Engine fitness",
+        "col": "train_fitness_2h",
+        "spearman_heldout_comp_rate": 0.776,
+        "spearman_heldout_speed": 0.762,
+        "top5_heldout_comp_rate": 0.85,
+        "top5_heldout_cens_mean_min": 89.1
+      },
+      {
+        "metric": "2h Time-discounted Promisory reward",
+        "col": "train_promisory_timed_2h",
+        "spearman_heldout_comp_rate": 0.741,
+        "spearman_heldout_speed": 0.714,
+        "top5_heldout_comp_rate": 0.85,
+        "top5_heldout_cens_mean_min": 89.1
+      },
+      {
+        "metric": "1h Age milestones reached (0-4)",
+        "col": "train_age_stage_1h",
+        "spearman_heldout_comp_rate": 0.629,
+        "spearman_heldout_speed": 0.616,
+        "top5_heldout_comp_rate": 0.85,
+        "top5_heldout_cens_mean_min": 84.5
+      },
+      {
+        "metric": "1h Promisory milestone reward",
+        "col": "train_promisory_1h",
+        "spearman_heldout_comp_rate": 0.629,
+        "spearman_heldout_speed": 0.616,
+        "top5_heldout_comp_rate": 0.85,
+        "top5_heldout_cens_mean_min": 84.5
+      },
+      {
+        "metric": "Section 4 CV Logistic P(>=50% held-out, 1h feats)",
+        "col": "sec4_cv_prob_1h",
+        "spearman_heldout_comp_rate": 0.565,
+        "spearman_heldout_speed": 0.555,
+        "top5_heldout_comp_rate": 0.65,
+        "top5_heldout_cens_mean_min": 97.2
+      },
+      {
+        "metric": "1h Castle Age speed (-time)",
+        "col": "train_neg_castle_1h",
+        "spearman_heldout_comp_rate": 0.559,
+        "spearman_heldout_speed": 0.531,
+        "top5_heldout_comp_rate": 0.5,
+        "top5_heldout_cens_mean_min": 100.6
+      },
+      {
+        "metric": "1h Time-discounted Promisory reward",
+        "col": "train_promisory_timed_1h",
+        "spearman_heldout_comp_rate": 0.536,
+        "spearman_heldout_speed": 0.514,
+        "top5_heldout_comp_rate": 0.65,
+        "top5_heldout_cens_mean_min": 98.5
+      },
+      {
+        "metric": "Villager count",
+        "col": "train_villagers",
+        "spearman_heldout_comp_rate": 0.538,
+        "spearman_heldout_speed": 0.514,
+        "top5_heldout_comp_rate": 0.4,
+        "top5_heldout_cens_mean_min": 110.6
+      },
+      {
+        "metric": "1h Imperial Age speed (-time)",
+        "col": "train_neg_imperial_1h",
+        "spearman_heldout_comp_rate": 0.504,
+        "spearman_heldout_speed": 0.505,
+        "top5_heldout_comp_rate": 0.65,
+        "top5_heldout_cens_mean_min": 96.7
+      },
+      {
+        "metric": "1h Wonder completion indicator",
+        "col": "train_wonder_1h",
+        "spearman_heldout_comp_rate": 0.132,
+        "spearman_heldout_speed": 0.223,
+        "top5_heldout_comp_rate": 0.4,
+        "top5_heldout_cens_mean_min": 106.4
+      },
+      {
+        "metric": "1h Feudal Age speed (-time)",
+        "col": "train_neg_feudal_1h",
+        "spearman_heldout_comp_rate": 0.032,
+        "spearman_heldout_speed": 0.04,
+        "top5_heldout_comp_rate": 0.25,
+        "top5_heldout_cens_mean_min": 110.0
+      }
+    ]
+  },
+  "part2_snapshot_value_models": {
+    "n_games": 480,
+    "n_snapshots": 3904,
+    "n_unique_maps": 13,
+    "wonder_completion_rate": 0.5521,
+    "classification_map_cv": {
+      "LogisticRegression": {
+        "map_cv_roc_auc": 0.7489,
+        "map_cv_accuracy": 0.6831,
+        "map_cv_brier": 0.1992
+      },
+      "RandomForest": {
+        "map_cv_roc_auc": 0.828,
+        "map_cv_accuracy": 0.7754,
+        "map_cv_brier": 0.1636
+      },
+      "GradientBoosting": {
+        "map_cv_roc_auc": 0.8148,
+        "map_cv_accuracy": 0.7679,
+        "map_cv_brier": 0.1686
+      }
+    },
+    "best_classifier": "RandomForest",
+    "regression_conditional_map_cv": {
+      "Ridge": {
+        "map_cv_mae_min": 13.68,
+        "map_cv_r2": 0.4239
+      },
+      "RandomForest": {
+        "map_cv_mae_min": 13.31,
+        "map_cv_r2": 0.4296
+      },
+      "GradientBoosting": {
+        "map_cv_mae_min": 13.35,
+        "map_cv_r2": 0.4088
+      }
+    },
+    "logistic_std_coefs": {
+      "t": -1.836,
+      "age": 0.28,
+      "villagers": 0.164,
+      "log_food_gath": 0.295,
+      "log_wood_gath": 0.669,
+      "log_gold_gath": 0.247,
+      "log_stone_gath": 0.055,
+      "log_stock_total": 0.096,
+      "explored": -0.03,
+      "tc_idle": 0.869,
+      "walked_per_vill": -0.608,
+      "idle_per_vill": -0.65,
+      "n_techs": -0.001,
+      "n_farms": 0.007,
+      "n_tcs": -0.439
+    },
+    "top_permutation_importances_auc": [
+      [
+        "walked_per_vill",
+        0.0697
+      ],
+      [
+        "log_food_gath",
+        0.0267
+      ],
+      [
+        "villagers",
+        0.0261
+      ],
+      [
+        "n_farms",
+        0.0255
+      ],
+      [
+        "idle_per_vill",
+        0.0177
+      ],
+      [
+        "tc_idle",
+        0.0166
+      ],
+      [
+        "explored",
+        0.0142
+      ],
+      [
+        "log_wood_gath",
+        0.012
+      ],
+      [
+        "log_stone_gath",
+        0.012
+      ],
+      [
+        "log_stock_total",
+        0.0116
+      ]
+    ],
+    "vif": {
+      "t": 23.59,
+      "age": 17.44,
+      "villagers": 5.25,
+      "log_food_gath": 5.0,
+      "log_wood_gath": 4.03,
+      "log_gold_gath": 3.63,
+      "log_stone_gath": 3.28,
+      "log_stock_total": 3.65,
+      "explored": 2.08,
+      "tc_idle": 9.54,
+      "walked_per_vill": 11.24,
+      "idle_per_vill": 2.58,
+      "n_techs": 18.85,
+      "n_farms": 2.24,
+      "n_tcs": 2.86
+    }
+  }
+}
