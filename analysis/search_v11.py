@@ -561,7 +561,14 @@ def run_search(a):
         else:
             raise ValueError(a.cmd)
         progress = budget_used()
-        while marks and progress >= marks[0] - 1e-9:
+        if a.train_cpu_budget is not None and marks and progress >= marks[0] - 1e-9:
+            marks = [mark for mark in marks if mark > progress + 1e-9]
+            if progress < budget - 1e-9:
+                extra = {"generation": gen, "accepted": accepted, "train_process_cpu_s": progress}
+                if val_games:
+                    extra["best_val"] = best_val
+                checkpoint(eng, s, deployed(), f"{eng.train_games} games", curve, extra)
+        while a.train_cpu_budget is None and marks and progress >= marks[0] - 1e-9:
             marks.pop(0)
             extra = {"generation": gen, "accepted": accepted, **({"best_val": best_val} if val_games else {})}
             checkpoint(eng, s, deployed(), f"{eng.train_games} games", curve, extra)
