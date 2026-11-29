@@ -151,7 +151,9 @@ void Simulation::gather(Villager& villager, double dt) {
     double base_carry = mechanics["villager"]["carry"][node->kind].n;
     // v10: as in the game data, civ carry bonuses are added to the unit first and Wheelbarrow then
     // multiplies (Aztecs 10+3 -> 16.5). v9: base x Wheelbarrow, then + bonus (15.5).
-    double carry = civ_v10 ? (base_carry + player.carry_bonus + (hunt ? civ.hunt_carry_add : 0)) * player.carry_multiplier
+    double task_carry_add = hunt ? civ.hunt_carry_add : 0;
+    if (node->kind == "fish") task_carry_add = civ.shore_fish_carry_add;
+    double carry = civ_v10 ? (base_carry + player.carry_bonus + task_carry_add) * player.carry_multiplier
                            : base_carry * player.carry_multiplier + player.carry_bonus;
     double rate = mechanics["villager"]["work_rate"][node->kind].n;
     auto it = player.rate_multiplier.find(node->kind);

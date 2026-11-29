@@ -4153,6 +4153,38 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: Ethiopian stock award on advancing an age\n";
         return 1;
     }
+    auto trip_load = [&](Simulation& sim, const std::string& kind) {
+        ResourceNode node;
+        node.id = sim.next_entity_id++;
+        node.kind = kind;
+        node.position = {10, 10};
+        node.amount = 1000;
+        sim.world.resources.set(node.id, node);
+        Villager villager;
+        villager.id = sim.next_entity_id++;
+        villager.owner = 1;
+        villager.position = {9, 10};
+        villager.target_id = node.id;
+        villager.mode = VMode::Gather;
+        sim.villagers.set(villager.id, villager);
+        sim.players[1].carry_multiplier = 1.1;
+        for (int tick = 0; tick < 200; ++tick) {
+            sim.step();
+            const Villager* worker = sim.villagers.get(villager.id);
+            if (!worker) return -1.0;
+            if (worker->mode != VMode::Gather) return worker->carried_amount;
+        }
+        return -1.0;
+    };
+    Simulation generic = make_sim("generic");
+    Simulation dravidians = make_sim("dravidians");
+    const double base_fish = generic.mechanics["villager"]["carry"]["fish"].n;
+    if (!near(trip_load(generic, "fish"), base_fish * 1.1) ||
+        !near(trip_load(dravidians, "fish"), (base_fish + 15) * 1.1) ||
+        !near(trip_load(dravidians, "berries"), trip_load(generic, "berries"))) {
+        std::cerr << "civ economy: Dravidian shore-fish carry adds 15 before scaling and leaves forage unchanged\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }

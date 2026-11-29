@@ -352,6 +352,7 @@ struct CivInfo {
     double tc_los_add = 0;            // Town Center line of sight
     double farm_food_mul = 1;         // food in a new or reseeded farm (Chinese team bonus, applies to self)
     double hunt_carry_add = 0;        // boar and deer carry
+    double shore_fish_carry_add = 0;  // food carried by villagers gathering shore fish
     double hunt_yield_mul = 1;        // food credited per unit taken from boar or deer (Goths: animals last longer)
     int imperial_pop_add = 0;         // population ceiling in Imperial Age
     double tc_wood_mul_castle = 1;    // Town Center wood cost from Castle Age on
@@ -488,6 +489,7 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         for (int age = 0; age < 4; ++age) m["berbers"].villager_speed_mul[age] = age == 0 ? 1.05 : 1.1;
         m["dravidians"].age_reward[1] = 200;
         m["dravidians"].fishing_ship_carry_add = 15;
+        m["dravidians"].shore_fish_carry_add = 15;
         CivInfo& romans = m["romans"];
         romans.construction_rate_mul = 1.05;
         for (const char* kind : {"wood", "gold", "stone", "berries", "sheep", "boar", "deer", "fish"})

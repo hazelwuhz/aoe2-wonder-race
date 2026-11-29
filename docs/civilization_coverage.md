@@ -34,7 +34,7 @@ whole units, as it does for historical civilization discounts.
 | Berbers | Villagers move 5% faster in Dark Age and 10% faster afterward | Technologies 584, 600 |
 | Bulgarians | Town Centers require half their normal stone | Technology 694 |
 | Sicilians | 100 extra starting stone, Town Center and castle construction durations 0.5× and 0.66667× | Technologies 228, 770 |
-| Dravidians | 200 wood per age-up, fishing ships carry 15 more food | Technologies 844, 851–853 |
+| Dravidians | 200 wood per age-up; fishing ships and villagers gathering shore fish carry 15 more food | Technologies 844, 851–853 |
 | Romans | Villager construction and gathering 5% faster, with an additional farmer work-rate factor | Technology 887 |
 | Muisca | Half the usual gold cost to age up | Technology 1367 |
 | Tupi | 25 more of each starting resource | Technology 1394 |
@@ -52,6 +52,11 @@ Run
 to enumerate the unimplemented standard IDs against the local install. That
 check measures roster coverage. It cannot establish economic parity for a
 selectable profile.
+
+Ethiopian and Dravidian stock rewards apply to age advancements during the
+match. The benchmark starts in Dark Age and does not model separate rewards
+for later-age starts. The Ethiopian outpost line-of-sight team bonus and
+Dravidian military-unit discounts fall outside the benchmark action set.
 
 ## Remaining work
 
