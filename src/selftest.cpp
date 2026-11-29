@@ -622,6 +622,45 @@ static int test_transport_start_settlement(const std::string& mechanics) {
     return 0;
 }
 
+static int test_abandoned_first_town_center(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
+    sim.world.buildings = {};
+    sim.world.resources = {};
+    sim.units = {};
+    for (int y = 0; y < sim.world.height; ++y)
+        for (int x = 0; x < sim.world.width; ++x)
+            sim.world.water[y * sim.world.width + x] = x >= 44 && x <= 48;
+    for (int id : sim.villagers.order) sim.villagers.get(id)->position = {49, 40};
+    Building foundation;
+    foundation.id = sim.next_entity_id++;
+    foundation.kind = "town_center";
+    foundation.owner = 1;
+    foundation.position = {37, 38};
+    foundation.width = foundation.height = 4;
+    foundation.progress = 0.01;
+    sim.world.buildings.set(foundation.id, foundation);
+    sim.world.invalidate();
+
+    Unit ship;
+    ship.id = sim.next_entity_id++;
+    ship.kind = "transport_ship";
+    ship.owner = 1;
+    ship.position = {48, 40};
+    sim.units.set(ship.id, ship);
+    if (sim.can_reach_building({49, 40}, foundation)) return 1;
+
+    Policy policy = Policy::boom_rule();
+    policy.initialized = true;
+    sim.run_until(240, [&](Simulation& state) { policy.update(state); }, true);
+    const auto* recovered = sim.world.buildings.get(foundation.id);
+    if (!sim.commands["transport:unload"][1] ||
+        !recovered || !recovered->complete()) {
+        std::cerr << "Expected the transport to return builders to the original foundation\n";
+        return 1;
+    }
+    return 0;
+}
+
 static int test_scout_target_under_fog_legacy(const std::string& mechanics, bool legacy);
 static int test_water_scout_under_fog_legacy(const std::string& mechanics, bool legacy);
 
@@ -5608,6 +5647,7 @@ int main(int argc, char** argv) {
     if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
+    if (cmd == "abandoned-first-town-center" && argc == 3) return test_abandoned_first_town_center(argv[2]);
     if (cmd == "transport-herdables" && argc == 3) return test_transport_herdables(argv[2]);
     if (cmd == "scout-fog" && argc == 3) return test_scout_target_under_fog(argv[2]);
     if (cmd == "explore-hidden" && argc == 3) return test_walk_explore_ignores_hidden_terrain(argv[2]);

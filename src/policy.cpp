@@ -2229,12 +2229,13 @@ bool Policy::ferry_unload(Simulation& sim, Unit& ship) {
 }
 
 // Unload at the shore of the Town Center's land, nearest to the ship.
-bool Policy::unload_home(Simulation& sim, Unit& ship) {
+bool Policy::unload_home(Simulation& sim, Unit& ship, const Building* foundation) {
     WorldMap& w = sim.world;
     if (!w.blocked_valid) w.recompute_blocked();
     if (!w.region_valid) w.recompute_regions();
-    Building* tcb = sim.tc(player);
-    if (!tcb) return sim.order_unload(ship.id);
+    const auto fallback = [&]() { return !foundation && sim.order_unload(ship.id); };
+    const Building* tcb = foundation ? foundation : sim.tc(player);
+    if (!tcb) return fallback();
     int home = -1;
     for (Point p : adjacent_tiles(building_tiles(*tcb))) {
         int x = static_cast<int>(p.x), y = static_cast<int>(p.y);
@@ -2243,12 +2244,12 @@ bool Policy::unload_home(Simulation& sim, Unit& ship) {
             break;
         }
     }
-    if (home < 0) return sim.order_unload(ship.id);
+    if (home < 0) return fallback();
     const int W = w.width, H = w.height;
     Point st = tile_of(ship.position);
     int sx = static_cast<int>(st.x), sy = static_cast<int>(st.y);
     std::vector<int> prev(static_cast<size_t>(W) * H, -2), q;
-    if (!w.in_bounds_xy(sx, sy)) return sim.order_unload(ship.id);
+    if (!w.in_bounds_xy(sx, sy)) return fallback();
     prev[sy * W + sx] = -1;
     q.push_back(sy * W + sx);
     const int dx8[8] = {1, -1, 0, 0, 1, 1, -1, -1}, dy8[8] = {0, 0, 1, -1, 1, -1, 1, -1};
@@ -2267,7 +2268,7 @@ bool Policy::unload_home(Simulation& sim, Unit& ship) {
             q.push_back(ny * W + nx);
         }
     }
-    return sim.order_unload(ship.id);
+    return fallback();
 }
 
 // Samples landing_samples random drop-off points the ship can sail to and counts the resource
@@ -2449,6 +2450,7 @@ bool Policy::ensure_first_tc(Simulation& sim) {
     // so the wood was spent and pop_cap stayed 0.
     if (have(sim, "town_center", true)) return false;
     std::vector<Villager*> people = vils(sim);
+    const Building* abandoned_site = nullptr;
     // Finish the first foundation before considering another voyage. A
     // landing retry can otherwise board its builder and abandon the site.
     for (int id : sim.world.buildings.order) {
@@ -2462,9 +2464,9 @@ bool Policy::ensure_first_tc(Simulation& sim) {
         for (Villager* v : people) {
             if (v->mode == VMode::Aboard || v->mode == VMode::Boarding || v->mode == VMode::Garrison) continue;
             if (sim.can_reach_building(v->position, *foundation) && sim.assign_build(v->id, id))
-                break;
+                return true;
         }
-        return true;
+        if (!abandoned_site) abandoned_site = foundation;
     }
     Land land = label_land(sim.world);
     Point anchor = sim.tc_center(player);
@@ -2501,7 +2503,7 @@ bool Policy::ensure_first_tc(Simulation& sim) {
     // v5: the drop-off point was checked before sailing (unload_vetted), so the party settles
     // where it landed and is never ferried back.
     // Before the first boarding the land underfoot gets the same test; a start that passes stays.
-    if (landing_rule == 1 && first_tc_landings == 0 && !anyone_aboard && owns_ship) {
+    if (!abandoned_site && landing_rule == 1 && first_tc_landings == 0 && !anyone_aboard && owns_ship) {
         if (land_passes(sim, anchor)) {
             owns_ship = false;
         } else if (known_mine) {
@@ -2520,7 +2522,8 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             }
         }
     }
-    if (first_tc_landings > 0 && !anyone_aboard && landing_rule == 1 && (last_landing_vetted || landing_explore_s > 0)) {
+    if (!abandoned_site && first_tc_landings > 0 && !anyone_aboard &&
+        landing_rule == 1 && (last_landing_vetted || landing_explore_s > 0)) {
         if (landing_explore_s <= 0 || landing_settled) {
             owns_ship = false;
         } else {
@@ -2554,7 +2557,8 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             }
         }
     }
-    if (first_tc_landings > 0 && !anyone_aboard && (landing_rule == 0 || (!last_landing_vetted && landing_explore_s <= 0))) {
+    if (!abandoned_site && first_tc_landings > 0 && !anyone_aboard &&
+        (landing_rule == 0 || (!last_landing_vetted && landing_explore_s <= 0))) {
         int trees = 0;
         Point here = anchor;
         for (int id : sim.world.resources.order) {
@@ -2605,10 +2609,15 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             if (Unit* scout = scout_unit(sim))
                 if (scout->mode == "boarding") walking = true;
             if (!sim.legacy_gather_reach && any_sheep_boarding(sim, player)) walking = true;
-            if (!walking && ship->has_passengers() && unload_vetted(sim, *ship)) ++first_tc_landings;
+            if (!walking && ship->has_passengers()) {
+                if ((abandoned_site && unload_home(sim, *ship, abandoned_site)) || unload_vetted(sim, *ship))
+                    ++first_tc_landings;
+            } else if (abandoned_site && !walking && ship->mode == "idle" && !people.empty()) {
+                sim.ship_meet(ship->id, anchor);
+            }
         }
     };
-    if (owns_ship && (!known_mine || anyone_aboard)) {
+    if (owns_ship && (!known_mine || anyone_aboard || abandoned_site)) {
         board_first_tc_ship();
         return true;
     }
