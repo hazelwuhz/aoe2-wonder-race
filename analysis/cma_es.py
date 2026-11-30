@@ -31,12 +31,13 @@ class PolicyBounds:
         data = json.loads(result.stdout)
         self.LO = np.asarray(data["lo"], dtype=float)
         self.HI = np.asarray(data["hi"], dtype=float)
-        self.ISINT = np.asarray(data["integer"], dtype=int)
+        self.ISINT = np.asarray(data["integer"], dtype=float)
         self.N = data["n"]
-        if (not isinstance(self.N, int) or self.N < 1 or
+        if (type(self.N) is not int or self.N < 1 or
             self.LO.shape != (self.N,) or self.HI.shape != (self.N,) or
             self.ISINT.shape != (self.N,) or not np.all(np.isfinite(self.LO)) or
             not np.all(np.isfinite(self.HI)) or np.any(self.HI <= self.LO) or
+            not np.all(np.isfinite(self.ISINT)) or
             np.any((self.ISINT != 0) & (self.ISINT != 1))):
             raise ValueError("invalid policy bounds returned by simulator")
         self.data = data
