@@ -37,7 +37,7 @@ def main():
         for line in path.read_text().splitlines():
             record = json.loads(line)
             game = record["game"]
-            validate_game(game, allowed)
+            validate_game(game, allowed, record.get("horizon"), args.deadline)
             group = "train" if game["map"] in train_maps else "test" if game["map"] in test_maps else None
             if group is None:
                 continue

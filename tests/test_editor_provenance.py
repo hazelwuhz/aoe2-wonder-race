@@ -20,12 +20,13 @@ class EditorProvenanceTests(unittest.TestCase):
                         "input_sha256": {str(matches.resolve()): sha256(matches)}}
             provenance.write_text(json.dumps(metadata))
             _, allowed, _ = validate_inputs([str(matches)], provenance, cache)
-            validate_game({"map": "arabia#0", "status": "played"}, allowed)
+            validate_game({"map": "arabia#0", "status": "played", "end_time": 100, "wonder": None}, allowed, 100, 100)
             for game in ({"map": "gen", "status": "played"},
                          {"map": "arabia#0", "status": "failed"},
-                         {"map": "arabia#0"}):
+                         {"map": "arabia#0"},
+                         {"map": "arabia#0", "status": "played", "end_time": 99, "wonder": None}):
                 with self.assertRaises(ValueError):
-                    validate_game(game, allowed)
+                    validate_game(game, allowed, 100, 100)
             matches.write_text("modified")
             with self.assertRaises(ValueError):
                 validate_inputs([str(matches)], provenance, cache)
