@@ -46,6 +46,8 @@ def main():
     if train_maps & test_maps or not args.deadline > 0:
         p.error("map groups must be disjoint and deadline must be positive")
     data = {"train": [], "test": []}
+    matches = {"train": {m: {"completed": 0, "unfinished": 0} for m in train_maps},
+               "test": {m: {"completed": 0, "unfinished": 0} for m in test_maps}}
     metadata, allowed, hashes = validate_inputs(args.input, args.provenance, args.map_cache)
     if not (train_maps | test_maps) <= allowed:
         p.error("all requested maps must be listed editor scenarios")
@@ -62,6 +64,7 @@ def main():
                 raise ValueError(f"Failed match or short horizon in {name}")
             wonder = game.get("wonder")
             label = int(wonder is not None and 0 < wonder <= args.deadline)
+            matches[group][game["map"]]["completed" if label else "unfinished"] += 1
             data[group].extend((features(snap), label, game["map"]) for snap in game.get("snaps", [])
                                if 0 <= float(snap["t"]) < args.deadline)
     for name, maps in (("train", train_maps), ("test", test_maps)):
@@ -86,6 +89,7 @@ def main():
            "train_maps": sorted(train_maps), "test_maps": sorted(test_maps), "sources_sha256": hashes,
            "source_engine_sha256": metadata["engine_sha256"], "source_cache_sha256": metadata["cache_sha256"],
            "train_snapshots": len(x), "test_snapshots": len(xt), "sklearn_version": sklearn.__version__,
+           "matches_by_map": matches,
            "heldout_brier": float(brier_score_loss(yt, probabilities)),
            "heldout_auc": float(roc_auc_score(yt, probabilities))}
     Path(args.out).write_text(json.dumps(out, indent=2) + "\n")

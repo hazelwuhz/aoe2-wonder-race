@@ -29,6 +29,7 @@ def main():
     if train_maps & test_maps or not args.deadline > 0:
         p.error("map groups must be disjoint and deadline must be positive")
     rows = {"train": [], "test": []}
+    completed_matches = {"train": {m: 0 for m in train_maps}, "test": {m: 0 for m in test_maps}}
     metadata, allowed, hashes = validate_inputs(args.input, args.provenance, args.map_cache)
     if not (train_maps | test_maps) <= allowed:
         p.error("all requested maps must be listed editor scenarios")
@@ -46,11 +47,12 @@ def main():
             wonder = game.get("wonder")
             if wonder is None or not 0 < wonder <= args.deadline:
                 continue
+            completed_matches[group][game["map"]] += 1
             rows[group].extend((features(s), float(wonder), game["map"]) for s in game.get("snaps", [])
                                if 0 <= float(s["t"]) < float(wonder))
     for group, maps in (("train", train_maps), ("test", test_maps)):
-        if not rows[group] or {r[2] for r in rows[group]} != maps:
-            raise ValueError(f"Missing completed-match snapshots for requested {group} maps")
+        if not rows[group]:
+            raise ValueError(f"No completed-match snapshots for {group} maps")
     x = np.array([r[0] for r in rows["train"]])
     y = np.array([r[1] for r in rows["train"]])
     xt = np.array([r[0] for r in rows["test"]])
@@ -66,6 +68,7 @@ def main():
            "train_maps": sorted(train_maps), "test_maps": sorted(test_maps), "sources_sha256": hashes,
            "source_engine_sha256": metadata["engine_sha256"], "source_cache_sha256": metadata["cache_sha256"],
            "train_snapshots": len(x), "test_snapshots": len(xt), "sklearn_version": sklearn.__version__,
+           "completed_matches_by_map": completed_matches,
            "heldout_mae_seconds": float(mean_absolute_error(yt, predicted)),
            "heldout_rmse_seconds": float(np.sqrt(mean_squared_error(yt, predicted)))}
     Path(args.out).write_text(json.dumps(out, indent=2) + "\n")

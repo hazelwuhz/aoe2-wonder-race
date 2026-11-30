@@ -179,8 +179,10 @@ inputs from one C++ state against its emitted snapshot.
 `analysis/fit_leaf_time.py` fits ridge regression using snapshots from matches
 that finished by the deadline. Its target is absolute Wonder completion time in
 game seconds. It exports the same 15-feature schema as the classifier, training
-and test map names, input hashes, and held-out errors. Match failures and
-unfinished matches do not appear in the regression fit.
+and test map names, input hashes, held-out errors, and the number of completed
+matches per map. Maps with no completion contribute no regression examples;
+the output records the zero rather than treating an unfinished match as a
+completion. Match failures and unfinished matches do not appear in the fit.
 
 Use `macroeval --method rollout_one,rollout_completion,rollout_time
 --leaf-model probability.json --time-model time.json --seconds 7200` to
