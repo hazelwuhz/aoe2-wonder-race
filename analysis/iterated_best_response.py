@@ -15,7 +15,7 @@ import time
 
 import numpy as np
 
-import search_driver as space
+from policy_bounds import PolicyBounds
 
 
 def cpu_time():
@@ -23,7 +23,7 @@ def cpu_time():
     return usage.ru_utime + usage.ru_stime
 
 
-def read_vector(path):
+def read_vector(path, space):
     vector = np.loadtxt(path)
     if vector.shape != (space.N,) or not np.all(np.isfinite(vector)):
         raise ValueError(f"{path}: expected {space.N} finite values")
@@ -104,16 +104,21 @@ def main():
     p.add_argument("--wall-limit", type=float, default=480)
     p.add_argument("--seed", type=int, default=5)
     args = p.parse_args()
+    try:
+        space = PolicyBounds(args.binary)
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError) as e:
+        p.error(f"could not read policy bounds from --binary (requires policy_bounds command): {e}")
     if args.rounds < 1 or args.candidates < 1 or args.seconds < 1 or not 0 < args.step < math.inf or not 0 < args.wall_limit < math.inf:
         p.error("rounds, candidates, step, match horizon and wall limit must be positive")
     tasks = json.loads(Path(args.tasks).read_text())
     if not tasks or not isinstance(tasks, list):
         p.error("tasks must be a nonempty JSON array")
-    start = read_vector(args.start_vector)
-    opponents = [read_vector(path) for path in args.opponent_vector]
+    start = read_vector(args.start_vector, space)
+    opponents = [read_vector(path, space) for path in args.opponent_vector]
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=False)
     config = vars(args) | {"engine_sha256": hashlib.sha256(Path(args.binary).read_bytes()).hexdigest(),
+                           "policy_bounds": space.data,
                            "tasks": tasks, "start_vector_values": start.tolist(),
                            "opponent_vector_values": [v.tolist() for v in opponents]}
     (out / "config.json").write_text(json.dumps(config, indent=2) + "\n")
