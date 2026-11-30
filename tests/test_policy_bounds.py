@@ -23,6 +23,13 @@ class PolicyBoundsTests(unittest.TestCase):
         np.testing.assert_allclose(a.from_unit([0.5, 0.5]), [0.5, 5])
         np.testing.assert_allclose(b.from_unit([0.5, 0.5]), [0.5, 10])
 
+    def test_fractional_integer_flag_is_rejected(self):
+        class Result:
+            stdout = json.dumps({"n": 1, "lo": [0], "hi": [1], "integer": [0.5]})
+        with patch("policy_bounds.subprocess.run", return_value=Result()):
+            with self.assertRaises(ValueError):
+                PolicyBounds("bad-engine")
+
 
 if __name__ == "__main__":
     unittest.main()
