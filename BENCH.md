@@ -119,3 +119,30 @@ from an independent copy of the snapshot. The CSV records completion,
 Wonder readiness, and wall-clock microseconds including the copy and score.
 Lookahead `4800` runs to the absolute game deadline at 4800 seconds. Sum
 candidate times when comparing the cost of a full decision.
+
+## Approximate iterated best response
+
+`analysis/iterated_best_response.py` performs Gaussian policy-vector search
+against a growing pool of frozen opponents. Every candidate plays each training
+map against each opponent from both starting positions. Its score is mean
+Wonder Race win rate, with draws worth half a point. Ties keep the current
+policy when possible and otherwise use the recorded random seed. The selected
+policy joins the opponent pool for the next round. This is an approximate
+best-response procedure using finite candidate samples.
+
+The script requires a C++ binary with the `duel` command. For example
+
+```bash
+python3 analysis/iterated_best_response.py --binary /path/to/aoe2sim \
+  --tasks /path/to/train-tasks.json --start-vector /path/to/start.vec \
+  --opponent-vector /path/to/opponent.vec --out-dir /path/to/new-output-dir \
+  --rounds 2 --candidates 4 --seconds 7200 --seed 5
+```
+
+Training tasks are a JSON array of objects with `map`, `seed`, and `civ`.
+An editor seed belongs in the map name, such as `arabia#0`. Match records,
+candidates, seed, engine hash, CPU time, and wall time are saved. Failed or
+timed-out matches stop the search and receive no score. Final evaluation on
+held-out maps and opponents requires a separate experiment. The `duel` code
+is currently in an unmerged development checkout and must be reviewed before
+interpreting competitive results.
