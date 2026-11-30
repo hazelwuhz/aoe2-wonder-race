@@ -39,6 +39,7 @@ whole units, as it does for historical civilization discounts.
 | Bulgarians | Town Centers require half their normal stone | Technology 694 |
 | Sicilians | 100 extra starting stone, Town Center and castle construction durations 0.5× and 0.66667× | Technologies 228, 770 |
 | Dravidians | 200 wood per age-up; fishing ships and villagers gathering shore fish carry 15 more food | Technologies 844, 851–853 |
+| Bengalis | Each completed owned Town Center grants two villagers at each age-up | Technologies 847–849 |
 | Romans | Villager construction and gathering 5% faster, with an additional farmer work-rate factor | Technology 887 |
 | Muisca | Half the usual gold cost to age up | Technology 1367 |
 | Tupi | 25 more of each starting resource | Technology 1394 |
@@ -79,6 +80,10 @@ leave the benchmark's nominal asset valuation unchanged. A cancelled training
 order refunds its paid price even when the player has since advanced an age.
 Byzantine free scouting technology is modeled as sight on completed buildings
 in the covered DAT classes. Farms, walls and gates keep their own sight.
+Bengali age-up villagers spawn immediately at completed Town Centers with a
+walkable adjacent tile, including when regular training is housing-capped.
+The simulator starts in Dark Age and omits later-age start compensation and
+ship regeneration from this economy profile.
 
 ## Remaining work
 

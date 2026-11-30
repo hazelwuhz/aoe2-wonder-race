@@ -2987,8 +2987,19 @@ void Simulation::finish_research(const std::string& name, int pid, int building_
         const int rank = age_rank(p.age);
         if (rank > 0 && rank <= 3 && p.age_completed_at[rank - 1] < 0) {
             p.age_completed_at[rank - 1] = time;
-            const auto& reward = civ_info(pid).age_reward;
-            for (int resource = 0; resource < 4; ++resource) p.stock[resource] += reward[resource];
+            const CivInfo& civ = civ_info(pid);
+            for (int resource = 0; resource < 4; ++resource) p.stock[resource] += civ.age_reward[resource];
+            if (civ.villagers_per_town_on_age_up > 0) {
+                // An immediate civilization grant is separate from normal housing-gated training.
+                for (int id : world.buildings.order) {
+                    const Building* town = world.buildings.get(id);
+                    if (!town || town->owner != pid || town->kind != "town_center" || !town->complete()) continue;
+                    const auto free = free_tiles_near(*town);
+                    if (free.empty()) continue;
+                    for (int i = 0; i < civ.villagers_per_town_on_age_up; ++i)
+                        spawn_villager(free[villagers.size() % free.size()], pid);
+                }
+            }
         }
         auto st = scout_stats(pid);
         for (int id : units.order) {

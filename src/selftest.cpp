@@ -4508,6 +4508,45 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: Byzantine Town Patrol does not isolate building classes and owners\n";
         return 1;
     }
+    Simulation bengalis(7000, 0.5, 96, 2, "none", 0, false, false, mechanics);
+    bengalis.civ_v10 = true;
+    bengalis.players[1].civ = "bengalis";
+    bengalis.players[2].civ = "generic";
+    auto count_owned_villagers = [&](int owner) {
+        int count = 0;
+        for (int id : bengalis.villagers.order)
+            if (const Villager* v = bengalis.villagers.get(id); v && v->owner == owner) ++count;
+        return count;
+    };
+    auto& bengali_player = bengalis.players[1];
+    const int bengali_start = count_owned_villagers(1);
+    const int other_start = count_owned_villagers(2);
+    const double bengali_food = bengali_player.stock[0];
+    bengali_player.queue.push_back({"feudal_age", 0.5});
+    bengalis.step();
+    if (count_owned_villagers(1) != bengali_start + 2) {
+        std::cerr << "civ economy: Bengali Feudal Age did not grant two villagers immediately\n";
+        return 1;
+    }
+    Building finished_town = *bengalis.tc(1);
+    finished_town.id = bengalis.next_entity_id++;
+    finished_town.position = {20, 20};
+    bengalis.world.buildings.set(finished_town.id, finished_town);
+    Building unfinished_town = finished_town;
+    unfinished_town.id = bengalis.next_entity_id++;
+    unfinished_town.position = {45, 15};
+    unfinished_town.progress = 0.5;
+    bengalis.world.buildings.set(unfinished_town.id, unfinished_town);
+    bengalis.world.invalidate();
+    bengali_player.queue.push_back({"castle_age", 0.5});
+    bengalis.step();
+    bengali_player.queue.push_back({"castle_age", 0.5});
+    bengalis.step();
+    if (count_owned_villagers(1) != bengali_start + 6 || count_owned_villagers(2) != other_start ||
+        !near(bengali_player.stock[0], bengali_food)) {
+        std::cerr << "civ economy: Bengali Castle Age must grant two free villagers per completed owned Town Center, once\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }
