@@ -136,8 +136,11 @@ struct Model {
         std::vector<double> phi, phi2;
         int a = 0;
         double r = 0;
+        std::vector<int> next_legal;
+        bool terminal = false;
     };
     std::vector<Exp> replay;
+    int replay_updates = 0;
     int steps = 0;
     double last_grad = 0;
 };
@@ -446,7 +449,7 @@ void linear_update(Model& m, const std::vector<double>& phi, int a, double targe
 const char* kMethods[] = {"ml_full",           "ml_randomized", "prioritized_sweeping", "rmax",
                           "bayesian_mdp",      "bayes_adaptive", "posterior_sampling",   "q_learning",
                           "sarsa",             "sarsa_lambda",   "reward_shaping",       "gradient_q",
-                          "replay_q"};
+                          "replay_q", "prioritized_replay_q"};
 
 bool known_method(const std::string& method) {
     for (const char* name : kMethods)
@@ -471,7 +474,7 @@ void run_chapter_method(const std::string& method, int seed, double seconds, dou
     bool rmax = method == "rmax";
     bool dirichlet = method == "bayesian_mdp" || method == "bayes_adaptive";
     bool shaped = method == "reward_shaping";
-    bool linear = method == "gradient_q" || method == "replay_q";
+    bool linear = method == "gradient_q" || method == "replay_q" || method == "prioritized_replay_q";
     uint64_t s = observe(env);
     remember(model, s);
     std::vector<int> legal = env.legal_indices();
@@ -581,6 +584,58 @@ void run_chapter_method(const std::string& method, int seed, double seconds, dou
             linear_update(model, last_phi, a, target);
             a2 = linear_act(model, phi, legal, prior, rng);
             last_phi = phi;
+        } else if (method == "prioritized_replay_q") {
+            Model::Exp exp;
+            exp.phi = last_phi;
+            exp.phi2 = phi;
+            exp.a = a;
+            exp.r = r;
+            exp.next_legal = legal;
+            exp.terminal = env.done;
+            model.replay.push_back(std::move(exp));
+            if (static_cast<int>(model.replay.size()) >= kReplayCap) {
+                constexpr double priority_alpha = 0.6;
+                constexpr double importance_beta = 0.4;
+                constexpr double priority_epsilon = 1e-6;
+                for (int g = 0; g < kReplayBatch; ++g) {
+                    std::vector<double> deltas, weights;
+                    double total = 0;
+                    for (const auto& sample : model.replay) {
+                        double current = 0;
+                        for (int f = 0; f < model.F; ++f)
+                            current += model.theta[sample.a * model.F + f] * sample.phi[f];
+                        double next = 0;
+                        bool have_next = false;
+                        if (!sample.terminal) for (int candidate : sample.next_legal) {
+                            double value = 0;
+                            for (int f = 0; f < model.F; ++f)
+                                value += model.theta[candidate * model.F + f] * sample.phi2[f];
+                            if (!have_next || value > next) { next = value; have_next = true; }
+                        }
+                        double delta = sample.r + kGamma * next - current;
+                        deltas.push_back(delta);
+                        weights.push_back(std::pow(std::fabs(delta) + priority_epsilon, priority_alpha));
+                        total += weights.back();
+                    }
+                    double draw = rng.uniform(0, total);
+                    size_t selected = 0;
+                    while (selected + 1 < weights.size() && draw >= weights[selected]) {
+                        draw -= weights[selected++];
+                    }
+                    const double min_weight = *std::min_element(weights.begin(), weights.end());
+                    const double correction = std::pow(min_weight / weights[selected], importance_beta);
+                    const auto& sample = model.replay[selected];
+                    double current = 0;
+                    for (int f = 0; f < model.F; ++f)
+                        current += model.theta[sample.a * model.F + f] * sample.phi[f];
+                    linear_update(model, sample.phi, sample.a, current + correction * deltas[selected]);
+                    ++model.replay_updates;
+                }
+                int drop = std::min(kReplayDrop, static_cast<int>(model.replay.size()));
+                model.replay.erase(model.replay.begin(), model.replay.begin() + drop);
+            }
+            a2 = linear_act(model, phi, legal, prior, rng);
+            last_phi = phi;
         } else if (method == "replay_q") {
             Model::Exp exp;
             exp.phi = last_phi;
@@ -644,6 +699,9 @@ void run_chapter_method(const std::string& method, int seed, double seconds, dou
     std::cout << "states " << model.states.size() << "\n";
     std::cout << "update " << method << "\n";
     if (linear) std::cout << "grad_norm " << model.last_grad << "\n";
+    if (method == "prioritized_replay_q")
+        std::cout << "replay_alpha 0.6\nreplay_beta 0.4\nreplay_epsilon 1e-6\nreplay_updates "
+                  << model.replay_updates << "\n";
     write_end_snapshot_if_set(env.sim);
 }
 

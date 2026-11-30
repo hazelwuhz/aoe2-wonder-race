@@ -119,3 +119,14 @@ from an independent copy of the snapshot. The CSV records completion,
 Wonder readiness, and wall-clock microseconds including the copy and score.
 Lookahead `4800` runs to the absolute game deadline at 4800 seconds. Sum
 candidate times when comparing the cost of a full decision.
+
+## Prioritized replay Q-learning
+
+`aoe2sim rl --method prioritized_replay_q --map MAP --seed SEED --civ CIV
+--seconds S` runs the Chapter 17 online learner. After its 32-transition
+buffer fills, it performs eight replay updates. Transitions are sampled in
+proportion to `(|TD error| + 1e-6)^0.6`, with normalized importance weights
+using exponent 0.4. The existing linear gradient norm cap remains in effect.
+Replay uses the legal actions stored for the successor state and does not
+bootstrap terminal transitions. The output records the replay settings and
+number of updates. The model is initialized anew for each invocation.
