@@ -1,15 +1,29 @@
 """Deterministic checks of CMA-ES and isotropic ES updates."""
 import sys
+import json
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
-from cma_es import CMAES, IsotropicES
+from cma_es import CMAES, IsotropicES, PolicyBounds
 
 
 class EvolutionStrategyTests(unittest.TestCase):
+    def test_bounds_come_from_the_requested_executable(self):
+        def run(command, **kwargs):
+            class Result:
+                stdout = json.dumps({"n": 2, "lo": [0, 0],
+                                     "hi": [1, 10 if command[0] == "engine-a" else 20],
+                                     "integer": [0, 1]})
+            return Result()
+        with patch("cma_es.subprocess.run", side_effect=run):
+            a, b = PolicyBounds("engine-a"), PolicyBounds("engine-b")
+        np.testing.assert_allclose(a.from_unit([0.5, 0.5]), [0.5, 5])
+        np.testing.assert_allclose(b.from_unit([0.5, 0.5]), [0.5, 10])
+
     def test_cma_improves_sphere_and_keeps_covariance_positive(self):
         optimizer = CMAES(np.ones(8) * 0.8, 0.2, 12, np.random.default_rng(42))
         for _ in range(300):
