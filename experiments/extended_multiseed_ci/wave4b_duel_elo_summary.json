@@ -1,30 +1,30 @@
 {
-  "n_inter_duels": 336,
-  "n_self_duels": 48,
+  "n_inter_duels": 672,
+  "n_self_duels": 96,
   "n_solo_games": 96,
   "seat_symmetry": {
-    "inter_p1_mean_score": 0.4315,
-    "clone_p1_mean_score": 0.4271
+    "inter_p1_mean_score": 0.5119,
+    "clone_p1_mean_score": 0.4948
   },
   "spearman_solo_fitness_vs_elo": {
-    "rho": 0.9048,
-    "p": 0.002
-  },
-  "spearman_solo_speed_vs_elo": {
     "rho": 0.8571,
     "p": 0.0065
+  },
+  "spearman_solo_speed_vs_elo": {
+    "rho": 0.8333,
+    "p": 0.0102
   },
   "rankings": [
     {
       "policy": "v16b_hill_s5",
       "label": "v16b Hill-s5 (Wave 2 #1)",
-      "elo": 1665.2,
+      "elo": 1672.4,
       "elo_ci95": [
-        1616.0,
-        1727.7
+        1627.9,
+        1721.9
       ],
-      "duel_score_pct": 73.33,
-      "duel_games": 120,
+      "duel_score_pct": 75.0,
+      "duel_games": 168,
       "solo": {
         "n": 12,
         "w2h_rate": 0.8333,
@@ -43,13 +43,13 @@
     {
       "policy": "v15_fixes_s5",
       "label": "v15 Fixes Search s5",
-      "elo": 1573.8,
+      "elo": 1579.3,
       "elo_ci95": [
-        1491.9,
-        1657.7
+        1536.4,
+        1625.9
       ],
-      "duel_score_pct": 54.17,
-      "duel_games": 48,
+      "duel_score_pct": 62.2,
+      "duel_games": 168,
       "solo": {
         "n": 12,
         "w2h_rate": 0.8333,
@@ -68,13 +68,13 @@
     {
       "policy": "w4a_champion",
       "label": "Wave 4A Opt Champion",
-      "elo": 1555.2,
+      "elo": 1541.6,
       "elo_ci95": [
-        1507.9,
-        1605.2
+        1499.1,
+        1591.5
       ],
-      "duel_score_pct": 56.67,
-      "duel_games": 120,
+      "duel_score_pct": 56.55,
+      "duel_games": 168,
       "solo": {
         "n": 12,
         "w2h_rate": 0.8333,
@@ -93,13 +93,13 @@
     {
       "policy": "t24_ps_cem",
       "label": "Tournament CEM (#125)",
-      "elo": 1496.1,
+      "elo": 1510.6,
       "elo_ci95": [
-        1442.3,
-        1545.9
+        1461.3,
+        1557.9
       ],
-      "duel_score_pct": 47.08,
-      "duel_games": 120,
+      "duel_score_pct": 51.79,
+      "duel_games": 168,
       "solo": {
         "n": 12,
         "w2h_rate": 0.75,
@@ -118,13 +118,13 @@
     {
       "policy": "all_fixes",
       "label": "Baseline (All Fixes)",
-      "elo": 1460.0,
+      "elo": 1464.3,
       "elo_ci95": [
-        1413.3,
-        1503.6
+        1422.1,
+        1505.4
       ],
-      "duel_score_pct": 41.25,
-      "duel_games": 120,
+      "duel_score_pct": 44.64,
+      "duel_games": 168,
       "solo": {
         "n": 12,
         "w2h_rate": 0.8333,
@@ -143,13 +143,13 @@
     {
       "policy": "v15_hill_pool8",
       "label": "v15 Hill Pool-8",
-      "elo": 1450.5,
+      "elo": 1436.9,
       "elo_ci95": [
-        1370.9,
-        1528.4
+        1389.2,
+        1480.1
       ],
-      "duel_score_pct": 37.5,
-      "duel_games": 48,
+      "duel_score_pct": 40.48,
+      "duel_games": 168,
       "solo": {
         "n": 12,
         "w2h_rate": 0.5,
@@ -166,40 +166,15 @@
       }
     },
     {
-      "policy": "hill_weighted_b4",
-      "label": "Weighted Hill B=4 (v11)",
-      "elo": 1425.9,
-      "elo_ci95": [
-        1334.3,
-        1500.4
-      ],
-      "duel_score_pct": 34.38,
-      "duel_games": 48,
-      "solo": {
-        "n": 12,
-        "w2h_rate": 0.5833,
-        "cens_mean_min": 87.87,
-        "cens_ci95": [
-          69.53,
-          104.26
-        ],
-        "fitness_mean": 1.0468,
-        "fitness_ci95": [
-          0.7621,
-          1.3339
-        ]
-      }
-    },
-    {
       "policy": "hill_topk_b4",
       "label": "Hill Top-K B=4 (v11)",
-      "elo": 1373.3,
+      "elo": 1412.9,
       "elo_ci95": [
-        1298.7,
-        1447.3
+        1373.6,
+        1451.4
       ],
-      "duel_score_pct": 28.12,
-      "duel_games": 48,
+      "duel_score_pct": 36.9,
+      "duel_games": 168,
       "solo": {
         "n": 12,
         "w2h_rate": 0.4167,
@@ -214,6 +189,31 @@
           1.221
         ]
       }
+    },
+    {
+      "policy": "hill_weighted_b4",
+      "label": "Weighted Hill B=4 (v11)",
+      "elo": 1382.0,
+      "elo_ci95": [
+        1335.6,
+        1423.9
+      ],
+      "duel_score_pct": 32.44,
+      "duel_games": 168,
+      "solo": {
+        "n": 12,
+        "w2h_rate": 0.5833,
+        "cens_mean_min": 87.87,
+        "cens_ci95": [
+          69.53,
+          104.26
+        ],
+        "fitness_mean": 1.0468,
+        "fitness_ci95": [
+          0.7621,
+          1.3339
+        ]
+      }
     }
   ],
   "pairwise_win_pct": {
@@ -222,20 +222,20 @@
       "w4a_champion": 64.6,
       "all_fixes": 75.0,
       "t24_ps_cem": 70.8,
-      "v15_fixes_s5": 58.3,
-      "v15_hill_pool8": 87.5,
-      "hill_topk_b4": 83.3,
-      "hill_weighted_b4": 83.3
+      "v15_fixes_s5": 60.4,
+      "v15_hill_pool8": 83.3,
+      "hill_topk_b4": 85.4,
+      "hill_weighted_b4": 85.4
     },
     "w4a_champion": {
       "v16b_hill_s5": 35.4,
       "w4a_champion": null,
       "all_fixes": 70.8,
       "t24_ps_cem": 47.9,
-      "v15_fixes_s5": 62.5,
-      "v15_hill_pool8": 50.0,
-      "hill_topk_b4": 70.8,
-      "hill_weighted_b4": 75.0
+      "v15_fixes_s5": 50.0,
+      "v15_hill_pool8": 54.2,
+      "hill_topk_b4": 64.6,
+      "hill_weighted_b4": 72.9
     },
     "all_fixes": {
       "v16b_hill_s5": 25.0,
@@ -243,58 +243,58 @@
       "all_fixes": null,
       "t24_ps_cem": 50.0,
       "v15_fixes_s5": 29.2,
-      "v15_hill_pool8": 50.0,
-      "hill_topk_b4": 75.0,
-      "hill_weighted_b4": 50.0
+      "v15_hill_pool8": 54.2,
+      "hill_topk_b4": 66.7,
+      "hill_weighted_b4": 58.3
     },
     "t24_ps_cem": {
       "v16b_hill_s5": 29.2,
       "w4a_champion": 52.1,
       "all_fixes": 50.0,
       "t24_ps_cem": null,
-      "v15_fixes_s5": 33.3,
+      "v15_fixes_s5": 37.5,
       "v15_hill_pool8": 62.5,
-      "hill_topk_b4": 58.3,
-      "hill_weighted_b4": 54.2
+      "hill_topk_b4": 64.6,
+      "hill_weighted_b4": 66.7
     },
     "v15_fixes_s5": {
-      "v16b_hill_s5": 41.7,
-      "w4a_champion": 37.5,
+      "v16b_hill_s5": 39.6,
+      "w4a_champion": 50.0,
       "all_fixes": 70.8,
-      "t24_ps_cem": 66.7,
+      "t24_ps_cem": 62.5,
       "v15_fixes_s5": null,
-      "v15_hill_pool8": null,
-      "hill_topk_b4": null,
-      "hill_weighted_b4": null
+      "v15_hill_pool8": 68.8,
+      "hill_topk_b4": 66.7,
+      "hill_weighted_b4": 77.1
     },
     "v15_hill_pool8": {
-      "v16b_hill_s5": 12.5,
-      "w4a_champion": 50.0,
-      "all_fixes": 50.0,
+      "v16b_hill_s5": 16.7,
+      "w4a_champion": 45.8,
+      "all_fixes": 45.8,
       "t24_ps_cem": 37.5,
-      "v15_fixes_s5": null,
+      "v15_fixes_s5": 31.2,
       "v15_hill_pool8": null,
-      "hill_topk_b4": null,
-      "hill_weighted_b4": null
+      "hill_topk_b4": 50.0,
+      "hill_weighted_b4": 56.2
     },
     "hill_topk_b4": {
-      "v16b_hill_s5": 16.7,
-      "w4a_champion": 29.2,
-      "all_fixes": 25.0,
-      "t24_ps_cem": 41.7,
-      "v15_fixes_s5": null,
-      "v15_hill_pool8": null,
+      "v16b_hill_s5": 14.6,
+      "w4a_champion": 35.4,
+      "all_fixes": 33.3,
+      "t24_ps_cem": 35.4,
+      "v15_fixes_s5": 33.3,
+      "v15_hill_pool8": 50.0,
       "hill_topk_b4": null,
-      "hill_weighted_b4": null
+      "hill_weighted_b4": 56.2
     },
     "hill_weighted_b4": {
-      "v16b_hill_s5": 16.7,
-      "w4a_champion": 25.0,
-      "all_fixes": 50.0,
-      "t24_ps_cem": 45.8,
-      "v15_fixes_s5": null,
-      "v15_hill_pool8": null,
-      "hill_topk_b4": null,
+      "v16b_hill_s5": 14.6,
+      "w4a_champion": 27.1,
+      "all_fixes": 41.7,
+      "t24_ps_cem": 33.3,
+      "v15_fixes_s5": 22.9,
+      "v15_hill_pool8": 43.8,
+      "hill_topk_b4": 43.8,
       "hill_weighted_b4": null
     }
   }

@@ -373,6 +373,16 @@ def summarize_and_plot(duel_rows: list[dict], solo_rows: list[dict], active_spec
 
     # Panel C: Solo Speed vs 1v1 Elo Correlation
     ax = axes[1, 0]
+    label_offsets = {
+        "v16b_hill_s5": (6, 4),
+        "v15_fixes_s5": (-18, 7),
+        "w4a_champion": (-120, 6),
+        "t24_ps_cem": (-98, 5),
+        "all_fixes": (6, 5),
+        "v15_hill_pool8": (-95, 5),
+        "hill_topk_b4": (-95, -11),
+        "hill_weighted_b4": (6, 4),
+    }
     for d in ord_ranks:
         nm = d["policy"]
         sc = d["solo"]["cens_mean_min"]
@@ -385,7 +395,8 @@ def summarize_and_plot(duel_rows: list[dict], solo_rows: list[dict], active_spec
             yerr=[[max(0.0, el - el_lo)], [max(0.0, el_hi - el)]],
             fmt="o", ms=7, capsize=2.8, color=colors[nm], label=labels[nm],
         )
-        ax.annotate(labels[nm].split(" (")[0], (sc, el), xytext=(5, 4), textcoords="offset points", fontsize=7.6)
+        dx, dy = label_offsets.get(nm, (5, 4))
+        ax.annotate(labels[nm].split(" (")[0], (sc, el), xytext=(dx, dy), textcoords="offset points", fontsize=7.6, fontweight="bold")
     ax.invert_xaxis()
     ax.grid(alpha=0.25)
     ax.set_xlabel("Solo Mean Censored 2h Wonder Time (min; right = faster)")
