@@ -174,7 +174,7 @@ static void usage() {
     std::cerr << "       transfer --method random|hill|cem|spsa|reinforce --split A|B|all [--train m@s,..] [--test m@s,..]\n";
     std::cerr << "                --coords all|micro|macro --budget N --threads T --out FILE.json  (fit on train, play test)\n";
     std::cerr << "       playtasks --split A|B|all [--vector FILE] [--civ NAME] --out FILE.json  (one vector on tasks)\n";
-    std::cerr << "       rl --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q|prioritized_replay_q\n";
+    std::cerr << "       rl --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q|prioritized_replay_q|dyna_q\n";
     std::cerr << "       pg --method full_return|reward_to_go|baseline|natural|trpo|ppo|restricted_actor\n";
     std::cerr << "         plays one wonder_race macro game and applies that update. TRPO is a KL trust region; PPO is a clipped ratio.\n";
 }
@@ -2426,12 +2426,12 @@ int main(int argc, char** argv) {
         static const char* kOk[] = {"ml_full",           "ml_randomized", "prioritized_sweeping", "rmax",
                                     "bayesian_mdp",      "bayes_adaptive", "posterior_sampling",   "q_learning",
                                     "sarsa",             "sarsa_lambda",   "reward_shaping",       "gradient_q",
-                                    "replay_q", "prioritized_replay_q"};
+                                    "replay_q", "prioritized_replay_q", "dyna_q"};
         bool known = false;
         for (const char* name : kOk)
             if (search_method == name) known = true;
         if (!known) {
-            std::cerr << "rl needs --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q|prioritized_replay_q\n";
+            std::cerr << "rl needs --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q|prioritized_replay_q|dyna_q\n";
             return 2;
         }
         run_chapter_method(search_method, seed, seconds, tick, legacy != 0, map_name, MECH, players);
