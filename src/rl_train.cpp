@@ -957,13 +957,16 @@ static JV run_imitation(const std::string& algo, const std::vector<Task>& train,
             }
         }
         std::vector<double> gradient(weights.size(), 0.0);
+        std::vector<int> expert_action_counts(A, 0);
         int samples = 0, correct = 0;
         double loss = 0;
         {
             for (const auto& step : dataset) {
                 const int expert_action = step.action;
                 const auto it = std::find(step.legal.begin(), step.legal.end(), expert_action);
-                if (it == step.legal.end()) throw std::runtime_error("expert action is not legal");
+                if (it == step.legal.end() || expert_action < 0 || expert_action >= A)
+                    throw std::runtime_error("expert action is not legal");
+                ++expert_action_counts[expert_action];
                 const size_t label = static_cast<size_t>(it - step.legal.begin());
                 std::vector<double> logits, probabilities;
                 softmax_logits_and_probabilities(weights.data(), feature_count, step.phi.data(),
@@ -988,6 +991,8 @@ static JV run_imitation(const std::string& algo, const std::vector<Task>& train,
         point["decisions"] = samples;
         point["cross_entropy"] = loss / samples;
         point["action_agreement"] = static_cast<double>(correct) / samples;
+        point["expert_action_counts"] = JV::array();
+        for (int count : expert_action_counts) point["expert_action_counts"].push_back(JV(count));
         curve.push_back(point);
     }
 

@@ -149,6 +149,9 @@ the scripted policy's legal action. Each update fits all accumulated labels.
 The training curve records whether the latest states came from the expert or
 learner and the current total number of labels. Evaluation freezes the learner
 and uses greedy actions with zero scripted-action bonus.
+The training curve also records `expert_action_counts` for the accumulated
+dataset, indexed by the same action IDs used in evaluation. This makes it
+possible to spot a dominant no-op label before interpreting agreement.
 
 The multi-match `rl_train` runner stops with a nonzero exit if any worker
 throws, reports the phase and task, and does not write a new result file for
