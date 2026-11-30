@@ -174,7 +174,7 @@ static void usage() {
     std::cerr << "       transfer --method random|hill|cem|spsa|reinforce --split A|B|all [--train m@s,..] [--test m@s,..]\n";
     std::cerr << "                --coords all|micro|macro --budget N --threads T --out FILE.json  (fit on train, play test)\n";
     std::cerr << "       playtasks --split A|B|all [--vector FILE] [--civ NAME] --out FILE.json  (one vector on tasks)\n";
-    std::cerr << "       macroeval --method prior,rollout_one,forward_two,open_loop_three,mcts,ac,acmcts [--tasks MAP@SEED:CIV,...] [--seconds S] --out FILE.json\n";
+    std::cerr << "       macroeval --method prior,rollout_one,forward_two,open_loop_three,branch_bound_two,mcts,ac,acmcts [--tasks MAP@SEED:CIV,...] [--seconds S] --out FILE.json\n";
     std::cerr << "       rl --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q\n";
     std::cerr << "       pg --method full_return|reward_to_go|baseline|natural|trpo|ppo|restricted_actor\n";
     std::cerr << "         plays one wonder_race macro game and applies that update. TRPO is a KL trust region; PPO is a clipped ratio.\n";
@@ -1545,6 +1545,9 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             } else if (algo == "open_loop_three") {
                 prior = env.prior_index();
                 action = plan_online_action("open_loop", env);
+            } else if (algo == "branch_bound_two") {
+                prior = env.prior_index();
+                action = plan_online_action("branch_and_bound", env);
             } else if (algo == "ac") {
                 action = static_cast<int>(ac->logits_pick(env, true, nullptr, nullptr, nullptr, &prior));
             } else {

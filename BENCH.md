@@ -159,3 +159,12 @@ The number of sequences grows cubically with the initial action count. In a
 60-game-second generated-map smoke run, the search took 52.36 wall seconds
 for three decisions while the checklist took 0.035 seconds. This single run
 only measures wiring and local cost.
+
+## Two-decision branch-and-bound search
+
+`aoe2sim macroeval --method branch_bound_two` runs the existing depth-two
+branch-and-bound planner with the Chapter 9 heuristic and its score ceiling.
+Pair it with `forward_two` on the same match. The ceiling applies to that
+heuristic after one remaining macro step. The benchmark has not established
+that the ceiling bounds Wonder completion probability or other utilities.
+The match output includes decision counts but does not count pruned branches.
