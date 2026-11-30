@@ -142,11 +142,18 @@ candidate times when comparing the cost of a full decision.
 classifier from full-match JSONL snapshots. It requires explicit disjoint
 training and test map names, checks their outcome labels and match horizons,
 and exports the coefficients, exact feature order, map lists, file hashes,
-and held-out AUC and Brier score. NumPy and scikit-learn are required to fit
+and held-out AUC and Brier score. Fitting requires run provenance recording the
+editor scenario keys and source hashes, simulator binary hash, imported map
+data hash, and the hashes of the input files. The trainer verifies those
+against its inputs and rejects unlisted maps and matches without an explicit
+`played` status. This records and checks the supplied provenance; it does not
+independently prove the simulator actually used the declared map data. NumPy
+and scikit-learn are required to fit
 the model. All matches are still simulated by the C++ engine.
 
 ```bash
 python3 analysis/fit_leaf_classifier.py --input matches.jsonl \
+  --provenance run.json --map-cache named_map_cache_real.json \
   --train-map training_map_name --test-map held_out_map_name --out leaf.json
 aoe2sim macroeval --method rollout_one,rollout_completion --leaf-model leaf.json \
   --tasks 'evaluation_map#0@7000:aztecs' --seconds 7200 --out comparison.json

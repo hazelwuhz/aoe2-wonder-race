@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Fit a conditional completion-time model from completed C++ matches."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
@@ -13,6 +12,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from fit_leaf_classifier import FEATURES, features
+from editor_provenance import validate_game, validate_inputs
 
 
 def main():
@@ -22,18 +22,22 @@ def main():
     p.add_argument("--test-map", action="append", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--deadline", type=float, default=7200)
+    p.add_argument("--provenance", required=True, help="Run metadata for editor scenarios and match data")
+    p.add_argument("--map-cache", required=True, help="Imported Scenario Editor map data used by the run")
     args = p.parse_args()
     train_maps, test_maps = set(args.train_map), set(args.test_map)
     if train_maps & test_maps or not args.deadline > 0:
         p.error("map groups must be disjoint and deadline must be positive")
     rows = {"train": [], "test": []}
-    hashes = {}
+    metadata, allowed, hashes = validate_inputs(args.input, args.provenance, args.map_cache)
+    if not (train_maps | test_maps) <= allowed:
+        p.error("all requested maps must be listed editor scenarios")
     for name in args.input:
         path = Path(name)
-        hashes[str(path)] = hashlib.sha256(path.read_bytes()).hexdigest()
         for line in path.read_text().splitlines():
             record = json.loads(line)
             game = record["game"]
+            validate_game(game, allowed)
             group = "train" if game["map"] in train_maps else "test" if game["map"] in test_maps else None
             if group is None:
                 continue
@@ -60,6 +64,7 @@ def main():
     out = {"type": "linear_completion_time", "schema": "snapshot_15_v1", "deadline": args.deadline,
            "feature_names": FEATURES, "coefficients": coef.tolist(), "intercept": float(intercept),
            "train_maps": sorted(train_maps), "test_maps": sorted(test_maps), "sources_sha256": hashes,
+           "source_engine_sha256": metadata["engine_sha256"], "source_cache_sha256": metadata["cache_sha256"],
            "train_snapshots": len(x), "test_snapshots": len(xt), "sklearn_version": sklearn.__version__,
            "heldout_mae_seconds": float(mean_absolute_error(yt, predicted)),
            "heldout_rmse_seconds": float(np.sqrt(mean_squared_error(yt, predicted)))}
