@@ -289,7 +289,7 @@ def summarize_and_plot(runs: list[dict], entries: list[dict], eval_rows: list[di
     seed_word = "Seed" if n_seeds_done == 1 else "Seeds"
     ax.set_title(f"A. Solver Iteration Learning Curves ({n_seeds_done} {seed_word}, 95% CI)", loc="left", fontweight="bold")
     ax.grid(alpha=0.25)
-    ax.legend(fontsize=8, loc="lower right", framealpha=0.92)
+    ax.legend(fontsize=8, loc="upper left", framealpha=0.92)
 
     # Panel B: Unseen 16-Task Generalization (Mean Censored Min + 95% CI)
     ax = axes[0, 1]
