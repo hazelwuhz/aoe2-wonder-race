@@ -430,11 +430,9 @@ void load_completion_leaf(const std::string& path, double expected_deadline) {
     completion_model = loaded;
 }
 
-static double completion_leaf_value(const MacroEnv& env) {
+std::array<double, 15> completion_leaf_features(const MacroEnv& env) {
     const Simulation& s = env.sim;
     const Player& p = s.players[1];
-    if (p.wonder_done_at >= 0) return 1.0;
-    if (env.done) return 0.0;
     int villagers = 0, farms = 0, town_centers = 0;
     double walked = 0, idle = 0;
     for (int id : s.villagers.order) {
@@ -448,7 +446,7 @@ static double completion_leaf_value(const MacroEnv& env) {
         town_centers += b->kind == "town_center";
     }
     int age = p.age == "dark" ? 0 : p.age == "feudal" ? 1 : p.age == "castle" ? 2 : 3;
-    const std::array<double, 15> f = {
+    return {
         s.time, static_cast<double>(age), static_cast<double>(villagers),
         std::log1p(std::max(0.0, p.gathered[0])), std::log1p(std::max(0.0, p.gathered[1])),
         std::log1p(std::max(0.0, p.gathered[2])), std::log1p(std::max(0.0, p.gathered[3])),
@@ -457,6 +455,12 @@ static double completion_leaf_value(const MacroEnv& env) {
         villagers ? idle / villagers : 0.0, static_cast<double>(p.techs.size()),
         static_cast<double>(farms), static_cast<double>(town_centers)
     };
+}
+
+static double completion_leaf_value(const MacroEnv& env) {
+    if (env.sim.players[1].wonder_done_at >= 0) return 1.0;
+    if (env.done) return 0.0;
+    const auto f = completion_leaf_features(env);
     double z = completion_model.intercept;
     for (size_t i = 0; i < f.size(); ++i) z += f[i] * completion_model.weights[i];
     return z >= 0 ? 1.0 / (1.0 + std::exp(-z)) : std::exp(z) / (1.0 + std::exp(z));

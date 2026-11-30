@@ -161,3 +161,8 @@ conditions use the same action search and continuation. Copied rollout states
 contain the full map. Models fitted on old runs describe those policies and
 maps, so evaluate calibration and action quality on new matches before drawing
 conclusions about their value in planning.
+
+To verify that the C++ leaf scorer and Python fitting script interpret a saved
+snapshot identically, use `python3 analysis/check_leaf_features.py --binary
+/path/to/aoe2sim --task 'arabia#0@7000:aztecs'`. The checker compares all 15
+inputs from one C++ state against its emitted snapshot.

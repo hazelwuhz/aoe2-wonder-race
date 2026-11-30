@@ -2096,6 +2096,28 @@ int main(int argc, char** argv) {
         o.close();
         return failed || !o ? 1 : 0;
     }
+    if (cmd == "leafcheck") {
+        const auto tasks = parse_tasks(tasks_spec);
+        if (tasks.size() != 1) {
+            std::cerr << "leafcheck requires exactly one --tasks entry\n";
+            return 1;
+        }
+        const Task& task = tasks.front();
+        default_civ() = task.civ;
+        MacroEnv::gen_map_size = 120;
+        MacroEnv env(task.seed, 120, 0.5, false, MECH, task.map == "gen" ? "" : task.map, 1);
+        env.enable_wonder(120);
+        env.step(env.prior_index());
+        const auto features = completion_leaf_features(env);
+        std::ofstream o(events_path.empty() ? "/dev/stdout" : events_path);
+        o << std::setprecision(17) << "{\"features\":[";
+        for (size_t i = 0; i < features.size(); ++i) o << (i ? "," : "") << features[i];
+        o << "],\"snapshot\":";
+        snapshot_json(o, env.sim);
+        o << "}\n";
+        o.close();
+        return o ? 0 : 1;
+    }
     if (cmd == "macroeval") {
         // macroeval --split rand:K --method prior,rollout_one,mcts,ac,acmcts [--micro FILE] [--episodes N] [--sims N]
         //           [--fast-test] --out FILE.json [--ac-out FILE.json]
