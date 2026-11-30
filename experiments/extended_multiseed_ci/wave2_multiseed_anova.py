@@ -246,13 +246,15 @@ def summarize_and_plot(records: list[dict], out_dir: Path, n_seeds_done: int):
             ylo.append(max(0.0, m - lo))
             yhi.append(max(0.0, hi - m))
         ax.errorbar(x, ys, yerr=[ylo, yhi], marker="o", lw=1.8, capsize=3, color=POLICY_COLORS[p], label=POLICY_LABELS[p])
+    ax.axhline(120.0, color="#9ca3af", ls="--", lw=1.0, alpha=0.8)
     ax.set_xticks(x)
     ax.set_xticklabels([short_labels[s] for s in m_ord], fontsize=7.8)
-    ax.set_ylim(30, 128)
+    ax.set_yticks([40, 60, 80, 100, 120])
+    ax.set_ylim(30, 148)
     ax.grid(alpha=0.25)
     ax.set_title("C. Policy Performance Across All 6 PCA Map Clusters (95% CI)", loc="left", fontweight="bold")
     ax.set_ylabel("Mean Censored 2h Wonder Time (min)")
-    ax.legend(fontsize=7.8, loc="upper right", framealpha=0.92)
+    ax.legend(fontsize=7.6, loc="upper right", ncol=2, framealpha=0.94)
 
     # Panel D: CI Shrinkage vs Number of Random Seeds (1..n_seeds_done) + Variance Explained
     ax = axes[1, 1]
