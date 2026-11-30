@@ -919,6 +919,74 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
     return ev;
 }
 
+
+// Supervised imitation of the scripted macro policy. Demonstrations are
+// collected by running that policy; no learner actions are used as labels.
+static JV run_behavioral_cloning(const std::vector<Task>& train, const std::vector<Task>& test,
+                                 int episodes, int workers, double learning_rate) {
+    const double lr = learning_rate > 0 ? learning_rate : 0.03;
+    std::vector<double> weights(A * feature_count, 0.0);
+    JV curve = JV::array();
+    int done = 0;
+    auto start = std::chrono::steady_clock::now();
+    while (done < episodes) {
+        const int count = std::min(workers, episodes - done);
+        Params expert;
+        auto demonstrations = run_round(train, done, count, PolicyType::Prior,
+                                        expert, 0.0, true, "fitness", 7);
+        std::vector<double> gradient(weights.size(), 0.0);
+        int samples = 0, correct = 0;
+        double loss = 0;
+        for (const auto& match : demonstrations) {
+            for (const auto& step : match.traj) {
+                const auto it = std::find(step.legal.begin(), step.legal.end(), step.action);
+                if (it == step.legal.end()) throw std::runtime_error("expert action is not legal");
+                const size_t label = static_cast<size_t>(it - step.legal.begin());
+                std::vector<double> logits, probabilities;
+                softmax_logits_and_probabilities(weights.data(), feature_count, step.phi.data(),
+                                                  step.legal, step.prior_action, 0.0, logits, probabilities);
+                loss -= std::log(std::max(probabilities[label], 1e-300));
+                correct += std::distance(logits.begin(), std::max_element(logits.begin(), logits.end())) ==
+                           static_cast<std::ptrdiff_t>(label);
+                for (size_t j = 0; j < step.legal.size(); ++j) {
+                    const double error = (j == label ? 1.0 : 0.0) - probabilities[j];
+                    for (int i = 0; i < feature_count; ++i)
+                        gradient[step.legal[j] * feature_count + i] += error * step.phi[i];
+                }
+                ++samples;
+            }
+        }
+        if (!samples) throw std::runtime_error("no expert decisions collected");
+        for (size_t i = 0; i < weights.size(); ++i) weights[i] += lr * gradient[i] / samples;
+        done += count;
+        JV point;
+        point["episodes"] = done;
+        point["decisions"] = samples;
+        point["cross_entropy"] = loss / samples;
+        point["action_agreement"] = static_cast<double>(correct) / samples;
+        curve.push_back(point);
+    }
+
+    Params learned;
+    learned.W = weights;
+    learned.beta = 0.0;
+    learned.greedy = true;
+    JV evaluation = evaluate(test, PolicyType::Softmax, learned, workers,
+                             "behavioral_cloning@" + std::to_string(done), done);
+    evaluation["episodes"] = done;
+    evaluation["train_wall_s"] = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    JV evals = JV::array();
+    evals.push_back(evaluation);
+    JV result;
+    result["algo"] = "behavioral_cloning";
+    result["expert"] = "scripted_prior";
+    result["episodes"] = done;
+    result["wall_s"] = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    result["train_curve"] = curve;
+    result["evals"] = evals;
+    return result;
+}
+
 // --------------------------------------------------------------------- Q-table
 static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& test,
                     int episodes, int workers, double lr, double eps,
@@ -1511,7 +1579,7 @@ int run_rl_train(int argc, char** argv) {
 
     if (algo.empty()) {
         std::cerr << "usage: aoe2sim rl_train --algo ALGO [options]\n"
-                  << "  ALGO: prior|random_legal|q_tab|sarsa_lin|q_lin|mc_lin|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet|reinforce\n"
+                  << "  ALGO: prior|random_legal|q_tab|sarsa_lin|q_lin|mc_lin|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet|reinforce|behavioral_cloning\n"
                   << "  --episodes N    (default 128)\n"
                   << "  --workers N     (default 8)\n"
                   << "  --reward-mode   cpp|fitness|combined (default combined)\n"
@@ -1558,7 +1626,13 @@ int run_rl_train(int argc, char** argv) {
     static const std::set<std::string> lin_algos = {"sarsa_lin", "q_lin", "mc_lin"};
     static const std::set<std::string> ac_algos  = {"ac", "ac_gae", "ac_shaped", "ac_dirichlet", "reinforce"};
 
-    if (algo == "q_tab")
+    if (algo == "behavioral_cloning") {
+        if (episodes < 1 || workers < 1) {
+            std::cerr << "behavioral_cloning requires positive episodes and workers\n";
+            return 1;
+        }
+        result = run_behavioral_cloning(train_tasks, test_tasks, episodes, workers, lr);
+    } else if (algo == "q_tab")
         result = run_q_tab(train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode);
     else if (lin_algos.count(algo))
         result = run_lin(algo, train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode);
@@ -1590,12 +1664,12 @@ int run_rl_train(int argc, char** argv) {
     behavior["algo"] = algo;
     behavior["reward_mode"] = reward_mode;
     behavior["horizon_s"] = H;
-    behavior["train_epsilon"] = ac_algos.count(algo) ? 0.0 : ((algo == "fqi_trees" || algo == "lspi") ? 0.3 : ((algo == "prior") ? 0.0 : ((algo == "random_legal" || algo == "random") ? 1.0 : eps)));
+    behavior["train_epsilon"] = (algo == "behavioral_cloning" || ac_algos.count(algo)) ? 0.0 : ((algo == "fqi_trees" || algo == "lspi") ? 0.3 : ((algo == "prior") ? 0.0 : ((algo == "random_legal" || algo == "random") ? 1.0 : eps)));
     behavior["train_temperature"] = ac_algos.count(algo) ? 1.0 : 0.0;
     behavior["eval_epsilon"] = 0.0;
     behavior["eval_temperature"] = 0.0;
     behavior["eval_greedy"] = (algo != "random_legal" && algo != "random");
-    behavior["lr"] = lr > 0 ? lr : (algo == "q_tab" ? 0.2 : (lin_algos.count(algo) ? 0.02 : (ac_algos.count(algo) ? 0.03 : 0.0)));
+    behavior["lr"] = lr > 0 ? lr : (algo == "q_tab" ? 0.2 : (lin_algos.count(algo) ? 0.02 : ((algo == "behavioral_cloning" || ac_algos.count(algo)) ? 0.03 : 0.0)));
     behavior["gamma"] = gae_gamma;
     behavior["gae_lambda"] = gae_lam;
     behavior["prior_bonus_init"] = (ac_algos.count(algo) && algo != "ac_dirichlet") ? 2.0 : 0.0;
