@@ -582,6 +582,7 @@ struct Task {
     std::string map;  // "gen" or a named-map key
     int seed;
     std::string civ = "generic";
+    bool explicit_civ = false;
 };
 
 struct GameOut {
@@ -834,7 +835,8 @@ static std::vector<Task> parse_tasks(const std::string& spec) {
             item = item.substr(0, colon);
         }
         auto at = item.find('@');
-        Task t{item.substr(0, at), at == std::string::npos ? 7000 : std::stoi(item.substr(at + 1)), civ};
+        Task t{item.substr(0, at), at == std::string::npos ? 7000 : std::stoi(item.substr(at + 1)),
+               civ, colon != std::string::npos && !civ.empty()};
         if (t.map != "gen" && !named_map_key(t.map)) throw std::runtime_error("unknown map " + t.map);
         out.push_back(t);
     }
@@ -1268,7 +1270,10 @@ static bool json_game(std::ostream& o, const Task& t, const GameOut& g) {
 
 static void assign_civs(std::vector<Task>& tasks, const std::string& civs, unsigned seed) {
     std::mt19937 rng(seed * 40503u + 11u);
-    for (auto& t : tasks) t.civ = civs == "random" ? CIVS[rng() % 8] : civs;
+    for (auto& t : tasks) {
+        std::string fallback = civs == "random" ? CIVS[rng() % 8] : civs;
+        if (!t.explicit_civ) t.civ = fallback;
+    }
 }
 
 static bool g_civ_eval = false;

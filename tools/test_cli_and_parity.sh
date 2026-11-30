@@ -63,6 +63,15 @@ jq -e '(.algos.prior.games|map(.status)) == ["played", "failed"]' "$TMP/partial-
 smoke_out="$(cd "$TMP" && "$AOE2SIM" prior --seed 7000 --seconds 300 --tick 0.5 --legacy 1)"
 grep -q '^events 566$' <<<"$smoke_out"
 
+# A command-wide civilization supplies the default for tasks without their own civilization.
+"$AOE2SIM" playtasks --train 'gen@7000:aztecs,gen@7000:generic,gen@7000' \
+    --civ franks --seconds 20 --threads 1 --out "$TMP/mixed-civs.json"
+jq -e '[.games[].civ] == ["aztecs", "generic", "franks"]' "$TMP/mixed-civs.json" >/dev/null
+"$AOE2SIM" transfer --method random --train 'gen@7000:aztecs' --test 'gen@7001:britons,gen@7002' \
+    --budget 1 --civ franks --seconds 20 --threads 1 --out "$TMP/transfer-civs.json"
+jq -e '.train.best[0].civ == "aztecs" and ([.test.best[].civ] == ["britons", "franks"])' \
+    "$TMP/transfer-civs.json" >/dev/null
+
 # 4. Issue #2: tools/parity.sh exits 0 on identical streams and exits 1 printing DIFFERENT on mismatch
 match_out="$(AOE2SIM="$AOE2SIM" "$HERE/tools/parity.sh" 7000)"
 grep -q 'identical (566 events)' <<<"$match_out"
