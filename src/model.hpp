@@ -369,6 +369,8 @@ struct CivInfo {
     double villager_los_add = 0;
     double scout_los_add = 0;
     double ship_speed_mul = 1;
+    int transport_capacity_mul = 1;
+    double transport_hp_mul = 1;
     double tc_dock_work_rate[4] = {1, 1, 1, 1};
     double fishing_ship_rate[4] = {1, 1, 1, 1};
     double fishing_ship_carry_add = 0;
@@ -485,6 +487,8 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         for (int age = 0; age < 4; ++age) persians.tc_dock_work_rate[age] = 1.05 + 0.05 * age;
         m["saracens"].market_fee = 0.05;
         m["saracens"].market_wood_cost_add = -100;
+        m["saracens"].transport_capacity_mul = 2;
+        m["saracens"].transport_hp_mul = 2;
         m["turks"].rate["gold"] = 1.25;
         m["mayans"].start_food = -50;
         m["mayans"].start_villagers_add = 1;

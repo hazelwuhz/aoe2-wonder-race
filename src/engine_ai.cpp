@@ -316,7 +316,7 @@ void Simulation::scout_ai(Unit& unit, double dt) {
             return;
         }
         if (embark_unit(ship->id, unit.id)) return;
-        bool full = ship->passenger_count() >= transport_capacity();
+        bool full = ship->passenger_count() >= transport_capacity(ship->owner);
         if (v11_ship && (ship->mode == "sail_unload" || full)) {
             // v11: the ship left or filled up; stop waiting. A scout stuck in "boarding" made the policy
             // wait forever, so 20 villagers sat aboard an idle ship on Migration from 1,750 s on.

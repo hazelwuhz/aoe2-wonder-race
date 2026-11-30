@@ -23,7 +23,7 @@ whole units, as it does for historical civilization discounts.
 | Japanese | Three gathering camps half price, fishing ship work rate 1.05/1.10/1.15/1.20 by age | Technologies 306, 340, 422–424 |
 | Byzantines | Imperial research costs 67% of normal | Byzantines Tech Tree |
 | Persians | Start with 50 extra food and wood, Town Center and dock work 5/10/15/20% faster by age | Technologies 223, 409 |
-| Saracens | Market costs 100 less wood, market fee 5% under the simulator's existing pricing model | Technology 355 |
+| Saracens | Market costs 100 less wood, market fee 5% under the simulator's existing pricing model, transports have double capacity and hit points | Technologies 337, 355 |
 | Turks | Gold miners work 25% faster | Technology 300 |
 | Mayans | One extra villager and 50 less starting food | Technologies 227, 554 |
 | Koreans | Stone miners work 20% faster, villagers see three tiles farther | Koreans Tech Tree and Team Bonus |
@@ -73,7 +73,7 @@ upgraded coastal buildings are outside the current benchmark action set.
 ## Remaining work
 
 - Complete economic coverage within the selectable profiles. Examples include
-  Mayan resource longevity, Saracen transport bonuses, and Byzantine free
+  Mayan resource longevity and Byzantine free
   scouting technology.
 - Add poolable engine rules for the remaining profiles. Examples include
   age-gated free villagers and upgrades, earlier production buildings,

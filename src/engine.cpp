@@ -570,8 +570,7 @@ Unit* Simulation::spawn_unit(const std::string& kind, Point position, int owner)
         return units.get(id);
     }
     if (kind == "fishing_ship" || kind == "transport_ship") {
-        const Json& spec = mechanics["extensions"][kind];
-        u.hp = u.max_hp = spec["hp"].n;
+        u.hp = u.max_hp = dock_unit_max_hp(kind, owner);
         u.mode = "idle";
         u.owner = owner;
         int id = u.id;
@@ -1373,7 +1372,6 @@ void Simulation::advance_dock_queue(int pid, double dt) {
     if (q[0].remaining > 1e-9) return;
     std::string kind = q[0].kind;
     q.erase(q.begin());
-    const Json& spec = mechanics["extensions"][kind];
     std::string need = (kind == "fishing_ship" || kind == "transport_ship") ? "dock" : "market";
     Building* home = completed_kind(pid, need);
     if (!home) return;
@@ -1381,7 +1379,7 @@ void Simulation::advance_dock_queue(int pid, double dt) {
     u.id = next_entity_id++;
     u.kind = kind;
     u.position = home->center();
-    u.hp = u.max_hp = spec["hp"].n;
+    u.hp = u.max_hp = dock_unit_max_hp(kind, pid);
     u.owner = pid;
     u.mode = "idle";
     u.home_id = home->id;
@@ -1445,8 +1443,15 @@ bool Simulation::task_fishing_ship(int unit_id) {
     return true;
 }
 
-int Simulation::transport_capacity() const {
-    return std::min(20, std::max(0, static_cast<int>(mechanics["extensions"]["transport_ship"]["capacity"].n)));
+double Simulation::dock_unit_max_hp(const std::string& kind, int owner) const {
+    const double base_hp = mechanics["extensions"][kind]["hp"].n;
+    return kind == "transport_ship" ? base_hp * civ_info(owner).transport_hp_mul : base_hp;
+}
+
+int Simulation::transport_capacity(int owner) const {
+    const double configured = mechanics["extensions"]["transport_ship"]["capacity"].n;
+    const int base = std::clamp(static_cast<int>(configured), 0, 20);
+    return base * civ_info(owner).transport_capacity_mul;
 }
 
 static bool standing_on_tile(Point pos, const std::vector<Point>& tiles) {
@@ -1494,7 +1499,7 @@ bool Simulation::embark(int ship_id, int villager_id) {
     for (int id : ship->passengers)
         if (id == villager->id) return true;
     if (villager->mode == VMode::Aboard) return false;
-    if (ship->passenger_count() >= transport_capacity()) return false;
+    if (ship->passenger_count() >= transport_capacity(ship->owner)) return false;
     if (!standing_on_tile(villager->position, boarding_tiles(*ship))) return false;
     villager->mode = VMode::Aboard;
     villager->path.clear();
@@ -1513,7 +1518,7 @@ bool Simulation::embark_unit(int ship_id, int unit_id) {
     for (int id : ship->passengers)
         if (id == unit->id) return true;
     if (unit->mode == "aboard") return false;
-    if (ship->passenger_count() >= transport_capacity()) return false;
+    if (ship->passenger_count() >= transport_capacity(ship->owner)) return false;
     if (!standing_on_tile(unit->position, boarding_tiles(*ship))) return false;
     unit->mode = "aboard";
     unit->path.clear();
@@ -1533,7 +1538,7 @@ bool Simulation::embark_sheep(int ship_id, int sheep_id) {
     for (int id : ship->sheep_passengers)
         if (id == sheep->id) return true;
     if (sheep->mode == "aboard") return false;
-    if (ship->passenger_count() >= transport_capacity()) return false;
+    if (ship->passenger_count() >= transport_capacity(ship->owner)) return false;
     if (!standing_on_tile(sheep->position, boarding_tiles(*ship))) return false;
     sheep->mode = "aboard";
     sheep->path.clear();
@@ -1551,7 +1556,7 @@ bool Simulation::approach_transport_impl(int ship_id, int villager_id) {
     Villager* villager = villagers.get(villager_id);
     if (!ship || !villager || ship->kind != "transport_ship") return reject("invalid");
     if (villager->owner != ship->owner || villager->mode == VMode::Aboard) return reject("aboard");
-    if (ship->passenger_count() >= transport_capacity()) return reject("ship_full");
+    if (ship->passenger_count() >= transport_capacity(ship->owner)) return reject("ship_full");
     std::vector<Point> tiles = boarding_tiles(*ship);
     if (tiles.empty()) return reject("no_shore_tile");
     std::vector<Point> path = find_path(world, villager->position, tiles);
@@ -1568,7 +1573,7 @@ bool Simulation::approach_transport_unit_impl(int ship_id, int unit_id) {
     Unit* unit = units.get(unit_id);
     if (!ship || !unit || ship->kind != "transport_ship" || unit->kind != "scout") return reject("invalid");
     if (unit->owner != ship->owner || unit->hp <= 0 || unit->mode == "aboard") return reject("aboard");
-    if (ship->passenger_count() >= transport_capacity()) return reject("ship_full");
+    if (ship->passenger_count() >= transport_capacity(ship->owner)) return reject("ship_full");
     std::vector<Point> tiles = boarding_tiles(*ship);
     if (tiles.empty()) return reject("no_shore_tile");
     std::vector<Point> path = find_path(world, unit->position, tiles);
@@ -1588,7 +1593,7 @@ bool Simulation::approach_transport_sheep_impl(int ship_id, int sheep_id) {
         sheep->kind != "sheep" || !sheep->alive || sheep->owner != ship->owner)
         return reject("invalid");
     if (sheep->mode == "aboard") return reject("aboard");
-    if (ship->passenger_count() >= transport_capacity()) return reject("ship_full");
+    if (ship->passenger_count() >= transport_capacity(ship->owner)) return reject("ship_full");
     std::vector<Point> tiles = boarding_tiles(*ship);
     if (tiles.empty()) return reject("no_shore_tile");
     std::vector<Point> path = find_path(world, sheep->position, tiles);
@@ -3239,7 +3244,7 @@ void Simulation::sheep_move(ResourceNode& node, double dt) {
             return;
         }
         if (embark_sheep(ship->id, node.id)) return;
-        if (ship->mode == "sail_unload" || ship->passenger_count() >= transport_capacity()) {
+        if (ship->mode == "sail_unload" || ship->passenger_count() >= transport_capacity(ship->owner)) {
             node.mode = "idle";
             node.target_id = -1;
             node.path.clear();
@@ -3347,7 +3352,7 @@ void Simulation::advance_villager(Villager& villager, double dt) {
             return;
         }
         if (embark(ship->id, villager.id)) return;
-        if (v11_ship && (ship->mode == "sail_unload" || ship->passenger_count() >= transport_capacity())) {
+        if (v11_ship && (ship->mode == "sail_unload" || ship->passenger_count() >= transport_capacity(ship->owner))) {
             // v11: the ship left (or is full) without this villager; stop waiting (it blocked every later trip).
             villager.mode = VMode::Idle;
             villager.target_id = -1;

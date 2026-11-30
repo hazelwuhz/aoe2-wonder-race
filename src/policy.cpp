@@ -1289,7 +1289,7 @@ static bool board_to_explore(Simulation& sim, Unit* unit) {
     if (unit->mode == "boarding") return true;
     Unit* ship = nullptr;
     double best = 1e300;
-    int cap = sim.transport_capacity();
+    int cap = sim.transport_capacity(unit->owner);
     for (int id : sim.units.order) {
         Unit* cand = sim.units.get(id);
         if (!cand || cand->kind != "transport_ship" || cand->owner != unit->owner || cand->hp <= 0) continue;
@@ -2604,10 +2604,10 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             }
             if (Unit* scout = scout_unit(sim)) {
                 if (scout->hp > 0 && scout->mode != "aboard" && scout->mode != "boarding" &&
-                    ship->passenger_count() < sim.transport_capacity())
+                    ship->passenger_count() < sim.transport_capacity(player))
                     sim.approach_transport_unit(ship->id, scout->id);
             }
-            if (!sim.legacy_gather_reach) board_owned_herdables(sim, *ship, player, sim.transport_capacity());
+            if (!sim.legacy_gather_reach) board_owned_herdables(sim, *ship, player, sim.transport_capacity(player));
             bool walking = false;
             for (Villager* v : people)
                 if (v->mode == VMode::Boarding) walking = true;
@@ -3370,12 +3370,13 @@ void Policy::market_desk(Simulation& sim) {
 }
 
 void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
+    const int capacity = sim.transport_capacity(player);
     int seats = passengers < 0 ? ferry_passengers : passengers;
     int trip_cap = ferry_landings == 0 ? villagers_to_new_island : villagers_per_other_island;
     if (!escape && trip_cap > 0) seats = std::min(seats, trip_cap);
     int keep = escape ? 0 : std::max(0, villagers_kept_at_main);
     int need = escape ? 0 : (wait < 0 ? ferry_wait_villagers : wait);
-    if (escape) seats = std::max(seats, sim.transport_capacity());
+    if (escape) seats = std::max(seats, capacity);
     // A dock is allowed when a site exists. An empty water bitmap is not a separate closed fail.
     if (seats <= 0) return;
     if (!escape && landing_rule == 1 && sim.v11_ferry && have(sim, "town_center", true)) {
@@ -3410,7 +3411,7 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
         Unit* scout = scout_unit(sim);
         if (!scout || !(scout->hp > 0)) return;
         if (scout->mode == "aboard" || scout->mode == "boarding") return;
-        if (ship->passenger_count() >= sim.transport_capacity()) return;
+        if (ship->passenger_count() >= capacity) return;
         sim.approach_transport_unit(ship->id, scout->id);
     };
     // v11: a villager is only told to board when it can walk to a tile beside the ship; if nobody can, the empty
@@ -3425,7 +3426,7 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
     auto board_people = [&](Unit* ship, bool idle_only) {
         int seated = ship->passenger_count();
         auto consider = [&](Villager* v) {
-            if (seated >= seats || seated >= sim.transport_capacity()) return;
+            if (seated >= seats || seated >= capacity) return;
             if (keep > 0 && n - seated <= keep) return;
             if (v->mode == VMode::Aboard || v->mode == VMode::Boarding) return;
             if (v->mode == VMode::Build || v->mode == VMode::WalkBuild) return;
@@ -3474,13 +3475,13 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
         });
         int seated = ship->passenger_count();
         for (const Cand& c : cands) {
-            if (seated >= seats || seated >= sim.transport_capacity()) break;
+            if (seated >= seats || seated >= capacity) break;
             if (keep > 0 && n - seated <= keep) break;
             if (c.builder && !take_builders) continue;
             if (sim.approach_transport(ship->id, c.v->id)) ++seated;
         }
         board_scout(ship);
-        if (!sim.legacy_gather_reach) board_owned_herdables(sim, *ship, player, sim.transport_capacity());
+        if (!sim.legacy_gather_reach) board_owned_herdables(sim, *ship, player, capacity);
     };
     auto board_trip = [&](Unit* ship) {
         stranded = nullptr;
@@ -4568,7 +4569,7 @@ bool Policy::legal(Simulation& sim, const std::string& action) {
         if (have(sim, "town_center") &&
             (ferry_passengers <= 0 || static_cast<int>(vils(sim).size()) < ferry_wait_villagers))
             return false;
-        int cap = sim.transport_capacity();
+        int cap = sim.transport_capacity(player);
         int limit = std::min(ferry_passengers, cap);
         bool room = false;
         for (int id : sim.units.order) {
@@ -4862,7 +4863,7 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
     if (action == "fishing_ship" || action == "trade_cart")
         return sim.queue_dock_unit(action, player);
     if (action == "board_transport") {
-        int cap = sim.transport_capacity();
+        int cap = sim.transport_capacity(player);
         int seats = std::min(ferry_passengers, cap);
         Unit* ship = nullptr;
         int fewest = seats;

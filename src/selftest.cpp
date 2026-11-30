@@ -5885,8 +5885,8 @@ static int test_transport_herdables(const std::string& mechanics) {
         for (int x = 30; x <= 34; ++x) cap_sim.world.water[y * cap_sim.world.width + x] = 1;
     cap_sim.world.invalidate();
     set_transport_cap(cap_sim.mechanics, 30.0);
-    if (cap_sim.transport_capacity() != 20) {
-        std::cerr << "transport_capacity must stay capped at <= 20, got " << cap_sim.transport_capacity() << "\n";
+    if (cap_sim.transport_capacity(1) != 20) {
+        std::cerr << "base transport capacity must stay capped at <= 20, got " << cap_sim.transport_capacity(1) << "\n";
         return 1;
     }
     Unit cap_ship;
@@ -5933,6 +5933,46 @@ static int test_transport_herdables(const std::string& mechanics) {
         cap_sim.embark_unit(cap_ship.id, extra_sc->id) || cap_sim.approach_transport_unit(cap_ship.id, extra_sc->id) ||
         full_ship->passenger_count() != 20) {
         std::cerr << "21st passenger bypassed the 20-passenger ship cap\n";
+        return 1;
+    }
+    cap_sim.civ_v10 = true;
+    cap_sim.players[1].civ = "saracens";
+    if (cap_sim.transport_capacity(1) != 40 || !cap_sim.embark(cap_ship.id, extra_v->id) ||
+        !cap_sim.embark_unit(cap_ship.id, extra_sc->id)) {
+        std::cerr << "Saracen transport capacity did not exceed the base cap\n";
+        return 1;
+    }
+    for (int passenger = 22; passenger < 40; ++passenger) {
+        if (!cap_sim.embark_sheep(cap_ship.id, add_sheep(cap_sim, {29, 30}, 1))) {
+            std::cerr << "Saracen transport refused a passenger before the doubled cap\n";
+            return 1;
+        }
+    }
+    if (cap_sim.units.get(cap_ship.id)->passenger_count() != 40 ||
+        cap_sim.embark_sheep(cap_ship.id, extra_sheep)) {
+        std::cerr << "Saracen transport did not stop at the doubled mixed-passenger cap\n";
+        return 1;
+    }
+
+    Building dock;
+    dock.kind = "dock";
+    dock.id = cap_sim.next_entity_id++;
+    dock.owner = 1;
+    dock.position = {31, 10};
+    dock.progress = 1;
+    cap_sim.world.buildings.set(dock.id, dock);
+    cap_sim.world.invalidate();
+    const auto& transport = cap_sim.mechanics["extensions"]["transport_ship"];
+    cap_sim.players[1].stock[(int)Resource::Wood] = transport["cost"]["wood"].n;
+    if (!cap_sim.queue_dock_unit("transport_ship", 1, true)) {
+        std::cerr << "failed to queue a Saracen transport at the dock\n";
+        return 1;
+    }
+    cap_sim.run_until(cap_sim.time + transport["train_time"].n, [](Simulation&) {});
+    const Unit* trained = cap_sim.units.get(cap_sim.units.order.back());
+    if (!trained || trained->id == cap_ship.id || trained->kind != "transport_ship" ||
+        trained->hp != 2 * transport["hp"].n || trained->max_hp != trained->hp) {
+        std::cerr << "new Saracen transport did not get the doubled hit points\n";
         return 1;
     }
 
@@ -5983,7 +6023,7 @@ static int test_transport_herdables(const std::string& mechanics) {
         return 1;
     }
 
-    std::cout << "herdables board, sail, respect the 20-passenger cap, and unload\n";
+    std::cout << "herdables board, sail, respect civilization transport capacity, and unload\n";
     return 0;
 }
 

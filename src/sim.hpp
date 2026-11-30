@@ -326,7 +326,7 @@ public:
     bool queue_dock_unit(const std::string& kind, int player, bool ignore_pop = false);
     bool queue_dock_unit_impl(const std::string& kind, int player, bool ignore_pop);
     bool task_fishing_ship(int unit_id);
-    int transport_capacity() const;
+    int transport_capacity(int owner) const;
     bool embark(int ship_id, int villager_id);
     bool embark_unit(int ship_id, int unit_id);
     bool embark_sheep(int ship_id, int sheep_id);
@@ -396,6 +396,7 @@ private:
     std::unordered_set<std::string> completed_buildings(int owner) const;
     Villager* spawn_villager(Point position, int owner);
     Unit* spawn_unit(const std::string& kind, Point position, int owner);
+    double dock_unit_max_hp(const std::string& kind, int owner) const;
     std::vector<Point> finish_within_reach(const Villager& villager, const ResourceNode& node, std::vector<Point> path,
                                            Point start_tile) const;
     void build_grid();
