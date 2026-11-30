@@ -1,0 +1,55 @@
+{
+  "description": "Empirical timeout probes explaining why DESPOT (src/policy.cpp:despot_search) exceeds tractable per-game wall budgets: it reinterprets --p1-sims as root branching width and runs despot_default_lb() full run_prior() rollouts at every internal and leaf recursion across K particle scenarios.",
+  "probes": [
+    {
+      "variant": "despot",
+      "sims": 8,
+      "depth": 3,
+      "particles": 4,
+      "maps": ["mountain_pass#0", "ctr_random#0", "ctr_monsoon#0", "oasis#0", "fortress#0", "mired#0"],
+      "n": 6,
+      "timeouts": 6,
+      "timeout_limit_s": 240
+    },
+    {
+      "variant": "despot",
+      "sims": 4,
+      "depth": 3,
+      "particles": 4,
+      "maps": ["mountain_pass#0", "ctr_random#0"],
+      "n": 2,
+      "timeouts": 2,
+      "timeout_limit_s": 240
+    },
+    {
+      "variant": "despot",
+      "sims": 2,
+      "depth": 3,
+      "particles": 2,
+      "maps": ["oasis#0"],
+      "n": 1,
+      "timeouts": 1,
+      "timeout_limit_s": 180
+    },
+    {
+      "variant": "despot",
+      "sims": 2,
+      "depth": 2,
+      "particles": 4,
+      "maps": ["oasis#0"],
+      "n": 1,
+      "timeouts": 1,
+      "timeout_limit_s": 180
+    },
+    {
+      "variant": "despot",
+      "sims": 2,
+      "depth": 2,
+      "particles": 2,
+      "maps": ["oasis#0"],
+      "n": 1,
+      "timeouts": 1,
+      "timeout_limit_s": 150
+    }
+  ]
+}
