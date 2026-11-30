@@ -1510,6 +1510,8 @@ static void save_ac(const AcModel& m, const std::string& path) {
 }
 
 static int g_mcts_sims = 4;
+static int g_successor_samples = 1;
+static int g_sample_depth = 2;
 
 // One test match of a macro algorithm.
 static GameOut play_macro_task(const Task& task, const std::string& algo, const double* micro, const AcModel* ac, double horizon) {
@@ -1548,6 +1550,10 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             } else if (algo == "branch_bound_two") {
                 prior = env.prior_index();
                 action = plan_online_action("branch_and_bound", env);
+            } else if (algo == "sampled_successors") {
+                prior = env.prior_index();
+                unsigned sample_seed = static_cast<unsigned>(task.seed) ^ static_cast<unsigned>(env.sim.tick * 7919u);
+                action = scored_sampled_successors(env, g_successor_samples, g_sample_depth, sample_seed).action;
             } else if (algo == "ac") {
                 action = static_cast<int>(ac->logits_pick(env, true, nullptr, nullptr, nullptr, &prior));
             } else {
@@ -1724,7 +1730,9 @@ int main(int argc, char** argv) {
             if (i + 1 >= argc) throw std::runtime_error(name);
             return std::string(argv[++i]);
         };
-        if (a == "--seed") seed = std::stoi(need("--seed"));
+        if (a == "--successor-samples") g_successor_samples = std::stoi(need("--successor-samples"));
+        else if (a == "--sample-depth") g_sample_depth = std::stoi(need("--sample-depth"));
+        else if (a == "--seed") seed = std::stoi(need("--seed"));
         else if (a == "--seconds") {
             seconds = std::stod(need("--seconds"));
             seconds_set = true;
@@ -2121,6 +2129,10 @@ int main(int argc, char** argv) {
         if (!tasks_spec.empty()) test = parse_tasks(tasks_spec);  // v5: explicit test tasks (map@seed:civ)
         double horizon = seconds_set ? seconds : 3600;
         g_mcts_sims = sims;
+        if (g_successor_samples < 1 || g_sample_depth < 1) {
+            std::cerr << "--successor-samples and --sample-depth must be positive\n";
+            return 1;
+        }
         std::vector<double> micro;
         if (!vector_path.empty()) {
             micro.resize(NCOORD);
@@ -2155,6 +2167,7 @@ int main(int argc, char** argv) {
         }
         std::ofstream o(events_path.empty() ? "/dev/stdout" : events_path);
         o << std::setprecision(10) << "{\"engine\":\"aoe2_cpp\",\"split\":\"" << split << "\",\"micro\":\"" << vector_path << "\",\"sims\":" << sims
+          << ",\"successor_samples\":" << g_successor_samples << ",\"sample_depth\":" << g_sample_depth
           << ",\"ac_episodes\":" << (need_ac && ac_in_path.empty() ? episodes : 0) << ",\"ac_train_wall_s\":" << ac_wall << ",\"ac_curve\":[";
         for (size_t i = 0; i < curve.size(); ++i) o << (i ? "," : "") << curve[i];
         o << "],\"train_tasks\":[";

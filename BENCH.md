@@ -168,3 +168,18 @@ Pair it with `forward_two` on the same match. The ceiling applies to that
 heuristic after one remaining macro step. The benchmark has not established
 that the ceiling bounds Wonder completion probability or other utilities.
 The match output includes decision counts but does not count pruned branches.
+
+## Sampled successor search
+
+`aoe2sim macroeval --method sampled_successors --successor-samples K
+--sample-depth D` evaluates all legal actions and averages K simulated
+successors per action at each node to depth D. Each successor copies the
+current simulator state and receives independent simulator random streams.
+The cutoff uses the Chapter 9 heuristic, without accumulated step rewards.
+K defaults to 1 and D defaults to 2. Both values are recorded in the output.
+
+This samples transition randomness in the simulator. It uses the copied full
+map and does not sample hidden maps or opponent strategies. If the simulator's
+next state is effectively deterministic for a decision, increasing K can repeat
+the same outcome. Branching grows rapidly with the number of legal actions,
+K, and D, so measure the decision cost before a full run.
