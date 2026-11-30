@@ -1,6 +1,8 @@
 #include "paths.hpp"
 #include "online_ch9.hpp"
 #include "policy.hpp"
+#include "json.hpp"
+#include <array>
 
 #include <algorithm>
 #include <cmath>
@@ -393,6 +395,87 @@ void print_end(const Simulation& sim) {
 }
 
 }  // namespace
+
+
+namespace {
+struct CompletionLeaf {
+    std::array<double, 15> weights{};
+    double intercept = 0;
+};
+CompletionLeaf completion_model;
+}
+
+void load_completion_leaf(const std::string& path, double expected_deadline) {
+    const Json model = load_json_file(path);
+    if (model["type"].s != "logistic_completion" || model["schema"].s != "snapshot_15_v1" ||
+        model["deadline"].n != expected_deadline)
+        throw std::runtime_error("completion model schema or deadline does not match");
+    const std::array<std::string, 15> names = {
+        "t", "age", "villagers", "log_food_gath", "log_wood_gath", "log_gold_gath",
+        "log_stone_gath", "log_stock_total", "explored", "tc_idle", "walked_per_vill",
+        "idle_per_vill", "n_techs", "n_farms", "n_tcs"
+    };
+    const Json& features = model["feature_names"];
+    const Json& coeffs = model["coefficients"];
+    if (features.a.size() != names.size() || coeffs.a.size() != names.size() ||
+        model["intercept"].type != Json::Num || !std::isfinite(model["intercept"].n))
+        throw std::runtime_error("invalid completion model dimensions");
+    CompletionLeaf loaded;
+    loaded.intercept = model["intercept"].n;
+    for (size_t i = 0; i < names.size(); ++i) {
+        if (features[i].s != names[i] || coeffs[i].type != Json::Num || !std::isfinite(coeffs[i].n))
+            throw std::runtime_error("invalid completion model feature or coefficient");
+        loaded.weights[i] = coeffs[i].n;
+    }
+    completion_model = loaded;
+}
+
+static double completion_leaf_value(const MacroEnv& env) {
+    const Simulation& s = env.sim;
+    const Player& p = s.players[1];
+    if (p.wonder_done_at >= 0) return 1.0;
+    if (env.done) return 0.0;
+    int villagers = 0, farms = 0, town_centers = 0;
+    double walked = 0, idle = 0;
+    for (int id : s.villagers.order) {
+        const Villager* v = s.villagers.get(id);
+        if (v && v->owner == 1) { ++villagers; walked += v->walked; idle += v->idle_seconds; }
+    }
+    for (int id : s.world.buildings.order) {
+        const Building* b = s.world.buildings.get(id);
+        if (!b || b->owner != 1 || !b->complete()) continue;
+        farms += b->kind == "farm";
+        town_centers += b->kind == "town_center";
+    }
+    int age = p.age == "dark" ? 0 : p.age == "feudal" ? 1 : p.age == "castle" ? 2 : 3;
+    const std::array<double, 15> f = {
+        s.time, static_cast<double>(age), static_cast<double>(villagers),
+        std::log1p(std::max(0.0, p.gathered[0])), std::log1p(std::max(0.0, p.gathered[1])),
+        std::log1p(std::max(0.0, p.gathered[2])), std::log1p(std::max(0.0, p.gathered[3])),
+        std::log1p(std::max(0.0, p.stock[0] + p.stock[1] + p.stock[2] + p.stock[3])),
+        p.fog.explored_fraction(), p.tc_idle_seconds, villagers ? walked / villagers : 0.0,
+        villagers ? idle / villagers : 0.0, static_cast<double>(p.techs.size()),
+        static_cast<double>(farms), static_cast<double>(town_centers)
+    };
+    double z = completion_model.intercept;
+    for (size_t i = 0; i < f.size(); ++i) z += f[i] * completion_model.weights[i];
+    return z >= 0 ? 1.0 / (1.0 + std::exp(-z)) : std::exp(z) / (1.0 + std::exp(z));
+}
+
+ActionScore scored_completion_rollout(MacroEnv& env, int depth) {
+    ActionScore best;
+    const auto legal = env.legal_indices();
+    if (legal.empty()) { best.action = env.prior_index(); return best; }
+    best.action = legal.front();
+    for (int action : legal) {
+        MacroEnv copy = env;
+        copy.step(action);
+        for (int i = 0; i < depth && !copy.done; ++i) copy.step(copy.prior_index());
+        double value = completion_leaf_value(copy);
+        if (value > best.value) { best.action = action; best.value = value; }
+    }
+    return best;
+}
 
 double macro_score_state(const MacroEnv& env) { return score_state(env); }
 
