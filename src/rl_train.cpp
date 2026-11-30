@@ -3,6 +3,7 @@
 
 #include "rl_train.hpp"
 #include "action_trace.hpp"
+#include "checked_workers.hpp"
 #include "json.hpp"
 #include "policy.hpp"
 
@@ -677,8 +678,7 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
         int  act   = choose_action(kind, params, phi, legal, prior, rng, eps,
                                    (record && with_scores) ? &scored : nullptr);
         if (act >= 0 && act < A) act_counts[act]++;
-        double r   = 0;
-        try { r = env->step(act); } catch (...) { env->done = true; }
+        double r = env->step(act);
         if (record) {
             double step_r = (reward_mode == "fitness") ? 0.0 : r;
             Step step{std::move(phi), std::move(legal), prior, act, step_r, time};
@@ -715,18 +715,27 @@ run_round(const std::vector<Task>& train, int done, int nb, PolicyType kind,
           const Params& params, double eps, bool record, const std::string& reward_mode,
           int seed_base, const std::string& checkpoint = {}, bool with_scores = false) {
     std::vector<RoundResult> results(nb);
-    std::vector<std::thread> threads(nb);
-    for (int i = 0; i < nb; i++) {
+    run_checked_workers(nb, [&](int i) {
         const Task& task = train[(done + i) % train.size()];
         uint64_t seed = static_cast<uint64_t>(seed_base + done + i);
-        threads[i] = std::thread([&, i, task, seed, checkpoint, with_scores]() {
+        try {
             auto [traj, res] = run_episode(task, kind, params, eps, seed, record, reward_mode,
                                            checkpoint, with_scores);
             results[i].traj = std::move(traj);
             results[i].res  = res;
-        });
-    }
-    for (auto& t : threads) t.join();
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::string("match failed: phase=") +
+                (checkpoint.empty() ? "training" : "evaluation") + " map=" + task.map +
+                " map_seed=" + std::to_string(task.seed) + " civ=" + task.civ +
+                " policy_seed=" + std::to_string(seed) + " checkpoint=" + checkpoint +
+                ": " + e.what());
+        } catch (...) {
+            throw std::runtime_error(std::string("match failed with non-standard exception: phase=") +
+                (checkpoint.empty() ? "training" : "evaluation") + " map=" + task.map +
+                " map_seed=" + std::to_string(task.seed) + " civ=" + task.civ +
+                " policy_seed=" + std::to_string(seed) + " checkpoint=" + checkpoint);
+        }
+    });
     return results;
 }
 

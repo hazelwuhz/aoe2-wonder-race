@@ -151,6 +151,10 @@ the discount, learning rate, and training exploration rate. The JSON includes
 these settings, model size, update counts, and the frozen Q table. Parallel
 workers in a training batch use the same Q table at the start of that batch;
 updates occur after the batch finishes. Only the v1 observation schema is
-supported by its 672-state aggregation. This uses the existing RL runner and
-inherits its exception-handling limitation; failed steps need explicit reporting
-before benchmark use.
+supported by its 672-state aggregation.
+The multi-match `rl_train` runner stops with a nonzero exit if any worker
+throws, reports the phase and task, and does not write a new result file for
+the interrupted run. All workers in the batch are joined first, and no partial
+batch is passed to the learner. If the chosen output path already contains a
+file from a previous run, that old file is not deleted: use a fresh output path
+and check the exit status before consuming results.
