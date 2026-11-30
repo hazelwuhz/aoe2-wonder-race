@@ -354,6 +354,7 @@ struct CivInfo {
     int tc_pop = -1;                  // Town Center population space (-1: the mechanics value, 5)
     double tc_los_add = 0;            // Town Center line of sight
     double dock_los_add = 0;          // Dock line of sight
+    double building_los_add[4] = {}; // completed buildings covered by Town Watch and Town Patrol
     double farm_food_mul = 1;         // food in a new or reseeded farm (Chinese team bonus, applies to self)
     double hunt_carry_add = 0;        // boar and deer carry
     double shore_fish_carry_add = 0;  // food carried by villagers gathering shore fish
@@ -526,6 +527,8 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         m["italians"].fishing_ship_wood_cost_mul = 0.85;
         m["italians"].tech_cost_mul = {{"fishing_lines", 0.75}, {"gillnets", 0.75}};
         m["byzantines"].imperial_age_cost_mul = 0.67;
+        m["byzantines"].building_los_add[1] = 4;
+        m["byzantines"].building_los_add[2] = m["byzantines"].building_los_add[3] = 8;
         m["bulgarians"].tc_stone_cost_mul = 0.5;
         m["incas"].house_pop_add = 5;
         m["incas"].tc_stone_cost_mul = 0.85;

@@ -12,13 +12,6 @@ constexpr double GATHER_REACH = 1.8;
 
 std::string sid(const char* prefix, int id) { return std::string(prefix) + ":" + std::to_string(id); }
 
-int age_rank(const std::string& a) {
-    if (a == "dark") return 0;
-    if (a == "feudal") return 1;
-    if (a == "castle") return 2;
-    return 3;
-}
-
 bool ends_age(const std::string& n) { return n.size() >= 4 && n.compare(n.size() - 4, 4, "_age") == 0; }
 
 Resource kind_resource(const std::string& k) {

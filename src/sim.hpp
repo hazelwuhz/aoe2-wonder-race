@@ -14,6 +14,13 @@
 
 namespace aoe {
 
+inline int age_rank(const std::string& age) {
+    if (age == "dark") return 0;
+    if (age == "feudal") return 1;
+    if (age == "castle") return 2;
+    return 3;
+}
+
 // Nominal cost for Python score.py compatibility, independent of civilization discounts.
 inline double score_resource_cost(const Json* record) {
     const Json* cost = record ? record->find("cost") : nullptr;

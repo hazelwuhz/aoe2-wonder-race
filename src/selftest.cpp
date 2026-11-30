@@ -4463,6 +4463,51 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: Mayan productivity overflowed fishing capacity\n";
         return 1;
     }
+    Simulation byzantines(7000, 0.5, 96, 2, "none", 0, true, false, mechanics);
+    byzantines.civ_v10 = true;
+    byzantines.players[1].civ = "byzantines";
+    byzantines.players[2].civ = "generic";
+    byzantines.world.buildings = {};
+    byzantines.villagers = {};
+    byzantines.units = {};
+    auto add_observer = [&](const std::string& kind, Point position, int owner) {
+        Building observer;
+        observer.id = byzantines.next_entity_id++;
+        observer.kind = kind;
+        observer.position = position;
+        observer.owner = owner;
+        observer.progress = 1;
+        byzantines.world.buildings.set(observer.id, observer);
+    };
+    add_observer("house", {20, 20}, 1);
+    add_observer("palisade_wall", {45, 20}, 1);
+    add_observer("house", {20, 50}, 2);
+    byzantines.world.invalidate();
+    const double house_sight = byzantines.mechanics["buildings"]["house"]["los"].n;
+    const double wall_sight = byzantines.mechanics["buildings"]["palisade_wall"]["los"].n;
+    const auto& byzantine_fog = byzantines.players[1].fog;
+    byzantines.run_until(2, [](Simulation&) {});
+    if (byzantine_fog.is_visible({20 + house_sight + 1, 20})) {
+        std::cerr << "civ economy: Byzantine Town Watch took effect in Dark Age\n";
+        return 1;
+    }
+    auto& byzantine_queue = byzantines.players[1].queue;
+    byzantine_queue.push_back({"feudal_age", 0.5});
+    byzantines.run_until(4, [](Simulation&) {});
+    if (!byzantine_fog.is_visible({20 + house_sight + 4, 20}) ||
+        byzantine_fog.is_visible({20 + house_sight + 5, 20})) {
+        std::cerr << "civ economy: Byzantine Feudal Town Watch sight is incorrect\n";
+        return 1;
+    }
+    byzantine_queue.push_back({"castle_age", 0.5});
+    byzantines.run_until(6, [](Simulation&) {});
+    if (!byzantine_fog.is_visible({20 + house_sight + 8, 20}) ||
+        byzantine_fog.is_visible({20 + house_sight + 9, 20}) ||
+        byzantine_fog.is_visible({45 + wall_sight + 1, 20}) ||
+        byzantines.players[2].fog.is_visible({20 + house_sight + 1, 50})) {
+        std::cerr << "civ economy: Byzantine Town Patrol does not isolate building classes and owners\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }

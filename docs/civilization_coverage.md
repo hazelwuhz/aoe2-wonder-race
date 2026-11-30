@@ -21,7 +21,7 @@ whole units, as it does for historical civilization discounts.
 |---|---|---|
 | Teutons | Farms cost 60% of normal | Technology 314 |
 | Japanese | Three gathering camps half price, fishing ship work rate 1.05/1.10/1.15/1.20 by age | Technologies 306, 340, 422–424 |
-| Byzantines | Imperial research costs 67% of normal | Byzantines Tech Tree |
+| Byzantines | Imperial research costs 67% of normal; building sight gains four tiles in Feudal and another four in Castle | Byzantines Tech Tree, Town Watch 8 and Town Patrol 280 |
 | Persians | Start with 50 extra food and wood, Town Center and dock work 5/10/15/20% faster by age | Technologies 223, 409 |
 | Saracens | Market costs 100 less wood, market fee 5% under the simulator's existing pricing model, transports have double capacity and hit points | Technologies 337, 355 |
 | Turks | Gold miners work 25% faster | Technology 300 |
@@ -77,11 +77,13 @@ effect applies to the two fish types the simulator models.
 Hindustani age-dependent discounts use the combined modifiers from the DAT and
 leave the benchmark's nominal asset valuation unchanged. A cancelled training
 order refunds its paid price even when the player has since advanced an age.
+Byzantine free scouting technology is modeled as sight on completed buildings
+in the covered DAT classes. Farms, walls and gates keep their own sight.
 
 ## Remaining work
 
 - Complete economic coverage within the selectable profiles. One example is
-  Byzantine free scouting technology.
+  adding supported free economy upgrades to civilizations with those bonuses.
 - Add poolable engine rules for the remaining profiles. Examples include
   age-gated free villagers and upgrades, earlier production buildings,
   secondary resource income, movable drop-off points, herdable garrisoning,

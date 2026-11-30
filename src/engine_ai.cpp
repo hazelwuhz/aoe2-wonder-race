@@ -718,6 +718,7 @@ std::vector<std::tuple<double, double, double>> Simulation::los_sources(int pid)
     std::vector<std::tuple<double, double, double>> src;
     const CivInfo& civ = civ_info(pid);
     double vlos = mechanics["villager"]["los"].n + civ.villager_los_add;
+    const double building_los_add = civ.building_los_add[std::clamp(age_rank(players[pid].age), 0, 3)];
     for (int id : villagers.order) {
         const Villager* v = villagers.get(id);
         if (v && v->owner == pid && v->mode != VMode::Garrison) src.emplace_back(v->position.x, v->position.y, vlos);
@@ -739,6 +740,10 @@ std::vector<std::tuple<double, double, double>> Simulation::los_sources(int pid)
             double los = building_mechanics(mechanics, b->kind)["los"].n;
             if (b->kind == "town_center") los += civ.tc_los_add;
             if (b->kind == "dock") los += civ.dock_los_add;
+            // Farms and imported barriers are separate DAT classes outside Town Watch and Patrol.
+            if (building_los_add != 0 && b->kind != "farm" &&
+                b->kind.find("_wall") == std::string::npos && b->kind.find("_gate") == std::string::npos)
+                los += building_los_add;
             src.emplace_back(c.x, c.y, los);
         }
     }
