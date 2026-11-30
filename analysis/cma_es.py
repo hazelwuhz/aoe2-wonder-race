@@ -97,6 +97,40 @@ class CMAES:
         self.sigma *= math.exp((self.cs / self.ds) * (ps_norm / self.chi - 1))
 
 
+class IsotropicES:
+    """Fixed isotropic Gaussian with antithetic, rank-weighted mean updates."""
+
+    def __init__(self, mean, sigma, population, rng, learning_rate):
+        self.mean = np.asarray(mean, dtype=float).copy()
+        self.sigma = sigma
+        self.population = population
+        self.rng = rng
+        self.learning_rate = learning_rate
+
+    def ask(self):
+        noise = self.rng.standard_normal((self.population // 2, self.mean.size))
+        steps = np.vstack((noise, -noise))
+        return self.mean + self.sigma * steps, steps, None
+
+    def tell(self, steps, inverse, scores):
+        if len(scores) != self.population or not np.all(np.isfinite(scores)):
+            raise ValueError("ES needs one finite score per candidate")
+        order = np.argsort(-np.asarray(scores), kind="stable")
+        raw = np.maximum(0, np.log(self.population / 2 + 1) - np.log(np.arange(1, self.population + 1)))
+        raw = raw / raw.sum() - 1 / self.population
+        sorted_scores = np.asarray(scores)[order]
+        i = 0
+        while i < self.population:
+            j = i + 1
+            while j < self.population and sorted_scores[j] == sorted_scores[i]:
+                j += 1
+            raw[i:j] = raw[i:j].mean()
+            i = j
+        weights = np.zeros(self.population)
+        weights[order] = raw
+        self.mean = np.clip(self.mean + self.learning_rate * (weights @ steps) / self.sigma, 0, 1)
+
+
 def evaluate(binary, vectors, tasks, seconds, threads):
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     started = time.monotonic()
@@ -136,6 +170,9 @@ def main():
     parser.add_argument("--generations", type=int, default=2)
     parser.add_argument("--population", type=int, default=8)
     parser.add_argument("--sigma", type=float, default=0.16, help="Initial spread in normalized units")
+    parser.add_argument("--method", choices=["cma_es", "isotropic_es"], default="cma_es")
+    parser.add_argument("--learning-rate", type=float, default=0.02,
+                        help="Mean update rate for isotropic ES")
     parser.add_argument("--seconds", type=int, default=3600)
     parser.add_argument("--eval-seconds", type=int, default=7200)
     parser.add_argument("--threads", type=int, default=1)
@@ -143,6 +180,8 @@ def main():
     args = parser.parse_args()
     if args.population < 2 or args.generations < 1 or args.threads < 1 or args.seconds < 1 or args.eval_seconds < 1 or not 0 < args.sigma < math.inf:
         parser.error("population must be at least two, and generations, times, threads and sigma must be positive")
+    if args.method == "isotropic_es" and (args.population % 2 or not 0 < args.learning_rate < math.inf):
+        parser.error("isotropic ES requires an even population and a positive finite learning rate")
     split = json.loads(Path(args.split).read_text())
     train, test = split["train"], split["test"]
     if not train or not test:
@@ -156,7 +195,10 @@ def main():
     start = np.loadtxt(args.start_vector)
     if start.shape != (space.N,) or not np.all(np.isfinite(start)) or np.any(start < space.LO) or np.any(start > space.HI):
         parser.error(f"start vector must contain {space.N} finite in-range values")
-    optimizer = CMAES(space.to_unit(start), args.sigma, args.population, np.random.default_rng(args.seed))
+    rng = np.random.default_rng(args.seed)
+    optimizer = (CMAES(space.to_unit(start), args.sigma, args.population, rng)
+                 if args.method == "cma_es" else
+                 IsotropicES(space.to_unit(start), args.sigma, args.population, rng, args.learning_rate))
     start_games, wall, cpu = evaluate(args.binary, [start], train, args.seconds, args.threads)
     best, best_score = start.copy(), float(np.mean([g["fitness"] for g in start_games[0]]))
     history = []
@@ -177,7 +219,8 @@ def main():
                         "incumbent_fitness": best_score, "sigma": optimizer.sigma,
                         "wall_s": wall, "cpu_s": cpu})
     heldout, test_wall, test_cpu = evaluate(args.binary, [start, best], test, args.eval_seconds, args.threads)
-    out = {"algorithm": "cma_es", "engine_sha256": hashlib.sha256(Path(args.binary).read_bytes()).hexdigest(),
+    out = {"algorithm": args.method, "learning_rate": args.learning_rate if args.method == "isotropic_es" else None,
+           "engine_sha256": hashlib.sha256(Path(args.binary).read_bytes()).hexdigest(),
            "split": split, "seed": args.seed, "sigma_initial": args.sigma, "population": args.population,
            "generations": args.generations, "train_seconds": args.seconds, "test_seconds": args.eval_seconds,
            "start_vector": start.tolist(), "best_vector": best.tolist(), "train_fitness": best_score,
