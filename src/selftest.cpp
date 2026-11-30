@@ -4547,6 +4547,18 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: Bengali Castle Age must grant two free villagers per completed owned Town Center, once\n";
         return 1;
     }
+    default_civ() = "incas";
+    Simulation incas(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    default_civ() = prior_civ;
+    const auto herdables = incas.owned_sheep(1);
+    const ResourceNode* herdable = herdables.size() == 1 ? incas.world.resources.get(herdables.front()) : nullptr;
+    const auto& herdable_profile = incas.mechanics["resources"]["sheep"];
+    if (!herdable || !near(herdable->amount, herdable_profile["amount"].n) ||
+        herdable->mobile != "herd" || !incas.world.walkable(herdable->position) ||
+        !incas.players[1].known.get(herdable->id)) {
+        std::cerr << "civ economy: the Inca opening herdable must be owned, reachable, and known\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }

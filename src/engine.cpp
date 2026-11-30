@@ -334,6 +334,23 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
         for (int i = 0; i < count; ++i) spawn_villager(spawn[i % spawn.size()], pid);
         for (int i = 0; i < scouts; ++i)
             spawn_unit("scout", spawn[(count + i) % spawn.size()], pid);
+        if (civ.start_town_herdable && tcb && tcb->complete() && !spawn.empty()) {
+            // Standard starts model the Inca bonus llama as the equivalent owned herdable.
+            const Json& spec = mechanics["resources"]["sheep"];
+            ResourceNode herdable;
+            herdable.id = next_entity_id++;
+            herdable.kind = "sheep";
+            herdable.position = spawn[(count + scouts) % spawn.size()];
+            herdable.home = herdable.position;
+            herdable.has_home = true;
+            herdable.passable = spec["passable"].b;
+            herdable.amount = spec["amount"].n;
+            herdable.hp = herdable.max_hp = spec["hp"].n;
+            herdable.alive = true;
+            herdable.mobile = "herd";
+            herdable.owner = pid;
+            world.resources.set(herdable.id, herdable);
+        }
         Point origin = pid == 2 && world.has_start2 ? world.start2 : world.start1;
         if (world.start_transports > 0) {
             const auto eligible = world.transport_crossing_water(spawn.front());

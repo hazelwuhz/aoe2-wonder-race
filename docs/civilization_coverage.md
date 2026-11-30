@@ -31,7 +31,7 @@ whole units, as it does for historical civilization discounts.
 | Lithuanians | 100 food for every already completed Town Center at game start and for each subsequently completed one | Technology 697 and unit 888's completion grant |
 | Mongols | The player's scout sees two tiles farther | Mongols Team Bonus |
 | Italians | Age-ups and fishing ships cost 85% of normal; Fishing Lines and Gillnets cost 75% | Italians Tech Tree (research IDs 906 and 65) |
-| Incas | Houses hold five additional population and Town Centers cost 85% of their usual stone | Technologies 158, 495 |
+| Incas | Houses hold five additional population, Town Centers cost 85% of their usual stone, and a standard starting Town Center gives one owned herdable | Technologies 158, 495, 730 and unit 305's starting food store |
 | Slavs | Farmers work 23% faster | Slavs Tech Tree |
 | Ethiopians | Each age-up grants 100 food and 100 gold | Technologies 587–589 |
 | Malay | Completed Docks see six tiles farther | Malay Team Bonus |
@@ -84,6 +84,10 @@ Bengali age-up villagers spawn immediately at completed Town Centers with a
 walkable adjacent tile, including when regular training is housing-capped.
 The simulator starts in Dark Age and omits later-age start compensation and
 ship regeneration from this economy profile.
+The Inca starting herdable uses the regular sheep abstraction, with the
+confirmed equivalent starting food stock, hit points, and sight. The
+simulator grants it in standard starts with a completed Town Center.
+Nomad timing and the non-Town-Center stone discount remain open.
 
 ## Remaining work
 
