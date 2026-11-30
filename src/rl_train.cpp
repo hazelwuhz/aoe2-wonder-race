@@ -1030,10 +1030,7 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                         if (sarsa) {
                             for (int i = 0; i < feature_count; i++) nxt += W[a2*feature_count+i] * phi2[i];
                         } else {
-                            for (int b : leg2) {
-                                double qb = 0; for (int i = 0; i < feature_count; i++) qb += W[b*feature_count+i] * phi2[i];
-                                nxt = std::max(nxt, qb);
-                            }
+                            nxt = max_linear_q(W, phi2, leg2);
                         }
                     }
                     const double delta = traj[t].reward + (sarsa ? sarsa_gamma * nxt : nxt) - q;

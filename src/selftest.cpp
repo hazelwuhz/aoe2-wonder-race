@@ -5777,6 +5777,15 @@ int main(int argc, char** argv) {
     if (cmd == "import-walls" && argc == 3) return test_imported_walls(argv[2]);
     if (cmd == "dropoff-access" && argc == 3) return test_dropoff_access(argv[2]);
     if (cmd == "map-particles" && argc == 3) return test_map_particles(argv[2]);
+    if (cmd == "negative-q") {
+        const std::vector<double> weights{-2, -3, 4};
+        const std::vector<double> phi{1};
+        if (max_linear_q(weights, phi, {0, 1}) != -2 ||
+            max_linear_q(weights, phi, {0, 2}) != 4 ||
+            max_linear_q(weights, phi, {}) != 0) return 1;
+        std::cout << "linear Q bootstrap respects negative legal values\n";
+        return 0;
+    }
     if (cmd == "ships") return test_ships() ? 1 : 0;
     if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
