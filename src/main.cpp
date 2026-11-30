@@ -324,6 +324,9 @@ static int g_game_budget = 0;
 static int g_games_played = 0;
 static int g_logged_legacy = 1;
 static int g_match_players = 1;
+static int g_player_side = 1;
+static bool g_opp_vec_set = false;
+static std::array<double, NCOORD> g_opp_vec{};
 static std::string g_snapshot_dir;
 
 static bool game_allowed() {
@@ -833,7 +836,8 @@ static std::vector<Task> parse_tasks(const std::string& spec) {
 // Fills g from a finished game and appends the dataset line (shared by vector and macro games).
 static void score_and_log(const Task& task, const double* x, Simulation& sim, double horizon, GameOut& g, const std::string& snaps_str,
                           const std::string& algo) {
-    const Player& p = sim.players[1];
+    const int pid = (sim.n_players >= 2 && g_player_side == 2) ? 2 : 1;
+    const Player& p = sim.players[pid];
     g.commands = sim.commands;
     g.rejects = sim.rejects;
     g.probes = sim.probes;
@@ -845,15 +849,15 @@ static void score_and_log(const Task& task, const double* x, Simulation& sim, do
         g.final_json = fs.str();
         g.snaps_json = snaps_str;
     }
-    g.feudal = age_time(sim, "research_completed", "feudal_age");
-    g.castle = age_time(sim, "research_completed", "castle_age");
-    g.imperial = age_time(sim, "research_completed", "imperial_age");
+    g.feudal = p.age_completed_at[0];
+    g.castle = p.age_completed_at[1];
+    g.imperial = p.age_completed_at[2];
     g.wonder = p.wonder_done_at;
     g.age = p.age;
     for (int r = 0; r < 4; ++r) g.gathered[r] = p.gathered[r];
     for (int id : sim.world.buildings.order) {
         const Building* b = sim.world.buildings.get(id);
-        if (b && b->owner == 1 && b->kind == "wonder") g.wonder_progress = std::max(g.wonder_progress, b->progress);
+        if (b && b->owner == pid && b->kind == "wonder") g.wonder_progress = std::max(g.wonder_progress, b->progress);
     }
     if (g.wonder >= 0) {
         g.fitness = 1.0 + (horizon - g.wonder) / horizon;
@@ -900,11 +904,21 @@ static GameOut play_task(const Task& task, const double* x, double horizon) {
     auto t0 = std::chrono::steady_clock::now();
     try {
         default_civ() = task.civ;
-        Simulation sim(task.seed, 0.5, 120, 1, "none", -1, true, g_play_legacy, MECH, task.map == "gen" ? "" : task.map);
+        const int npl = std::max(1, g_match_players);
+        const int pid = (npl >= 2 && g_player_side == 2) ? 2 : 1;
+        const int opp_pid = (pid == 1) ? 2 : 1;
+        Simulation sim(task.seed, 0.5, 120, npl, "none", -1, true, g_play_legacy, MECH, task.map == "gen" ? "" : task.map);
         sim.victory_mode = "wonder_race";
         Policy pol = Policy::boom_rule();
+        pol.player = pid;
         apply_search_vector(pol, x);
         pol.landing_rule = g_landing_rule;
+        Policy opp = g_opp_vec_set ? Policy::boom_rule() : Policy::prior_rule();
+        opp.player = opp_pid;
+        if (g_opp_vec_set) apply_search_vector(opp, g_opp_vec.data());
+        opp.go_wonder = true;
+        opp.landing_rule = g_landing_rule;
+        double next_opp_macro = 0.0;
         std::ostringstream snaps;
         snaps << std::setprecision(8);
         double next_snap = g_snap_every;
@@ -913,8 +927,8 @@ static GameOut play_task(const Task& task, const double* x, double horizon) {
         auto pm = g_phase_micro.find(x);
         std::string micro_age = "dark";
         sim.run_until(horizon, [&](Simulation& s) {
-            if (pm != g_phase_micro.end() && s.players[1].age != micro_age) {
-                micro_age = s.players[1].age;
+            if (pm != g_phase_micro.end() && s.players[pid].age != micro_age) {
+                micro_age = s.players[pid].age;
                 int ph = micro_age == "feudal" ? 0 : micro_age == "castle" ? 1 : micro_age == "imperial" ? 2 : -1;
                 if (ph >= 0) {
                     std::array<double, NCOORD> y;
@@ -925,11 +939,18 @@ static GameOut play_task(const Task& task, const double* x, double horizon) {
                 }
             }
             pol.update(s);
-            if (g.tc_idle_at_feudal < 0 && s.players[1].age != "dark") g.tc_idle_at_feudal = s.players[1].tc_idle_seconds;
+            if (npl >= 2) {
+                if (!g_opp_vec_set && s.time + 1e-9 >= next_opp_macro) {
+                    opp.execute(s, opp.prior_action(s));
+                    next_opp_macro = s.time + 20.0;
+                }
+                opp.update(s);
+            }
+            if (g.tc_idle_at_feudal < 0 && s.players[pid].age != "dark") g.tc_idle_at_feudal = s.players[pid].tc_idle_seconds;
             if (tc_done < 0) {
                 for (int id : s.world.buildings.order) {
                     const Building* b = s.world.buildings.get(id);
-                    if (!b || b->owner != 1 || b->kind != "town_center") continue;
+                    if (!b || b->owner != pid || b->kind != "town_center") continue;
                     if (tc_placed < 0) tc_placed = s.time;
                     if (b->complete()) tc_done = s.time;
                 }
@@ -1347,10 +1368,21 @@ static void apply_micro(Policy& dst, const double* x) {
 
 static MacroEnv make_macro_env(const Task& t, double horizon) {
     default_civ() = t.civ;
-    MacroEnv env(t.seed, horizon, 0.5, g_play_legacy, MECH, t.map == "gen" ? "" : t.map, 1);
+    const int npl = std::max(1, g_match_players);
+    MacroEnv env(t.seed, horizon, 0.5, g_play_legacy, MECH, t.map == "gen" ? "" : t.map, npl);
     env.enable_wonder(horizon);
+    env.set_seat(g_player_side);
     env.interval = 20;
     env.pol.landing_rule = g_landing_rule;
+    if (npl >= 2 && g_opp_vec_set) {
+        int opp_pid = (env.pol.player == 1) ? 2 : 1;
+        env.opponent = Policy::boom_rule();
+        env.opponent.player = opp_pid;
+        apply_search_vector(env.opponent, g_opp_vec.data());
+        env.opponent.go_wonder = true;
+        env.opponent.landing_rule = g_landing_rule;
+        env.opponent_uses_prior = false;
+    }
     return env;
 }
 
@@ -1640,20 +1672,25 @@ int main(int argc, char** argv) {
         return 2;
     }
     std::string cmd = argv[1];
-    // rl_train has its own arg parser; dispatch before the main parser touches argv
+    // rl_train and duel have their own arg parsers; dispatch before the main parser touches argv
     if (cmd == "rl_train") return run_rl_train(argc, argv);
+    if (cmd == "duel") return run_duel(argc, argv);
     int seed = 7000;
     double seconds = (cmd == "wonder" || cmd == "pg" || cmd == "rl") ? 3600 : 300, tick = 0.5;
     int legacy = (cmd == "prior" || cmd == "wonder") ? 1 : 0;
     int sims = 4, depth = 3, rng_seed = 0, wonder_mode = 0, eval_only = 0, episodes = 4, players = 1;
     bool seconds_set = false;
     double interval = 30, lookahead = 240;
+    std::string mcts_variant = "standard";
+    double pw_k = 2.0, pw_alpha = 0.5, dpw_k = 1.5, dpw_alpha = 0.5, despot_lambda = 0.005;
+    int n_particles = 4;
     std::string search_method = "all";
     std::string events_path;
     std::string map_name;
     std::string split = "A", train_spec, test_spec, coords = "all", vector_path, civ = "generic", civs_mode, dataset_path, ac_out_path;
     std::string vectors_path, tasks_spec, ac_ckpt_spec;  // v5: evalvecs and AC checkpoints
-    std::string ac_in_path;
+    std::string ac_in_path, opponent_vec_path;
+    int player_side = 1;
     int budget = 48;
     for (int i = 2; i < argc; ++i) {
         std::string a = argv[i];
@@ -1684,6 +1721,8 @@ int main(int argc, char** argv) {
         else if (a == "--method") search_method = need("--method");
         else if (a == "--map") map_name = need("--map");
         else if (a == "--players") players = std::stoi(need("--players"));
+        else if (a == "--player-side") player_side = std::stoi(need("--player-side"));
+        else if (a == "--opponent-vector") opponent_vec_path = need("--opponent-vector");
         else if (a == "--split") split = need("--split");
         else if (a == "--train") train_spec = need("--train");
         else if (a == "--test") test_spec = need("--test");
@@ -1721,6 +1760,13 @@ int main(int argc, char** argv) {
         else if (a == "--ac-checkpoints") ac_ckpt_spec = need("--ac-checkpoints");
         else if (a == "--keep-snaps") g_keep_snaps = true;
         else if (a == "--at") ac_ckpt_spec = need("--at");
+        else if (a == "--variant") mcts_variant = need("--variant");
+        else if (a == "--pw-k") pw_k = std::stod(need("--pw-k"));
+        else if (a == "--pw-alpha") pw_alpha = std::stod(need("--pw-alpha"));
+        else if (a == "--dpw-k") dpw_k = std::stod(need("--dpw-k"));
+        else if (a == "--dpw-alpha") dpw_alpha = std::stod(need("--dpw-alpha"));
+        else if (a == "--particles") n_particles = std::stoi(need("--particles"));
+        else if (a == "--despot-lambda") despot_lambda = std::stod(need("--despot-lambda"));
         else {
             usage();
             return 2;
@@ -1729,6 +1775,22 @@ int main(int argc, char** argv) {
     if (wonder_mode && !seconds_set) seconds = 3600;
     g_logged_legacy = legacy;
     g_match_players = players;
+    g_player_side = player_side;
+    g_opp_vec_set = false;
+    if (!opponent_vec_path.empty()) {
+        std::ifstream in(opponent_vec_path);
+        if (!in) {
+            std::cerr << "cannot read --opponent-vector " << opponent_vec_path << "\n";
+            return 2;
+        }
+        start_vector(g_opp_vec.data());
+        for (int i = 0; i < NCOORD; ++i) {
+            if (!(in >> g_opp_vec[i])) break;
+            if (in.peek() == ',') in.get();
+            g_opp_vec[i] = clip_coord(i, g_opp_vec[i]);
+        }
+        g_opp_vec_set = true;
+    }
     if (map_name == "gen") map_name.clear();
     if (!map_name.empty() && !named_map_key(map_name)) {
         std::cerr << "unknown map " << map_name << "\n";
@@ -2255,10 +2317,26 @@ int main(int argc, char** argv) {
     } else if (cmd == "mcts") {
         MacroEnv env(seed, seconds, tick, legacy != 0, MECH, map_name, players);
         if (wonder_mode) env.enable_wonder(seconds);
+        env.set_seat(g_player_side);
+        if (players >= 2 && g_opp_vec_set) {
+            int opp_pid = (env.pol.player == 1) ? 2 : 1;
+            env.opponent = Policy::boom_rule();
+            env.opponent.player = opp_pid;
+            apply_search_vector(env.opponent, g_opp_vec.data());
+            env.opponent.go_wonder = true;
+            env.opponent_uses_prior = false;
+        }
         env.interval = interval;
         Mcts search(sims, static_cast<uint32_t>(rng_seed));
         search.lookahead = lookahead;
         search.max_depth = depth;
+        search.variant = mcts_variant;
+        search.pw_k = pw_k;
+        search.pw_alpha = pw_alpha;
+        search.dpw_k = dpw_k;
+        search.dpw_alpha = dpw_alpha;
+        search.n_particles = n_particles;
+        search.despot_lambda = despot_lambda;
         int decisions = 0;
         while (!env.done && env.sim.time + 1e-9 < seconds) {
             int action = search.choose(env);
@@ -2266,6 +2344,7 @@ int main(int argc, char** argv) {
             ++decisions;
         }
         print_summary(env.sim);
+        std::cout << "variant " << mcts_variant << "\n";
         std::cout << "decisions " << decisions << "\n";
         std::cout << "sims " << sims << "\n";
     } else if (cmd == "trace") {

@@ -5431,13 +5431,23 @@ std::vector<int> MacroEnv::legal_indices() {
     return out;
 }
 
+void MacroEnv::set_seat(int side) {
+    if (n_players >= 2 && side == 2) {
+        pol.player = 2;
+        opponent.player = 1;
+    } else {
+        pol.player = 1;
+        opponent.player = 2;
+    }
+}
+
 void MacroEnv::apply_action(int action) {
     const auto& names = macro_actions();
     if (action < 0 || action >= static_cast<int>(names.size())) action = 0;
     std::string name = names[action];
     if (!pol.legal(sim, name)) name = "noop";
     pol.execute(sim, name);
-    if (play_to_wonder && n_players == 2)
+    if (play_to_wonder && n_players == 2 && opponent_uses_prior)
         opponent.execute(sim, opponent.prior_action(sim));
 }
 
@@ -5493,8 +5503,9 @@ TrainingUtility training_utility(const Simulation& sim, double horizon, bool inc
 }
 
 // Equal completion times and games unfinished at the deadline are draws.
-static double race_return(const Simulation& sim) {
-    double own = sim.players[1].wonder_done_at, other = sim.players[2].wonder_done_at;
+static double race_return(const Simulation& sim, int pid = 1) {
+    int other_pid = (pid == 1) ? 2 : 1;
+    double own = sim.players[pid].wonder_done_at, other = sim.players[other_pid].wonder_done_at;
     if (own == other) return 0;
     if (own < 0) return -1;
     if (other < 0) return 1;
@@ -5511,14 +5522,15 @@ double MacroEnv::step(int action) {
         sim.step();
         if (play_to_wonder && sim.winner >= 0) break;
     }
-    const Player& p = sim.players[1];
+    const int pid = pol.player;
+    const Player& p = sim.players[pid];
     done = sim.time + 1e-9 >= horizon ||
            (play_to_wonder ? sim.winner >= 0 : p.techs.count("imperial_age") != 0);
     double cumulative;
     if (play_to_wonder && n_players == 2) {
-        cumulative = done ? race_return(sim) : 0;
+        cumulative = done ? race_return(sim, pid) : 0;
     } else if (done) {
-        cumulative = training_utility(sim, horizon, play_to_wonder).total();
+        cumulative = training_utility(sim, horizon, play_to_wonder, pid).total();
     } else {
         cumulative = age_return(p, horizon, false);
     }
@@ -5605,10 +5617,18 @@ static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root)
     MctsNode* node = &root;
     int depth = 0;
     double ret = 0;
+    const bool use_pw = (search.variant == "pw" || search.variant == "dpw");
     while (true) {
         int action = 0;
         bool expanded = false;
-        if (!node->untried.empty()) {
+        int total_n = 0;
+        for (auto& kv : node->children) total_n += kv.second->n;
+        bool allow_expand = !node->untried.empty();
+        if (allow_expand && use_pw && !node->children.empty()) {
+            int max_actions = std::max(1, static_cast<int>(std::floor(search.pw_k * std::pow(static_cast<double>(std::max(1, total_n)), search.pw_alpha))));
+            if (static_cast<int>(node->children.size()) >= max_actions) allow_expand = false;
+        }
+        if (allow_expand) {
             action = node->untried.front();
             node->untried.erase(node->untried.begin());
             expanded = true;
@@ -5643,6 +5663,263 @@ static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root)
     if (!env.done) tail = env.run_prior(t_root + search.lookahead);
     backup_mcts(path, tail);
     (void)ret;
+}
+
+// --------------------------------------------------------------------- Double Progressive Widening MCTS (Ch. 9.6)
+struct DpwStateNode;
+struct DpwActionEdge {
+    int action = 0;
+    int n = 0;
+    double total = 0.0;
+    std::vector<std::unique_ptr<DpwStateNode>> outcomes;
+    std::vector<double> outcome_rewards;
+};
+struct DpwStateNode {
+    int n = 0;
+    std::vector<int> untried;
+    std::vector<std::unique_ptr<DpwActionEdge>> actions;
+    DpwActionEdge* find_action(int a) {
+        for (auto& e : actions) if (e->action == a) return e.get();
+        return nullptr;
+    }
+};
+
+static void init_dpw_node(DpwStateNode& node, MacroEnv& env, PyRandom& rng) {
+    if (env.done) return;
+    node.untried = env.legal_indices();
+    rng.shuffle(node.untried);
+    int prior = env.prior_index();
+    auto it = std::find(node.untried.begin(), node.untried.end(), prior);
+    if (it != node.untried.end()) {
+        node.untried.erase(it);
+        node.untried.insert(node.untried.begin(), prior);
+    }
+}
+
+static double simulate_dpw(Mcts& search, MacroEnv& env, DpwStateNode& node, double t_root, int depth, std::mt19937& prng) {
+    if (env.done || depth >= search.max_depth) {
+        return env.done ? 0.0 : env.run_prior(t_root + search.lookahead);
+    }
+    node.n += 1;
+    int max_a = std::max(1, static_cast<int>(std::floor(search.pw_k * std::pow(static_cast<double>(std::max(1, node.n)), search.pw_alpha))));
+    DpwActionEdge* edge = nullptr;
+    if (!node.untried.empty() && static_cast<int>(node.actions.size()) < max_a) {
+        int a = node.untried.front();
+        node.untried.erase(node.untried.begin());
+        auto e = std::make_unique<DpwActionEdge>();
+        e->action = a;
+        edge = e.get();
+        node.actions.push_back(std::move(e));
+    } else if (!node.actions.empty()) {
+        int total_n = 0;
+        for (auto& e : node.actions) total_n += e->n;
+        double best_u = -1e300;
+        for (auto& e : node.actions) {
+            double mean = e->total / std::max(1, e->n);
+            double u = mean + search.c * std::sqrt(std::log(static_cast<double>(std::max(1, total_n)) + 1.0) / std::max(1, e->n));
+            if (u > best_u) { best_u = u; edge = e.get(); }
+        }
+    } else {
+        return env.run_prior(t_root + search.lookahead);
+    }
+
+    int max_s = std::max(1, static_cast<int>(std::floor(search.dpw_k * std::pow(static_cast<double>(std::max(1, edge->n + 1)), search.dpw_alpha))));
+    double ret = 0.0;
+    if (static_cast<int>(edge->outcomes.size()) < max_s) {
+        // Sample a fresh stochastic outcome by re-seeding simulation RNG for this branch
+        env.sim.rng = PyRandom(static_cast<long long>(prng() & 0x7fffffffu));
+        double r = env.step(edge->action);
+        auto next_node = std::make_unique<DpwStateNode>();
+        init_dpw_node(*next_node, env, search.rng);
+        double tail = env.done ? 0.0 : env.run_prior(t_root + search.lookahead);
+        ret = r + tail;
+        edge->outcomes.push_back(std::move(next_node));
+        edge->outcome_rewards.push_back(r);
+    } else {
+        // Descend into an existing outcome state subtree
+        size_t idx = static_cast<size_t>(prng() % edge->outcomes.size());
+        double r = env.step(edge->action);
+        ret = r + simulate_dpw(search, env, *edge->outcomes[idx], t_root, depth + 1, prng);
+    }
+    edge->n += 1;
+    edge->total += ret;
+    return ret;
+}
+
+// --------------------------------------------------------------------- Fog-Safe Hidden-Map Belief Particles & Observation Key
+// Strict fog safety: explored tiles & known resources remain untouched; ONLY resources on
+// unexplored tiles are randomized across unexplored land tiles so the planner never sees true hidden layout.
+static MacroEnv make_fog_particle(const MacroEnv& env, uint32_t particle_seed) {
+    MacroEnv p = env;
+    std::mt19937 prng(particle_seed);
+    p.sim.rng = PyRandom(static_cast<long long>(prng() & 0x7fffffffu));
+    p.sim.ts_rng.seed(prng());
+    const FogMap& fog = p.sim.players[p.pol.player].fog;
+    WorldMap& world = p.sim.world;
+    if (fog.width == world.width && fog.height == world.height && world.width > 0 && world.height > 0) {
+        std::vector<Point> unseen_land;
+        unseen_land.reserve(512);
+        // Subsample every 2 tiles for fast <0.3ms particle synthesis on 120x120 maps
+        for (int y = 2; y < world.height - 2; y += 2) {
+            for (int x = 2; x < world.width - 2; x += 2) {
+                Point pt{static_cast<double>(x), static_cast<double>(y)};
+                if (fog.is_explored(pt)) continue;
+                int idx = y * world.width + x;
+                if (!world.water.empty() && world.water[static_cast<size_t>(idx)] != 0) continue;
+                unseen_land.push_back(pt);
+            }
+        }
+        if (!unseen_land.empty()) {
+            std::uniform_int_distribution<size_t> pick(0, unseen_land.size() - 1);
+            bool moved_any = false;
+            for (int id : world.resources.order) {
+                ResourceNode* node = world.resources.get(id);
+                if (!node || !node->alive || !(node->amount > 0)) continue;
+                if (fog.is_explored(node->position)) continue;
+                // Relocate hidden unexplored node to a random unexplored land tile
+                Point np = unseen_land[pick(prng)];
+                node->position = np;
+                if (node->has_home) node->home = np;
+                node->path.clear();
+                moved_any = true;
+            }
+            if (moved_any) world.invalidate();
+        }
+    }
+    return p;
+}
+
+// Compact player-observable fog-safe observation hash (for POMCP & DESPOT history branching)
+static uint64_t macro_obs_key(MacroEnv& env) {
+    auto phi = macro_features(env);
+    int age = 0;
+    for (int i = 0; i < 4; ++i) if (7 + i < static_cast<int>(phi.size()) && phi[7 + i] > 0.5) age = i;
+    int vil_b = std::min(15, std::max(0, static_cast<int>(phi.size() > 5 ? phi[5] * 60.0 / 5.0 : 0.0)));
+    int food_b = std::min(7, std::max(0, static_cast<int>(phi.size() > 1 ? phi[1] * 2.0 : 0.0)));
+    int wood_b = std::min(7, std::max(0, static_cast<int>(phi.size() > 2 ? phi[2] * 2.0 : 0.0)));
+    int gold_b = std::min(7, std::max(0, static_cast<int>(phi.size() > 3 ? phi[3] * 2.0 : 0.0)));
+    int exp_b = std::min(7, static_cast<int>(env.sim.players[env.pol.player].known.size() / 25));
+    uint64_t h = static_cast<uint64_t>(age);
+    h = (h << 4) | static_cast<uint64_t>(vil_b);
+    h = (h << 3) | static_cast<uint64_t>(food_b);
+    h = (h << 3) | static_cast<uint64_t>(wood_b);
+    h = (h << 3) | static_cast<uint64_t>(gold_b);
+    h = (h << 3) | static_cast<uint64_t>(exp_b);
+    return h;
+}
+
+// --------------------------------------------------------------------- POMCP (Ch. 22.5, Silver & Veness)
+struct PomcpNode;
+struct PomcpActionNode {
+    int action = 0;
+    int n = 0;
+    double total = 0.0;
+    std::unordered_map<uint64_t, std::unique_ptr<PomcpNode>> obs_children;
+};
+struct PomcpNode {
+    int n = 0;
+    std::vector<int> untried;
+    std::vector<std::unique_ptr<PomcpActionNode>> actions;
+    bool initialized = false;
+};
+
+static double simulate_pomcp(Mcts& search, MacroEnv& env_p, PomcpNode& node, double t_root, int depth) {
+    if (env_p.done || depth >= search.max_depth) {
+        return env_p.done ? 0.0 : env_p.run_prior(t_root + search.lookahead);
+    }
+    if (!node.initialized) {
+        node.initialized = true;
+        node.untried = env_p.legal_indices();
+        search.rng.shuffle(node.untried);
+        int prior = env_p.prior_index();
+        auto it = std::find(node.untried.begin(), node.untried.end(), prior);
+        if (it != node.untried.end()) {
+            node.untried.erase(it);
+            node.untried.insert(node.untried.begin(), prior);
+        }
+        return env_p.run_prior(t_root + search.lookahead);
+    }
+    node.n += 1;
+    int max_a = std::max(1, static_cast<int>(std::floor(search.pw_k * std::pow(static_cast<double>(std::max(1, node.n)), search.pw_alpha))));
+    PomcpActionNode* a_node = nullptr;
+    if (!node.untried.empty() && static_cast<int>(node.actions.size()) < max_a) {
+        int a = node.untried.front();
+        node.untried.erase(node.untried.begin());
+        auto an = std::make_unique<PomcpActionNode>();
+        an->action = a;
+        a_node = an.get();
+        node.actions.push_back(std::move(an));
+    } else if (!node.actions.empty()) {
+        int total_n = 0;
+        for (auto& an : node.actions) total_n += an->n;
+        double best_u = -1e300;
+        for (auto& an : node.actions) {
+            double mean = an->total / std::max(1, an->n);
+            double u = mean + search.c * std::sqrt(std::log(static_cast<double>(std::max(1, total_n)) + 1.0) / std::max(1, an->n));
+            if (u > best_u) { best_u = u; a_node = an.get(); }
+        }
+    } else {
+        return env_p.run_prior(t_root + search.lookahead);
+    }
+
+    double r = env_p.step(a_node->action);
+    uint64_t obs = macro_obs_key(env_p);
+    auto& child = a_node->obs_children[obs];
+    if (!child) child = std::make_unique<PomcpNode>();
+    double ret = r + simulate_pomcp(search, env_p, *child, t_root, depth + 1);
+    a_node->n += 1;
+    a_node->total += ret;
+    return ret;
+}
+
+// --------------------------------------------------------------------- DESPOT (Ch. 22.6, Ye et al.)
+static double despot_default_lb(const std::vector<MacroEnv>& scenarios, double t_limit) {
+    if (scenarios.empty()) return 0.0;
+    double sum = 0.0;
+    for (const auto& sc : scenarios) {
+        MacroEnv c = sc;
+        sum += c.done ? 0.0 : c.run_prior(t_limit);
+    }
+    return sum / static_cast<double>(scenarios.size());
+}
+
+static double despot_search(Mcts& search, const std::vector<MacroEnv>& belief, double t_limit, int depth, int max_branch) {
+    if (belief.empty()) return 0.0;
+    double lb = despot_default_lb(belief, t_limit);
+    if (depth >= search.max_depth) return lb;
+    // Candidate actions from representative scenario (prior first, plus up to max_branch-1 legal actions)
+    MacroEnv rep = belief.front();
+    if (rep.done) return 0.0;
+    std::vector<int> legal = rep.legal_indices();
+    if (legal.empty()) return lb;
+    search.rng.shuffle(legal);
+    int prior = rep.prior_index();
+    auto it = std::find(legal.begin(), legal.end(), prior);
+    if (it != legal.end()) { legal.erase(it); legal.insert(legal.begin(), prior); }
+    int n_try = std::min(max_branch, static_cast<int>(legal.size()));
+
+    double best_val = lb;
+    for (int ai = 0; ai < n_try; ++ai) {
+        int act = legal[ai];
+        double r_sum = 0.0;
+        std::unordered_map<uint64_t, std::vector<MacroEnv>> obs_groups;
+        for (const auto& sc : belief) {
+            MacroEnv c = sc;
+            if (c.done) continue;
+            r_sum += c.step(act);
+            uint64_t obs = macro_obs_key(c);
+            obs_groups[obs].push_back(std::move(c));
+        }
+        double q_val = r_sum / static_cast<double>(belief.size());
+        for (auto& kv : obs_groups) {
+            double w = static_cast<double>(kv.second.size()) / static_cast<double>(belief.size());
+            q_val += w * despot_search(search, kv.second, t_limit, depth + 1, std::max(2, max_branch / 2));
+        }
+        // DESPOT regularization penalty lambda * |branch|
+        double reg_val = q_val - search.despot_lambda;
+        if (reg_val > best_val) best_val = reg_val;
+    }
+    return best_val;
 }
 
 int test_mcts_edge_visits() {
@@ -5682,20 +5959,110 @@ MctsPick Mcts::choose_pick(MacroEnv& env) {
         pick.action = env.prior_index();
         return pick;
     }
-    MctsNode root;
-    root.untried = env.legal_indices();
-    rng.shuffle(root.untried);
     int prior = env.prior_index();
+    std::vector<int> legal_root = env.legal_indices();
+    if (legal_root.size() == 1) {
+        pick.action = legal_root[0];
+        return pick;
+    }
+    double t_root = env.sim.time;
+
+    if (variant == "dpw") {
+        DpwStateNode root;
+        init_dpw_node(root, env, rng);
+        std::mt19937 prng(static_cast<uint32_t>(rng.randint(1, 2000000000)));
+        for (int i = 0; i < n_sims; ++i) {
+            MacroEnv copy = env;
+            simulate_dpw(*this, copy, root, t_root, 0, prng);
+        }
+        int best = prior, best_n = -1;
+        double best_mean = -1e300;
+        for (auto& e : root.actions) {
+            double mean = e->total / std::max(e->n, 1);
+            if (e->n > best_n || (e->n == best_n && mean > best_mean)) {
+                best_n = e->n; best_mean = mean; best = e->action;
+            }
+        }
+        pick.action = best; pick.visits = std::max(0, best_n); pick.mean = best_mean; pick.searched = true;
+        return pick;
+    }
+
+    if (variant == "pomcp") {
+        PomcpNode root;
+        root.initialized = true;
+        root.untried = legal_root;
+        rng.shuffle(root.untried);
+        auto it = std::find(root.untried.begin(), root.untried.end(), prior);
+        if (it != root.untried.end()) { root.untried.erase(it); root.untried.insert(root.untried.begin(), prior); }
+        uint32_t base_seed = static_cast<uint32_t>(rng.randint(1, 2000000000));
+        // Build a reusable root particle pool of size max(n_particles, 2) so belief draws stay fast
+        int np = std::max(2, n_particles);
+        std::vector<MacroEnv> pool;
+        pool.reserve(static_cast<size_t>(np));
+        for (int pi = 0; pi < np; ++pi) pool.push_back(make_fog_particle(env, base_seed + static_cast<uint32_t>(pi * 7919 + 17)));
+        for (int i = 0; i < n_sims; ++i) {
+            MacroEnv env_p = pool[static_cast<size_t>(i % np)];
+            simulate_pomcp(*this, env_p, root, t_root, 0);
+        }
+        int best = prior, best_n = -1;
+        double best_mean = -1e300;
+        for (auto& an : root.actions) {
+            double mean = an->total / std::max(an->n, 1);
+            if (an->n > best_n || (an->n == best_n && mean > best_mean)) {
+                best_n = an->n; best_mean = mean; best = an->action;
+            }
+        }
+        pick.action = best; pick.visits = std::max(0, best_n); pick.mean = best_mean; pick.searched = true;
+        return pick;
+    }
+
+    if (variant == "despot") {
+        // Determinized Sparse Partially Observable Tree over K common-random-number fog-safe scenarios
+        uint32_t base_seed = static_cast<uint32_t>(rng.randint(1, 2000000000));
+        int K = std::max(2, n_particles);
+        std::vector<MacroEnv> scenarios;
+        scenarios.reserve(static_cast<size_t>(K));
+        for (int pi = 0; pi < K; ++pi) scenarios.push_back(make_fog_particle(env, base_seed + static_cast<uint32_t>(pi * 7919 + 31)));
+
+        std::vector<int> cands = legal_root;
+        rng.shuffle(cands);
+        auto it = std::find(cands.begin(), cands.end(), prior);
+        if (it != cands.end()) { cands.erase(it); cands.insert(cands.begin(), prior); }
+        int max_root_branch = std::min(static_cast<int>(cands.size()), std::max(2, n_sims));
+        double t_limit = t_root + lookahead;
+
+        int best = prior;
+        double best_val = despot_default_lb(scenarios, t_limit);
+        for (int ai = 0; ai < max_root_branch; ++ai) {
+            int act = cands[ai];
+            double r_sum = 0.0;
+            std::unordered_map<uint64_t, std::vector<MacroEnv>> obs_groups;
+            for (const auto& sc : scenarios) {
+                MacroEnv c = sc;
+                if (c.done) continue;
+                r_sum += c.step(act);
+                obs_groups[macro_obs_key(c)].push_back(std::move(c));
+            }
+            double q_val = r_sum / static_cast<double>(scenarios.size());
+            for (auto& kv : obs_groups) {
+                double w = static_cast<double>(kv.second.size()) / static_cast<double>(scenarios.size());
+                q_val += w * despot_search(*this, kv.second, t_limit, 1, std::max(2, max_root_branch / 2));
+            }
+            double reg_val = (act == prior) ? q_val : (q_val - despot_lambda);
+            if (reg_val > best_val) { best_val = reg_val; best = act; }
+        }
+        pick.action = best; pick.visits = K; pick.mean = best_val; pick.searched = true;
+        return pick;
+    }
+
+    MctsNode root;
+    root.untried = legal_root;
+    rng.shuffle(root.untried);
     auto it = std::find(root.untried.begin(), root.untried.end(), prior);
     if (it != root.untried.end()) {
         root.untried.erase(it);
         root.untried.insert(root.untried.begin(), prior);
     }
-    if (root.untried.size() == 1 && root.children.empty()) {
-        pick.action = root.untried[0];
-        return pick;
-    }
-    double t_root = env.sim.time;
     for (int i = 0; i < n_sims; ++i) {
         MacroEnv copy = env;
         simulate(*this, copy, root, t_root);

@@ -66,6 +66,10 @@ add_executable(scouting_eval EXCLUDE_FROM_ALL tools/scouting_eval.cpp)
 target_link_libraries(scouting_eval PRIVATE aoe2live)
 target_compile_options(scouting_eval PRIVATE -O2 -ffp-contract=off)
 
+add_executable(wall_denial_eval EXCLUDE_FROM_ALL tools/wall_denial_eval.cpp)
+target_link_libraries(wall_denial_eval PRIVATE aoe2live)
+target_compile_options(wall_denial_eval PRIVATE -O2 -ffp-contract=off)
+
 add_executable(aoe2selftest EXCLUDE_FROM_ALL src/selftest.cpp)
 target_link_libraries(aoe2selftest PRIVATE aoe2live)
 target_include_directories(aoe2selftest PRIVATE src)

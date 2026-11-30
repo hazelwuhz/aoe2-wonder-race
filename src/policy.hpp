@@ -317,6 +317,8 @@ struct MacroEnv {
     double ret = 0;
     int n_players = 1;
     Policy opponent;
+    bool opponent_uses_prior = true;
+    void set_seat(int side);
     // When set, replaces the prior checklist wherever MacroEnv asks for the prior action
     // (MCTS expansion order and rollouts). Used for actor-critic + MCTS (15 Nov 2026).
     std::shared_ptr<std::function<int(MacroEnv&)>> prior_fn;
@@ -368,6 +370,15 @@ struct Mcts {
     double c = 0.3;
     double lookahead = 240;
     int max_depth = 3;
+    // Progressive widening & POMDP extensions (Kochenderfer Ch. 9.6, 22.5, 22.6):
+    // variant: "standard" | "pw" | "dpw" | "pomcp" | "despot"
+    std::string variant = "standard";
+    double pw_k = 2.0;
+    double pw_alpha = 0.5;
+    double dpw_k = 1.5;
+    double dpw_alpha = 0.5;
+    int n_particles = 4;
+    double despot_lambda = 0.005;
     PyRandom rng;
     explicit Mcts(int sims, uint32_t seed = 0);
     int choose(MacroEnv& env);

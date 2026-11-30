@@ -1,0 +1,105 @@
+{
+  "seed": 20261201,
+  "excluded_seed2_layouts": [
+    "alpine_lakes",
+    "bog_islands",
+    "border_dispute",
+    "chaos_pit",
+    "crater",
+    "crater_lake",
+    "dorothea_quarry",
+    "graupel",
+    "mired",
+    "pacific_islands",
+    "pilgrims",
+    "salt_marsh",
+    "shipwreck",
+    "socotra",
+    "volcanic_island",
+    "water_nomad"
+  ],
+  "excluded_total_maps": [
+    "alpine_lakes#0",
+    "aquarena#0",
+    "bog_islands#0",
+    "border_dispute#0",
+    "chaos_pit#0",
+    "crater#0",
+    "crater_lake#0",
+    "crownwood#0",
+    "dorothea_quarry#0",
+    "graupel#0",
+    "haboob#0",
+    "karsts#0",
+    "lombardia#0",
+    "lowland#0",
+    "megarandom#0",
+    "migration#0",
+    "mired#0",
+    "mountain_range#0",
+    "pacific_islands#0",
+    "pilgrims#0",
+    "qs_arabia#0",
+    "ring_fortress#0",
+    "salt_marsh#0",
+    "sandbank#0",
+    "shipwreck#0",
+    "socotra#0",
+    "team_glaciers#0",
+    "team_moats#0",
+    "volcanic_island#0",
+    "vulpine#0",
+    "water_nomad#0"
+  ],
+  "pilot_pair": {
+    "pair_idx": -1,
+    "map": "mediterranean#0",
+    "civ": "celts",
+    "cluster_id": 4,
+    "difficulty_rank": 0
+  },
+  "pairs": [
+    {
+      "pair_idx": 0,
+      "map": "meadow#0",
+      "civ": "goths",
+      "cluster_id": 4,
+      "difficulty_rank": 0
+    },
+    {
+      "pair_idx": 1,
+      "map": "city_of_lakes#0",
+      "civ": "generic",
+      "cluster_id": 3,
+      "difficulty_rank": 1
+    },
+    {
+      "pair_idx": 2,
+      "map": "mangrove_jungle#0",
+      "civ": "celts",
+      "cluster_id": 5,
+      "difficulty_rank": 2
+    },
+    {
+      "pair_idx": 3,
+      "map": "golden_swamp#0",
+      "civ": "celts",
+      "cluster_id": 1,
+      "difficulty_rank": 3
+    },
+    {
+      "pair_idx": 4,
+      "map": "sacred_springs#0",
+      "civ": "goths",
+      "cluster_id": 0,
+      "difficulty_rank": 4
+    },
+    {
+      "pair_idx": 5,
+      "map": "ctr_monsoon#0",
+      "civ": "aztecs",
+      "cluster_id": 2,
+      "difficulty_rank": 5
+    }
+  ]
+}

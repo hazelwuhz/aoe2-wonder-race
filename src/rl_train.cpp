@@ -5,6 +5,7 @@
 #include "action_trace.hpp"
 #include "json.hpp"
 #include "policy.hpp"
+#include "search_space.hpp"
 
 #include <algorithm>
 #include <array>
@@ -172,7 +173,24 @@ static bool trace_inputs = false;
 static std::vector<const char*> feature_names = macro_observation_names("v1");
 static std::vector<double> feature_scales = macro_observation_scales("v1");
 static int feature_count = static_cast<int>(feature_names.size());
-static double H = 3600.0;  // horizon (seconds)
+static double H = 3600.0;       // training horizon (seconds)
+static double eval_H = 3600.0;  // held-out evaluation horizon (seconds; defaults to H)
+static int rl_players = 1;
+static int rl_player_side = 1;
+static bool rl_opp_vec_set = false;
+static std::array<double, NCOORD> rl_opp_vec{};
+
+static bool load_vec_file(const std::string& path, std::array<double, NCOORD>& out) {
+    std::ifstream in(path);
+    if (!in) return false;
+    start_vector(out.data());
+    for (int i = 0; i < NCOORD; ++i) {
+        if (!(in >> out[i])) break;
+        if (in.peek() == ',') in.get();
+        out[i] = clip_coord(i, out[i]);
+    }
+    return true;
+}
 
 static void select_observation_schema(const std::string& version) {
     observation_version = version;
@@ -265,8 +283,9 @@ static int agg_state(const std::vector<double>& phi) {
 }
 
 // --------------------------------------------------------------------- fitness
-static double compute_fitness(const EpResult& r) {
-    if (r.wonder >= 0) return 1.0 + (H - r.wonder) / H;
+static double compute_fitness(const EpResult& r, double horizon_s = -1.0) {
+    const double h = (horizon_s > 0.0) ? horizon_s : H;
+    if (r.wonder >= 0) return 1.0 + (h - r.wonder) / h;
     int    st   = r.age;
     double food = r.stock[0], wood = r.stock[1], gold = r.stock[2], stone = r.stock[3];
     auto   have = [](double v, double need) { return std::min(v, need); };
@@ -463,9 +482,10 @@ static int age_to_int(const std::string& a) {
     return 0;
 }
 
-static EpResult extract_result(const MacroEnv& env, double wall) {
+static EpResult extract_result(const MacroEnv& env, double wall, double horizon_s = -1.0) {
     EpResult r;
-    const Player& p = env.sim.players[1];
+    const int pid = env.pol.player;
+    const Player& p = env.sim.players[pid];
     r.wonder    = p.wonder_done_at;
     r.age       = age_to_int(p.age);
     for (int i = 0; i < 3; i++) r.age_at[i] = p.age_completed_at[i];
@@ -478,7 +498,7 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
     int first_tc_id = -1;
     for (int id : env.sim.world.buildings.order) {
         const Building* b = env.sim.world.buildings.get(id);
-        if (!b || b->owner != 1) continue;
+        if (!b || b->owner != pid) continue;
         if (b->kind == "town_center" && first_tc_id < 0) {
             first_tc_id = id;
             if (b->complete()) r.tc_done_at = 0;
@@ -502,14 +522,14 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
     }
     for (int id : env.sim.villagers.order) {
         const Villager* v = env.sim.villagers.get(id);
-        if (v && v->owner == 1) r.villagers++;
+        if (v && v->owner == pid) r.villagers++;
     }
 
-    // Villager mode time fractions (summed over all player-1 villagers, then normalized)
+    // Villager mode time fractions (summed over all owned villagers, then normalized)
     double total_vt = 0;
     for (int id : env.sim.villagers.order) {
         const Villager* v = env.sim.villagers.get(id);
-        if (!v || v->owner != 1) continue;
+        if (!v || v->owner != pid) continue;
         r.vtime_gather      += v->time_gather_s;
         r.vtime_walk_res    += v->time_walk_resource_s;
         r.vtime_build       += v->time_build_s;
@@ -529,7 +549,7 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
     }
 
     r.wall_s     = wall;
-    r.fitness_val = compute_fitness(r);
+    r.fitness_val = compute_fitness(r, horizon_s);
     return r;
 }
 
@@ -651,14 +671,25 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
 static std::pair<std::vector<Step>, EpResult>
 run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
             uint64_t seed, bool record, const std::string& reward_mode,
-            const std::string& checkpoint = {}, bool with_scores = false) {
+            const std::string& checkpoint = {}, bool with_scores = false,
+            double horizon_s = -1.0) {
+    const double ep_h = (horizon_s > 0.0) ? horizon_s : H;
     auto t0 = std::chrono::steady_clock::now();
     // default_civ() is thread_local (model.hpp:344), so no mutex needed for parallel construction.
     // gen_map_size is set once in run_rl_train before any threads start.
     default_civ() = task.civ;
     std::string named = task.map == "gen" ? "" : task.map;
-    auto env = std::make_unique<MacroEnv>(task.seed, H, 0.5, false, k_mech, named, 1);
-    env->enable_wonder(H);
+    auto env = std::make_unique<MacroEnv>(task.seed, ep_h, 0.5, false, k_mech, named, rl_players);
+    env->enable_wonder(ep_h);
+    env->set_seat(rl_player_side);
+    if (rl_players >= 2 && rl_opp_vec_set) {
+        int opp_pid = (env->pol.player == 1) ? 2 : 1;
+        env->opponent = Policy::boom_rule();
+        env->opponent.player = opp_pid;
+        apply_search_vector(env->opponent, rl_opp_vec.data());
+        env->opponent.go_wonder = true;
+        env->opponent_uses_prior = false;
+    }
 
     std::mt19937_64 rng64(seed);
     std::mt19937    rng(static_cast<uint32_t>(rng64()));
@@ -696,7 +727,7 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
     }
 
     double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-    EpResult res = extract_result(*env, wall);
+    EpResult res = extract_result(*env, wall, ep_h);
     res.action_counts = act_counts;
 
     if (record && !traj.empty() && (reward_mode == "fitness" || reward_mode == "combined"))
@@ -713,15 +744,16 @@ struct RoundResult {
 static std::vector<RoundResult>
 run_round(const std::vector<Task>& train, int done, int nb, PolicyType kind,
           const Params& params, double eps, bool record, const std::string& reward_mode,
-          int seed_base, const std::string& checkpoint = {}, bool with_scores = false) {
+          int seed_base, const std::string& checkpoint = {}, bool with_scores = false,
+          double horizon_s = -1.0) {
     std::vector<RoundResult> results(nb);
     std::vector<std::thread> threads(nb);
     for (int i = 0; i < nb; i++) {
         const Task& task = train[(done + i) % train.size()];
         uint64_t seed = static_cast<uint64_t>(seed_base + done + i);
-        threads[i] = std::thread([&, i, task, seed, checkpoint, with_scores]() {
+        threads[i] = std::thread([&, i, task, seed, checkpoint, with_scores, horizon_s]() {
             auto [traj, res] = run_episode(task, kind, params, eps, seed, record, reward_mode,
-                                           checkpoint, with_scores);
+                                           checkpoint, with_scores, horizon_s);
             results[i].traj = std::move(traj);
             results[i].res  = res;
         });
@@ -805,7 +837,7 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
     for (int done = 0; done < n; ) {
         int nb = std::min(workers, n - done);
         auto batch = run_round(test, done, nb, kind, ep, 0.0, trace_inputs, "cpp", 1000,
-                               checkpoint, trace_inputs);
+                               checkpoint, trace_inputs, eval_H);
         for (auto& r : batch) all_res.push_back(std::move(r));
         done += nb;
     }
@@ -1370,7 +1402,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                         for (int i = 0; i < feature_count; i++) gW[legal[j]*feature_count+i] += d * phi[i];
                         if (legal[j] == prior) gb += d;
                     }
-                    for (int i = 0; i < feature_count; i++) gw[i] += (V[t] - G_ret[t]) * phi[i];
+                    for (int i = 0; i < feature_count; i++) gw[i] += (G_ret[t] - V[t]) * phi[i];
                 }
             } else {
                 std::vector<double> G(T);
@@ -1442,6 +1474,395 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
     return out;
 }
 
+// --------------------------------------------------------------------- Linear Q-Learning with Experience Replay (Ch. 17.7)
+static JV run_replay_q(const std::vector<Task>& train, const std::vector<Task>& test,
+                       int episodes, int workers, double lr, double eps, const std::string& reward_mode) {
+    struct Trans {
+        std::vector<double> phi, phi2;
+        std::vector<int> leg2;
+        int act = 0;
+        double r = 0.0;
+        bool terminal = false;
+    };
+    std::vector<double> W(A * feature_count, 0.0);
+    double alpha = lr > 0 ? lr : 0.02;
+    constexpr double gamma = 0.99;
+    constexpr size_t kBufCap = 4096;
+    constexpr int kBatch = 64;
+    constexpr int kGradSteps = 8;
+    std::vector<Trans> buf;
+    buf.reserve(kBufCap);
+    size_t write_pos = 0;
+    std::mt19937 rng(4217);
+
+    int done = 0;
+    auto t0 = std::chrono::steady_clock::now();
+    JV log = JV::array(), curve = JV::array();
+    std::set<int> ckpts = {std::max(1, episodes / 2), episodes};
+
+    while (done < episodes) {
+        int nb = std::min(workers, episodes - done);
+        Params p; p.W = W;
+        auto rounds = run_round(train, done, nb, PolicyType::QLin, p, eps, true, reward_mode, 7);
+
+        for (auto& rr : rounds) {
+            const auto& traj = rr.traj;
+            for (size_t t = 0; t < traj.size(); t++) {
+                Trans tr;
+                tr.phi = traj[t].phi;
+                tr.act = traj[t].action;
+                tr.r   = traj[t].reward;
+                if (t + 1 < traj.size()) {
+                    tr.phi2 = traj[t + 1].phi;
+                    tr.leg2 = traj[t + 1].legal;
+                    tr.terminal = false;
+                } else {
+                    tr.terminal = true;
+                }
+                if (buf.size() < kBufCap) {
+                    buf.push_back(std::move(tr));
+                } else {
+                    buf[write_pos] = std::move(tr);
+                    write_pos = (write_pos + 1) % kBufCap;
+                }
+            }
+            if (buf.size() >= 16) {
+                std::uniform_int_distribution<size_t> dist(0, buf.size() - 1);
+                for (int gs = 0; gs < kGradSteps; gs++) {
+                    std::vector<double> gW(A * feature_count, 0.0);
+                    int bsz = std::min<int>(kBatch, static_cast<int>(buf.size()));
+                    for (int bi = 0; bi < bsz; bi++) {
+                        const Trans& tr = buf[dist(rng)];
+                        double q = 0.0;
+                        for (int i = 0; i < feature_count; i++) q += W[tr.act * feature_count + i] * tr.phi[i];
+                        double nxt = 0.0;
+                        if (!tr.terminal && !tr.leg2.empty()) {
+                            bool first = true;
+                            for (int b : tr.leg2) {
+                                double qb = 0.0;
+                                for (int i = 0; i < feature_count; i++) qb += W[b * feature_count + i] * tr.phi2[i];
+                                if (first || qb > nxt) { nxt = qb; first = false; }
+                            }
+                        }
+                        double td = std::max(-5.0, std::min(5.0, tr.r + gamma * nxt - q));
+                        for (int i = 0; i < feature_count; i++) gW[tr.act * feature_count + i] += td * tr.phi[i];
+                    }
+                    double gnorm2 = 0.0;
+                    for (double v : gW) gnorm2 += v * v;
+                    double scale = alpha / std::max(1.0, static_cast<double>(bsz));
+                    double gn = std::sqrt(gnorm2);
+                    if (gn > 10.0) scale *= (10.0 / gn);
+                    for (int i = 0; i < A * feature_count; i++) W[i] += scale * gW[i];
+                }
+            }
+        }
+
+        double mean_ret = 0, mean_fit = 0;
+        for (auto& rr : rounds) {
+            double ret = 0; for (auto& st : rr.traj) ret += st.reward;
+            mean_ret += ret; mean_fit += rr.res.fitness_val;
+        }
+        mean_ret /= nb; mean_fit /= nb;
+        done += nb;
+        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; cp["mean_fitness"] = mean_fit;
+        curve.push_back(cp);
+        double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        std::cout << "replay_q ep " << done << " ret " << mean_ret << " fit " << mean_fit
+                  << " buf " << buf.size() << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
+
+        if (ckpts.count(done)) {
+            Params ep; ep.W = W;
+            JV ev = evaluate(test, PolicyType::QLin, ep, workers, "replay_q@" + std::to_string(done), done);
+            ev["episodes"] = done; ev["train_wall_s"] = wall;
+            log.push_back(ev);
+            std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
+        }
+    }
+
+    double total_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    JV out; out["algo"] = "replay_q"; out["episodes"] = episodes; out["wall_s"] = total_wall;
+    out["evals"] = log; out["train_curve"] = curve; out["replay_buffer_size"] = static_cast<int>(buf.size());
+    return out;
+}
+
+// --------------------------------------------------------------------- Chapter 12 Policy Gradients: natural_pg, trpo, ppo
+static JV run_pg_family(const std::string& algo, const std::vector<Task>& train,
+                        const std::vector<Task>& test, int episodes, int workers,
+                        double lr_in, double gae_gamma, double gae_lambda,
+                        const std::string& reward_mode) {
+    const int P = A * feature_count + 1;
+    std::vector<double> W(A * feature_count, 0.0);
+    std::vector<double> w(feature_count, 0.0);
+    double beta = 2.0;
+    double gamma = gae_gamma > 0 ? gae_gamma : 0.99;
+    double lam   = gae_lambda >= 0 ? gae_lambda : 0.95;
+    double lr    = lr_in > 0 ? lr_in : (algo == "natural_pg" ? 0.05 : 0.03);
+    constexpr double kDamping = 1e-2;
+    constexpr int kCgIters = 20;
+    constexpr double kTrpoEps = 0.01;
+    constexpr double kPpoClip = 0.2;
+    constexpr int kPpoEpochs = 4;
+
+    struct FlatStep {
+        std::vector<double> phi;
+        std::vector<int> legal;
+        int prior = 0;
+        int act = 0;
+        double adv = 0.0;
+        double old_prob = 1.0;
+        std::vector<double> old_legal_probs;
+    };
+
+    auto eval_step_probs = [&](const std::vector<double>& th, const FlatStep& fs, std::vector<double>& probs) {
+        probs.resize(fs.legal.size());
+        double mx = -1e300;
+        for (size_t j = 0; j < fs.legal.size(); j++) {
+            int a = fs.legal[j];
+            double z = (a == fs.prior ? th.back() : 0.0);
+            for (int f = 0; f < feature_count; f++) z += th[a * feature_count + f] * fs.phi[f];
+            probs[j] = z;
+            mx = std::max(mx, z);
+        }
+        double s = 0.0;
+        for (double& z : probs) { z = std::exp(z - mx); s += z; }
+        for (double& z : probs) z /= std::max(s, 1e-30);
+    };
+
+    auto fisher_vp = [&](const std::vector<FlatStep>& batch, const std::vector<double>& th,
+                         const std::vector<double>& v, double damping) {
+        std::vector<double> out(P, 0.0);
+        std::vector<double> probs;
+        for (const auto& fs : batch) {
+            eval_step_probs(th, fs, probs);
+            double sv = 0.0;
+            for (size_t j = 0; j < fs.legal.size(); j++) {
+                int a = fs.legal[j];
+                double d = log_policy_gradient(a == fs.act, probs[j]);
+                for (int f = 0; f < feature_count; f++) sv += (d * fs.phi[f]) * v[a * feature_count + f];
+                if (a == fs.prior) sv += d * v.back();
+            }
+            for (size_t j = 0; j < fs.legal.size(); j++) {
+                int a = fs.legal[j];
+                double d = log_policy_gradient(a == fs.act, probs[j]) * sv;
+                for (int f = 0; f < feature_count; f++) out[a * feature_count + f] += d * fs.phi[f];
+                if (a == fs.prior) out.back() += d;
+            }
+        }
+        double invT = 1.0 / std::max<size_t>(1, batch.size());
+        for (int i = 0; i < P; i++) out[i] = out[i] * invT + damping * v[i];
+        return out;
+    };
+
+    auto dot_vec = [](const std::vector<double>& a, const std::vector<double>& b) {
+        double s = 0.0;
+        for (size_t i = 0; i < a.size(); i++) s += a[i] * b[i];
+        return s;
+    };
+
+    auto cg_solve = [&](const std::vector<FlatStep>& batch, const std::vector<double>& th, const std::vector<double>& b) {
+        std::vector<double> x(P, 0.0), r = b, p = b;
+        double rs = dot_vec(r, r);
+        if (rs < 1e-12) return x;
+        for (int it = 0; it < kCgIters; it++) {
+            auto Ap = fisher_vp(batch, th, p, kDamping);
+            double denom = dot_vec(p, Ap);
+            if (denom <= 1e-12 || !std::isfinite(denom)) break;
+            double a_step = rs / denom;
+            for (int i = 0; i < P; i++) { x[i] += a_step * p[i]; r[i] -= a_step * Ap[i]; }
+            double rs_new = dot_vec(r, r);
+            if (!std::isfinite(rs_new) || rs_new < 1e-12) break;
+            double b_step = rs_new / rs;
+            for (int i = 0; i < P; i++) p[i] = r[i] + b_step * p[i];
+            rs = rs_new;
+        }
+        return x;
+    };
+
+    int done = 0;
+    auto t0 = std::chrono::steady_clock::now();
+    JV log = JV::array(), curve = JV::array();
+    std::set<int> ckpts = {std::max(1, episodes / 2), episodes};
+
+    while (done < episodes) {
+        int nb = std::min(workers, episodes - done);
+        Params p; p.W = W; p.beta = beta;
+        auto rounds = run_round(train, done, nb, PolicyType::Softmax, p, 0.0, true, reward_mode, 7);
+
+        std::vector<double> theta(P);
+        for (int i = 0; i < P - 1; i++) theta[i] = W[i];
+        theta.back() = beta;
+
+        std::vector<FlatStep> batch;
+        std::vector<double> gw(feature_count, 0.0);
+        int total_T = 0;
+        for (auto& rr : rounds) {
+            const auto& traj = rr.traj;
+            int T = static_cast<int>(traj.size());
+            if (T == 0) continue;
+            total_T += T;
+            std::vector<double> V(T), delta(T), adv(T), Gret(T);
+            for (int t = 0; t < T; t++) {
+                double v = 0.0;
+                for (int i = 0; i < feature_count; i++) v += w[i] * traj[t].phi[i];
+                V[t] = v;
+            }
+            for (int t = 0; t < T; t++) {
+                double vn = (t + 1 < T) ? V[t + 1] : 0.0;
+                delta[t] = traj[t].reward + gamma * vn - V[t];
+            }
+            double run_a = 0.0, run_g = 0.0;
+            for (int t = T - 1; t >= 0; t--) {
+                run_a = delta[t] + gamma * lam * run_a;
+                adv[t] = run_a;
+                run_g = traj[t].reward + gamma * run_g;
+                Gret[t] = run_g;
+            }
+            for (int t = 0; t < T; t++) {
+                for (int i = 0; i < feature_count; i++) gw[i] += (Gret[t] - V[t]) * traj[t].phi[i];
+                FlatStep fs;
+                fs.phi = traj[t].phi;
+                fs.legal = traj[t].legal;
+                fs.prior = traj[t].prior_action;
+                fs.act = traj[t].action;
+                fs.adv = adv[t];
+                eval_step_probs(theta, fs, fs.old_legal_probs);
+                fs.old_prob = 1e-12;
+                for (size_t j = 0; j < fs.legal.size(); j++)
+                    if (fs.legal[j] == fs.act) fs.old_prob = std::max(fs.old_legal_probs[j], 1e-12);
+                batch.push_back(std::move(fs));
+            }
+        }
+
+        if (!batch.empty()) {
+            // Update linear critic (MSE descent)
+            double invT = 1.0 / std::max(1, total_T);
+            for (int i = 0; i < feature_count; i++) w[i] += 0.05 * std::max(-2.0, std::min(2.0, gw[i] * invT));
+
+            // Normalize advantages across batch for stable PG/TRPO/PPO steps
+            double amean = 0.0, avar = 0.0;
+            for (const auto& fs : batch) amean += fs.adv;
+            amean /= static_cast<double>(batch.size());
+            for (const auto& fs : batch) avar += (fs.adv - amean) * (fs.adv - amean);
+            double astd = std::sqrt(avar / std::max<size_t>(1, batch.size())) + 1e-8;
+            for (auto& fs : batch) fs.adv = (fs.adv - amean) / astd;
+
+            // Compute policy gradient g
+            std::vector<double> g(P, 0.0);
+            for (const auto& fs : batch) {
+                for (size_t j = 0; j < fs.legal.size(); j++) {
+                    int a = fs.legal[j];
+                    double d = log_policy_gradient(a == fs.act, fs.old_legal_probs[j]) * fs.adv;
+                    for (int f = 0; f < feature_count; f++) g[a * feature_count + f] += d * fs.phi[f];
+                    if (a == fs.prior) g.back() += d;
+                }
+            }
+            for (double& x : g) x /= static_cast<double>(batch.size());
+
+            if (algo == "natural_pg") {
+                auto dir = cg_solve(batch, theta, g);
+                double dn = std::sqrt(dot_vec(dir, dir));
+                double cap = (dn > 5.0) ? (5.0 / dn) : 1.0;
+                for (int i = 0; i < P; i++) theta[i] += lr * cap * dir[i];
+            } else if (algo == "trpo") {
+                auto dir = cg_solve(batch, theta, g);
+                auto fdir = fisher_vp(batch, theta, dir, 0.0);
+                double quad = dot_vec(dir, fdir);
+                if (quad > 1e-12 && std::isfinite(quad)) {
+                    double scale = std::sqrt(2.0 * kTrpoEps / quad);
+                    double surr_old = 0.0;
+                    for (const auto& fs : batch) surr_old += fs.adv;
+                    surr_old /= static_cast<double>(batch.size());
+                    double frac = 1.0;
+                    std::vector<double> probs;
+                    for (int bt = 0; bt <= 10; bt++) {
+                        std::vector<double> cand(P);
+                        for (int i = 0; i < P; i++) cand[i] = theta[i] + frac * scale * dir[i];
+                        double surr = 0.0, kl = 0.0;
+                        for (const auto& fs : batch) {
+                            eval_step_probs(cand, fs, probs);
+                            double taken = 1e-12;
+                            for (size_t j = 0; j < fs.legal.size(); j++) {
+                                if (fs.legal[j] == fs.act) taken = probs[j];
+                                double po = std::max(fs.old_legal_probs[j], 1e-12);
+                                double pn = std::max(probs[j], 1e-12);
+                                kl += po * std::log(po / pn);
+                            }
+                            surr += (taken / fs.old_prob) * fs.adv;
+                        }
+                        surr /= static_cast<double>(batch.size());
+                        kl   /= static_cast<double>(batch.size());
+                        if (std::isfinite(kl) && kl <= kTrpoEps + 1e-8 && surr >= surr_old - 1e-8) {
+                            theta = std::move(cand);
+                            break;
+                        }
+                        frac *= 0.5;
+                    }
+                }
+            } else if (algo == "ppo") {
+                std::vector<double> m(P, 0.0), v(P, 0.0), probs;
+                for (int ep_i = 1; ep_i <= kPpoEpochs; ep_i++) {
+                    std::vector<double> grad(P, 0.0);
+                    for (const auto& fs : batch) {
+                        eval_step_probs(theta, fs, probs);
+                        double taken = 1e-12;
+                        for (size_t j = 0; j < fs.legal.size(); j++)
+                            if (fs.legal[j] == fs.act) taken = probs[j];
+                        double ratio = taken / fs.old_prob;
+                        bool clipped = (fs.adv > 0.0 && ratio > 1.0 + kPpoClip) || (fs.adv < 0.0 && ratio < 1.0 - kPpoClip);
+                        if (clipped) continue;
+                        double weight = ratio * fs.adv;
+                        for (size_t j = 0; j < fs.legal.size(); j++) {
+                            int a = fs.legal[j];
+                            double d = log_policy_gradient(a == fs.act, probs[j]) * weight;
+                            for (int f = 0; f < feature_count; f++) grad[a * feature_count + f] += d * fs.phi[f];
+                            if (a == fs.prior) grad.back() += d;
+                        }
+                    }
+                    double invB = 1.0 / static_cast<double>(batch.size());
+                    for (int i = 0; i < P; i++) {
+                        double gi = grad[i] * invB;
+                        m[i] = 0.9 * m[i] + 0.1 * gi;
+                        v[i] = 0.999 * v[i] + 0.001 * gi * gi;
+                        double mh = m[i] / (1.0 - std::pow(0.9, ep_i));
+                        double vh = v[i] / (1.0 - std::pow(0.999, ep_i));
+                        theta[i] += lr * mh / (std::sqrt(vh) + 1e-8);
+                    }
+                }
+            }
+            for (int i = 0; i < P - 1; i++) W[i] = theta[i];
+            beta = theta.back();
+        }
+
+        double mean_ret = 0, mean_fit = 0;
+        for (auto& rr : rounds) {
+            double ret = 0; for (auto& st : rr.traj) ret += st.reward;
+            mean_ret += ret; mean_fit += rr.res.fitness_val;
+        }
+        mean_ret /= nb; mean_fit /= nb;
+        done += nb;
+        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; cp["mean_fitness"] = mean_fit;
+        curve.push_back(cp);
+        double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        std::cout << algo << " ep " << done << " ret " << mean_ret << " fit " << mean_fit
+                  << " beta " << beta << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
+
+        if (ckpts.count(done)) {
+            Params ep; ep.W = W; ep.w = w; ep.beta = beta; ep.greedy = true;
+            JV ev = evaluate(test, PolicyType::Softmax, ep, workers, algo + "@" + std::to_string(done), done);
+            ev["episodes"] = done; ev["train_wall_s"] = wall;
+            log.push_back(ev);
+            std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
+        }
+    }
+
+    double total_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    JV out; out["algo"] = algo; out["episodes"] = episodes; out["wall_s"] = total_wall;
+    out["evals"] = log; out["train_curve"] = curve; out["beta_end"] = beta;
+    double wnorm = 0; for (double v : W) wnorm += v * v;
+    out["w_norm"] = std::sqrt(wnorm);
+    return out;
+}
+
 // --------------------------------------------------------------------- baselines
 static JV run_prior_baseline(const std::vector<Task>& test, int workers) {
     auto t0 = std::chrono::steady_clock::now();
@@ -1475,6 +1896,7 @@ int run_rl_train(int argc, char** argv) {
 
     trace_inputs = false;
     H = 3600.0;
+    eval_H = -1.0;
     std::string algo        = "";
     std::string observations = "v1";
     std::string out_path    = "";
@@ -1488,6 +1910,11 @@ int run_rl_train(int argc, char** argv) {
     double eps       = 0.1;
     double gae_gamma = 0.99;
     double gae_lam   = 0.95;
+
+    std::string opponent_vector = "";
+    rl_players = 1;
+    rl_player_side = 1;
+    rl_opp_vec_set = false;
 
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
@@ -1507,18 +1934,31 @@ int run_rl_train(int argc, char** argv) {
         else if (a == "--gamma")         gae_gamma   = std::stod(next());
         else if (a == "--gae-lambda")    gae_lam     = std::stod(next());
         else if (a == "--horizon")       H           = std::stod(next());
+        else if (a == "--eval-horizon")  eval_H      = std::stod(next());
+        else if (a == "--players")       rl_players  = std::stoi(next());
+        else if (a == "--player-side")   rl_player_side = std::stoi(next());
+        else if (a == "--opponent-vector") opponent_vector = next();
+    }
+    if (eval_H <= 0.0) eval_H = H;
+    if (!opponent_vector.empty()) {
+        if (!load_vec_file(opponent_vector, rl_opp_vec)) {
+            std::cerr << "Cannot read --opponent-vector " << opponent_vector << "\n";
+            return 1;
+        }
+        rl_opp_vec_set = true;
     }
 
     if (algo.empty()) {
         std::cerr << "usage: aoe2sim rl_train --algo ALGO [options]\n"
-                  << "  ALGO: prior|random_legal|q_tab|sarsa_lin|q_lin|mc_lin|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet|reinforce\n"
+                  << "  ALGO: prior|random_legal|q_tab|sarsa_lin|q_lin|mc_lin|replay_q|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet|reinforce|natural_pg|trpo|ppo\n"
                   << "  --episodes N    (default 128)\n"
                   << "  --workers N     (default 8)\n"
                   << "  --reward-mode   cpp|fitness|combined (default combined)\n"
                   << "  --tasks FILE    task JSON\n"
                   << "  --observations v1|v2|v2_priority|v3|v3_priority (default v1)\n"
                   << "  --trace-inputs   record legal actions, the choice, and model scores at each eval decision\n"
-                  << "  --horizon S     episode horizon in game seconds (default 3600)\n"
+                  << "  --horizon S       training episode horizon in game seconds (default 3600)\n"
+                  << "  --eval-horizon S  held-out evaluation horizon in game seconds (default same as --horizon)\n"
                   << "  --out FILE      output JSON\n";
         return 1;
     }
@@ -1557,11 +1997,14 @@ int run_rl_train(int argc, char** argv) {
     JV result;
     static const std::set<std::string> lin_algos = {"sarsa_lin", "q_lin", "mc_lin"};
     static const std::set<std::string> ac_algos  = {"ac", "ac_gae", "ac_shaped", "ac_dirichlet", "reinforce"};
+    static const std::set<std::string> pg_algos  = {"natural_pg", "trpo", "ppo"};
 
     if (algo == "q_tab")
         result = run_q_tab(train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode);
     else if (lin_algos.count(algo))
         result = run_lin(algo, train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode);
+    else if (algo == "replay_q")
+        result = run_replay_q(train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode);
     else if (algo == "fqi_trees")
         result = run_fqi_trees(train_tasks, test_tasks, episodes, workers, reward_mode);
     else if (algo == "lspi")
@@ -1569,6 +2012,9 @@ int run_rl_train(int argc, char** argv) {
     else if (ac_algos.count(algo))
         result = run_ac_family(algo, train_tasks, test_tasks, episodes, workers,
                                lr, gae_gamma, gae_lam, reward_mode, potential);
+    else if (pg_algos.count(algo))
+        result = run_pg_family(algo, train_tasks, test_tasks, episodes, workers,
+                               lr, gae_gamma, gae_lam, reward_mode);
     else if (algo == "prior")
         result = run_prior_baseline(test_tasks, workers);
     else if (algo == "random_legal" || algo == "random")
@@ -1578,6 +2024,7 @@ int run_rl_train(int argc, char** argv) {
         return 1;
     }
 
+    const bool is_softmax_algo = ac_algos.count(algo) || pg_algos.count(algo);
     result["observation_version"] = observation_version;
     result["feature_names"] = JV::array();
     for (const char* name : feature_names) result["feature_names"].push_back(JV(name));
@@ -1585,20 +2032,21 @@ int run_rl_train(int argc, char** argv) {
     for (double scale : feature_scales) result["feature_scales"].push_back(JV(scale));
     result["worker_semantics"] = "owned villagers in WalkResource, Gather, or Return mode targeting the resource kind, or holding resume_resource_id of that kind; active_fishing_ships counts living owned fishing_ship units in fish mode";
     if (algo == "q_tab") result["agg_state_version"] = "v1_672";
-    if (ac_algos.count(algo) && algo != "reinforce") result["critic_version"] = observation_version;
+    if (is_softmax_algo && algo != "reinforce") result["critic_version"] = observation_version;
     JV behavior;
     behavior["algo"] = algo;
     behavior["reward_mode"] = reward_mode;
     behavior["horizon_s"] = H;
-    behavior["train_epsilon"] = ac_algos.count(algo) ? 0.0 : ((algo == "fqi_trees" || algo == "lspi") ? 0.3 : ((algo == "prior") ? 0.0 : ((algo == "random_legal" || algo == "random") ? 1.0 : eps)));
-    behavior["train_temperature"] = ac_algos.count(algo) ? 1.0 : 0.0;
+    behavior["eval_horizon_s"] = eval_H;
+    behavior["train_epsilon"] = is_softmax_algo ? 0.0 : ((algo == "fqi_trees" || algo == "lspi") ? 0.3 : ((algo == "prior") ? 0.0 : ((algo == "random_legal" || algo == "random") ? 1.0 : eps)));
+    behavior["train_temperature"] = is_softmax_algo ? 1.0 : 0.0;
     behavior["eval_epsilon"] = 0.0;
     behavior["eval_temperature"] = 0.0;
     behavior["eval_greedy"] = (algo != "random_legal" && algo != "random");
-    behavior["lr"] = lr > 0 ? lr : (algo == "q_tab" ? 0.2 : (lin_algos.count(algo) ? 0.02 : (ac_algos.count(algo) ? 0.03 : 0.0)));
+    behavior["lr"] = lr > 0 ? lr : (algo == "q_tab" ? 0.2 : ((lin_algos.count(algo) || algo == "replay_q") ? 0.02 : (algo == "natural_pg" ? 0.05 : (is_softmax_algo ? 0.03 : 0.0))));
     behavior["gamma"] = gae_gamma;
     behavior["gae_lambda"] = gae_lam;
-    behavior["prior_bonus_init"] = (ac_algos.count(algo) && algo != "ac_dirichlet") ? 2.0 : 0.0;
+    behavior["prior_bonus_init"] = (is_softmax_algo && algo != "ac_dirichlet") ? 2.0 : 0.0;
     result["behavior_policy"] = std::move(behavior);
     if (trace_inputs) {
         result["action_names"] = JV::array();
@@ -1619,4 +2067,380 @@ int run_rl_train(int argc, char** argv) {
     f << result.dump(2) << "\n";
     std::cout << "Wrote " << out_path << "\n";
     return 0;
+}
+
+// =========================================================================
+// UNIVERSAL HEAD-TO-HEAD 1v1 DUEL & SOLO REPLAY RUNNER (ALL 24 ALGORITHMS)
+// =========================================================================
+namespace {
+
+struct DuelAgent {
+    std::string type = "prior";   // vec | rl | mcts | acmcts | prior
+    std::string path;             // .vec or RL checkpoint JSON
+    std::string micro_path;       // optional micro/base .vec for mcts / acmcts
+    std::string variant = "standard";
+    int sims = 6;
+    int depth = 3;
+    double lookahead = 60.0;
+    double interval = 60.0;
+    int particles = 4;
+    double pw_k = 2.0, pw_alpha = 0.5, dpw_k = 1.5, dpw_alpha = 0.5, despot_lambda = 0.005;
+
+    // Loaded state
+    std::array<double, NCOORD> vec{};
+    bool has_vec = false;
+    rl::PolicyType rl_kind = rl::PolicyType::Prior;
+    rl::Params rl_params;
+    std::unique_ptr<rl::ExtraTreesModel> rl_trees;
+    std::string obs_ver = "v1";
+    std::unique_ptr<Mcts> mcts;
+    double next_decision = 0.0;
+
+    void load(int rng_seed) {
+        if (!micro_path.empty()) {
+            if (!rl::load_vec_file(micro_path, vec))
+                throw std::runtime_error("cannot read micro vector: " + micro_path);
+            has_vec = true;
+        }
+        if (type == "vec") {
+            if (!rl::load_vec_file(path, vec))
+                throw std::runtime_error("cannot read vector: " + path);
+            has_vec = true;
+        } else if (type == "rl" || type == "acmcts") {
+            if (!path.empty()) {
+                Json doc = load_json_file(path);
+                const Json* ck = doc.find("checkpoint_params");
+                if (!ck && doc.has("evals") && !doc["evals"].a.empty()) {
+                    const Json& last_ev = doc["evals"].a.back();
+                    ck = last_ev.find("checkpoint_params");
+                }
+                if (!ck) ck = &doc;
+                std::string k = ck->str("kind", "prior_checklist");
+                obs_ver = ck->str("observation_version", doc.str("observation_version", "v1"));
+                rl_params.greedy = true;
+                if (k == "q_table") {
+                    rl_kind = rl::PolicyType::QTab;
+                    if (const Json* q = ck->find("Q")) {
+                        rl_params.Q.reserve(q->a.size());
+                        for (const auto& v : q->a) rl_params.Q.push_back(v.n);
+                    }
+                } else if (k == "linear_q") {
+                    rl_kind = rl::PolicyType::QLin;
+                    if (const Json* w = ck->find("W")) {
+                        rl_params.W.reserve(w->a.size());
+                        for (const auto& v : w->a) rl_params.W.push_back(v.n);
+                    }
+                } else if (k == "softmax") {
+                    rl_kind = rl::PolicyType::Softmax;
+                    rl_params.beta = ck->num("beta", 0.0);
+                    if (const Json* w = ck->find("W")) {
+                        rl_params.W.reserve(w->a.size());
+                        for (const auto& v : w->a) rl_params.W.push_back(v.n);
+                    }
+                } else if (k == "extra_trees") {
+                    rl_kind = rl::PolicyType::QTrees;
+                    rl_trees = std::make_unique<rl::ExtraTreesModel>();
+                    rl_trees->n_features = ck->inum("n_features", static_cast<int>(macro_observation_names(obs_ver).size()) + 1);
+                    if (const Json* ts = ck->find("trees")) {
+                        for (const auto& tj : ts->a) {
+                            rl::ExtraTree tr;
+                            for (const auto& nj : tj.a) {
+                                using NodeT = decltype(tr.nodes)::value_type;
+                                NodeT nd;
+                                nd.feature   = static_cast<int>(nj[0].n);
+                                nd.threshold = static_cast<float>(nj[1].n);
+                                nd.leaf_val  = static_cast<float>(nj[2].n);
+                                nd.left      = static_cast<int>(nj[3].n);
+                                nd.right     = static_cast<int>(nj[4].n);
+                                tr.nodes.push_back(nd);
+                            }
+                            rl_trees->trees.push_back(std::move(tr));
+                        }
+                    }
+                    rl_params.trees = rl_trees.get();
+                } else if (k == "random_legal") {
+                    rl_kind = rl::PolicyType::Random;
+                } else {
+                    rl_kind = rl::PolicyType::Prior;
+                }
+            }
+            if (type == "acmcts") {
+                mcts = std::make_unique<Mcts>(sims, static_cast<uint32_t>(rng_seed));
+                mcts->lookahead = lookahead;
+                mcts->max_depth = depth;
+                mcts->variant = "standard";
+            }
+        } else if (type == "mcts") {
+            mcts = std::make_unique<Mcts>(sims, static_cast<uint32_t>(rng_seed));
+            mcts->lookahead = lookahead;
+            mcts->max_depth = depth;
+            mcts->variant = variant;
+            mcts->pw_k = pw_k;
+            mcts->pw_alpha = pw_alpha;
+            mcts->dpw_k = dpw_k;
+            mcts->dpw_alpha = dpw_alpha;
+            mcts->n_particles = particles;
+            mcts->despot_lambda = despot_lambda;
+        }
+    }
+
+    Policy make_policy(int pid) const {
+        Policy pol = (type == "vec") ? Policy::boom_rule() : Policy::prior_rule();
+        pol.player = pid;
+        if (has_vec) {
+            if (type == "vec") {
+                apply_search_vector(pol, vec.data());
+            } else {
+                // Apply micro/villager settings from vector while keeping macro-option controllability
+                Policy tmp = pol;
+                apply_search_vector(tmp, vec.data());
+                pol.farm_when_no_food = tmp.farm_when_no_food;
+                pol.feudal_villager_count = tmp.feudal_villager_count;
+                pol.castle_villager_count = tmp.castle_villager_count;
+                pol.imperial_villager_count = tmp.imperial_villager_count;
+                pol.wonder_builders = tmp.wonder_builders;
+                pol.landing_explore_s = tmp.landing_explore_s;
+                pol.boar_retreat_distance = tmp.boar_retreat_distance;
+                pol.boar_lure_at = tmp.boar_lure_at;
+                pol.sheep_at_tc_count = tmp.sheep_at_tc_count;
+                pol.per_boar = tmp.per_boar;
+                pol.builder_busy_weight = tmp.builder_busy_weight;
+                pol.builder_carry_weight = tmp.builder_carry_weight;
+                pol.max_villagers_per_node = tmp.max_villagers_per_node;
+                pol.idle_rule = tmp.idle_rule;
+            }
+        }
+        pol.go_wonder = true;
+        return pol;
+    }
+
+    int choose(MacroEnv& env, std::mt19937& rng) {
+        if (type == "vec") return 0;
+        if (type == "prior") return env.prior_index();
+        if (type == "rl") {
+            auto phi = macro_observation(env, obs_ver);
+            auto legal = env.legal_indices();
+            int prior = env.prior_index();
+            rl::select_observation_schema(obs_ver);
+            return rl::choose_action(rl_kind, rl_params, phi, legal, prior, rng, 0.0, nullptr);
+        }
+        if (type == "mcts" && mcts) {
+            return mcts->choose(env);
+        }
+        if (type == "acmcts" && mcts) {
+            auto prev_fn = env.prior_fn;
+            env.prior_fn = std::make_shared<std::function<int(MacroEnv&)>>([this, &rng](MacroEnv& e) {
+                auto phi = macro_observation(e, obs_ver);
+                auto legal = e.legal_indices();
+                std::string pname = e.pol.prior_action(e.sim);
+                const auto& mnames = macro_action_names();
+                int prior = 0;
+                for (int i = 0; i < static_cast<int>(mnames.size()); ++i)
+                    if (mnames[i] == pname) { prior = i; break; }
+                rl::select_observation_schema(obs_ver);
+                return rl::choose_action(rl_kind, rl_params, phi, legal, prior, rng, 0.0, nullptr);
+            });
+            int act = mcts->choose(env);
+            env.prior_fn = prev_fn;
+            return act;
+        }
+        return env.prior_index();
+    }
+
+    double decision_interval() const {
+        if (type == "mcts" || type == "acmcts") return interval;
+        return 20.0;
+    }
+};
+
+static JV player_summary_json(const Simulation& sim, int pid, double horizon) {
+    const Player& p = sim.players[pid];
+    int vills = 0;
+    double sum_walk = 0.0, sum_idle = 0.0;
+    for (int id : sim.villagers.order) {
+        const Villager* v = sim.villagers.get(id);
+        if (v && v->owner == pid) {
+            vills++;
+            sum_walk += v->time_walk_resource_s + v->time_walk_build_s;
+            sum_idle += v->idle_seconds;
+        }
+    }
+    double wprog = 0.0;
+    int farms = 0, tcs = 0;
+    for (int id : sim.world.buildings.order) {
+        const Building* b = sim.world.buildings.get(id);
+        if (!b || b->owner != pid) continue;
+        if (b->kind == "wonder") wprog = std::max(wprog, b->progress);
+        if (b->kind == "farm") farms++;
+        if (b->kind == "town_center" && b->complete()) tcs++;
+    }
+    double fit = (p.wonder_done_at >= 0)
+        ? (1.0 + std::max(0.0, (horizon - p.wonder_done_at) / horizon))
+        : (0.999 * (rl::age_to_int(p.age) + 0.25 + 0.5 * wprog) / 4.0);
+    JV gath = JV::array();
+    JV stk = JV::array();
+    for (int r = 0; r < 4; ++r) { gath.push_back(JV(p.gathered[r])); stk.push_back(JV(p.stock[r])); }
+    JV techs = JV::array();
+    for (const auto& tn : p.techs) techs.push_back(JV(tn));
+    JV blds;
+    blds["farm"] = farms;
+    blds["town_center"] = tcs;
+    JV j;
+    j["player"] = pid;
+    j["civ"] = p.civ;
+    j["age"] = p.age;
+    j["feudal"] = (p.age_completed_at[0] >= 0) ? JV(p.age_completed_at[0]) : JV(nullptr);
+    j["castle"] = (p.age_completed_at[1] >= 0) ? JV(p.age_completed_at[1]) : JV(nullptr);
+    j["imperial"] = (p.age_completed_at[2] >= 0) ? JV(p.age_completed_at[2]) : JV(nullptr);
+    j["wonder"] = (p.wonder_done_at >= 0) ? JV(p.wonder_done_at) : JV(nullptr);
+    j["wonder_progress"] = wprog;
+    j["villagers"] = vills;
+    j["gathered"] = std::move(gath);
+    j["stock"] = std::move(stk);
+    j["explored"] = p.fog.explored_fraction();
+    j["tc_idle"] = p.tc_idle_seconds;
+    j["walked_per_villager"] = (vills > 0) ? (sum_walk / vills) : 0.0;
+    j["idle_per_villager"] = (vills > 0) ? (sum_idle / vills) : 0.0;
+    j["techs"] = std::move(techs);
+    j["buildings"] = std::move(blds);
+    j["fitness"] = fit;
+    return j;
+}
+
+}  // namespace
+
+int run_duel(int argc, char** argv) {
+    std::string map_name = "arabia#0";
+    std::string civ = "generic";
+    std::string out_path = "";
+    int seed = 0, players = 2, rng_seed = 7000;
+    double seconds = 7200.0;
+    DuelAgent a1, a2;
+
+    for (int i = 2; i < argc; ++i) {
+        std::string a = argv[i];
+        auto next = [&]() -> std::string { return (i + 1 < argc) ? argv[++i] : ""; };
+        if      (a == "--map")           map_name = next();
+        else if (a == "--seed")          seed = std::stoi(next());
+        else if (a == "--civ")           civ = next();
+        else if (a == "--players")       players = std::stoi(next());
+        else if (a == "--seconds")       seconds = std::stod(next());
+        else if (a == "--rng")           rng_seed = std::stoi(next());
+        else if (a == "--out")           out_path = next();
+        else if (a == "--p1-type")       a1.type = next();
+        else if (a == "--p1-path")       a1.path = next();
+        else if (a == "--p1-micro")      a1.micro_path = next();
+        else if (a == "--p1-variant")    a1.variant = next();
+        else if (a == "--p1-sims")       a1.sims = std::stoi(next());
+        else if (a == "--p1-depth")      a1.depth = std::stoi(next());
+        else if (a == "--p1-lookahead")  a1.lookahead = std::stod(next());
+        else if (a == "--p1-interval")   a1.interval = std::stod(next());
+        else if (a == "--p1-particles")  a1.particles = std::stoi(next());
+        else if (a == "--p2-type")       a2.type = next();
+        else if (a == "--p2-path")       a2.path = next();
+        else if (a == "--p2-micro")      a2.micro_path = next();
+        else if (a == "--p2-variant")    a2.variant = next();
+        else if (a == "--p2-sims")       a2.sims = std::stoi(next());
+        else if (a == "--p2-depth")      a2.depth = std::stoi(next());
+        else if (a == "--p2-lookahead")  a2.lookahead = std::stod(next());
+        else if (a == "--p2-interval")   a2.interval = std::stod(next());
+        else if (a == "--p2-particles")  a2.particles = std::stoi(next());
+    }
+
+    auto t0 = std::chrono::steady_clock::now();
+    try {
+        rl::A = static_cast<int>(macro_action_names().size());
+        MacroEnv::gen_map_size = 120;
+        default_civ() = civ;
+        a1.load(rng_seed + 11);
+        if (players >= 2) a2.load(rng_seed + 29);
+
+        std::string named = (map_name == "gen") ? "" : map_name;
+        MacroEnv env(seed, seconds, 0.5, false, rl::k_mech, named, players);
+        env.enable_wonder(seconds);
+        env.pol = a1.make_policy(1);
+        if (players >= 2) {
+            env.opponent = a2.make_policy(2);
+            env.opponent_uses_prior = (a2.type != "vec");
+        }
+
+        std::mt19937 rng1(static_cast<uint32_t>(rng_seed + 101));
+        std::mt19937 rng2(static_cast<uint32_t>(rng_seed + 202));
+        const auto& names = macro_action_names();
+        a1.next_decision = 0.0;
+        a2.next_decision = 0.0;
+
+        while (env.sim.time + 1e-9 < seconds && env.sim.winner < 0) {
+            // Compute both players' macro choices from the exact same pre-action state
+            bool due1 = (a1.type != "vec" && env.sim.time + 1e-9 >= a1.next_decision);
+            bool due2 = (players >= 2 && a2.type != "vec" && env.sim.time + 1e-9 >= a2.next_decision);
+            int act1 = -1, act2 = -1;
+            if (due1) {
+                env.interval = a1.decision_interval();
+                act1 = a1.choose(env, rng1);
+                a1.next_decision = env.sim.time + a1.decision_interval();
+            }
+            if (due2) {
+                env.interval = a2.decision_interval();
+                bool prev_opp_prior = env.opponent_uses_prior;
+                env.opponent_uses_prior = (a1.type != "vec");
+                std::swap(env.pol, env.opponent);
+                act2 = a2.choose(env, rng2);
+                std::swap(env.pol, env.opponent);
+                env.opponent_uses_prior = prev_opp_prior;
+                a2.next_decision = env.sim.time + a2.decision_interval();
+            }
+            if (due1) {
+                std::string an = (act1 >= 0 && act1 < static_cast<int>(names.size())) ? names[act1] : "noop";
+                if (!env.pol.legal(env.sim, an)) an = "noop";
+                env.pol.execute(env.sim, an);
+            }
+            if (due2) {
+                std::string an = (act2 >= 0 && act2 < static_cast<int>(names.size())) ? names[act2] : "noop";
+                if (!env.opponent.legal(env.sim, an)) an = "noop";
+                env.opponent.execute(env.sim, an);
+            }
+            env.pol.update(env.sim);
+            if (players >= 2) env.opponent.update(env.sim);
+            env.sim.step();
+        }
+
+        double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        int winner = 0;
+        if (players >= 2) {
+            double w1 = env.sim.players[1].wonder_done_at;
+            double w2 = env.sim.players[2].wonder_done_at;
+            if (w1 >= 0 && (w2 < 0 || w1 < w2)) winner = 1;
+            else if (w2 >= 0 && (w1 < 0 || w2 < w1)) winner = 2;
+            else winner = 0;
+        } else {
+            winner = (env.sim.players[1].wonder_done_at >= 0) ? 1 : 0;
+        }
+
+        JV res;
+        res["map"] = map_name;
+        res["seed"] = seed;
+        res["civ"] = civ;
+        res["players"] = players;
+        res["horizon"] = seconds;
+        res["end_time"] = env.sim.time;
+        res["wall_s"] = wall;
+        res["winner"] = winner;
+        res["failed"] = false;
+        res["p1"] = player_summary_json(env.sim, 1, seconds);
+        if (players >= 2) res["p2"] = player_summary_json(env.sim, 2, seconds);
+
+        std::string dumped = res.dump(2) + "\n";
+        if (!out_path.empty()) {
+            std::ofstream f(out_path);
+            if (!f) { std::cerr << "Cannot write " << out_path << "\n"; return 1; }
+            f << dumped;
+        } else {
+            std::cout << dumped;
+        }
+        return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "duel failed: " << ex.what() << "\n";
+        return 1;
+    }
 }
