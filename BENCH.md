@@ -130,3 +130,10 @@ using exponent 0.4. The existing linear gradient norm cap remains in effect.
 Replay uses the legal actions stored for the successor state and does not
 bootstrap terminal transitions. The output records the replay settings and
 number of updates. The model is initialized anew for each invocation.
+
+The multi-match `rl_train` runner stops with a nonzero exit if any worker
+throws, reports the phase and task, and does not write a new result file for
+the interrupted run. All workers in the batch are joined first, and no partial
+batch is passed to the learner. If the chosen output path already contains a
+file from a previous run, that old file is not deleted: use a fresh output path
+and check the exit status before consuming results.

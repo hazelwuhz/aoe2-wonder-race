@@ -1690,7 +1690,13 @@ int main(int argc, char** argv) {
     }
     std::string cmd = argv[1];
     // rl_train has its own arg parser; dispatch before the main parser touches argv
-    if (cmd == "rl_train") return run_rl_train(argc, argv);
+    if (cmd == "rl_train") {
+        try { return run_rl_train(argc, argv); }
+        catch (const std::exception& e) {
+            std::cerr << "rl_train failed: " << e.what() << "\n";
+            return 1;
+        }
+    }
     int seed = 7000;
     double seconds = (cmd == "wonder" || cmd == "pg" || cmd == "rl") ? 3600 : 300, tick = 0.5;
     int legacy = (cmd == "prior" || cmd == "wonder") ? 1 : 0;
