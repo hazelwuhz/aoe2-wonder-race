@@ -2100,6 +2100,40 @@ int main(int argc, char** argv) {
         o.close();
         return failed || !o ? 1 : 0;
     }
+    if (cmd == "leafdecisioncheck") {
+        const auto tasks = parse_tasks(tasks_spec);
+        if (tasks.size() != 1 || tasks[0].map.find('#') == std::string::npos ||
+            leaf_model_path.empty() || time_model_path.empty()) {
+            std::cerr << "leafdecisioncheck requires one editor map and both model files\n";
+            return 1;
+        }
+        const double horizon = seconds_set ? seconds : 7200;
+        try {
+            load_completion_leaf(leaf_model_path, horizon);
+            load_time_leaf(time_model_path, horizon);
+            default_civ() = tasks[0].civ;
+            MacroEnv::gen_map_size = 120;
+            MacroEnv env(tasks[0].seed, horizon, 0.5, false, MECH, tasks[0].map, 1);
+            env.enable_wonder(horizon);
+            env.step(env.prior_index());
+            const auto probability = scored_completion_rollout(env, 1);
+            const auto completion_time = scored_time_rollout(env, 1);
+            const auto legal = env.legal_indices();
+            if (!std::isfinite(probability.value) || probability.value < 0 || probability.value > 1 ||
+                !std::isfinite(completion_time.value) || completion_time.value > 0 ||
+                std::find(legal.begin(), legal.end(), probability.action) == legal.end() ||
+                std::find(legal.begin(), legal.end(), completion_time.action) == legal.end())
+                throw std::runtime_error("model produced an invalid action or score");
+            std::cout << std::setprecision(17) << "{\"map\":\"" << tasks[0].map
+                      << "\",\"game_time\":" << env.sim.time << ",\"legal_actions\":" << legal.size()
+                      << ",\"completion_action\":" << probability.action << ",\"completion_score\":" << probability.value
+                      << ",\"time_action\":" << completion_time.action << ",\"time_score\":" << completion_time.value << "}\n";
+            return 0;
+        } catch (const std::exception& error) {
+            std::cerr << "leafdecisioncheck failed: " << error.what() << "\n";
+            return 1;
+        }
+    }
     if (cmd == "leafcheck") {
         const auto tasks = parse_tasks(tasks_spec);
         if (tasks.size() != 1) {
@@ -2140,6 +2174,7 @@ int main(int argc, char** argv) {
             test = keep;
         }
         if (!tasks_spec.empty()) test = parse_tasks(tasks_spec);  // v5: explicit test tasks (map@seed:civ)
+        if (!train_spec.empty()) train = parse_tasks(train_spec);
         double horizon = seconds_set ? seconds : 3600;
         g_mcts_sims = sims;
         std::vector<double> micro;
@@ -2153,6 +2188,22 @@ int main(int argc, char** argv) {
             std::stringstream ss(search_method == "all" ? std::string("prior,mcts,ac,acmcts") : search_method);
             std::string a;
             while (std::getline(ss, a, ',')) algos.push_back(a);
+        }
+        const bool learned_leaf = std::find(algos.begin(), algos.end(), "rollout_completion") != algos.end() ||
+                                  std::find(algos.begin(), algos.end(), "rollout_time") != algos.end();
+        const bool train_actor = ac_in_path.empty() &&
+            (std::find(algos.begin(), algos.end(), "ac") != algos.end() ||
+             std::find(algos.begin(), algos.end(), "acmcts") != algos.end());
+        auto editor_only = [](const std::vector<Task>& tasks) {
+            return !tasks.empty() && std::all_of(tasks.begin(), tasks.end(), [](const Task& t) {
+                return t.map.find('#') != std::string::npos && named_map_key(t.map);
+            });
+        };
+        if (learned_leaf && (!editor_only(test) || (train_actor && !editor_only(train)))) {
+            std::cerr << "learned-leaf experiments require explicit editor maps in --tasks";
+            if (train_actor) std::cerr << " and --train";
+            std::cerr << "\n";
+            return 1;
         }
         if (std::find(algos.begin(), algos.end(), "rollout_completion") != algos.end()) {
             if (leaf_model_path.empty()) {

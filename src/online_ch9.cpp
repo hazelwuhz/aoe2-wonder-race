@@ -410,6 +410,10 @@ static CompletionLeaf load_leaf(const std::string& path, double expected_deadlin
     if (model["type"].s != type || model["schema"].s != "snapshot_15_v1" ||
         model["deadline"].n != expected_deadline)
         throw std::runtime_error("completion model schema or deadline does not match");
+    if (model["map_source"].s != "scenario_editor" ||
+        model["source_cache_sha256"].s.size() != 64 ||
+        model["source_engine_sha256"].s.size() != 64)
+        throw std::runtime_error("completion model lacks editor-map training provenance");
     const std::array<std::string, 15> names = {
         "t", "age", "villagers", "log_food_gath", "log_wood_gath", "log_gold_gath",
         "log_stone_gath", "log_stock_total", "explored", "tc_idle", "walked_per_vill",

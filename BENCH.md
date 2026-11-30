@@ -150,6 +150,14 @@ against its inputs and rejects unlisted maps and matches without an explicit
 independently prove the simulator actually used the declared map data. NumPy
 and scikit-learn are required to fit
 the model. All matches are still simulated by the C++ engine.
+The C++ model loader rejects models lacking the editor-map provenance fields.
+It checks that the fields exist, not that their claims are authentic.
+Each match has equal total weight during fitting and validation, so matches
+with more frequent snapshots do not outweigh the others. Snapshots from the
+same match remain correlated; their count is not an independent sample size.
+The report also scores one snapshot per held-out match, choosing its first
+snapshot at or after 600 game seconds. Matches that finish earlier are absent
+from that particular check, and the time model includes only completions.
 
 ```bash
 python3 analysis/fit_leaf_classifier.py --input matches.jsonl \

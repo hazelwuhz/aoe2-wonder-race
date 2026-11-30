@@ -6,9 +6,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
 from editor_provenance import sha256, validate_game, validate_inputs
+from fit_leaf_classifier import first_snapshot_indices, match_weights
 
 
 class EditorProvenanceTests(unittest.TestCase):
+    def test_equal_weight_per_match_despite_unequal_snapshot_counts(self):
+        rows = [(None, None, None, "first"), (None, None, None, "first"),
+                (None, None, None, "second")]
+        weights = match_weights(rows)
+        self.assertAlmostEqual(float(weights[0] + weights[1]), float(weights[2]))
+
+    def test_selects_first_snapshot_after_requested_time(self):
+        rows = [([900], None, None, "a"), ([300], None, None, "b"),
+                ([600], None, None, "a"), ([700], None, None, "b")]
+        self.assertEqual(set(first_snapshot_indices(rows, 600)), {2, 3})
+
     def test_checks_cache_data_and_explicit_success(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
