@@ -139,3 +139,13 @@ The output contains training cross-entropy and action agreement before each
 batch update, a softmax checkpoint, and normal per-match evaluation records.
 The demonstrator is the scripted macro policy. The method does not query an
 expert at states visited by the learner, which is a separate DAgger experiment.
+
+## Dataset aggregation
+
+`aoe2sim rl_train --algo dagger` uses the same supervised model and CLI as
+behavioral cloning. The first batch collects expert demonstrations. Later
+batches play the current stochastic learner and label every visited state with
+the scripted policy's legal action. Each update fits all accumulated labels.
+The training curve records whether the latest states came from the expert or
+learner and the current total number of labels. Evaluation freezes the learner
+and uses greedy actions with zero scripted-action bonus.
