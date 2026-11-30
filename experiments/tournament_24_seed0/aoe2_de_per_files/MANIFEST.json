@@ -1,0 +1,58 @@
+[
+  {
+    "name": "01_ps_cem",
+    "algo": "ps_cem",
+    "round": 4,
+    "source": "exact_vector",
+    "per_file": "/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms/tournament_24/aoe2_de_per_files/01_ps_cem.per"
+  },
+  {
+    "name": "02_ps_spsa",
+    "algo": "ps_spsa",
+    "round": 5,
+    "source": "exact_vector",
+    "per_file": "/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms/tournament_24/aoe2_de_per_files/02_ps_spsa.per"
+  },
+  {
+    "name": "03_rl_q_tab",
+    "algo": "rl_q_tab",
+    "round": 4,
+    "source": "distilled_from_round4_rl",
+    "per_file": "/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms/tournament_24/aoe2_de_per_files/03_rl_q_tab.per"
+  },
+  {
+    "name": "04_plan_pomcp",
+    "algo": "plan_pomcp",
+    "round": 3,
+    "source": "distilled_from_round3_planner",
+    "per_file": "/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms/tournament_24/aoe2_de_per_files/04_plan_pomcp.per"
+  },
+  {
+    "name": "05_plan_mcts_dpw",
+    "algo": "plan_mcts_dpw",
+    "round": 3,
+    "source": "distilled_from_round3_planner",
+    "per_file": "/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms/tournament_24/aoe2_de_per_files/05_plan_mcts_dpw.per"
+  },
+  {
+    "name": "06_ps_genetic",
+    "algo": "ps_genetic",
+    "round": 3,
+    "source": "exact_vector",
+    "per_file": "/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms/tournament_24/aoe2_de_per_files/06_ps_genetic.per"
+  },
+  {
+    "name": "07_rl_trpo",
+    "algo": "rl_trpo",
+    "round": 2,
+    "source": "distilled_from_round2_rl",
+    "per_file": "/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms/tournament_24/aoe2_de_per_files/07_rl_trpo.per"
+  },
+  {
+    "name": "08_ps_hooke_jeeves",
+    "algo": "ps_hooke_jeeves",
+    "round": 2,
+    "source": "exact_vector",
+    "per_file": "/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms/tournament_24/aoe2_de_per_files/08_ps_hooke_jeeves.per"
+  }
+]
