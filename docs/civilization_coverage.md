@@ -37,6 +37,7 @@ whole units, as it does for historical civilization discounts.
 | Malay | Completed Docks see six tiles farther | Malay Team Bonus |
 | Berbers | Villagers move 5% faster in Dark Age and 10% faster afterward; fishing and transport ships move 10% faster | Technologies 584, 585, 600 |
 | Bulgarians | Town Centers require half their normal stone | Technology 694 |
+| Burmese | Double Bit Axe on reaching Feudal without payment, plus starting relic locations under fog | Technologies 202, 645 and Burmese team bonus (Gaia class 42) |
 | Sicilians | 100 extra starting stone, Town Center and castle construction durations 0.5× and 0.66667× | Technologies 228, 770 |
 | Dravidians | 200 wood per age-up; fishing ships and villagers gathering shore fish carry 15 more food | Technologies 844, 851–853 |
 | Bengalis | Each completed owned Town Center grants two villagers at each age-up | Technologies 847–849 |
@@ -88,6 +89,9 @@ The Inca starting herdable uses the regular sheep abstraction, with the
 confirmed equivalent starting food stock, hit points, and sight. The
 simulator grants it in standard starts with a completed Town Center.
 Nomad timing and the non-Town-Center stone discount remain open.
+Burmese relic knowledge does not reveal tiles or update an unseen relic's
+position after the match begins. Bow Saw, Two-Man Saw and Monastery technologies
+are outside the current research action set.
 
 ## Remaining work
 

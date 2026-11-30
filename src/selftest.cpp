@@ -4559,6 +4559,47 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: the Inca opening herdable must be owned, reachable, and known\n";
         return 1;
     }
+    default_civ() = "burmese";
+    Simulation burmese(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    default_civ() = "generic";
+    Simulation unrevealed(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    default_civ() = prior_civ;
+    auto& burmese_player = burmese.players[1];
+    const auto& ordinary_player = unrevealed.players[1];
+    int unseen_relics = 0;
+    if (burmese_player.fog.explored != ordinary_player.fog.explored) {
+        std::cerr << "civ economy: Burmese relic revelation must not reveal terrain\n";
+        return 1;
+    }
+    for (int id : burmese.world.resources.order) {
+        const ResourceNode* node = burmese.world.resources.get(id);
+        if (!node || ordinary_player.fog.is_visible(node->position)) continue;
+        const KnownNode* known = burmese_player.known.get(id);
+        if (node->kind == "relic") {
+            ++unseen_relics;
+            if (!known || known->visible || known->position().x != node->position.x ||
+                known->position().y != node->position.y || ordinary_player.known.contains(id)) {
+                std::cerr << "civ economy: Burmese should know the positions of hidden starting relics\n";
+                return 1;
+            }
+        } else if (known) {
+            std::cerr << "civ economy: Burmese relic revelation leaked another hidden resource\n";
+            return 1;
+        }
+    }
+    const double burmese_food = burmese_player.stock[0], burmese_wood = burmese_player.stock[1];
+    if (unseen_relics == 0 || burmese_player.techs.count("double_bit_axe")) {
+        std::cerr << "civ economy: Burmese Dark Age fixture needs hidden relics and pending lumber research\n";
+        return 1;
+    }
+    burmese_player.queue.push_back({"feudal_age", 0.5});
+    burmese.step();
+    if (!burmese_player.techs.count("double_bit_axe") ||
+        !near(burmese_player.wood_rate_multiplier, burmese.mechanics["research"]["double_bit_axe"].num("wood_rate_multiplier")) ||
+        !near(burmese_player.stock[0], burmese_food) || !near(burmese_player.stock[1], burmese_wood)) {
+        std::cerr << "civ economy: Burmese Double Bit Axe should take effect for free on reaching Feudal\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }

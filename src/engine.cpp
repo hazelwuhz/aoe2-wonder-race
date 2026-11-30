@@ -370,6 +370,22 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
     for (auto pt : world.wolf_spawns) spawn_unit("wolf", pt, 0);
     record("simulation_start", "world");
     update_fog();
+    for (int pid = 1; fog_enabled && pid <= n_players; ++pid) {
+        if (!civ_info(pid).reveal_starting_relics) continue;
+        Player& observer = players[pid];
+        for (int id : world.resources.order) {
+            const ResourceNode* node = world.resources.get(id);
+            if (!node || node->kind != "relic" || node->amount <= 0 || observer.known.contains(id)) continue;
+            // Initial location knowledge reveals the relic, not the terrain or nearby objects.
+            KnownNode known;
+            known.id = id;
+            known.kind = "relic";
+            known.x = node->position.x;
+            known.y = node->position.y;
+            known.amount = node->amount;
+            observer.known.set(id, std::move(known));
+        }
+    }
     // Starting ships are tasked before the first sight update, so a second
     // pass can take fish that the opening line of sight actually revealed.
     for (int id : units.order) {
@@ -2997,6 +3013,7 @@ void Simulation::finish_research(const std::string& name, int pid, int building_
     Player& p = players[pid];
     p.techs.insert(name);
     const Json& spec = mechanics["research"][name];
+    const char* free_research = nullptr;
     if (name == "feudal_age") p.age = "feudal";
     else if (name == "castle_age") p.age = "castle";
     else if (name == "imperial_age") p.age = "imperial";
@@ -3005,6 +3022,7 @@ void Simulation::finish_research(const std::string& name, int pid, int building_
         if (rank > 0 && rank <= 3 && p.age_completed_at[rank - 1] < 0) {
             p.age_completed_at[rank - 1] = time;
             const CivInfo& civ = civ_info(pid);
+            free_research = civ.free_research_on_age_up[rank];
             for (int resource = 0; resource < 4; ++resource) p.stock[resource] += civ.age_reward[resource];
             if (civ.villagers_per_town_on_age_up > 0) {
                 // An immediate civilization grant is separate from normal housing-gated training.
@@ -3047,6 +3065,8 @@ void Simulation::finish_research(const std::string& name, int pid, int building_
         p.wood_rate_multiplier = spec["wood_rate_multiplier"].n;
     }
     record("research_completed", sid("town_center", building_id >= 0 ? building_id : p.tc_id), name);
+    if (free_research && mechanics["research"].has(free_research) && !p.techs.count(free_research))
+        finish_research(free_research, pid);
     if (name == "imperial_age") capture_imperial(pid);
 }
 
