@@ -361,6 +361,7 @@ struct MctsPick {
     int visits = 0;
     double mean = 0;
     bool searched = false;
+    int prior_action = -1;
 };
 
 struct Mcts {

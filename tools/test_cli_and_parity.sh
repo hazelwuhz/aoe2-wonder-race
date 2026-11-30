@@ -88,4 +88,11 @@ if [[ "$rc_diff" -ne 1 ]] || [[ "$diff_out" != *"DIFFERENT"* ]]; then
     exit 1
 fi
 
+# With zero search simulations, MCTS uses its rollout policy on every decision.
+"$AOE2SIM" macroeval --method prior,mcts --tasks 'gen@7000:aztecs' \
+    --seconds 60 --sims 0 --threads 1 --out "$TMP/decision-counts.json"
+jq -e '[.algos.prior.games[0], .algos.mcts.games[0]] |
+    all(.[]; .status == "played" and .decisions == 3 and .disagree == 0)' \
+    "$TMP/decision-counts.json" >/dev/null
+
 echo "test_cli_and_parity: all checks (#2, #4, #5, #14) passed"

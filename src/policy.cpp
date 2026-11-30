@@ -5654,13 +5654,13 @@ int Mcts::choose(MacroEnv& env) { return choose_pick(env).action; }
 MctsPick Mcts::choose_pick(MacroEnv& env) {
     MctsPick pick;
     if (n_sims <= 0) {
-        pick.action = env.prior_index();
+        pick.action = pick.prior_action = env.prior_index();
         return pick;
     }
     MctsNode root;
     root.untried = env.legal_indices();
     rng.shuffle(root.untried);
-    int prior = env.prior_index();
+    int prior = pick.prior_action = env.prior_index();
     auto it = std::find(root.untried.begin(), root.untried.end(), prior);
     if (it != root.untried.end()) {
         root.untried.erase(it);
