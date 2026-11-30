@@ -174,6 +174,7 @@ static void usage() {
     std::cerr << "       transfer --method random|hill|cem|spsa|reinforce --split A|B|all [--train m@s,..] [--test m@s,..]\n";
     std::cerr << "                --coords all|micro|macro --budget N --threads T --out FILE.json  (fit on train, play test)\n";
     std::cerr << "       playtasks --split A|B|all [--vector FILE] [--civ NAME] --out FILE.json  (one vector on tasks)\n";
+    std::cerr << "       macroeval --method prior,rollout_one,mcts,ac,acmcts [--tasks MAP@SEED:CIV,...] [--seconds S] --out FILE.json\n";
     std::cerr << "       rl --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q\n";
     std::cerr << "       pg --method full_return|reward_to_go|baseline|natural|trpo|ppo|restricted_actor\n";
     std::cerr << "         plays one wonder_race macro game and applies that update. TRPO is a KL trust region; PPO is a clipped ratio.\n";
@@ -1340,6 +1341,7 @@ static void run_transfer(const std::string& method, const std::string& coords, c
 // ---------------------------------------------------------------------------
 // Macro-action algorithms on the same tasks as the parameter searches (15 Nov 2026).
 //   prior    the macro-action prior checklist, one action every 20 s
+//   rollout_one   enumerate the first action, take one checklist step, then score
 //   mcts     UCT over macro actions (same Mcts as the mcts command), rollouts by the prior
 //   ac       linear softmax actor-critic over the 67 macro actions, trained on the train
 //            tasks (multi-map), greedy at test; weights are written to JSON
@@ -1509,7 +1511,7 @@ static void save_ac(const AcModel& m, const std::string& path) {
 
 static int g_mcts_sims = 4;
 
-// One test game of a macro algorithm. algo: prior | mcts | ac | acmcts.
+// One test match of a macro algorithm.
 static GameOut play_macro_task(const Task& task, const std::string& algo, const double* micro, const AcModel* ac, double horizon) {
     GameOut g;
     auto t0 = std::chrono::steady_clock::now();
@@ -1534,6 +1536,9 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             int action;
             if (algo == "prior") {
                 action = prior = env.prior_index();
+            } else if (algo == "rollout_one") {
+                prior = env.prior_index();
+                action = scored_rollout_lookahead(env, 1).action;
             } else if (algo == "ac") {
                 action = static_cast<int>(ac->logits_pick(env, true, nullptr, nullptr, nullptr, &prior));
             } else {
@@ -2088,7 +2093,7 @@ int main(int argc, char** argv) {
         return failed || !o ? 1 : 0;
     }
     if (cmd == "macroeval") {
-        // macroeval --split rand:K --algos prior,mcts,ac,acmcts [--micro FILE] [--episodes N] [--sims N]
+        // macroeval --split rand:K --method prior,rollout_one,mcts,ac,acmcts [--micro FILE] [--episodes N] [--sims N]
         //           [--fast-test] --out FILE.json [--ac-out FILE.json]
         MacroEnv::gen_map_size = 120;
         std::vector<Task> train = split_tasks(split, true), test = split_tasks(split, false);
