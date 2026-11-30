@@ -989,10 +989,11 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
 // --------------------------------------------------------------------- linear Q-family
 static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                   const std::vector<Task>& test, int episodes, int workers,
-                  double lr, double eps, const std::string& reward_mode) {
+                  double lr, double eps, const std::string& reward_mode,
+                  double sarsa_gamma, double sarsa_lambda) {
     std::vector<double> W(A * feature_count, 0.0);
     double alpha = lr > 0 ? lr : 0.02;
-    double lam   = 0.8;
+    const bool sarsa = algo == "sarsa_lin";
     int done = 0;
     auto t0 = std::chrono::steady_clock::now();
     JV log = JV::array(), curve = JV::array();
@@ -1026,7 +1027,7 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                         const auto& phi2  = traj[t+1].phi;
                         const auto& leg2  = traj[t+1].legal;
                         int a2 = traj[t+1].action;
-                        if (algo == "sarsa_lin") {
+                        if (sarsa) {
                             for (int i = 0; i < feature_count; i++) nxt += W[a2*feature_count+i] * phi2[i];
                         } else {
                             for (int b : leg2) {
@@ -1035,9 +1036,9 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                             }
                         }
                     }
-                    double delta = traj[t].reward + nxt - q;
-                    if (algo == "sarsa_lin") {
-                        for (int i = 0; i < feature_count; i++) z[a*feature_count+i] = z[a*feature_count+i] * lam + phi[i];
+                    const double delta = traj[t].reward + (sarsa ? sarsa_gamma * nxt : nxt) - q;
+                    if (sarsa) {
+                        accumulate_sarsa_trace(z, a, phi, sarsa_gamma * sarsa_lambda);
                         for (int ai = 0; ai < A*feature_count; ai++) W[ai] += alpha * delta * z[ai];
                     } else {
                         for (int i = 0; i < feature_count; i++) W[a*feature_count+i] += alpha * delta * phi[i];
@@ -1488,6 +1489,8 @@ int run_rl_train(int argc, char** argv) {
     double eps       = 0.1;
     double gae_gamma = 0.99;
     double gae_lam   = 0.95;
+    double sarsa_lambda = 0.8;
+    bool gamma_set = false;
 
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
@@ -1504,8 +1507,12 @@ int run_rl_train(int argc, char** argv) {
         else if (a == "--workers")       workers     = std::stoi(next());
         else if (a == "--lr")            lr          = std::stod(next());
         else if (a == "--eps")           eps         = std::stod(next());
-        else if (a == "--gamma")         gae_gamma   = std::stod(next());
+        else if (a == "--gamma") {
+            gae_gamma = std::stod(next());
+            gamma_set = true;
+        }
         else if (a == "--gae-lambda")    gae_lam     = std::stod(next());
+        else if (a == "--sarsa-lambda")  sarsa_lambda = std::stod(next());
         else if (a == "--horizon")       H           = std::stod(next());
     }
 
@@ -1519,7 +1526,15 @@ int run_rl_train(int argc, char** argv) {
                   << "  --observations v1|v2|v2_priority|v3|v3_priority (default v1)\n"
                   << "  --trace-inputs   record legal actions, the choice, and model scores at each eval decision\n"
                   << "  --horizon S     episode horizon in game seconds (default 3600)\n"
+                  << "  --sarsa-lambda L  accumulating trace decay in [0,1] for sarsa_lin (default 0.8)\n"
+                  << "  --gamma G       SARSA discount (default 1) or actor–critic GAE discount (default 0.99)\n"
                   << "  --out FILE      output JSON\n";
+        return 1;
+    }
+
+    const double sarsa_gamma = gamma_set ? gae_gamma : 1.0;
+    if (algo == "sarsa_lin" && (!(sarsa_lambda >= 0 && sarsa_lambda <= 1) || !(sarsa_gamma >= 0 && sarsa_gamma <= 1))) {
+        std::cerr << "sarsa_lin requires --sarsa-lambda and --gamma in [0,1]\n";
         return 1;
     }
 
@@ -1561,7 +1576,7 @@ int run_rl_train(int argc, char** argv) {
     if (algo == "q_tab")
         result = run_q_tab(train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode);
     else if (lin_algos.count(algo))
-        result = run_lin(algo, train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode);
+        result = run_lin(algo, train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode, sarsa_gamma, sarsa_lambda);
     else if (algo == "fqi_trees")
         result = run_fqi_trees(train_tasks, test_tasks, episodes, workers, reward_mode);
     else if (algo == "lspi")
@@ -1596,8 +1611,12 @@ int run_rl_train(int argc, char** argv) {
     behavior["eval_temperature"] = 0.0;
     behavior["eval_greedy"] = (algo != "random_legal" && algo != "random");
     behavior["lr"] = lr > 0 ? lr : (algo == "q_tab" ? 0.2 : (lin_algos.count(algo) ? 0.02 : (ac_algos.count(algo) ? 0.03 : 0.0)));
-    behavior["gamma"] = gae_gamma;
+    behavior["gamma"] = algo == "sarsa_lin" ? sarsa_gamma : gae_gamma;
     behavior["gae_lambda"] = gae_lam;
+    if (algo == "sarsa_lin") {
+        behavior["sarsa_lambda"] = sarsa_lambda;
+        behavior["sarsa_traces"] = "accumulating_all_actions";
+    }
     behavior["prior_bonus_init"] = (ac_algos.count(algo) && algo != "ac_dirichlet") ? 2.0 : 0.0;
     result["behavior_policy"] = std::move(behavior);
     if (trace_inputs) {

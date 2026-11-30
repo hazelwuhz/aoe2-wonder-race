@@ -4,6 +4,7 @@
 #include "paths.hpp"
 #include "policy.hpp"
 #include "pomcp_scout.hpp"
+#include "rl_train.hpp"
 #include "search_space.hpp"
 #include "sha256.hpp"
 
@@ -5718,6 +5719,28 @@ static int test_transport_herdables(const std::string& mechanics) {
     return 0;
 }
 
+static int test_sarsa_trace_decay() {
+    std::vector<double> trace(4, 0.0);
+    accumulate_sarsa_trace(trace, 0, {2.0, 4.0}, 0.25);
+    accumulate_sarsa_trace(trace, 1, {1.0, 3.0}, 0.25);
+    if (trace != std::vector<double>{0.5, 1.0, 1.0, 3.0}) {
+        std::cerr << "SARSA trace failed to decay the unselected action\n";
+        return 1;
+    }
+    accumulate_sarsa_trace(trace, 0, {2.0, 4.0}, 0.25);
+    if (trace != std::vector<double>{2.125, 4.25, 0.25, 0.75}) {
+        std::cerr << "SARSA trace failed to accumulate after revisiting an action\n";
+        return 1;
+    }
+    accumulate_sarsa_trace(trace, 1, {1.0, 3.0}, 0.0);
+    if (trace != std::vector<double>{0.0, 0.0, 1.0, 3.0}) {
+        std::cerr << "SARSA lambda=0 failed to retain only the current action features\n";
+        return 1;
+    }
+    std::cout << "SARSA traces decay across all actions and clear with lambda=0\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -5777,5 +5800,6 @@ int main(int argc, char** argv) {
     if (cmd == "mdp-actions" && argc == 3) return test_mdp_actions(argv[2]);
     if (cmd == "transport-crossing-water") return test_transport_crossing_water(argc >= 3 ? argv[2] : "");
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
+    if (cmd == "sarsa-traces") return test_sarsa_trace_decay();
     return 2;
 }
