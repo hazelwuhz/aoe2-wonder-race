@@ -96,6 +96,32 @@ std::vector<Point> adjacent_tiles(const std::vector<Point>& pts) {
     return out;
 }
 
+std::vector<int> WorldMap::terrain_land_components() const {
+    if (width <= 0 || height <= 0) return {};
+    std::vector<int> labels(static_cast<size_t>(width) * height, -1);
+    if (water.size() != labels.size()) return labels;
+    int next = 0;
+    for (int y = 0; y < height; ++y)
+        for (int x = 0; x < width; ++x) {
+            const int start = y * width + x;
+            if (water[start] || labels[start] >= 0) continue;
+            std::vector<int> stack{start};
+            while (!stack.empty()) {
+                const int tile = stack.back();
+                stack.pop_back();
+                if (labels[tile] >= 0 || water[tile]) continue;
+                labels[tile] = next;
+                const int tx = tile % width, ty = tile / width;
+                if (tx + 1 < width) stack.push_back(tile + 1);
+                if (tx > 0) stack.push_back(tile - 1);
+                if (ty + 1 < height) stack.push_back(tile + width);
+                if (ty > 0) stack.push_back(tile - width);
+            }
+            ++next;
+        }
+    return labels;
+}
+
 void WorldMap::recompute_blocked() {
     region_valid = false;
     blocked.assign(width * height, 0);

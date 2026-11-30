@@ -276,6 +276,8 @@ struct WorldMap {
     std::vector<int> region;
     bool region_valid = false;
     void recompute_regions();
+    // Four-connected non-water terrain, ignoring resources and buildings.
+    std::vector<int> terrain_land_components() const;
     std::vector<uint8_t> transport_crossing_water(Point start);
     Point start1, start2;
     bool has_start2 = false;

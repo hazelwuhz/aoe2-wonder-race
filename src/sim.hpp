@@ -87,6 +87,18 @@ public:
     };
     bool measure_gathering = false;
     GatheringStats gathering_stats[3];
+    struct LandingTrace {
+        double time;
+        int ship, passenger, player;
+        const char* kind;
+        Point from, to;
+        double first_deposit = -1;
+    };
+    bool trace_landings = false;
+    std::unordered_map<int, Point> boarding_origins;
+    std::vector<LandingTrace> landing_trace;
+    std::unordered_map<int, size_t> pending_landing_deposits;
+    double first_wood_delivery[3] = {-1, -1, -1};
 
     int seed = 0;
     double tick_seconds = 0.5;

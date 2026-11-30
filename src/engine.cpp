@@ -1456,6 +1456,10 @@ bool Simulation::embark(int ship_id, int villager_id) {
     villager->mode = VMode::Aboard;
     villager->path.clear();
     villager->target_id = ship->id;
+    if (trace_landings) {
+        boarding_origins[villager->id] = villager->position;
+        pending_landing_deposits.erase(villager->id);
+    }
     villager->position = ship->position;
     ship->passengers.push_back(villager->id);
     record("embarked", sid("villager", villager->id));
@@ -1476,6 +1480,7 @@ bool Simulation::embark_unit(int ship_id, int unit_id) {
     unit->path.clear();
     unit->waypoints.clear();
     unit->target = ship->id;
+    if (trace_landings) boarding_origins[unit->id] = unit->position;
     unit->position = ship->position;
     ship->passengers.push_back(unit->id);
     record("embarked", sid("unit", unit->id));
@@ -1496,6 +1501,7 @@ bool Simulation::embark_sheep(int ship_id, int sheep_id) {
     sheep->path.clear();
     sheep->has_goal = false;
     sheep->target_id = ship->id;
+    if (trace_landings) boarding_origins[sheep->id] = sheep->position;
     sheep->position = ship->position;
     ship->sheep_passengers.push_back(sheep->id);
     record("embarked", sid("node", sheep->id));
@@ -1681,6 +1687,13 @@ int Simulation::unload_passengers(int ship_id) {
         }
     const std::vector<Point>& spots = beside.empty() ? corner : beside;
     if (spots.empty()) return 0;
+    const auto trace_landing = [&](int passenger, const char* kind, Point spot) {
+        if (!trace_landings) return;
+        auto origin = boarding_origins.find(passenger);
+        if (origin == boarding_origins.end()) return;
+        landing_trace.push_back({time, ship_id, passenger, ship->owner, kind, origin->second, spot});
+        boarding_origins.erase(origin);
+    };
     int landed = 0;
     std::vector<int> remaining;
     for (int vid : ship->passengers) {
@@ -1694,6 +1707,10 @@ int Simulation::unload_passengers(int ship_id) {
             villager->target_id = -1;
             ++landed;
             record("unloaded", sid("villager", vid));
+            const auto previous_landings = landing_trace.size();
+            trace_landing(vid, "villager", spot);
+            if (landing_trace.size() != previous_landings)
+                pending_landing_deposits[vid] = previous_landings;
         } else if (passenger && passenger->kind == "scout" && passenger->mode == "aboard") {
             passenger->position = spot;
             passenger->mode = "idle";
@@ -1702,6 +1719,7 @@ int Simulation::unload_passengers(int ship_id) {
             passenger->target = -1;
             ++landed;
             record("unloaded", sid("unit", vid));
+            trace_landing(vid, "scout", spot);
         } else {
             remaining.push_back(vid);
         }
@@ -1718,6 +1736,7 @@ int Simulation::unload_passengers(int ship_id) {
             sheep->target_id = -1;
             ++landed;
             record("unloaded", sid("node", sid_node));
+            trace_landing(sid_node, "sheep", spot);
         }
     }
     if (landed || remaining.size() != ship->passengers.size() || remaining_sheep.size() != ship->sheep_passengers.size()) {

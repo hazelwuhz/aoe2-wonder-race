@@ -1055,6 +1055,7 @@ static int test_keep_dock_builder(const std::string& mechanics) {
 
 static int test_transport_unload_location(const std::string& mechanics) {
     Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.trace_landings = true;
     sim.world.resources = {};
     sim.world.buildings = {};
     sim.world.amphibious.clear();
@@ -1080,6 +1081,11 @@ static int test_transport_unload_location(const std::string& mechanics) {
     for (int i = 0; i < 8 && sim.villagers.get(passenger)->mode == VMode::Aboard; ++i) sim.step();
     const auto& villager = *sim.villagers.get(passenger);
     if (villager.mode == VMode::Aboard || villager.position.x != 42 || villager.position.y != 40) return 1;
+    if (sim.landing_trace.size() != 1) return 1;
+    const auto& landing = sim.landing_trace.front();
+    if (landing.ship != ship || landing.passenger != passenger ||
+        std::string(landing.kind) != "villager" || landing.from.x != 39 || landing.to.x != 42)
+        return 1;
     if (!sim.embark(ship, passenger) || !sim.order_unload_at(ship, {44, 40})) return 1;
     for (int i = 0; i < 16 && villager.mode == VMode::Aboard; ++i) sim.step();
     if (villager.mode == VMode::Aboard || villager.position.x != 45 || villager.position.y != 40) {
