@@ -971,10 +971,11 @@ static JV run_behavioral_cloning(const std::vector<Task>& train, const std::vect
     learned.W = weights;
     learned.beta = 0.0;
     learned.greedy = true;
+    const double train_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     JV evaluation = evaluate(test, PolicyType::Softmax, learned, workers,
                              "behavioral_cloning@" + std::to_string(done), done);
     evaluation["episodes"] = done;
-    evaluation["train_wall_s"] = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    evaluation["train_wall_s"] = train_wall;
     JV evals = JV::array();
     evals.push_back(evaluation);
     JV result;
