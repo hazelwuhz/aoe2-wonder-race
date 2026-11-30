@@ -374,6 +374,7 @@ struct CivInfo {
     const char* free_research_on_age_up[4] = {};
     bool reveal_starting_relics = false;
     double villager_speed_mul[4] = {1, 1, 1, 1};
+    double villager_carry_mul[4] = {1, 1, 1, 1};
     double villager_food_cost_mul[4] = {1, 1, 1, 1};
     double villager_los_add = 0;
     double scout_los_add = 0;
@@ -524,6 +525,11 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         m["bengalis"].villagers_per_town_on_age_up = 2;
         m["burmese"].free_research_on_age_up[1] = "double_bit_axe";
         m["burmese"].reveal_starting_relics = true;
+        m["vikings"].free_research_on_age_up[1] = "wheelbarrow";
+        for (int age : {2, 3}) {
+            m["vikings"].villager_speed_mul[age] = 1.1;
+            m["vikings"].villager_carry_mul[age] = 1.5;
+        }
         CivInfo& romans = m["romans"];
         romans.construction_rate_mul = 1.05;
         for (const char* kind : {"wood", "gold", "stone", "berries", "sheep", "boar", "deer", "fish"})

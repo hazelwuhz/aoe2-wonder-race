@@ -25,6 +25,7 @@ whole units, as it does for historical civilization discounts.
 | Persians | Start with 50 extra food and wood, Town Center and dock work 5/10/15/20% faster by age | Technologies 223, 409 |
 | Saracens | Market costs 100 less wood, market fee 5% under the simulator's existing pricing model, transports have double capacity and hit points | Technologies 337, 355 |
 | Turks | Gold miners work 25% faster | Technology 300 |
+| Vikings | Free Feudal Wheelbarrow and free Castle villagers' Hand Cart effect, stacking the extra speed and carry with Wheelbarrow | Technologies 213, 249, 392, 400 and Vikings Tech Tree |
 | Hindustanis | Villager food costs are 92%/87%/82%/77% of the base by age, rounded using the simulator convention | Technologies 496–498, 553 |
 | Mayans | One extra villager and 50 less starting food; gathering credits 1.15 units per unit removed, with DAT work-rate factors of 0.87 (0.81 for farmers) | Technologies 227, 554 and Mayans Tech Tree |
 | Koreans | Stone miners work 20% faster, villagers see three tiles farther | Koreans Tech Tree and Team Bonus |
@@ -92,6 +93,9 @@ Nomad timing and the non-Town-Center stone discount remain open.
 Burmese relic knowledge does not reveal tiles or update an unseen relic's
 position after the match begins. Bow Saw, Two-Man Saw and Monastery technologies
 are outside the current research action set.
+Viking Hand Cart is represented by the verified age-based villager effect
+because paid Hand Cart is absent from the shared research action set. The Dock
+team bonus remains outside this profile.
 
 ## Remaining work
 

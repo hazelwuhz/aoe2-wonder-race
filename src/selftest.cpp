@@ -4153,7 +4153,7 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: Ethiopian stock award on advancing an age\n";
         return 1;
     }
-    auto trip_load = [&](Simulation& sim, const std::string& kind) {
+    auto trip_load = [&](Simulation& sim, const std::string& kind, double carry_multiplier = 1.1) {
         ResourceNode node;
         node.id = sim.next_entity_id++;
         node.kind = kind;
@@ -4167,7 +4167,7 @@ static int test_civ_economy(const std::string& mechanics) {
         villager.target_id = node.id;
         villager.mode = VMode::Gather;
         sim.villagers.set(villager.id, villager);
-        sim.players[1].carry_multiplier = 1.1;
+        sim.players[1].carry_multiplier = carry_multiplier;
         for (int tick = 0; tick < 200; ++tick) {
             sim.step();
             const Villager* worker = sim.villagers.get(villager.id);
@@ -4598,6 +4598,31 @@ static int test_civ_economy(const std::string& mechanics) {
         !near(burmese_player.wood_rate_multiplier, burmese.mechanics["research"]["double_bit_axe"].num("wood_rate_multiplier")) ||
         !near(burmese_player.stock[0], burmese_food) || !near(burmese_player.stock[1], burmese_wood)) {
         std::cerr << "civ economy: Burmese Double Bit Axe should take effect for free on reaching Feudal\n";
+        return 1;
+    }
+    Simulation vikings = make_sim("vikings");
+    auto& viking_player = vikings.players[1];
+    const auto& wheelbarrow = vikings.mechanics["research"]["wheelbarrow"];
+    const double wheel_carry = wheelbarrow.num("carry_multiplier_dat", wheelbarrow["carry_multiplier"].n);
+    const double wheel_speed = wheelbarrow["speed_multiplier"].n;
+    const double viking_food = viking_player.stock[0], viking_wood = viking_player.stock[1];
+    viking_player.queue.push_back({"feudal_age", 0.5});
+    vikings.step();
+    if (!viking_player.techs.count("wheelbarrow") ||
+        !near(viking_player.carry_multiplier, wheel_carry) ||
+        !near(viking_player.speed_multiplier, wheel_speed)) {
+        std::cerr << "civ economy: Vikings must receive Wheelbarrow immediately on reaching Feudal\n";
+        return 1;
+    }
+    viking_player.queue.push_back({"castle_age", 0.5});
+    vikings.step();
+    const Villager* viking_worker = vikings.villagers.get(vikings.villagers.order.front());
+    const double base_viking_speed = vikings.mechanics["villager"]["speed"].n;
+    const double base_wood_carry = vikings.mechanics["villager"]["carry"]["wood"].n;
+    if (!viking_worker || !near(vikings.villager_speed(*viking_worker), base_viking_speed * wheel_speed * 1.1) ||
+        !near(trip_load(vikings, "wood", wheel_carry), base_wood_carry * wheel_carry * 1.5) ||
+        !near(viking_player.stock[0], viking_food) || !near(viking_player.stock[1], viking_wood)) {
+        std::cerr << "civ economy: free Viking Hand Cart must extend Wheelbarrow speed and cycle load\n";
         return 1;
     }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
