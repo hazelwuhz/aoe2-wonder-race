@@ -1,0 +1,219 @@
+{
+  "n_games": 480,
+  "n_still_running_1h": 186,
+  "panel_a_u1_ref": [
+    {
+      "name": "Promisory milestones (4.3 / 6.6 / 41 / 257)",
+      "family": "shaping",
+      "spearman": 0.48
+    },
+    {
+      "name": "Promisory + denser shaping (log resources)",
+      "family": "shaping",
+      "spearman": 0.37
+    },
+    {
+      "name": "Logistic Regression: P(Wonder)",
+      "family": "clf",
+      "spearman": 0.27
+    },
+    {
+      "name": "Denser shaping only (log resources)",
+      "family": "shaping",
+      "spearman": 0.22
+    },
+    {
+      "name": "Gradient Boosting Classifier: P(Wonder)",
+      "family": "clf",
+      "spearman": 0.09
+    },
+    {
+      "name": "Ridge Regression: -E[Time | Wonder]",
+      "family": "reg",
+      "spearman": 0.06
+    },
+    {
+      "name": "Random Forest Classifier: P(Wonder)",
+      "family": "clf",
+      "spearman": 0.05
+    },
+    {
+      "name": "Direct 1-hour Wonder time (censored)",
+      "family": "direct",
+      "spearman": 0.0
+    },
+    {
+      "name": "Direct 1-hour Wonder completion rate",
+      "family": "direct",
+      "spearman": 0.0
+    },
+    {
+      "name": "Random Forest Regression: -E[Time | Wonder]",
+      "family": "reg",
+      "spearman": -0.02
+    },
+    {
+      "name": "Gradient Boosting Regression: -E[Time | Wonder]",
+      "family": "reg",
+      "spearman": -0.07
+    }
+  ],
+  "panel_b_trained_24algos": [
+    {
+      "name": "Direct 1-hour Wonder time (censored)",
+      "family": "direct",
+      "mean": 0.43364921025596814,
+      "ci_lo": -0.45060823889135054,
+      "ci_hi": 0.9573854829406745
+    },
+    {
+      "name": "Ridge Regression: -E[Time | Wonder]",
+      "family": "reg",
+      "mean": 0.3566714789510439,
+      "ci_lo": -0.4872169008026974,
+      "ci_hi": 0.9318064616181356
+    },
+    {
+      "name": "Promisory milestones (4.3 / 6.6 / 41 / 257)",
+      "family": "shaping",
+      "mean": 0.3419208147821229,
+      "ci_lo": -0.5240487000042496,
+      "ci_hi": 0.9120130558515345
+    },
+    {
+      "name": "Promisory + denser shaping (log resources)",
+      "family": "shaping",
+      "mean": 0.3294974290066892,
+      "ci_lo": -0.4750761577075287,
+      "ci_hi": 0.8928631156716389
+    },
+    {
+      "name": "Direct 1-hour Wonder completion rate",
+      "family": "direct",
+      "mean": 0.304534766281762,
+      "ci_lo": -0.47271606748796086,
+      "ci_hi": 0.9147684881744957
+    },
+    {
+      "name": "Gradient Boosting Regression: -E[Time | Wonder]",
+      "family": "reg",
+      "mean": 0.3026940219669998,
+      "ci_lo": -0.5235033684018241,
+      "ci_hi": 0.9010337897819083
+    },
+    {
+      "name": "Gradient Boosting Classifier: P(Wonder)",
+      "family": "clf",
+      "mean": 0.29495261900645253,
+      "ci_lo": -0.5993079166200159,
+      "ci_hi": 0.8696631996198854
+    },
+    {
+      "name": "Random Forest Regression: -E[Time | Wonder]",
+      "family": "reg",
+      "mean": 0.27334321798103534,
+      "ci_lo": -0.5078825802756057,
+      "ci_hi": 0.8345641132226277
+    },
+    {
+      "name": "Denser shaping only (log resources)",
+      "family": "shaping",
+      "mean": 0.2679336574267175,
+      "ci_lo": -0.5204771844711534,
+      "ci_hi": 0.9172898774103809
+    },
+    {
+      "name": "Logistic Regression: P(Wonder)",
+      "family": "clf",
+      "mean": 0.2673485248971508,
+      "ci_lo": -0.4974124318313453,
+      "ci_hi": 0.8251029293619138
+    },
+    {
+      "name": "Random Forest Classifier: P(Wonder)",
+      "family": "clf",
+      "mean": 0.16099827299809755,
+      "ci_lo": -0.6541450378414061,
+      "ci_hi": 0.8740385879648833
+    }
+  ],
+  "panel_c_still_running_1h": [
+    {
+      "name": "Ridge Regression: -E[Time | Wonder]",
+      "family": "reg",
+      "mean": 0.8802770090801502,
+      "ci_lo": 0.7655871667270487,
+      "ci_hi": 0.9078941033929081
+    },
+    {
+      "name": "Promisory milestones (4.3 / 6.6 / 41 / 257)",
+      "family": "shaping",
+      "mean": 0.8799423435561983,
+      "ci_lo": 0.7652631926138264,
+      "ci_hi": 0.9558099328327633
+    },
+    {
+      "name": "Random Forest Classifier: P(Wonder)",
+      "family": "clf",
+      "mean": 0.8755957522464182,
+      "ci_lo": 0.7607552773061886,
+      "ci_hi": 0.9080118125748743
+    },
+    {
+      "name": "Logistic Regression: P(Wonder)",
+      "family": "clf",
+      "mean": 0.861755389723903,
+      "ci_lo": 0.7351990960905529,
+      "ci_hi": 0.898091043439053
+    },
+    {
+      "name": "Promisory + denser shaping (log resources)",
+      "family": "shaping",
+      "mean": 0.8605511011827904,
+      "ci_lo": 0.7419188940535144,
+      "ci_hi": 0.921221371414908
+    },
+    {
+      "name": "Denser shaping only (log resources)",
+      "family": "shaping",
+      "mean": 0.8287124968401006,
+      "ci_lo": 0.6777974480007678,
+      "ci_hi": 0.9003165904030523
+    },
+    {
+      "name": "Gradient Boosting Classifier: P(Wonder)",
+      "family": "clf",
+      "mean": 0.7994837874769459,
+      "ci_lo": 0.5362114446857823,
+      "ci_hi": 0.8562854032239208
+    },
+    {
+      "name": "Random Forest Regression: -E[Time | Wonder]",
+      "family": "reg",
+      "mean": 0.6756777457626569,
+      "ci_lo": 0.3745701952709871,
+      "ci_hi": 0.7752081642091614
+    },
+    {
+      "name": "Gradient Boosting Regression: -E[Time | Wonder]",
+      "family": "reg",
+      "mean": 0.670753837432422,
+      "ci_lo": 0.34839496128148095,
+      "ci_hi": 0.7665175453489231
+    },
+    {
+      "name": "Direct 1-hour Wonder completion rate",
+      "family": "direct",
+      "mean": 0.0,
+      "ci_lo": 0.0,
+      "ci_hi": 0.0
+    },
+    {
+      "name": "Direct 1-hour Wonder time (censored)",
+      "family": "direct",
+      "mean": 0.0,
+      "ci_lo": 0.0,
+      "ci_hi": 0.0
+    }
+  ]
+}
