@@ -2444,3 +2444,145 @@ int run_duel(int argc, char** argv) {
         return 1;
     }
 }
+
+// =====================================================================
+// Universal N-player (up to 8-way) Free-For-All Wonder Race runner (`aoe2sim ffa`)
+// =====================================================================
+int run_ffa(int argc, char** argv) {
+    using namespace aoe;
+    int seed = 0;
+    std::string civ = "generic";
+    int players = 8;
+    int map_size = 96;
+    double seconds = 7200.0;
+    int rng_seed = 9000;
+    std::string out_path;
+    std::vector<DuelAgent> agents(8);
+
+    for (int i = 2; i < argc; ++i) {
+        std::string a = argv[i];
+        auto next = [&]() -> std::string {
+            if (i + 1 >= argc) throw std::runtime_error("missing value for " + a);
+            return argv[++i];
+        };
+        if      (a == "--seed")      seed = std::stoi(next());
+        else if (a == "--civ")       civ = next();
+        else if (a == "--players")   players = std::max(2, std::min(8, std::stoi(next())));
+        else if (a == "--map-size")  map_size = std::stoi(next());
+        else if (a == "--seconds")   seconds = std::stod(next());
+        else if (a == "--rng")       rng_seed = std::stoi(next());
+        else if (a == "--out")       out_path = next();
+        else if (a.size() >= 6 && a.substr(0, 3) == "--p" && a[3] >= '1' && a[3] <= '8' && a[4] == '-') {
+            int idx = a[3] - '1';
+            std::string sub = a.substr(5);
+            DuelAgent& ag = agents[idx];
+            if      (sub == "type")      ag.type = next();
+            else if (sub == "path")      ag.path = next();
+            else if (sub == "micro")     ag.micro_path = next();
+            else if (sub == "variant")   ag.variant = next();
+            else if (sub == "sims")      ag.sims = std::stoi(next());
+            else if (sub == "depth")     ag.depth = std::stoi(next());
+            else if (sub == "lookahead") ag.lookahead = std::stod(next());
+            else if (sub == "interval")  ag.interval = std::stod(next());
+            else if (sub == "particles") ag.particles = std::stoi(next());
+        }
+    }
+
+    auto t0 = std::chrono::steady_clock::now();
+    try {
+        rl::A = static_cast<int>(macro_action_names().size());
+        MacroEnv::gen_map_size = map_size;
+        default_civ() = civ;
+        agents.resize(players);
+        for (int p = 0; p < players; ++p) agents[p].load(rng_seed + 17 * (p + 1));
+
+        MacroEnv env(seed, seconds, 0.5, false, rl::k_mech, "", players);
+        env.enable_wonder(seconds);
+
+        std::vector<Policy> pols;
+        pols.reserve(players);
+        std::vector<std::mt19937> rngs;
+        rngs.reserve(players);
+        for (int p = 0; p < players; ++p) {
+            pols.push_back(agents[p].make_policy(p + 1));
+            rngs.emplace_back(static_cast<uint32_t>(rng_seed + 101 * (p + 1)));
+            agents[p].next_decision = 0.0;
+        }
+        const auto& names = macro_action_names();
+
+        // Run until first Wonder completes or horizon expires
+        while (env.sim.time + 1e-9 < seconds && env.sim.winner < 0) {
+            std::vector<int> acts(players, -1);
+            std::vector<bool> due(players, false);
+            for (int p = 0; p < players; ++p) {
+                due[p] = (agents[p].type != "vec" && env.sim.time + 1e-9 >= agents[p].next_decision);
+                if (due[p]) {
+                    env.interval = agents[p].decision_interval();
+                    std::swap(env.pol, pols[p]);
+                    acts[p] = agents[p].choose(env, rngs[p]);
+                    std::swap(env.pol, pols[p]);
+                    agents[p].next_decision = env.sim.time + agents[p].decision_interval();
+                }
+            }
+            for (int p = 0; p < players; ++p) {
+                if (due[p]) {
+                    std::string an = (acts[p] >= 0 && acts[p] < static_cast<int>(names.size())) ? names[acts[p]] : "noop";
+                    if (!pols[p].legal(env.sim, an)) an = "noop";
+                    pols[p].execute(env.sim, an);
+                }
+            }
+            for (int p = 0; p < players; ++p) pols[p].update(env.sim);
+            env.sim.step();
+        }
+
+        double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        JV p_arr = JV::array();
+        std::vector<std::pair<double, int>> rank_keys;
+        for (int pid = 1; pid <= players; ++pid) {
+            JV ps = player_summary_json(env.sim, pid, seconds);
+            double w_at = env.sim.players[pid].wonder_done_at;
+            double fit = ps["fitness"].d_;
+            double key = (w_at >= 0) ? (10000.0 - w_at) : fit;
+            rank_keys.push_back({key, pid});
+            p_arr.push_back(ps);
+        }
+        std::sort(rank_keys.begin(), rank_keys.end(), [](const auto& a, const auto& b) {
+            if (a.first != b.first) return a.first > b.first;
+            return a.second < b.second;
+        });
+        JV placements = JV::array();
+        for (auto& rk : rank_keys) placements.push_back(rk.second);
+
+        JV mkt;
+        for (auto& kv : env.sim.market_price) mkt[kv.first] = kv.second;
+
+        JV res;
+        res["map"] = "gen_ffa";
+        res["map_size"] = map_size;
+        res["seed"] = seed;
+        res["civ"] = civ;
+        res["players"] = players;
+        res["horizon"] = seconds;
+        res["end_time"] = env.sim.time;
+        res["wall_s"] = wall;
+        res["winner"] = (env.sim.winner > 0) ? env.sim.winner : rank_keys.front().second;
+        res["wonder_winner"] = (env.sim.winner > 0) ? env.sim.winner : 0;
+        res["placements"] = placements;
+        res["market_final_prices"] = mkt;
+        res["seats"] = p_arr;
+        res["failed"] = false;
+
+        std::string dumped = res.dump(2) + "\n";
+        if (!out_path.empty()) {
+            std::ofstream f(out_path);
+            if (!f) { std::cerr << "Cannot write " << out_path << "\n"; return 1; }
+            f << dumped;
+        } else {
+            std::cout << dumped;
+        }
+        return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "ffa failed: " << ex.what() << "\n";
+        return 1;
+    }
+}

@@ -86,7 +86,7 @@ public:
         int deposits[4] = {};
     };
     bool measure_gathering = false;
-    GatheringStats gathering_stats[3];
+    GatheringStats gathering_stats[10];
 
     int seed = 0;
     double tick_seconds = 0.5;

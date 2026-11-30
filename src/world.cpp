@@ -491,13 +491,125 @@ double FogMap::explored_fraction() const {
 
 WorldMap generate_map(int seed, int size, int n_players, const std::string& water, int wolves_or_neg, const Json& mechanics) {
     if (size < 64) throw std::runtime_error("size");
-    if (n_players != 1 && n_players != 2) throw std::runtime_error("n_players");
+    if (n_players < 1 || n_players > 8) throw std::runtime_error("n_players");
     PyRandom rng(seed);
     WorldMap world;
     world.width = size;
     world.height = size;
     world.option = water;
     world.water.assign(size * size, 0);
+
+    if (n_players > 2) {
+        // Multi-player radial Free-For-All generator (up to 8 players on tiny/compact maps)
+        const double cx = size * 0.5;
+        const double cy = size * 0.5;
+        const double radius = size * 0.34;
+        const double phase = rng.uniform(0.0, 6.283185307179586);
+        std::vector<Point> tc_centers;
+        for (int pid = 1; pid <= n_players; ++pid) {
+            double ang = phase + (2.0 * 3.141592653589793 * (pid - 1)) / n_players;
+            int tx = std::max(5, std::min(size - 9, static_cast<int>(py_round_half_even(cx + radius * std::cos(ang))) - 2));
+            int ty = std::max(5, std::min(size - 9, static_cast<int>(py_round_half_even(cy + radius * std::sin(ang))) - 2));
+            Building tc;
+            tc.id = pid;
+            tc.kind = "town_center";
+            tc.position = {double(tx), double(ty)};
+            tc.width = 4;
+            tc.height = 4;
+            tc.owner = pid;
+            tc.hp = mechanics["buildings"]["town_center"]["hp"].n;
+            tc.progress = 1;
+            world.buildings.set(pid, tc);
+            if (pid == 1) world.start1 = tc.position;
+            if (pid == 2) { world.start2 = tc.position; world.has_start2 = true; }
+            tc_centers.push_back({tx + 1.5, ty + 1.5});
+        }
+        world.next_id = n_players + 1;
+        auto add_node = [&](const std::string& kind, Point point) {
+            ResourceNode node = make_node(mechanics, world.next_id, kind, point);
+            world.next_id += 1;
+            world.resources.set(node.id, node);
+            if (!node.passable) world.invalidate();
+        };
+        auto spot_ok = [&](Point point) {
+            if (!(world.in_bounds_pt(point) && point.x >= 1 && point.x <= size - 2 && point.y >= 1 && point.y <= size - 2))
+                return false;
+            int x = static_cast<int>(point.x), y = static_cast<int>(point.y);
+            if (world.blocked_at(x, y)) return false;
+            for (int id : world.resources.order) {
+                ResourceNode* n = world.resources.get(id);
+                if (dist(point, n->position) < 1.0) return false;
+            }
+            for (int id : world.buildings.order) {
+                Building* b = world.buildings.get(id);
+                if (b->covers(x, y)) return false;
+            }
+            return true;
+        };
+        auto place_near = [&](Point c_pt, const std::string& kind, int count, double b0, double b1) {
+            for (int i = 0; i < count; ++i) {
+                for (int attempt = 0; attempt < 250; ++attempt) {
+                    Point pt = point_in_band(rng, c_pt, b0, b1);
+                    if (spot_ok(pt)) { add_node(kind, pt); break; }
+                }
+            }
+        };
+        auto place_cluster_near = [&](Point c_pt, const std::string& kind, int count, double b0, double b1, int spread) {
+            std::vector<Point> offsets;
+            for (int dx = -spread; dx <= spread; ++dx)
+                for (int dy = -spread; dy <= spread; ++dy)
+                    if (std::abs(dx) + std::abs(dy) <= spread) offsets.push_back({double(dx), double(dy)});
+            for (int attempt = 0; attempt < 250; ++attempt) {
+                Point cc = point_in_band(rng, c_pt, b0, b1);
+                rng.shuffle(offsets);
+                std::vector<Point> pts;
+                for (int i = 0; i < count && i < static_cast<int>(offsets.size()); ++i)
+                    pts.push_back({cc.x + offsets[i].x, cc.y + offsets[i].y});
+                bool ok = (static_cast<int>(pts.size()) == count);
+                for (auto& p : pts) if (!spot_ok(p)) ok = false;
+                if (ok) {
+                    for (auto& p : pts) add_node(kind, p);
+                    return;
+                }
+            }
+            // Fallback individual placement on crowded tiny maps
+            place_near(c_pt, kind, count, b0, b1);
+        };
+        // Compact personal starter resources around each player's TC (scarce so players MUST contest neutral resources!)
+        for (const Point& c_pt : tc_centers) {
+            place_cluster_near(c_pt, "sheep", 4, 3.5, 6.0, 2);
+            place_near(c_pt, "boar", 1, 7.0, 11.0);
+            place_cluster_near(c_pt, "berries", 4, 6.0, 9.5, 2);
+            place_cluster_near(c_pt, "gold", 4, 6.5, 10.5, 2);
+            place_cluster_near(c_pt, "stone", 3, 7.5, 11.5, 2);
+            for (int patch = 0; patch < 2; ++patch) {
+                Point pc = point_in_band(rng, c_pt, 8.0, 13.0);
+                for (int t = 0; t < 12; ++t) {
+                    Point pt{pc.x + rng.randint(-3, 3), pc.y + rng.randint(-3, 3)};
+                    if (spot_ok(pt) && dist(pt, c_pt) > 5.5) add_node("wood", pt);
+                }
+            }
+        }
+        // Contested neutral central treasure ring (shared gold, stone, wood, deer, boars!)
+        Point mid{double(size / 2), double(size / 2)};
+        for (int g = 0; g < 3; ++g) place_cluster_near(mid, "gold", 6, 1.5, size * 0.16, 2);
+        for (int s = 0; s < 3; ++s) place_cluster_near(mid, "stone", 5, 1.5, size * 0.17, 2);
+        for (int d = 0; d < 2; ++d) place_cluster_near(mid, "deer", 4, 2.0, size * 0.18, 2);
+        place_near(mid, "boar", 4, 2.0, size * 0.18);
+        place_near(mid, "berries", 8, 2.0, size * 0.18);
+        for (int patch = 0; patch < 5; ++patch) {
+            Point pc = point_in_band(rng, mid, 2.0, size * 0.22);
+            for (int t = 0; t < 14; ++t) {
+                Point pt{pc.x + rng.randint(-3, 3), pc.y + rng.randint(-3, 3)};
+                bool far_tcs = true;
+                for (const Point& tc_p : tc_centers) if (dist(pt, tc_p) < 5.5) far_tcs = false;
+                if (far_tcs && spot_ok(pt)) add_node("wood", pt);
+            }
+        }
+        world.invalidate();
+        return world;
+    }
+
     auto rot = [&](Point p) { return Point{size - 1 - p.x, size - 1 - p.y}; };
     Point top_left;
     if (n_players == 1) {

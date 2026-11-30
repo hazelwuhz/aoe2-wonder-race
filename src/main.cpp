@@ -1672,9 +1672,10 @@ int main(int argc, char** argv) {
         return 2;
     }
     std::string cmd = argv[1];
-    // rl_train and duel have their own arg parsers; dispatch before the main parser touches argv
+    // rl_train, duel, and ffa have their own arg parsers; dispatch before the main parser touches argv
     if (cmd == "rl_train") return run_rl_train(argc, argv);
     if (cmd == "duel") return run_duel(argc, argv);
+    if (cmd == "ffa") return run_ffa(argc, argv);
     int seed = 7000;
     double seconds = (cmd == "wonder" || cmd == "pg" || cmd == "rl") ? 3600 : 300, tick = 0.5;
     int legacy = (cmd == "prior" || cmd == "wonder") ? 1 : 0;
