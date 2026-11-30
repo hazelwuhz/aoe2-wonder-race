@@ -92,8 +92,9 @@ static bool research_if_ready(Simulation& sim, const std::string& name, int play
 }
 
 static bool train_villager_if_ready(Simulation& sim, int player) {
-    if (!sim.can_afford(sim.mechanics["villager"]["cost"], player)) return false;
-    if (!above_floor(sim, sim.mechanics["villager"]["cost"], player)) return false;
+    const Json cost = sim.villager_cost(player);
+    if (!sim.can_afford(cost, player)) return false;
+    if (!above_floor(sim, cost, player)) return false;
     return sim.queue_villager(player);
 }
 
@@ -1404,10 +1405,9 @@ void Policy::production(Simulation& sim) {
         // Fishing ships and a zero cap keep population >= pop cap, so a queued
         // villager never leaves the front of the Town Center queue. Drop those
         // items and refund the food, or the age sits behind them until 3600.
-        double vil_food = sim.mechanics["villager"]["cost"].num("food");
         for (auto it = p.queue.begin(); it != p.queue.end();) {
             if (it->kind == "villager") {
-                p.stock[(int)Resource::Food] += vil_food;
+                sim.refund_villager(player, *it);
                 it = p.queue.erase(it);
             } else {
                 ++it;
@@ -2824,7 +2824,7 @@ bool Policy::hold_villagers_for_age(Simulation& sim) {
     // the age is not a hold: that is when more villagers have to be trained.
     double food_need = cost.num("food");
     double food = p.stock[(int)Resource::Food];
-    double vil_food = sim.mechanics["villager"]["cost"].num("food");
+    double vil_food = sim.villager_cost(player).num("food");
     return food_need > 0 && food + 1e-9 >= food_need && food - vil_food + 1e-9 < food_need;
 }
 
@@ -4479,7 +4479,7 @@ bool Policy::legal(Simulation& sim, const std::string& action) {
         return age_pending.empty() && sim.age_requirements_met(name, player) && !queued(name);
     }
     if (action == "train_villager")
-        return sim.can_afford(sim.mechanics["villager"]["cost"], player) && sim.pop_reserved(player) < sim.pop_cap(player);
+        return sim.can_afford(sim.villager_cost(player), player) && sim.pop_reserved(player) < sim.pop_cap(player);
     if (action == "house") return wood >= 25;
     if (action == "dock") {
         Point site;

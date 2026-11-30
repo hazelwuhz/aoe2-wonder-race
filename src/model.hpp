@@ -192,6 +192,7 @@ struct Unit {
 struct ProdItem {
     std::string kind;
     double remaining = 0;
+    double villager_food_paid = -1;  // actual price for refunds after an age change; -1 is nominal
 };
 
 struct KnownNode {
@@ -366,6 +367,7 @@ struct CivInfo {
     double imperial_age_cost_mul = 1;
     double age_reward[4] = {};        // food, wood, gold, stone on advancing an age
     double villager_speed_mul[4] = {1, 1, 1, 1};
+    double villager_food_cost_mul[4] = {1, 1, 1, 1};
     double villager_los_add = 0;
     double scout_los_add = 0;
     double ship_speed_mul = 1;
@@ -492,6 +494,10 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         m["turks"].rate["gold"] = 1.25;
         m["mayans"].start_food = -50;
         m["mayans"].start_villagers_add = 1;
+        m["hindustanis"].villager_food_cost_mul[0] = 0.92;
+        m["hindustanis"].villager_food_cost_mul[1] = 0.87;
+        m["hindustanis"].villager_food_cost_mul[2] = 0.82;
+        m["hindustanis"].villager_food_cost_mul[3] = 0.77;
         m["koreans"].rate["stone"] = 1.2;
         m["koreans"].villager_los_add = 3;
         m["slavs"].rate["farm"] = 1.23;

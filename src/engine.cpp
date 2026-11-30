@@ -626,13 +626,29 @@ bool Simulation::age_requirements_met(const std::string& name, int player) const
 
 bool Simulation::enqueue_villager(int player, int building_id) {
     const Json& spec = mechanics["villager"];
-    if (!can_afford(spec["cost"], player)) return reject("cost");
-    pay(spec["cost"], player);
+    const Json cost = villager_cost(player);
+    if (!can_afford(cost, player)) return reject("cost");
+    pay(cost, player);
     std::vector<ProdItem>& q = building_id == players[player].tc_id ? players[player].queue
                                                                     : players[player].town_queues[building_id];
-    q.push_back(ProdItem{"villager", spec["train_time"].n});
+    q.push_back(ProdItem{"villager", spec["train_time"].n, cost.num("food")});
     record("queue_started", sid("town_center", building_id));
     return true;
+}
+
+Json Simulation::villager_cost(int player) const {
+    Json cost = mechanics["villager"]["cost"];
+    const double mul = civ_info(player).villager_food_cost_mul[std::clamp(age_rank(players[player].age), 0, 3)];
+    if (mul != 1)
+        for (auto& entry : cost.o)
+            if (entry.first == "food") entry.second.n = std::round(entry.second.n * mul);
+    return cost;
+}
+
+void Simulation::refund_villager(int player, const ProdItem& item) {
+    const double food = item.villager_food_paid >= 0 ? item.villager_food_paid
+                                                    : mechanics["villager"]["cost"]["food"].n;
+    players[player].stock[(int)Resource::Food] += food;
 }
 
 bool Simulation::queue_villager_impl(int player) {
@@ -2892,18 +2908,18 @@ void Simulation::advance_owned_town_queue(int pid, int building_id, std::vector<
         player.pop_capped_seconds += dt;
         return;
     }
-    std::string kind = item.kind;
+    const ProdItem finished = item;
     q.erase(q.begin());
-    if (kind == "villager") {
+    if (finished.kind == "villager") {
         Building* town = world.buildings.get(building_id);
         if (!town || town->owner != pid || town->kind != "town_center" || !town->complete()) {
-            player.stock[(int)Resource::Food] += mechanics["villager"]["cost"]["food"].n;
+            refund_villager(pid, finished);
         } else {
             auto free = free_tiles_near(*town);
             if (!free.empty()) spawn_villager(free[villagers.size() % free.size()], pid);
         }
     } else {
-        finish_research(kind, pid, building_id);
+        finish_research(finished.kind, pid, building_id);
     }
 }
 
@@ -2922,18 +2938,18 @@ void Simulation::advance_queue(int pid, double dt) {
                 item.remaining = 0;
                 capped = true;
             } else {
-                std::string kind = item.kind;
+                const ProdItem finished = item;
                 player.queue.erase(player.queue.begin());
-                if (kind == "villager") {
+                if (finished.kind == "villager") {
                     Building* town = tc(pid);
                     if (!town) {
-                        player.stock[(int)Resource::Food] += mechanics["villager"]["cost"]["food"].n;
+                        refund_villager(pid, finished);
                     } else {
                         auto free = free_tiles_near_tc(pid);
                         if (!free.empty()) spawn_villager(free[villagers.size() % free.size()], pid);
                     }
                 } else {
-                    finish_research(kind, pid);
+                    finish_research(finished.kind, pid);
                 }
             }
         }

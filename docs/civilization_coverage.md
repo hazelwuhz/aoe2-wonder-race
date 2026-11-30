@@ -25,6 +25,7 @@ whole units, as it does for historical civilization discounts.
 | Persians | Start with 50 extra food and wood, Town Center and dock work 5/10/15/20% faster by age | Technologies 223, 409 |
 | Saracens | Market costs 100 less wood, market fee 5% under the simulator's existing pricing model, transports have double capacity and hit points | Technologies 337, 355 |
 | Turks | Gold miners work 25% faster | Technology 300 |
+| Hindustanis | Villager food costs are 92%/87%/82%/77% of the base by age, rounded using the simulator convention | Technologies 496–498, 553 |
 | Mayans | One extra villager and 50 less starting food | Technologies 227, 554 |
 | Koreans | Stone miners work 20% faster, villagers see three tiles farther | Koreans Tech Tree and Team Bonus |
 | Mongols | The player's scout sees two tiles farther | Mongols Team Bonus |
@@ -69,6 +70,9 @@ Gillnets are the discounted Dock or University technologies this benchmark
 currently offers.
 The simulator covers Malay age-up timing and Dock sight. Fish traps and
 upgraded coastal buildings are outside the current benchmark action set.
+Hindustani age-dependent discounts use the combined modifiers from the DAT and
+leave the benchmark's nominal asset valuation unchanged. A cancelled training
+order refunds its paid price even when the player has since advanced an age.
 
 ## Remaining work
 

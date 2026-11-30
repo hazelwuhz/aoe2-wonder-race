@@ -4335,6 +4335,48 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: only the completed Malay Dock should gain six tiles of sight\n";
         return 1;
     }
+    Simulation hindustanis = make_sim("hindustanis");
+    auto& hindustani_player = hindustanis.players[1];
+    const auto& villager = hindustanis.mechanics["villager"];
+    const double base_food = villager["cost"]["food"].n;
+    const std::string ages[] = {"dark", "feudal", "castle", "imperial"};
+    const double multipliers[] = {0.92, 0.87, 0.82, 0.77};
+    for (int i = 0; i < 4; ++i) {
+        hindustani_player.age = ages[i];
+        if (!near(hindustanis.villager_cost(1).num("food"), std::round(base_food * multipliers[i]))) {
+            std::cerr << "civ economy: incorrect Hindustani villager price in " << ages[i] << "\n";
+            return 1;
+        }
+    }
+    hindustani_player.age = "feudal";
+    const double food_paid = std::round(base_food * 0.87);
+    hindustani_player.stock[0] = food_paid;
+    Policy trainer = Policy::prior_rule();
+    if (!trainer.legal(hindustanis, "train_villager") || !trainer.execute(hindustanis, "train_villager") ||
+        !near(hindustani_player.stock[0], 0)) {
+        std::cerr << "civ economy: Hindustani policy must train at the discounted threshold\n";
+        return 1;
+    }
+    // Keep the primary train order pending so it cannot fill the population cap before the refund.
+    hindustani_player.queue.front().remaining += villager["train_time"].n;
+
+    Building second_town = *hindustanis.tc(1);
+    second_town.id = hindustanis.next_entity_id++;
+    second_town.position = {10, 10};
+    hindustanis.world.buildings.set(second_town.id, second_town);
+    hindustani_player.stock[0] = food_paid;
+    if (!hindustanis.queue_villager_at(1, second_town.id) || !near(hindustani_player.stock[0], 0)) {
+        std::cerr << "civ economy: Hindustani second Town Center did not charge the paid price\n";
+        return 1;
+    }
+    hindustani_player.age = "castle";
+    hindustanis.world.buildings.erase(second_town.id);
+    hindustanis.world.invalidate();
+    hindustanis.run_until(villager["train_time"].n + 0.5, [](Simulation&) {});
+    if (!near(hindustani_player.stock[0], food_paid) || hindustani_player.town_queues.count(second_town.id)) {
+        std::cerr << "civ economy: refund must use the Hindustani queue price before the age change\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }

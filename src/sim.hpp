@@ -110,6 +110,8 @@ public:
     // Cost after civilization modifiers (Chinese research discount, Britons Town Center wood).
     Json research_cost(const std::string& name, int player) const;
     Json building_cost(const std::string& kind, int player) const;
+    Json villager_cost(int player) const;
+    void refund_villager(int player, const ProdItem& item);
     double market_multiplier(int player, bool buy) const;
     bool fog_enabled = true;
     int n_players = 1;
