@@ -662,7 +662,9 @@ void Simulation::advance_construction(double dt) {
         }
         record("construction_completed", sid("building", building->id));
         if (building->kind == "farm") spawn_farm_node(*building);
-        if (building->kind == "town_center" && civ_info(building->owner).nomad_scout) {
+        if (building->kind == "town_center" && civ.town_center_food > 0)
+            players[building->owner].stock[(int)Resource::Food] += civ.town_center_food;
+        if (building->kind == "town_center" && civ.nomad_scout) {
             // v10 Huns: the first Town Center of a nomad start spawns a scouting horse (modelled as a scout).
             int tcs = 0;
             for (int bid : world.buildings.order)

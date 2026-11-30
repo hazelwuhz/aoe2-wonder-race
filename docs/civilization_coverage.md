@@ -28,6 +28,7 @@ whole units, as it does for historical civilization discounts.
 | Hindustanis | Villager food costs are 92%/87%/82%/77% of the base by age, rounded using the simulator convention | Technologies 496–498, 553 |
 | Mayans | One extra villager and 50 less starting food | Technologies 227, 554 |
 | Koreans | Stone miners work 20% faster, villagers see three tiles farther | Koreans Tech Tree and Team Bonus |
+| Lithuanians | 100 food for every already completed Town Center at game start and for each subsequently completed one | Technology 697 and unit 888's completion grant |
 | Mongols | The player's scout sees two tiles farther | Mongols Team Bonus |
 | Italians | Age-ups and fishing ships cost 85% of normal; Fishing Lines and Gillnets cost 75% | Italians Tech Tree (research IDs 906 and 65) |
 | Incas | Houses hold five additional population and Town Centers cost 85% of their usual stone | Technologies 158, 495 |

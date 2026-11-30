@@ -278,6 +278,8 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
         p.stock[(int)Resource::Stone] = start["stone"].n;
         p.stock[(int)Resource::Wood] += civ.start_wood;
         p.stock[(int)Resource::Food] = std::max(0.0, p.stock[(int)Resource::Food] + civ.start_food);  // v10
+        if (civ.town_center_food > 0)
+            p.stock[(int)Resource::Food] += completed_town_centers(pid) * civ.town_center_food;
         p.stock[(int)Resource::Gold] += civ.start_gold;
         p.stock[(int)Resource::Stone] += civ.start_stone;
         p.tc_id = pid;

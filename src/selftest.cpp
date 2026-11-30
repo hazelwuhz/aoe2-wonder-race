@@ -4377,6 +4377,36 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: refund must use the Hindustani queue price before the age change\n";
         return 1;
     }
+    const std::string prior_civ = default_civ();
+    default_civ() = "lithuanians";
+    Simulation lithuanians(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
+    default_civ() = prior_civ;
+    auto& lithuanian_player = lithuanians.players[1];
+    const double starting_food = lithuanians.mechanics["starting_state"]["food"].n;
+    if (lithuanians.completed_town_centers(1) != 1 || !near(lithuanian_player.stock[0], starting_food + 100)) {
+        std::cerr << "civ economy: Lithuanian starting Town Center did not grant food\n";
+        return 1;
+    }
+    Building new_town = *lithuanians.tc(1);
+    new_town.id = lithuanians.next_entity_id++;
+    new_town.position = {10, 10};
+    new_town.progress = 0.99;
+    Villager* builder = lithuanians.villagers.get(lithuanians.villagers.order.front());
+    new_town.builders.add(builder->id);
+    builder->target_id = new_town.id;
+    builder->mode = VMode::Build;
+    lithuanians.world.buildings.set(new_town.id, new_town);
+    lithuanians.world.invalidate();
+    lithuanians.step();
+    if (!near(lithuanian_player.stock[0], starting_food + 100)) {
+        std::cerr << "civ economy: unfinished Lithuanian Town Center granted food too early\n";
+        return 1;
+    }
+    lithuanians.run_until(10, [](Simulation&) {});
+    if (lithuanians.completed_town_centers(1) != 2 || !near(lithuanian_player.stock[0], starting_food + 200)) {
+        std::cerr << "civ economy: Lithuanian Town Center completion must grant food once\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }

@@ -348,6 +348,7 @@ struct CivInfo {
     // effects decoded by name, e.g. "C-Bonus, -200f -50w", "C-Bonus Chinese TC POP"). Not in v9 and earlier.
     int start_villagers_add = 0;      // added to the map's starting villagers (Chinese +3; replaces the absolute 6)
     double start_food = 0, start_gold = 0, start_stone = 0;
+    double town_center_food = 0;    // food granted once for each completed Town Center
     double research_cost_mul[4] = {1, 1, 1, 1};  // by the age a research is started in: dark, feudal, castle, imperial
     std::unordered_map<std::string, double> tech_cost_mul;  // additional factors for named research
     int tc_pop = -1;                  // Town Center population space (-1: the mechanics value, 5)
@@ -498,6 +499,7 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         m["hindustanis"].villager_food_cost_mul[1] = 0.87;
         m["hindustanis"].villager_food_cost_mul[2] = 0.82;
         m["hindustanis"].villager_food_cost_mul[3] = 0.77;
+        m["lithuanians"].town_center_food = 100;
         m["koreans"].rate["stone"] = 1.2;
         m["koreans"].villager_los_add = 3;
         m["slavs"].rate["farm"] = 1.23;
