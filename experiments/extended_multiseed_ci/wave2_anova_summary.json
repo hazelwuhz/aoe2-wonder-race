@@ -1,0 +1,1783 @@
+{
+  "n_games": 240,
+  "n_seeds_completed": 1,
+  "policies": {
+    "t24_ps_cem": {
+      "n": 60,
+      "w2h_count": 49,
+      "w2h_rate": 0.8167,
+      "w2h_ci95": [
+        0.7008,
+        0.8944
+      ],
+      "w1h_rate": 0.3333,
+      "w1h_ci95": [
+        0.2273,
+        0.4594
+      ],
+      "cens_mean_min": 77.33,
+      "cens_ci95": [
+        70.44,
+        84.17
+      ],
+      "comp_mean_min": 67.75,
+      "comp_ci95": [
+        62.05,
+        73.49
+      ],
+      "fitness_mean": 1.1962,
+      "fitness_ci95": [
+        1.0517,
+        1.3235
+      ]
+    },
+    "v16b_hill_s5": {
+      "n": 60,
+      "w2h_count": 50,
+      "w2h_rate": 0.8333,
+      "w2h_ci95": [
+        0.7197,
+        0.9069
+      ],
+      "w1h_rate": 0.5333,
+      "w1h_ci95": [
+        0.4089,
+        0.6537
+      ],
+      "cens_mean_min": 65.11,
+      "cens_ci95": [
+        58.65,
+        72.62
+      ],
+      "comp_mean_min": 54.14,
+      "comp_ci95": [
+        51.08,
+        57.5
+      ],
+      "fitness_mean": 1.3332,
+      "fitness_ci95": [
+        1.1972,
+        1.4517
+      ]
+    },
+    "hill_weighted_b4": {
+      "n": 60,
+      "w2h_count": 38,
+      "w2h_rate": 0.6333,
+      "w2h_ci95": [
+        0.5068,
+        0.7438
+      ],
+      "w1h_rate": 0.3667,
+      "w1h_ci95": [
+        0.2562,
+        0.4932
+      ],
+      "cens_mean_min": 84.55,
+      "cens_ci95": [
+        76.6,
+        92.78
+      ],
+      "comp_mean_min": 64.02,
+      "comp_ci95": [
+        57.2,
+        71.82
+      ],
+      "fitness_mean": 1.0583,
+      "fitness_ci95": [
+        0.9113,
+        1.2013
+      ]
+    },
+    "all_fixes": {
+      "n": 60,
+      "w2h_count": 50,
+      "w2h_rate": 0.8333,
+      "w2h_ci95": [
+        0.7197,
+        0.9069
+      ],
+      "w1h_rate": 0.4333,
+      "w1h_ci95": [
+        0.3157,
+        0.559
+      ],
+      "cens_mean_min": 76.7,
+      "cens_ci95": [
+        70.62,
+        82.89
+      ],
+      "comp_mean_min": 68.04,
+      "comp_ci95": [
+        63.08,
+        73.01
+      ],
+      "fitness_mean": 1.236,
+      "fitness_ci95": [
+        1.1097,
+        1.3458
+      ]
+    }
+  },
+  "civilizations": {
+    "aztecs": {
+      "n": 24,
+      "w2h_count": 19,
+      "w2h_rate": 0.7917,
+      "w2h_ci95": [
+        0.5953,
+        0.9076
+      ],
+      "w1h_rate": 0.5,
+      "w1h_ci95": [
+        0.3143,
+        0.6857
+      ],
+      "cens_mean_min": 75.18,
+      "cens_ci95": [
+        64.28,
+        87.81
+      ],
+      "comp_mean_min": 63.38,
+      "comp_ci95": [
+        54.2,
+        72.61
+      ],
+      "fitness_mean": 1.2273,
+      "fitness_ci95": [
+        1.0221,
+        1.4056
+      ]
+    },
+    "britons": {
+      "n": 24,
+      "w2h_count": 19,
+      "w2h_rate": 0.7917,
+      "w2h_ci95": [
+        0.5953,
+        0.9076
+      ],
+      "w1h_rate": 0.375,
+      "w1h_ci95": [
+        0.2116,
+        0.5729
+      ],
+      "cens_mean_min": 77.03,
+      "cens_ci95": [
+        66.36,
+        89.35
+      ],
+      "comp_mean_min": 65.73,
+      "comp_ci95": [
+        55.89,
+        76.02
+      ],
+      "fitness_mean": 1.2049,
+      "fitness_ci95": [
+        0.9959,
+        1.3819
+      ]
+    },
+    "celts": {
+      "n": 24,
+      "w2h_count": 19,
+      "w2h_rate": 0.7917,
+      "w2h_ci95": [
+        0.5953,
+        0.9076
+      ],
+      "w1h_rate": 0.4167,
+      "w1h_ci95": [
+        0.2447,
+        0.6117
+      ],
+      "cens_mean_min": 76.85,
+      "cens_ci95": [
+        66.43,
+        89.17
+      ],
+      "comp_mean_min": 65.49,
+      "comp_ci95": [
+        56.73,
+        75.16
+      ],
+      "fitness_mean": 1.2111,
+      "fitness_ci95": [
+        1.0051,
+        1.3884
+      ]
+    },
+    "chinese": {
+      "n": 24,
+      "w2h_count": 19,
+      "w2h_rate": 0.7917,
+      "w2h_ci95": [
+        0.5953,
+        0.9076
+      ],
+      "w1h_rate": 0.4167,
+      "w1h_ci95": [
+        0.2447,
+        0.6117
+      ],
+      "cens_mean_min": 75.93,
+      "cens_ci95": [
+        65.37,
+        88.02
+      ],
+      "comp_mean_min": 64.33,
+      "comp_ci95": [
+        55.68,
+        73.31
+      ],
+      "fitness_mean": 1.2124,
+      "fitness_ci95": [
+        1.0051,
+        1.3896
+      ]
+    },
+    "franks": {
+      "n": 24,
+      "w2h_count": 19,
+      "w2h_rate": 0.7917,
+      "w2h_ci95": [
+        0.5953,
+        0.9076
+      ],
+      "w1h_rate": 0.375,
+      "w1h_ci95": [
+        0.2116,
+        0.5729
+      ],
+      "cens_mean_min": 76.07,
+      "cens_ci95": [
+        66.33,
+        87.79
+      ],
+      "comp_mean_min": 64.51,
+      "comp_ci95": [
+        56.37,
+        73.21
+      ],
+      "fitness_mean": 1.2113,
+      "fitness_ci95": [
+        1.004,
+        1.3849
+      ]
+    },
+    "generic": {
+      "n": 24,
+      "w2h_count": 19,
+      "w2h_rate": 0.7917,
+      "w2h_ci95": [
+        0.5953,
+        0.9076
+      ],
+      "w1h_rate": 0.4167,
+      "w1h_ci95": [
+        0.2447,
+        0.6117
+      ],
+      "cens_mean_min": 75.93,
+      "cens_ci95": [
+        65.37,
+        88.02
+      ],
+      "comp_mean_min": 64.33,
+      "comp_ci95": [
+        55.68,
+        73.31
+      ],
+      "fitness_mean": 1.2124,
+      "fitness_ci95": [
+        1.0051,
+        1.3896
+      ]
+    },
+    "goths": {
+      "n": 24,
+      "w2h_count": 19,
+      "w2h_rate": 0.7917,
+      "w2h_ci95": [
+        0.5953,
+        0.9076
+      ],
+      "w1h_rate": 0.4167,
+      "w1h_ci95": [
+        0.2447,
+        0.6117
+      ],
+      "cens_mean_min": 76.37,
+      "cens_ci95": [
+        65.89,
+        88.29
+      ],
+      "comp_mean_min": 64.89,
+      "comp_ci95": [
+        56.49,
+        74.01
+      ],
+      "fitness_mean": 1.2084,
+      "fitness_ci95": [
+        1.0022,
+        1.3856
+      ]
+    },
+    "huns": {
+      "n": 24,
+      "w2h_count": 18,
+      "w2h_rate": 0.75,
+      "w2h_ci95": [
+        0.551,
+        0.88
+      ],
+      "w1h_rate": 0.5833,
+      "w1h_ci95": [
+        0.3883,
+        0.7553
+      ],
+      "cens_mean_min": 70.55,
+      "cens_ci95": [
+        59.19,
+        83.27
+      ],
+      "comp_mean_min": 54.06,
+      "comp_ci95": [
+        48.03,
+        60.5
+      ],
+      "fitness_mean": 1.218,
+      "fitness_ci95": [
+        0.9762,
+        1.4278
+      ]
+    },
+    "khmer": {
+      "n": 24,
+      "w2h_count": 17,
+      "w2h_rate": 0.7083,
+      "w2h_ci95": [
+        0.5083,
+        0.8509
+      ],
+      "w1h_rate": 0.2917,
+      "w1h_ci95": [
+        0.1491,
+        0.4917
+      ],
+      "cens_mean_min": 80.05,
+      "cens_ci95": [
+        69.43,
+        92.32
+      ],
+      "comp_mean_min": 63.61,
+      "comp_ci95": [
+        55.27,
+        72.69
+      ],
+      "fitness_mean": 1.1351,
+      "fitness_ci95": [
+        0.8936,
+        1.3253
+      ]
+    },
+    "mongols": {
+      "n": 24,
+      "w2h_count": 19,
+      "w2h_rate": 0.7917,
+      "w2h_ci95": [
+        0.5953,
+        0.9076
+      ],
+      "w1h_rate": 0.375,
+      "w1h_ci95": [
+        0.2116,
+        0.5729
+      ],
+      "cens_mean_min": 75.26,
+      "cens_ci95": [
+        65.09,
+        86.92
+      ],
+      "comp_mean_min": 63.48,
+      "comp_ci95": [
+        55.73,
+        71.74
+      ],
+      "fitness_mean": 1.2183,
+      "fitness_ci95": [
+        1.0128,
+        1.395
+      ]
+    }
+  },
+  "clusters": {
+    "mired": {
+      "cluster_id": 5,
+      "label": "C5: Hard Wetland",
+      "n": 40,
+      "w2h_count": 29,
+      "w2h_rate": 0.725,
+      "w2h_ci95": [
+        0.5716,
+        0.8389
+      ],
+      "w1h_rate": 0.1,
+      "w1h_ci95": [
+        0.0396,
+        0.2305
+      ],
+      "cens_mean_min": 89.26,
+      "cens_ci95": [
+        82.59,
+        96.25
+      ],
+      "comp_mean_min": 77.6,
+      "comp_ci95": [
+        72.41,
+        82.6
+      ],
+      "fitness_mean": 1.0932,
+      "fitness_ci95": [
+        0.9575,
+        1.2205
+      ]
+    },
+    "ctr_monsoon": {
+      "cluster_id": 2,
+      "label": "C2: Monsoon",
+      "n": 40,
+      "w2h_count": 0,
+      "w2h_rate": 0.0,
+      "w2h_ci95": [
+        0.0,
+        0.0876
+      ],
+      "w1h_rate": 0.0,
+      "w1h_ci95": [
+        0.0,
+        0.0876
+      ],
+      "cens_mean_min": 120.0,
+      "cens_ci95": [
+        120.0,
+        120.0
+      ],
+      "comp_mean_min": null,
+      "comp_ci95": null,
+      "fitness_mean": 0.2256,
+      "fitness_ci95": [
+        0.2044,
+        0.2453
+      ]
+    },
+    "mountain_pass": {
+      "cluster_id": 0,
+      "label": "C0: Mountain/Hybrid",
+      "n": 40,
+      "w2h_count": 40,
+      "w2h_rate": 1.0,
+      "w2h_ci95": [
+        0.9124,
+        1.0
+      ],
+      "w1h_rate": 0.125,
+      "w1h_ci95": [
+        0.0546,
+        0.2611
+      ],
+      "cens_mean_min": 74.33,
+      "cens_ci95": [
+        69.86,
+        78.37
+      ],
+      "comp_mean_min": 74.33,
+      "comp_ci95": [
+        69.86,
+        78.37
+      ],
+      "fitness_mean": 1.3806,
+      "fitness_ci95": [
+        1.3469,
+        1.4178
+      ]
+    },
+    "ctr_random": {
+      "cluster_id": 1,
+      "label": "C1: Open/Nomad",
+      "n": 40,
+      "w2h_count": 38,
+      "w2h_rate": 0.95,
+      "w2h_ci95": [
+        0.835,
+        0.9862
+      ],
+      "w1h_rate": 0.375,
+      "w1h_ci95": [
+        0.2422,
+        0.5297
+      ],
+      "cens_mean_min": 77.75,
+      "cens_ci95": [
+        71.76,
+        84.16
+      ],
+      "comp_mean_min": 75.52,
+      "comp_ci95": [
+        69.94,
+        81.89
+      ],
+      "fitness_mean": 1.3211,
+      "fitness_ci95": [
+        1.233,
+        1.3951
+      ]
+    },
+    "oasis": {
+      "cluster_id": 3,
+      "label": "C3: Standard Oasis",
+      "n": 40,
+      "w2h_count": 40,
+      "w2h_rate": 1.0,
+      "w2h_ci95": [
+        0.9124,
+        1.0
+      ],
+      "w1h_rate": 0.975,
+      "w1h_ci95": [
+        0.8712,
+        0.9956
+      ],
+      "cens_mean_min": 48.91,
+      "cens_ci95": [
+        47.49,
+        50.53
+      ],
+      "comp_mean_min": 48.91,
+      "comp_ci95": [
+        47.49,
+        50.53
+      ],
+      "fitness_mean": 1.5924,
+      "fitness_ci95": [
+        1.5789,
+        1.6043
+      ]
+    },
+    "fortress": {
+      "cluster_id": 4,
+      "label": "C4: Fortified",
+      "n": 40,
+      "w2h_count": 40,
+      "w2h_rate": 1.0,
+      "w2h_ci95": [
+        0.9124,
+        1.0
+      ],
+      "w1h_rate": 0.925,
+      "w1h_ci95": [
+        0.8014,
+        0.9742
+      ],
+      "cens_mean_min": 45.27,
+      "cens_ci95": [
+        42.67,
+        47.95
+      ],
+      "comp_mean_min": 45.27,
+      "comp_ci95": [
+        42.67,
+        47.95
+      ],
+      "fitness_mean": 1.6227,
+      "fitness_ci95": [
+        1.6004,
+        1.6444
+      ]
+    }
+  },
+  "policy_x_civ": {
+    "t24_ps_cem": {
+      "aztecs": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 79.27,
+        "cens_ci95": [
+          58.3,
+          100.1
+        ],
+        "comp_mean_min": 71.13,
+        "comp_ci95": [
+          51.15,
+          89.9
+        ],
+        "fitness_mean": 1.1891,
+        "fitness_ci95": [
+          0.7338,
+          1.5071
+        ]
+      },
+      "britons": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 78.96,
+        "cens_ci95": [
+          57.63,
+          100.29
+        ],
+        "comp_mean_min": 70.75,
+        "comp_ci95": [
+          50.07,
+          91.44
+        ],
+        "fitness_mean": 1.2013,
+        "fitness_ci95": [
+          0.7599,
+          1.5197
+        ]
+      },
+      "celts": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 80.2,
+        "cens_ci95": [
+          58.88,
+          101.04
+        ],
+        "comp_mean_min": 72.24,
+        "comp_ci95": [
+          51.84,
+          91.29
+        ],
+        "fitness_mean": 1.1898,
+        "fitness_ci95": [
+          0.7496,
+          1.5007
+        ]
+      },
+      "chinese": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 77.43,
+        "cens_ci95": [
+          57.54,
+          97.57
+        ],
+        "comp_mean_min": 68.92,
+        "comp_ci95": [
+          49.74,
+          85.33
+        ],
+        "fitness_mean": 1.2095,
+        "fitness_ci95": [
+          0.7593,
+          1.5161
+        ]
+      },
+      "franks": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 76.04,
+        "cens_ci95": [
+          57.02,
+          97.32
+        ],
+        "comp_mean_min": 67.25,
+        "comp_ci95": [
+          50.22,
+          83.29
+        ],
+        "fitness_mean": 1.2211,
+        "fitness_ci95": [
+          0.7644,
+          1.523
+        ]
+      },
+      "generic": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 77.43,
+        "cens_ci95": [
+          57.54,
+          97.57
+        ],
+        "comp_mean_min": 68.92,
+        "comp_ci95": [
+          49.74,
+          85.33
+        ],
+        "fitness_mean": 1.2095,
+        "fitness_ci95": [
+          0.7593,
+          1.5161
+        ]
+      },
+      "goths": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 77.53,
+        "cens_ci95": [
+          57.72,
+          97.66
+        ],
+        "comp_mean_min": 69.03,
+        "comp_ci95": [
+          49.86,
+          85.55
+        ],
+        "fitness_mean": 1.2075,
+        "fitness_ci95": [
+          0.7554,
+          1.516
+        ]
+      },
+      "huns": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 72.33,
+        "cens_ci95": [
+          51.33,
+          94.86
+        ],
+        "comp_mean_min": 62.8,
+        "comp_ci95": [
+          46.22,
+          79.39
+        ],
+        "fitness_mean": 1.2334,
+        "fitness_ci95": [
+          0.7255,
+          1.5723
+        ]
+      },
+      "khmer": {
+        "n": 6,
+        "w2h_count": 4,
+        "w2h_rate": 0.6667,
+        "w2h_ci95": [
+          0.3,
+          0.9032
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 77.8,
+        "cens_ci95": [
+          55.22,
+          103.68
+        ],
+        "comp_mean_min": 56.7,
+        "comp_ci95": [
+          42.36,
+          71.03
+        ],
+        "fitness_mean": 1.0711,
+        "fitness_ci95": [
+          0.5577,
+          1.5384
+        ]
+      },
+      "mongols": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 76.27,
+        "cens_ci95": [
+          57.38,
+          97.03
+        ],
+        "comp_mean_min": 67.53,
+        "comp_ci95": [
+          49.58,
+          83.6
+        ],
+        "fitness_mean": 1.2295,
+        "fitness_ci95": [
+          0.7925,
+          1.5185
+        ]
+      }
+    },
+    "v16b_hill_s5": {
+      "aztecs": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.6667,
+        "w1h_ci95": [
+          0.3,
+          0.9032
+        ],
+        "cens_mean_min": 63.66,
+        "cens_ci95": [
+          46.34,
+          87.54
+        ],
+        "comp_mean_min": 52.39,
+        "comp_ci95": [
+          43.26,
+          60.13
+        ],
+        "fitness_mean": 1.3444,
+        "fitness_ci95": [
+          0.8953,
+          1.6138
+        ]
+      },
+      "britons": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 65.91,
+        "cens_ci95": [
+          48.8,
+          88.94
+        ],
+        "comp_mean_min": 55.1,
+        "comp_ci95": [
+          45.2,
+          64.32
+        ],
+        "fitness_mean": 1.3257,
+        "fitness_ci95": [
+          0.8837,
+          1.5933
+        ]
+      },
+      "celts": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 64.04,
+        "cens_ci95": [
+          47.39,
+          87.82
+        ],
+        "comp_mean_min": 52.84,
+        "comp_ci95": [
+          44.66,
+          61.02
+        ],
+        "fitness_mean": 1.3413,
+        "fitness_ci95": [
+          0.8931,
+          1.6051
+        ]
+      },
+      "chinese": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 65.14,
+        "cens_ci95": [
+          48.11,
+          88.25
+        ],
+        "comp_mean_min": 54.17,
+        "comp_ci95": [
+          44.99,
+          63.24
+        ],
+        "fitness_mean": 1.3321,
+        "fitness_ci95": [
+          0.8895,
+          1.5991
+        ]
+      },
+      "franks": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 65.01,
+        "cens_ci95": [
+          47.72,
+          88.25
+        ],
+        "comp_mean_min": 54.02,
+        "comp_ci95": [
+          44.52,
+          63.24
+        ],
+        "fitness_mean": 1.3332,
+        "fitness_ci95": [
+          0.8895,
+          1.6024
+        ]
+      },
+      "generic": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 65.14,
+        "cens_ci95": [
+          48.11,
+          88.25
+        ],
+        "comp_mean_min": 54.17,
+        "comp_ci95": [
+          44.99,
+          63.24
+        ],
+        "fitness_mean": 1.3321,
+        "fitness_ci95": [
+          0.8895,
+          1.5991
+        ]
+      },
+      "goths": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 65.53,
+        "cens_ci95": [
+          48.7,
+          88.54
+        ],
+        "comp_mean_min": 54.64,
+        "comp_ci95": [
+          45.36,
+          63.59
+        ],
+        "fitness_mean": 1.3288,
+        "fitness_ci95": [
+          0.8871,
+          1.5942
+        ]
+      },
+      "huns": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.8333,
+        "w1h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "cens_mean_min": 59.09,
+        "cens_ci95": [
+          43.98,
+          84.12
+        ],
+        "comp_mean_min": 46.91,
+        "comp_ci95": [
+          42.2,
+          51.62
+        ],
+        "fitness_mean": 1.3825,
+        "fitness_ci95": [
+          0.9239,
+          1.6335
+        ]
+      },
+      "khmer": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 70.84,
+        "cens_ci95": [
+          50.8,
+          94.86
+        ],
+        "comp_mean_min": 61.01,
+        "comp_ci95": [
+          46.32,
+          80.05
+        ],
+        "fitness_mean": 1.2931,
+        "fitness_ci95": [
+          0.8773,
+          1.5767
+        ]
+      },
+      "mongols": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 66.76,
+        "cens_ci95": [
+          48.45,
+          89.63
+        ],
+        "comp_mean_min": 56.11,
+        "comp_ci95": [
+          45.1,
+          67.11
+        ],
+        "fitness_mean": 1.3187,
+        "fitness_ci95": [
+          0.8779,
+          1.5962
+        ]
+      }
+    },
+    "hill_weighted_b4": {
+      "aztecs": {
+        "n": 6,
+        "w2h_count": 4,
+        "w2h_rate": 0.6667,
+        "w2h_ci95": [
+          0.3,
+          0.9032
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 83.22,
+        "cens_ci95": [
+          58.22,
+          107.49
+        ],
+        "comp_mean_min": 64.83,
+        "comp_ci95": [
+          43.43,
+          94.49
+        ],
+        "fitness_mean": 1.1367,
+        "fitness_ci95": [
+          0.7104,
+          1.488
+        ]
+      },
+      "britons": {
+        "n": 6,
+        "w2h_count": 4,
+        "w2h_rate": 0.6667,
+        "w2h_ci95": [
+          0.3,
+          0.9032
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 83.71,
+        "cens_ci95": [
+          58.96,
+          108.0
+        ],
+        "comp_mean_min": 65.57,
+        "comp_ci95": [
+          44.83,
+          94.47
+        ],
+        "fitness_mean": 1.0804,
+        "fitness_ci95": [
+          0.656,
+          1.4843
+        ]
+      },
+      "celts": {
+        "n": 6,
+        "w2h_count": 4,
+        "w2h_rate": 0.6667,
+        "w2h_ci95": [
+          0.3,
+          0.9032
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 85.22,
+        "cens_ci95": [
+          62.55,
+          108.33
+        ],
+        "comp_mean_min": 67.83,
+        "comp_ci95": [
+          50.65,
+          89.05
+        ],
+        "fitness_mean": 1.0879,
+        "fitness_ci95": [
+          0.6775,
+          1.4622
+        ]
+      },
+      "chinese": {
+        "n": 6,
+        "w2h_count": 4,
+        "w2h_rate": 0.6667,
+        "w2h_ci95": [
+          0.3,
+          0.9032
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 84.44,
+        "cens_ci95": [
+          60.13,
+          108.86
+        ],
+        "comp_mean_min": 66.66,
+        "comp_ci95": [
+          46.75,
+          91.6
+        ],
+        "fitness_mean": 1.0727,
+        "fitness_ci95": [
+          0.6455,
+          1.4788
+        ]
+      },
+      "franks": {
+        "n": 6,
+        "w2h_count": 4,
+        "w2h_rate": 0.6667,
+        "w2h_ci95": [
+          0.3,
+          0.9032
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 86.0,
+        "cens_ci95": [
+          63.34,
+          108.81
+        ],
+        "comp_mean_min": 69.0,
+        "comp_ci95": [
+          51.56,
+          91.6
+        ],
+        "fitness_mean": 1.0597,
+        "fitness_ci95": [
+          0.6455,
+          1.4528
+        ]
+      },
+      "generic": {
+        "n": 6,
+        "w2h_count": 4,
+        "w2h_rate": 0.6667,
+        "w2h_ci95": [
+          0.3,
+          0.9032
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 84.44,
+        "cens_ci95": [
+          60.13,
+          108.86
+        ],
+        "comp_mean_min": 66.66,
+        "comp_ci95": [
+          46.75,
+          91.6
+        ],
+        "fitness_mean": 1.0727,
+        "fitness_ci95": [
+          0.6455,
+          1.4788
+        ]
+      },
+      "goths": {
+        "n": 6,
+        "w2h_count": 4,
+        "w2h_rate": 0.6667,
+        "w2h_ci95": [
+          0.3,
+          0.9032
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 84.52,
+        "cens_ci95": [
+          60.19,
+          108.91
+        ],
+        "comp_mean_min": 66.78,
+        "comp_ci95": [
+          46.84,
+          91.6
+        ],
+        "fitness_mean": 1.072,
+        "fitness_ci95": [
+          0.6451,
+          1.4774
+        ]
+      },
+      "huns": {
+        "n": 6,
+        "w2h_count": 3,
+        "w2h_rate": 0.5,
+        "w2h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 84.17,
+        "cens_ci95": [
+          57.49,
+          109.31
+        ],
+        "comp_mean_min": 48.34,
+        "comp_ci95": [
+          37.76,
+          55.88
+        ],
+        "fitness_mean": 0.9361,
+        "fitness_ci95": [
+          0.4809,
+          1.4004
+        ]
+      },
+      "khmer": {
+        "n": 6,
+        "w2h_count": 3,
+        "w2h_rate": 0.5,
+        "w2h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 87.23,
+        "cens_ci95": [
+          64.09,
+          110.3
+        ],
+        "comp_mean_min": 54.47,
+        "comp_ci95": [
+          50.68,
+          61.81
+        ],
+        "fitness_mean": 0.9858,
+        "fitness_ci95": [
+          0.5786,
+          1.3792
+        ]
+      },
+      "mongols": {
+        "n": 6,
+        "w2h_count": 4,
+        "w2h_rate": 0.6667,
+        "w2h_ci95": [
+          0.3,
+          0.9032
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 82.49,
+        "cens_ci95": [
+          58.8,
+          106.96
+        ],
+        "comp_mean_min": 63.74,
+        "comp_ci95": [
+          46.58,
+          83.3
+        ],
+        "fitness_mean": 1.0792,
+        "fitness_ci95": [
+          0.642,
+          1.4965
+        ]
+      }
+    },
+    "all_fixes": {
+      "aztecs": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 74.55,
+        "cens_ci95": [
+          57.54,
+          94.92
+        ],
+        "comp_mean_min": 65.46,
+        "comp_ci95": [
+          53.05,
+          78.17
+        ],
+        "fitness_mean": 1.239,
+        "fitness_ci95": [
+          0.7943,
+          1.5205
+        ]
+      },
+      "britons": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 79.55,
+        "cens_ci95": [
+          61.06,
+          101.56
+        ],
+        "comp_mean_min": 71.46,
+        "comp_ci95": [
+          54.56,
+          90.78
+        ],
+        "fitness_mean": 1.212,
+        "fitness_ci95": [
+          0.8135,
+          1.4912
+        ]
+      },
+      "celts": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 77.93,
+        "cens_ci95": [
+          57.92,
+          100.59
+        ],
+        "comp_mean_min": 69.51,
+        "comp_ci95": [
+          51.47,
+          90.08
+        ],
+        "fitness_mean": 1.2256,
+        "fitness_ci95": [
+          0.8205,
+          1.5173
+        ]
+      },
+      "chinese": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 76.69,
+        "cens_ci95": [
+          59.19,
+          97.02
+        ],
+        "comp_mean_min": 68.03,
+        "comp_ci95": [
+          54.18,
+          82.18
+        ],
+        "fitness_mean": 1.2355,
+        "fitness_ci95": [
+          0.8245,
+          1.5067
+        ]
+      },
+      "franks": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 77.22,
+        "cens_ci95": [
+          59.88,
+          97.19
+        ],
+        "comp_mean_min": 68.66,
+        "comp_ci95": [
+          54.62,
+          83.0
+        ],
+        "fitness_mean": 1.2311,
+        "fitness_ci95": [
+          0.8245,
+          1.501
+        ]
+      },
+      "generic": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 76.69,
+        "cens_ci95": [
+          59.19,
+          97.02
+        ],
+        "comp_mean_min": 68.03,
+        "comp_ci95": [
+          54.18,
+          82.18
+        ],
+        "fitness_mean": 1.2355,
+        "fitness_ci95": [
+          0.8245,
+          1.5067
+        ]
+      },
+      "goths": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.5,
+        "w1h_ci95": [
+          0.1876,
+          0.8124
+        ],
+        "cens_mean_min": 77.89,
+        "cens_ci95": [
+          60.51,
+          98.22
+        ],
+        "comp_mean_min": 69.47,
+        "comp_ci95": [
+          54.46,
+          84.47
+        ],
+        "fitness_mean": 1.2255,
+        "fitness_ci95": [
+          0.8056,
+          1.4958
+        ]
+      },
+      "huns": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.6667,
+        "w1h_ci95": [
+          0.3,
+          0.9032
+        ],
+        "cens_mean_min": 66.59,
+        "cens_ci95": [
+          50.66,
+          88.96
+        ],
+        "comp_mean_min": 55.91,
+        "comp_ci95": [
+          48.14,
+          65.81
+        ],
+        "fitness_mean": 1.32,
+        "fitness_ci95": [
+          0.8836,
+          1.5779
+        ]
+      },
+      "khmer": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.0,
+        "w1h_ci95": [
+          0.0,
+          0.3903
+        ],
+        "cens_mean_min": 84.35,
+        "cens_ci95": [
+          69.77,
+          101.4
+        ],
+        "comp_mean_min": 77.22,
+        "comp_ci95": [
+          64.56,
+          89.87
+        ],
+        "fitness_mean": 1.1904,
+        "fitness_ci95": [
+          0.8353,
+          1.4186
+        ]
+      },
+      "mongols": {
+        "n": 6,
+        "w2h_count": 5,
+        "w2h_rate": 0.8333,
+        "w2h_ci95": [
+          0.4365,
+          0.9699
+        ],
+        "w1h_rate": 0.3333,
+        "w1h_ci95": [
+          0.0968,
+          0.7
+        ],
+        "cens_mean_min": 75.51,
+        "cens_ci95": [
+          59.01,
+          95.54
+        ],
+        "comp_mean_min": 66.61,
+        "comp_ci95": [
+          54.58,
+          79.92
+        ],
+        "fitness_mean": 1.2457,
+        "fitness_ci95": [
+          0.8313,
+          1.5083
+        ]
+      }
+    }
+  },
+  "anova_variance_explained": {
+    "fitness": {
+      "policy_eta2": 0.0358,
+      "map_eta2": 0.8215,
+      "civ_eta2": 0.0022,
+      "residual_plus_interaction": 0.1405
+    },
+    "censored_min": {
+      "policy_eta2": 0.0578,
+      "map_eta2": 0.7553,
+      "civ_eta2": 0.0059,
+      "residual_plus_interaction": 0.181
+    }
+  }
+}
