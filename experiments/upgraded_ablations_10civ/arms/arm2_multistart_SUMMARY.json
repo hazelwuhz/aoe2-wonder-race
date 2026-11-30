@@ -1,0 +1,16 @@
+{
+  "arm": "arm2_multistart",
+  "n_jobs": 36,
+  "by_condition": {
+    "multistart_3x4": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.7167,
+      "median_completed_min": 76.85
+    },
+    "single_1x12": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.6889,
+      "median_completed_min": 70.16
+    }
+  }
+}

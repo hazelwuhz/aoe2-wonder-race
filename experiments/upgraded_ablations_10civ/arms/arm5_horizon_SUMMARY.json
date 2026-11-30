@@ -1,0 +1,26 @@
+{
+  "arm": "arm5_horizon",
+  "n_jobs": 48,
+  "by_condition": {
+    "deep_budget_2h_eq": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.6,
+      "median_completed_min": 58.8
+    },
+    "fast_budget_1h_eq": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.8833,
+      "median_completed_min": 58.8
+    },
+    "train_1h_12games": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.4889,
+      "median_completed_min": 76.14
+    },
+    "train_2h_6games": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.6667,
+      "median_completed_min": 61.71
+    }
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "wall_s": 13208.9,
+  "part_a_civ_vs_map_control": {
+    "n_pairs": 60,
+    "by_civ": {
+      "aztecs": {
+        "n_maps": 6,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0833,
+        "castle_rate": 0.0833
+      },
+      "britons": {
+        "n_maps": 6,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0833,
+        "castle_rate": 0.0833
+      },
+      "celts": {
+        "n_maps": 6,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0,
+        "castle_rate": 0.0833
+      },
+      "chinese": {
+        "n_maps": 6,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0,
+        "castle_rate": 0.0833
+      },
+      "franks": {
+        "n_maps": 6,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0,
+        "castle_rate": 0.0833
+      },
+      "generic": {
+        "n_maps": 6,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0,
+        "castle_rate": 0.0833
+      },
+      "goths": {
+        "n_maps": 6,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0833,
+        "castle_rate": 0.0833
+      },
+      "huns": {
+        "n_maps": 6,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0,
+        "castle_rate": 0.0
+      },
+      "khmer": {
+        "n_maps": 6,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0,
+        "castle_rate": 0.25
+      },
+      "mongols": {
+        "n_maps": 6,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0,
+        "castle_rate": 0.0833
+      }
+    },
+    "by_map": {
+      "fortress#0": {
+        "cluster_id": 4,
+        "difficulty_rank": 0,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.05,
+        "castle_rate": 0.1
+      },
+      "oasis#0": {
+        "cluster_id": 3,
+        "difficulty_rank": 1,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0,
+        "castle_rate": 0.0
+      },
+      "mired#0": {
+        "cluster_id": 5,
+        "difficulty_rank": 2,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0,
+        "castle_rate": 0.0
+      },
+      "ctr_random#0": {
+        "cluster_id": 1,
+        "difficulty_rank": 3,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.1,
+        "castle_rate": 0.3
+      },
+      "mountain_pass#0": {
+        "cluster_id": 0,
+        "difficulty_rank": 4,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0,
+        "castle_rate": 0.15
+      },
+      "ctr_monsoon#0": {
+        "cluster_id": 2,
+        "difficulty_rank": 5,
+        "w_1h_rate": 0.0,
+        "imperial_rate": 0.0,
+        "castle_rate": 0.0
+      }
+    },
+    "var_imperial_across_maps": 0.00146,
+    "var_imperial_across_civs": 0.00146,
+    "var_wonder1h_across_maps": 0.0,
+    "var_wonder1h_across_civs": 0.0
+  },
+  "part_b_uniform50_multiciv": {
+    "n_draws": 50,
+    "eval_tasks": [
+      {
+        "map": "fortress#0",
+        "seed": 7100,
+        "civ": "chinese",
+        "difficulty_rank": 0,
+        "cluster_id": 4
+      },
+      {
+        "map": "oasis#0",
+        "seed": 7101,
+        "civ": "franks",
+        "difficulty_rank": 1,
+        "cluster_id": 3
+      },
+      {
+        "map": "mired#0",
+        "seed": 7102,
+        "civ": "goths",
+        "difficulty_rank": 2,
+        "cluster_id": 5
+      },
+      {
+        "map": "ctr_random#0",
+        "seed": 7103,
+        "civ": "celts",
+        "difficulty_rank": 3,
+        "cluster_id": 1
+      },
+      {
+        "map": "mountain_pass#0",
+        "seed": 7104,
+        "civ": "mongols",
+        "difficulty_rank": 4,
+        "cluster_id": 0
+      },
+      {
+        "map": "ctr_monsoon#0",
+        "seed": 7105,
+        "civ": "generic",
+        "difficulty_rank": 5,
+        "cluster_id": 2
+      }
+    ],
+    "mean_eval_w2h_rate": 0.1833,
+    "median_eval_w2h_rate": 0.0,
+    "best_eval_w2h_rate": 0.8333,
+    "best_completed_median_min": 72.78
+  }
+}

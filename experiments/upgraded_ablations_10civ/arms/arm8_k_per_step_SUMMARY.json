@@ -1,0 +1,46 @@
+{
+  "arm": "arm8_k_per_step",
+  "n_jobs": 96,
+  "by_condition": {
+    "k_1_maps": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.55,
+      "median_completed_min": 78.65
+    },
+    "k_2_maps": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.6278,
+      "median_completed_min": 76.14
+    },
+    "k_4_maps": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.55,
+      "median_completed_min": 72.97
+    },
+    "k_6_maps": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.5556,
+      "median_completed_min": 78.96
+    },
+    "sims_2": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.9,
+      "median_completed_min": 58.8
+    },
+    "sims_4": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.9,
+      "median_completed_min": 58.8
+    },
+    "sims_6": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.7833,
+      "median_completed_min": 58.8
+    },
+    "sims_8": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.6,
+      "median_completed_min": 58.8
+    }
+  }
+}

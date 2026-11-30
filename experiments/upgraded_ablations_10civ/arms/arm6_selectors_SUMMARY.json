@@ -1,0 +1,36 @@
+{
+  "arm": "arm6_selectors",
+  "n_jobs": 36,
+  "by_condition": {
+    "block_round_robin": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.2167,
+      "median_completed_min": 69.62
+    },
+    "exp3": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.2167,
+      "median_completed_min": 69.62
+    },
+    "sensitivity": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.2167,
+      "median_completed_min": 70.9
+    },
+    "thompson": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.2167,
+      "median_completed_min": 85.66
+    },
+    "ucb": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.1833,
+      "median_completed_min": 77.49
+    },
+    "uniform": {
+      "n_algos": 6,
+      "mean_w2h_rate": 0.4333,
+      "median_completed_min": 76.35
+    }
+  }
+}

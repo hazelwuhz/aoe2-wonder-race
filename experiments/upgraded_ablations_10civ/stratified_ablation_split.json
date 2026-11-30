@@ -1,0 +1,306 @@
+{
+  "seed": 20261129,
+  "excluded_global_holdout_count": 18,
+  "eval_10": [
+    {
+      "map": "fortress#0",
+      "seed": 7100,
+      "civ": "chinese",
+      "difficulty_rank": 0,
+      "cluster_id": 4
+    },
+    {
+      "map": "oasis#0",
+      "seed": 7101,
+      "civ": "franks",
+      "difficulty_rank": 1,
+      "cluster_id": 3
+    },
+    {
+      "map": "mired#0",
+      "seed": 7102,
+      "civ": "goths",
+      "difficulty_rank": 2,
+      "cluster_id": 5
+    },
+    {
+      "map": "ctr_random#0",
+      "seed": 7103,
+      "civ": "celts",
+      "difficulty_rank": 3,
+      "cluster_id": 1
+    },
+    {
+      "map": "mountain_pass#0",
+      "seed": 7104,
+      "civ": "mongols",
+      "difficulty_rank": 4,
+      "cluster_id": 0
+    },
+    {
+      "map": "ctr_monsoon#0",
+      "seed": 7105,
+      "civ": "generic",
+      "difficulty_rank": 5,
+      "cluster_id": 2
+    },
+    {
+      "map": "kilimanjaro#0",
+      "seed": 7106,
+      "civ": "huns",
+      "difficulty_rank": 1,
+      "cluster_id": 3
+    },
+    {
+      "map": "islands#0",
+      "seed": 7107,
+      "civ": "khmer",
+      "difficulty_rank": 3,
+      "cluster_id": 1
+    },
+    {
+      "map": "shoals#0",
+      "seed": 7108,
+      "civ": "aztecs",
+      "difficulty_rank": 0,
+      "cluster_id": 4
+    },
+    {
+      "map": "marketplace#0",
+      "seed": 7109,
+      "civ": "britons",
+      "difficulty_rank": 2,
+      "cluster_id": 5
+    }
+  ],
+  "train_12_easy_to_hard": [
+    {
+      "map": "yucatan#0",
+      "seed": 7200,
+      "civ": "celts",
+      "difficulty_rank": 0,
+      "cluster_id": 4
+    },
+    {
+      "map": "aftermath#0",
+      "seed": 7201,
+      "civ": "chinese",
+      "difficulty_rank": 0,
+      "cluster_id": 4
+    },
+    {
+      "map": "dunesprings#0",
+      "seed": 7202,
+      "civ": "mongols",
+      "difficulty_rank": 1,
+      "cluster_id": 3
+    },
+    {
+      "map": "serengeti#0",
+      "seed": 7203,
+      "civ": "generic",
+      "difficulty_rank": 1,
+      "cluster_id": 3
+    },
+    {
+      "map": "graupel#0",
+      "seed": 7204,
+      "civ": "khmer",
+      "difficulty_rank": 2,
+      "cluster_id": 5
+    },
+    {
+      "map": "archipelago#0",
+      "seed": 7205,
+      "civ": "aztecs",
+      "difficulty_rank": 2,
+      "cluster_id": 5
+    },
+    {
+      "map": "stonefront#0",
+      "seed": 7206,
+      "civ": "franks",
+      "difficulty_rank": 3,
+      "cluster_id": 1
+    },
+    {
+      "map": "four_lakes#0",
+      "seed": 7207,
+      "civ": "huns",
+      "difficulty_rank": 3,
+      "cluster_id": 1
+    },
+    {
+      "map": "loch_ness#0",
+      "seed": 7208,
+      "civ": "britons",
+      "difficulty_rank": 4,
+      "cluster_id": 0
+    },
+    {
+      "map": "qs_arena#0",
+      "seed": 7209,
+      "civ": "goths",
+      "difficulty_rank": 4,
+      "cluster_id": 0
+    },
+    {
+      "map": "land_madness#0",
+      "seed": 7210,
+      "civ": "celts",
+      "difficulty_rank": 5,
+      "cluster_id": 2
+    },
+    {
+      "map": "canals#0",
+      "seed": 7211,
+      "civ": "chinese",
+      "difficulty_rank": 4,
+      "cluster_id": 0
+    }
+  ],
+  "train_6": [
+    {
+      "map": "yucatan#0",
+      "seed": 7200,
+      "civ": "celts",
+      "difficulty_rank": 0,
+      "cluster_id": 4
+    },
+    {
+      "map": "dunesprings#0",
+      "seed": 7202,
+      "civ": "mongols",
+      "difficulty_rank": 1,
+      "cluster_id": 3
+    },
+    {
+      "map": "graupel#0",
+      "seed": 7204,
+      "civ": "khmer",
+      "difficulty_rank": 2,
+      "cluster_id": 5
+    },
+    {
+      "map": "stonefront#0",
+      "seed": 7206,
+      "civ": "franks",
+      "difficulty_rank": 3,
+      "cluster_id": 1
+    },
+    {
+      "map": "loch_ness#0",
+      "seed": 7208,
+      "civ": "britons",
+      "difficulty_rank": 4,
+      "cluster_id": 0
+    },
+    {
+      "map": "land_madness#0",
+      "seed": 7210,
+      "civ": "celts",
+      "difficulty_rank": 5,
+      "cluster_id": 2
+    }
+  ],
+  "train_2": [
+    {
+      "map": "yucatan#0",
+      "seed": 7200,
+      "civ": "celts",
+      "difficulty_rank": 0,
+      "cluster_id": 4
+    },
+    {
+      "map": "stonefront#0",
+      "seed": 7206,
+      "civ": "franks",
+      "difficulty_rank": 3,
+      "cluster_id": 1
+    }
+  ],
+  "pca_ctrl_6": [
+    {
+      "map": "fortress#0",
+      "difficulty_rank": 0,
+      "cluster_id": 4
+    },
+    {
+      "map": "oasis#0",
+      "difficulty_rank": 1,
+      "cluster_id": 3
+    },
+    {
+      "map": "mired#0",
+      "difficulty_rank": 2,
+      "cluster_id": 5
+    },
+    {
+      "map": "ctr_random#0",
+      "difficulty_rank": 3,
+      "cluster_id": 1
+    },
+    {
+      "map": "mountain_pass#0",
+      "difficulty_rank": 4,
+      "cluster_id": 0
+    },
+    {
+      "map": "ctr_monsoon#0",
+      "difficulty_rank": 5,
+      "cluster_id": 2
+    }
+  ],
+  "water_10": [
+    {
+      "map": "pilgrims#0",
+      "seed": 7300,
+      "civ": "huns"
+    },
+    {
+      "map": "nile_delta#0",
+      "seed": 7301,
+      "civ": "celts"
+    },
+    {
+      "map": "stranded#0",
+      "seed": 7302,
+      "civ": "mongols"
+    },
+    {
+      "map": "migration#0",
+      "seed": 7303,
+      "civ": "aztecs"
+    },
+    {
+      "map": "archipelago#0",
+      "seed": 7304,
+      "civ": "khmer"
+    },
+    {
+      "map": "islands#0",
+      "seed": 7305,
+      "civ": "generic"
+    },
+    {
+      "map": "team_islands#0",
+      "seed": 7306,
+      "civ": "chinese"
+    },
+    {
+      "map": "graupel#0",
+      "seed": 7307,
+      "civ": "goths"
+    },
+    {
+      "map": "salt_marsh#0",
+      "seed": 7308,
+      "civ": "britons"
+    },
+    {
+      "map": "bog_islands#0",
+      "seed": 7309,
+      "civ": "franks"
+    }
+  ]
+}

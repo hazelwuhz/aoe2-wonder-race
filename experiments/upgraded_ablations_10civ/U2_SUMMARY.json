@@ -1,0 +1,180 @@
+{
+  "horizon_s": 7200,
+  "wall_s": 5504.8,
+  "water_10": [
+    {
+      "map": "pilgrims#0",
+      "seed": 7300,
+      "civ": "huns"
+    },
+    {
+      "map": "nile_delta#0",
+      "seed": 7301,
+      "civ": "celts"
+    },
+    {
+      "map": "stranded#0",
+      "seed": 7302,
+      "civ": "mongols"
+    },
+    {
+      "map": "migration#0",
+      "seed": 7303,
+      "civ": "aztecs"
+    },
+    {
+      "map": "archipelago#0",
+      "seed": 7304,
+      "civ": "khmer"
+    },
+    {
+      "map": "islands#0",
+      "seed": 7305,
+      "civ": "generic"
+    },
+    {
+      "map": "team_islands#0",
+      "seed": 7306,
+      "civ": "chinese"
+    },
+    {
+      "map": "graupel#0",
+      "seed": 7307,
+      "civ": "goths"
+    },
+    {
+      "map": "salt_marsh#0",
+      "seed": 7308,
+      "civ": "britons"
+    },
+    {
+      "map": "bog_islands#0",
+      "seed": 7309,
+      "civ": "franks"
+    }
+  ],
+  "by_method": {
+    "plan_mcts": {
+      "n_maps": 10,
+      "wonder_2h_count": 9,
+      "wonder_2h_rate": 0.9,
+      "wonder_median_min": 60.37,
+      "wonder_mean_min": 61.5,
+      "imperial_rate": 0.9,
+      "mean_wall_s": 165.6,
+      "timeouts": 0
+    },
+    "plan_mcts_pw": {
+      "n_maps": 10,
+      "wonder_2h_count": 9,
+      "wonder_2h_rate": 0.9,
+      "wonder_median_min": 60.37,
+      "wonder_mean_min": 61.5,
+      "imperial_rate": 0.9,
+      "mean_wall_s": 196.8,
+      "timeouts": 0
+    },
+    "plan_mcts_dpw": {
+      "n_maps": 10,
+      "wonder_2h_count": 9,
+      "wonder_2h_rate": 0.9,
+      "wonder_median_min": 60.37,
+      "wonder_mean_min": 61.5,
+      "imperial_rate": 0.9,
+      "mean_wall_s": 144.3,
+      "timeouts": 0
+    },
+    "plan_pomcp": {
+      "n_maps": 10,
+      "wonder_2h_count": 9,
+      "wonder_2h_rate": 0.9,
+      "wonder_median_min": 60.37,
+      "wonder_mean_min": 61.5,
+      "imperial_rate": 0.9,
+      "mean_wall_s": 163.6,
+      "timeouts": 0
+    },
+    "plan_despot": {
+      "n_maps": 10,
+      "wonder_2h_count": 1,
+      "wonder_2h_rate": 0.1,
+      "wonder_median_min": 50.05,
+      "wonder_mean_min": 50.05,
+      "imperial_rate": 0.1,
+      "mean_wall_s": 469.5,
+      "timeouts": 9
+    },
+    "plan_acmcts": {
+      "n_maps": 10,
+      "wonder_2h_count": 1,
+      "wonder_2h_rate": 0.1,
+      "wonder_median_min": 52.49,
+      "wonder_mean_min": 52.49,
+      "imperial_rate": 0.1,
+      "mean_wall_s": 540.9,
+      "timeouts": 9
+    }
+  },
+  "by_map": {
+    "pilgrims#0": {
+      "civ": "huns",
+      "wonder_2h_count": 6,
+      "wonder_2h_rate": 1.0,
+      "best_wonder_min": 50.05
+    },
+    "nile_delta#0": {
+      "civ": "celts",
+      "wonder_2h_count": 0,
+      "wonder_2h_rate": 0.0,
+      "best_wonder_min": null
+    },
+    "stranded#0": {
+      "civ": "mongols",
+      "wonder_2h_count": 4,
+      "wonder_2h_rate": 0.6667,
+      "best_wonder_min": 75.35
+    },
+    "migration#0": {
+      "civ": "aztecs",
+      "wonder_2h_count": 4,
+      "wonder_2h_rate": 0.6667,
+      "best_wonder_min": 56.71
+    },
+    "archipelago#0": {
+      "civ": "khmer",
+      "wonder_2h_count": 4,
+      "wonder_2h_rate": 0.6667,
+      "best_wonder_min": 54.58
+    },
+    "islands#0": {
+      "civ": "generic",
+      "wonder_2h_count": 4,
+      "wonder_2h_rate": 0.6667,
+      "best_wonder_min": 60.37
+    },
+    "team_islands#0": {
+      "civ": "chinese",
+      "wonder_2h_count": 4,
+      "wonder_2h_rate": 0.6667,
+      "best_wonder_min": 65.78
+    },
+    "graupel#0": {
+      "civ": "goths",
+      "wonder_2h_count": 4,
+      "wonder_2h_rate": 0.6667,
+      "best_wonder_min": 66.92
+    },
+    "salt_marsh#0": {
+      "civ": "britons",
+      "wonder_2h_count": 4,
+      "wonder_2h_rate": 0.6667,
+      "best_wonder_min": 66.53
+    },
+    "bog_islands#0": {
+      "civ": "franks",
+      "wonder_2h_count": 4,
+      "wonder_2h_rate": 0.6667,
+      "best_wonder_min": 57.18
+    }
+  }
+}

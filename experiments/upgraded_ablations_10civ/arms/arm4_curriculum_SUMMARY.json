@@ -1,0 +1,21 @@
+{
+  "arm": "arm4_curriculum",
+  "n_jobs": 54,
+  "by_condition": {
+    "easy_to_hard": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.6389,
+      "median_completed_min": 70.52
+    },
+    "flat_shuffled": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.6444,
+      "median_completed_min": 73.33
+    },
+    "hard_to_easy": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.6278,
+      "median_completed_min": 70.83
+    }
+  }
+}
