@@ -26,7 +26,7 @@ whole units, as it does for historical civilization discounts.
 | Saracens | Market costs 100 less wood, market fee 5% under the simulator's existing pricing model, transports have double capacity and hit points | Technologies 337, 355 |
 | Turks | Gold miners work 25% faster | Technology 300 |
 | Hindustanis | Villager food costs are 92%/87%/82%/77% of the base by age, rounded using the simulator convention | Technologies 496–498, 553 |
-| Mayans | One extra villager and 50 less starting food | Technologies 227, 554 |
+| Mayans | One extra villager and 50 less starting food; gathering credits 1.15 units per unit removed, with DAT work-rate factors of 0.87 (0.81 for farmers) | Technologies 227, 554 and Mayans Tech Tree |
 | Koreans | Stone miners work 20% faster, villagers see three tiles farther | Koreans Tech Tree and Team Bonus |
 | Lithuanians | 100 food for every already completed Town Center at game start and for each subsequently completed one | Technology 697 and unit 888's completion grant |
 | Mongols | The player's scout sees two tiles farther | Mongols Team Bonus |
@@ -71,15 +71,17 @@ Gillnets are the discounted Dock or University technologies this benchmark
 currently offers.
 The simulator covers Malay age-up timing and Dock sight. Fish traps and
 upgraded coastal buildings are outside the current benchmark action set.
+The Mayan productivity factor applies to the worker's yield. The resource pool
+keeps the same starting amount when another player gathers from it. The ship
+effect applies to the two fish types the simulator models.
 Hindustani age-dependent discounts use the combined modifiers from the DAT and
 leave the benchmark's nominal asset valuation unchanged. A cancelled training
 order refunds its paid price even when the player has since advanced an age.
 
 ## Remaining work
 
-- Complete economic coverage within the selectable profiles. Examples include
-  Mayan resource longevity and Byzantine free
-  scouting technology.
+- Complete economic coverage within the selectable profiles. One example is
+  Byzantine free scouting technology.
 - Add poolable engine rules for the remaining profiles. Examples include
   age-gated free villagers and upgrades, earlier production buildings,
   secondary resource income, movable drop-off points, herdable garrisoning,

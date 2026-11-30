@@ -4407,6 +4407,62 @@ static int test_civ_economy(const std::string& mechanics) {
         std::cerr << "civ economy: Lithuanian Town Center completion must grant food once\n";
         return 1;
     }
+    auto harvest_tick = [&](const std::string& civ, const std::string& kind, bool by_ship, double already_loaded) {
+        default_civ() = civ;
+        Simulation sim(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
+        default_civ() = prior_civ;
+        sim.villagers = {};
+        sim.units = {};
+        ResourceNode node;
+        node.id = sim.next_entity_id++;
+        node.kind = kind;
+        node.position = {10, 10};
+        node.amount = 100;
+        sim.world.resources.set(node.id, node);
+        const int worker_id = sim.next_entity_id++;
+        if (by_ship) {
+            sim.world.water[10 * sim.world.width + 10] = 1;
+            sim.world.invalidate();
+            Unit ship;
+            ship.id = worker_id;
+            ship.kind = "fishing_ship";
+            ship.position = node.position;
+            ship.owner = 1;
+            ship.target = node.id;
+            ship.mode = "fish";
+            ship.carried_amount = already_loaded;
+            sim.units.set(ship.id, ship);
+        } else {
+            Villager worker;
+            worker.id = worker_id;
+            worker.owner = 1;
+            worker.position = {9, 10};
+            worker.target_id = node.id;
+            worker.mode = VMode::Gather;
+            sim.villagers.set(worker.id, worker);
+        }
+        sim.step();
+        const double carried = by_ship ? sim.units.get(worker_id)->carried_amount
+                                       : sim.villagers.get(worker_id)->carried_amount;
+        return std::pair<double, double>{100 - sim.world.resources.get(node.id)->amount, carried - already_loaded};
+    };
+    for (const std::string kind : {"wood", "farm", "deep_fish"}) {
+        const bool by_ship = kind == "deep_fish";
+        const double rate_mul = kind == "farm" ? 0.81 : 0.87;
+        const auto [base_taken, base_loaded] = harvest_tick("generic", kind, by_ship, 0);
+        const auto [taken, loaded] = harvest_tick("mayans", kind, by_ship, 0);
+        if (base_taken <= 0 || !near(base_taken, base_loaded) ||
+            !near(taken, base_taken * rate_mul) || !near(loaded, taken * 1.15)) {
+            std::cerr << "civ economy: incorrect Mayan extraction-to-carry conversion for " << kind << "\n";
+            return 1;
+        }
+    }
+    const double fishing_capacity = generic.mechanics["extensions"]["fishing_ship"]["carry"].n;
+    const auto [fish_taken, fish_loaded] = harvest_tick("mayans", "deep_fish", true, fishing_capacity - 0.01);
+    if (!near(fish_taken, 0.01 / 1.15) || !near(fish_loaded, 0.01)) {
+        std::cerr << "civ economy: Mayan productivity overflowed fishing capacity\n";
+        return 1;
+    }
     std::cout << "Civilization building, market, age and training economy checks passed\n";
     return 0;
 }

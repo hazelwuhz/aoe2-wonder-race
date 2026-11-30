@@ -160,7 +160,8 @@ void Simulation::gather(Villager& villager, double dt) {
     rate *= it == player.rate_multiplier.end() ? 1.0 : it->second;
     if (node->kind == "wood") rate *= player.wood_rate_multiplier;
     villager.gather_kind = node->kind;
-    double yield = hunt ? civ.hunt_yield_mul : 1.0;  // v10 Goths: food credited per unit taken from the animal
+    double yield = civ.gather_yield_mul;
+    if (hunt) yield *= civ.hunt_yield_mul;
     double available = carry - villager.carried_amount;
     double taken = std::min(rate * dt, std::min(available / yield, node->amount));
     if (measure_gathering && taken > 0) {

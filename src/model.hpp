@@ -358,6 +358,7 @@ struct CivInfo {
     double hunt_carry_add = 0;        // boar and deer carry
     double shore_fish_carry_add = 0;  // food carried by villagers gathering shore fish
     double hunt_yield_mul = 1;        // food credited per unit taken from boar or deer (Goths: animals last longer)
+    double gather_yield_mul = 1;      // resources credited per unit removed from the node
     int imperial_pop_add = 0;         // population ceiling in Imperial Age
     double tc_wood_mul_castle = 1;    // Town Center wood cost from Castle Age on
     bool nomad_scout = false;         // Huns: the first Town Center on a nomad start spawns a scouting unit
@@ -495,6 +496,12 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         m["turks"].rate["gold"] = 1.25;
         m["mayans"].start_food = -50;
         m["mayans"].start_villagers_add = 1;
+        CivInfo& mayans = m["mayans"];
+        mayans.gather_yield_mul = 1.15;
+        for (const char* kind : {"wood", "gold", "stone", "berries", "sheep", "boar", "deer", "fish"})
+            mayans.rate[kind] = 0.87;
+        mayans.rate["farm"] = 0.81;
+        for (double& rate : mayans.fishing_ship_rate) rate = 0.87;
         m["hindustanis"].villager_food_cost_mul[0] = 0.92;
         m["hindustanis"].villager_food_cost_mul[1] = 0.87;
         m["hindustanis"].villager_food_cost_mul[2] = 0.82;

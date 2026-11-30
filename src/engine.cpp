@@ -2251,10 +2251,11 @@ void Simulation::advance_ship(Unit& unit, double dt) {
         }
         rate *= civ.fishing_ship_rate[std::clamp(age_rank(players[unit.owner].age), 0, 3)];
         double room = carry_cap - unit.carried_amount;
-        double take = std::min(rate * dt, std::min(node->amount, room));
+        const double yield = civ.gather_yield_mul;
+        double take = std::min(rate * dt, std::min(node->amount, room / yield));
         if (measure_gathering && take > 0) gathering_stats[unit.owner].fishing_ship_food_taken += take;
         node->amount -= take;
-        unit.carried_amount += take;
+        unit.carried_amount += take * yield;
     } else {
         ship_toward(unit, node->position, speed, dt);
     }
