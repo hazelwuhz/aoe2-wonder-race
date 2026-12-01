@@ -2255,21 +2255,35 @@ int Policy::choose_landing(Simulation& sim, Unit& ship, Point& water_tile, Landi
     if (!w.region_valid) w.recompute_regions();
     const int W = w.width, H = w.height;
     auto reg = [&](int x, int y) { return w.in_bounds_xy(x, y) ? w.region[y * W + x] : -1; };
-    // Land the party is leaving: where villagers stand, and the land touching the ship.
+    // A regular ferry serves the Town Center's home island. Workers already
+    // delivered elsewhere and the ship's current shore are destinations, not
+    // evidence that those shores are the origin of its next trip.
     std::set<int> home;
-    for (Villager* v : vils(sim)) {
-        if (v->mode == VMode::Aboard || v->mode == VMode::Boarding) continue;
-        Point t = tile_of(v->position);
-        int r = reg(static_cast<int>(t.x), static_cast<int>(t.y));
-        if (r >= 0) home.insert(r);
-    }
     Point st = tile_of(ship.position);
     const int sx = static_cast<int>(st.x), sy = static_cast<int>(st.y);
-    for (int dx = -1; dx <= 1; ++dx)
-        for (int dy = -1; dy <= 1; ++dy) {
-            int r = reg(sx + dx, sy + dy);
+    if (choose_for_ferry) {
+        if (const Building* town = sim.completed_kind(player, "town_center")) {
+            for (Point pt : adjacent_tiles(building_tiles(*town))) {
+                int r = reg(static_cast<int>(pt.x), static_cast<int>(pt.y));
+                if (r >= 0) home.insert(r);
+            }
+        }
+    }
+    // For an opening crossing, or when no usable Town Center exists, retain
+    // the existing rule based on the party and the ship's current shore.
+    if (home.empty()) {
+        for (Villager* v : vils(sim)) {
+            if (v->mode == VMode::Aboard || v->mode == VMode::Boarding) continue;
+            Point t = tile_of(v->position);
+            int r = reg(static_cast<int>(t.x), static_cast<int>(t.y));
             if (r >= 0) home.insert(r);
         }
+        for (int dx = -1; dx <= 1; ++dx)
+            for (int dy = -1; dy <= 1; ++dy) {
+                int r = reg(sx + dx, sy + dy);
+                if (r >= 0) home.insert(r);
+            }
+    }
     // Resource nodes reachable from each region.
     using RC = LandRC;
     std::unordered_map<int, RC> rc = reachable_counts(sim, player);
@@ -3381,9 +3395,15 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
         if (!sim.legacy_gather_reach && any_sheep_boarding(sim, player)) return true;
         return false;
     };
+    // Ordinary resource ferries depart from the Town Center's land. A worker
+    // already delivered to the destination must not be selected for the next
+    // outward trip while other workers are still waiting at home.
+    const Building* ferry_home = !escape && landing_rule == 1
+                                     ? sim.completed_kind(player, "town_center") : nullptr;
     auto board_scout = [&](Unit* ship) {
         Unit* scout = scout_unit(sim);
         if (!scout || !(scout->hp > 0)) return;
+        if (ferry_home && !sim.can_reach_building(scout->position, *ferry_home)) return;
         if (scout->mode == "aboard" || scout->mode == "boarding") return;
         if (ship->passenger_count() >= sim.transport_capacity()) return;
         sim.approach_transport_unit(ship->id, scout->id);
@@ -3404,11 +3424,13 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
             if (keep > 0 && n - seated <= keep) return;
             if (v->mode == VMode::Aboard || v->mode == VMode::Boarding) return;
             if (v->mode == VMode::Build || v->mode == VMode::WalkBuild) return;
+            if (ferry_home && !sim.can_reach_building(v->position, *ferry_home)) return;
             if (!can_reach_ship(ship, v)) {
                 if (!stranded) stranded = v;
                 return;
             }
             if (sim.approach_transport(ship->id, v->id)) ++seated;
+            else if (!stranded) stranded = v;
         };
         if (idle_only) {
             for (Villager* v : sim.idle_villagers(player)) consider(v);
