@@ -182,6 +182,11 @@ check, not a fog-safe POMDP test or a broad performance comparison.
 The optional `--scores-only` flag skips full continuations. It can identify
 positions where the scores recommend different actions before selecting
 positions for a continuation check.
+Alternatively, `--action ID` runs one specified legal action. Run each action
+in a separate process with its own time limit to retain completed results if
+another action is slow; a process timeout is not a failed Wonder outcome.
+Food-source amounts are removed from sources after the decision, including
+food still carried at the end; gathered resources are cumulative deliveries.
 
 ```bash
 cmake --build build --target leaf_action_probe

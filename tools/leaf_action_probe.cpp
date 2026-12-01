@@ -3,12 +3,14 @@
 #include "policy.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 using namespace aoe;
@@ -19,12 +21,21 @@ struct Choice {
 };
 
 int main(int argc, char** argv) {
-    if (argc != 6 && !(argc == 7 && std::string(argv[6]) == "--scores-only")) {
-        std::cerr << "usage: leaf_action_probe EDITOR_MAP CLASSIFIER TIME_MODEL DECISION_SECONDS HORIZON_SECONDS [--scores-only]\n";
+    if (argc != 6 && !(argc == 7 && std::string(argv[6]) == "--scores-only") &&
+        !(argc == 8 && std::string(argv[6]) == "--action")) {
+        std::cerr << "usage: leaf_action_probe EDITOR_MAP CLASSIFIER TIME_MODEL DECISION_SECONDS HORIZON_SECONDS [--scores-only | --action ID]\n";
         return 2;
     }
     try {
-        const bool scores_only = argc == 7;
+        const bool scores_only = argc == 7, forced = argc == 8;
+        int forced_action = -1;
+        if (forced) {
+            std::size_t consumed = 0;
+            const std::string value(argv[7]);
+            forced_action = std::stoi(value, &consumed);
+            if (consumed != value.size() || forced_action < 0)
+                throw std::invalid_argument("action ID must be a nonnegative integer");
+        }
         const std::string map = argv[1];
         const double decision_time = std::stod(argv[4]), horizon = std::stod(argv[5]);
         if (map.find('#') == std::string::npos || !named_map_key(map) ||
@@ -35,13 +46,17 @@ int main(int argc, char** argv) {
         load_time_leaf(argv[3], horizon);
         default_civ() = "aztecs";
         MacroEnv::gen_map_size = 120;
+        std::cerr << "loading editor map " << map << '\n' << std::flush;
         MacroEnv root(7000, horizon, 0.5, false, AOE2_REVISED_DIR "/data/mechanics.json", map, 1);
         root.enable_wonder(horizon);
+        root.sim.measure_gathering = true;
+        std::cerr << "advancing to " << decision_time << " game seconds\n" << std::flush;
         root.run_prior(decision_time);
         if (root.done) throw std::runtime_error("match ended before the requested decision");
         const int prior = root.prior_index();
         const auto legal = root.legal_indices();
         if (legal.empty()) throw std::runtime_error("no legal actions at the decision");
+        std::cerr << "scoring " << legal.size() << " legal actions\n" << std::flush;
         const auto score_start = std::chrono::steady_clock::now();
         std::vector<Choice> choices;
         for (int action : legal) {
@@ -63,6 +78,7 @@ int main(int argc, char** argv) {
             [](const Choice& a, const Choice& b) { return a.predicted_time < b.predicted_time; });
         const auto best_heuristic = std::max_element(choices.begin(), choices.end(),
             [](const Choice& a, const Choice& b) { return a.heuristic < b.heuristic; });
+        std::cerr << "checking planner choices\n" << std::flush;
         const auto check_probability = scored_completion_rollout(root, 1);
         const auto check_time = scored_time_rollout(root, 1);
         const auto check_heuristic = scored_rollout_lookahead(root, 1);
@@ -79,21 +95,42 @@ int main(int argc, char** argv) {
                 throw std::runtime_error("selected action is not legal");
             if (std::find(selected.begin(), selected.end(), action) == selected.end()) selected.push_back(action);
         };
-        add(prior);
-        add(best_prob->action);
-        add(best_time->action);
-        add(best_heuristic->action);
+        if (forced) add(forced_action);
+        else {
+            add(prior);
+            add(best_prob->action);
+            add(best_time->action);
+            add(best_heuristic->action);
+        }
         // Include the next-highest probability action if every method agrees.
-        if (selected.size() == 1 && choices.size() > 1) {
+        if (!forced && selected.size() == 1 && choices.size() > 1) {
             const Choice* runner_up = nullptr;
             for (const Choice& c : choices)
                 if (c.action != best_prob->action && (!runner_up || c.probability > runner_up->probability))
                     runner_up = &c;
             add(runner_up->action);
         }
-        struct Outcome { int action; double end, wonder, wall; std::string age, status; int villagers; double resources[4], milestones[3]; };
+        auto sum_taken = [](const std::unordered_map<int, double>& amounts) {
+            double total = 0;
+            for (const auto& entry : amounts) total += entry.second;
+            return total;
+        };
+        auto food_sources = [&](const Simulation::GatheringStats& stats) {
+            return std::array<double, 7>{sum_taken(stats.sheep_taken), sum_taken(stats.boar_taken),
+                sum_taken(stats.deer_taken), stats.berry_food_taken, stats.farm_food_taken,
+                stats.villager_shore_fish_food_taken, stats.fishing_ship_food_taken};
+        };
+        const auto before_food = food_sources(root.sim.gathering_stats[1]);
+        int known_fish = 0;
+        for (int id : root.sim.players[1].known.order) {
+            const KnownNode* node = root.sim.players[1].known.get(id);
+            if (node && node->kind == "fish" && node->alive && node->amount > 0) ++known_fish;
+        }
+        struct Outcome { int action; double end, wonder, wall; std::string age, status; int villagers;
+                         double resources[4], milestones[3]; std::array<double, 7> food; };
         std::vector<Outcome> outcomes;
         for (int action : scores_only ? std::vector<int>{} : selected) {
+            std::cerr << "continuing action " << action << " (" << macro_action_names().at(action) << ")\n" << std::flush;
             const auto start = std::chrono::steady_clock::now();
             MacroEnv copy = root;
             copy.step(action);
@@ -110,10 +147,14 @@ int main(int argc, char** argv) {
             }
             Outcome out{action, copy.sim.time, wonder,
                         std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count(),
-                        player.age, status, villagers, {}, {}};
+                        player.age, status, villagers, {}, {}, {}};
             for (int i = 0; i < 4; ++i) out.resources[i] = player.gathered[i];
             for (int i = 0; i < 3; ++i) out.milestones[i] = player.age_completed_at[i];
+            const auto after_food = food_sources(copy.sim.gathering_stats[1]);
+            for (std::size_t i = 0; i < out.food.size(); ++i) out.food[i] = after_food[i] - before_food[i];
             outcomes.push_back(out);
+            std::cerr << "finished action " << action << ": " << status << " at " << copy.sim.time
+                      << " game seconds\n" << std::flush;
         }
         const auto& names = macro_action_names();
         std::cout << std::setprecision(10) << "{\"map\":" << std::quoted(map)
@@ -121,10 +162,13 @@ int main(int argc, char** argv) {
                   << ",\"decision_time\":" << root.sim.time << ",\"continuation\":\"scripted prior\""
                   << ",\"information\":\"full copied simulator world\",\"planner_agreement_checked\":true"
                   << ",\"scores_only\":" << (scores_only ? "true" : "false")
+                  << ",\"forced_action\":";
+        if (forced) std::cout << forced_action; else std::cout << "null";
+        std::cout
                   << ",\"scoring_wall_seconds\":" << score_wall
                   << ",\"decision_age\":" << std::quoted(root.sim.players[1].age) << ",\"decision_stock\":[";
         for (int i = 0; i < 4; ++i) std::cout << (i ? "," : "") << root.sim.players[1].stock[i];
-        std::cout << ']'
+        std::cout << ']' << ",\"known_fish_nodes_at_decision\":" << known_fish
                   << ",\"prior_action\":" << prior << ",\"probability_action\":" << best_prob->action
                   << ",\"time_action\":" << best_time->action << ",\"heuristic_action\":" << best_heuristic->action
                   << ",\"scores\":[";
@@ -148,7 +192,11 @@ int main(int argc, char** argv) {
                 if (j) std::cout << ',';
                 if (o.milestones[j] >= 0) std::cout << o.milestones[j]; else std::cout << "null";
             }
-            std::cout << "]}";
+            std::cout << "],\"food_after_decision\":{";
+            const char* food_names[] = {"sheep", "boar", "deer", "berries", "farms", "villager_shore_fish", "fishing_ships"};
+            for (std::size_t j = 0; j < o.food.size(); ++j)
+                std::cout << (j ? "," : "") << std::quoted(food_names[j]) << ':' << o.food[j];
+            std::cout << "}}";
         }
         std::cout << "]}\n";
         return 0;
