@@ -92,6 +92,10 @@ int main() {
             EditorScenarioPrior invalid({"arabia"}, 1, mechanics);
             throw std::runtime_error("non-editor map was accepted");
         } catch (const std::invalid_argument&) {}
+        try {
+            EditorScenarioPrior duplicate({"arabia#0", "arabia#0"}, 1, mechanics);
+            throw std::runtime_error("duplicate map was accepted");
+        } catch (const std::invalid_argument&) {}
         std::cout << "Two saved editor scenarios: prior, observation filtering, hidden-map invariance, "
                      "empty support and non-editor rejection passed\n";
         return 0;
