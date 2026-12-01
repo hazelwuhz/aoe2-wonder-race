@@ -23,7 +23,30 @@ import time
 
 import numpy as np
 
-import search_driver as space
+class PolicyBounds:
+    """Bounds reported by the executable that evaluates the policy vectors."""
+
+    def __init__(self, binary):
+        result = subprocess.run([binary, "policy_bounds"], capture_output=True, text=True, check=True)
+        data = json.loads(result.stdout)
+        self.LO = np.asarray(data["lo"], dtype=float)
+        self.HI = np.asarray(data["hi"], dtype=float)
+        self.ISINT = np.asarray(data["integer"], dtype=float)
+        self.N = data["n"]
+        if (type(self.N) is not int or self.N < 1 or
+            self.LO.shape != (self.N,) or self.HI.shape != (self.N,) or
+            self.ISINT.shape != (self.N,) or not np.all(np.isfinite(self.LO)) or
+            not np.all(np.isfinite(self.HI)) or np.any(self.HI <= self.LO) or
+            not np.all(np.isfinite(self.ISINT)) or
+            np.any((self.ISINT != 0) & (self.ISINT != 1))):
+            raise ValueError("invalid policy bounds returned by simulator")
+        self.data = data
+
+    def to_unit(self, x):
+        return (x - self.LO) / (self.HI - self.LO)
+
+    def from_unit(self, x):
+        return self.LO + np.clip(x, 0, 1) * (self.HI - self.LO)
 
 
 class CMAES:
@@ -178,6 +201,10 @@ def main():
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--seed", type=int, default=5)
     args = parser.parse_args()
+    try:
+        space = PolicyBounds(args.binary)
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError) as e:
+        parser.error(f"could not read policy bounds from --binary (requires policy_bounds command): {e}")
     if args.population < 2 or args.generations < 1 or args.threads < 1 or args.seconds < 1 or args.eval_seconds < 1 or not 0 < args.sigma < math.inf:
         parser.error("population must be at least two, and generations, times, threads and sigma must be positive")
     if args.method == "isotropic_es" and (args.population % 2 or not 0 < args.learning_rate < math.inf):
@@ -221,6 +248,7 @@ def main():
     heldout, test_wall, test_cpu = evaluate(args.binary, [start, best], test, args.eval_seconds, args.threads)
     out = {"algorithm": args.method, "learning_rate": args.learning_rate if args.method == "isotropic_es" else None,
            "engine_sha256": hashlib.sha256(Path(args.binary).read_bytes()).hexdigest(),
+           "policy_bounds": space.data,
            "split": split, "seed": args.seed, "sigma_initial": args.sigma, "population": args.population,
            "generations": args.generations, "train_seconds": args.seconds, "test_seconds": args.eval_seconds,
            "start_vector": start.tolist(), "best_vector": best.tolist(), "train_fitness": best_score,

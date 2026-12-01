@@ -1937,6 +1937,16 @@ int main(int argc, char** argv) {
     }
     if (g_tag.empty()) g_tag = cmd + ":" + search_method;
     auto t0 = std::chrono::steady_clock::now();
+    if (cmd == "policy_bounds") {
+        std::cout << std::setprecision(17) << "{\"n\":" << NCOORD << ",\"lo\":[";
+        for (int i = 0; i < NCOORD; ++i) std::cout << (i ? "," : "") << BOX_LO[i];
+        std::cout << "],\"hi\":[";
+        for (int i = 0; i < NCOORD; ++i) std::cout << (i ? "," : "") << BOX_HI[i];
+        std::cout << "],\"integer\":[";
+        for (int i = 0; i < NCOORD; ++i) std::cout << (i ? "," : "") << BOX_INT[i];
+        std::cout << "]}\n";
+        return 0;
+    }
     if (cmd == "startvec") {
         Vec x;
         start_vector(x.data());
