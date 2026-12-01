@@ -1073,7 +1073,21 @@ struct SearchLog {
     std::vector<double> curve;  // best-so-far train fitness after each batch
 };
 
+struct TrainingMatchFailure : std::runtime_error {
+    size_t candidate;
+    std::vector<GameOut> games;
+
+    TrainingMatchFailure(size_t index, const std::vector<GameOut>& results)
+        : std::runtime_error("training batch contains failed matches"), candidate(index), games(results) {}
+};
+
+static bool has_failed_matches(const std::vector<GameOut>& games) {
+    return std::any_of(games.begin(), games.end(), [](const GameOut& game) { return game.failed; });
+}
+
 static void consider(SearchLog& log, const std::vector<Vec>& cands, const std::vector<std::vector<GameOut>>& res, std::vector<double>* fits = nullptr) {
+    for (size_t c = 0; c < res.size(); ++c)
+        if (has_failed_matches(res[c])) throw TrainingMatchFailure(c, res[c]);
     for (size_t c = 0; c < cands.size(); ++c) {
         double f = mean_fit(res[c]);
         if (fits) fits->push_back(f);
@@ -1281,11 +1295,30 @@ static bool g_skip_start_test = false;
 static bool g_fast_test = false;
 
 // transfer: fit on the train tasks, then play start and best vectors on the test tasks.
-static void run_transfer(const std::string& method, const std::string& coords, const std::vector<Task>& train,
+static int run_transfer(const std::string& method, const std::string& coords, const std::vector<Task>& train,
                          const std::vector<Task>& test, double horizon, int budget, unsigned rng_seed, const std::string& out_path) {
     auto t0 = std::chrono::steady_clock::now();
     std::vector<int> active = coord_set(coords);
-    SearchLog log = run_multimap(method, active, train, horizon, budget, rng_seed);
+    SearchLog log;
+    try {
+        log = run_multimap(method, active, train, horizon, budget, rng_seed);
+    } catch (const TrainingMatchFailure& error) {
+        std::cerr << "transfer: " << error.what() << '\n';
+        if (!out_path.empty()) {
+            std::ofstream out(out_path);
+            out << std::setprecision(10)
+                << "{\"engine\":\"aoe2_cpp\",\"status\":\"failed\",\"phase\":\"train\",\"candidate_in_batch\":"
+                << error.candidate << ",\"games\":[";
+            for (size_t t = 0; t < train.size(); ++t) {
+                if (t) out << ',';
+                json_game(out, train[t], error.games[t]);
+            }
+            out << "]}\n";
+            out.close();
+            if (!out) std::cerr << "transfer: cannot write " << out_path << '\n';
+        }
+        return 1;
+    }
     Vec start;
     start_vector(start.data());
     std::vector<Vec> pair{start, log.best};
@@ -1311,15 +1344,36 @@ static void run_transfer(const std::string& method, const std::string& coords, c
     std::cout << std::setprecision(6);
     std::cout << "transfer method " << method << " coords " << coords << " budget " << log.candidates << " train_tasks " << train.size()
               << " test_tasks " << test.size() << " wall_s " << wall << "\n";
-    std::cout << "train start " << mean_fit(tr[0]) << " best " << mean_fit(tr[1]) << "\n";
-    if (!test.empty()) std::cout << "test start " << mean_fit(te[0]) << " best " << mean_fit(te[1]) << "\n";
-    for (size_t t = 0; t < test.size(); ++t)
-        std::cout << "test_task " << test[t].map << "@" << test[t].seed << " " << map_class(test[t].map) << " start " << te[0][t].fitness
-                  << " best " << te[1][t].fitness << " wonder " << te[0][t].wonder << " -> " << te[1][t].wonder << "\n";
-    if (out_path.empty()) return;
+    bool failed = false;
+    for (const auto* batch : {&tr, &te, &ce})
+        for (const auto& row : *batch) failed |= has_failed_matches(row);
+    const auto print_fitness = [](const std::vector<GameOut>& games) {
+        if (has_failed_matches(games)) std::cout << "unavailable";
+        else std::cout << mean_fit(games);
+    };
+    std::cout << "train start ";
+    print_fitness(tr[0]);
+    std::cout << " best ";
+    print_fitness(tr[1]);
+    std::cout << '\n';
+    if (!test.empty()) {
+        std::cout << "test start ";
+        print_fitness(te[0]);
+        std::cout << " best ";
+        print_fitness(te[1]);
+        std::cout << '\n';
+    }
+    for (size_t t = 0; t < test.size(); ++t) {
+        std::cout << "test_task " << test[t].map << "@" << test[t].seed << " " << map_class(test[t].map);
+        if (te[0][t].failed || te[1][t].failed) std::cout << " failed\n";
+        else std::cout << " start " << te[0][t].fitness << " best " << te[1][t].fitness
+                       << " wonder " << te[0][t].wonder << " -> " << te[1][t].wonder << '\n';
+    }
+    if (out_path.empty()) return failed ? 1 : 0;
     std::ofstream o(out_path);
     o << std::setprecision(10);
-    o << "{\"engine\":\"aoe2_cpp\",\"method\":\"" << method << "\",\"coords\":\"" << coords << "\",\"horizon\":" << horizon
+    o << "{\"engine\":\"aoe2_cpp\",\"status\":\"" << (failed ? "failed" : "played")
+      << "\",\"method\":\"" << method << "\",\"coords\":\"" << coords << "\",\"horizon\":" << horizon
       << ",\"budget_candidates\":" << log.candidates << ",\"rng\":" << rng_seed << ",\"wall_s\":" << wall << ",\"curve\":[";
     for (size_t i = 0; i < log.curve.size(); ++i) o << (i ? "," : "") << log.curve[i];
     o << "],\"best_vector\":[";
@@ -1339,6 +1393,8 @@ static void run_transfer(const std::string& method, const std::string& coords, c
     o << "]},\"agg\":\"" << g_agg << "\",\"train_tasks\":[";
     for (size_t t = 0; t < train.size(); ++t) o << (t ? "," : "") << "\"" << train[t].map << "@" << train[t].seed << ":" << train[t].civ << "\"";
     o << "]}\n";
+    o.close();
+    return failed || !o ? 1 : 0;
 }
 
 
@@ -2175,9 +2231,8 @@ int main(int argc, char** argv) {
         assign_civs(train, cm, split_seed);
         assign_civs(test, cm, split_seed + 1000);
         if (cmd == "transfer") {
-            run_transfer(search_method == "all" ? "hill" : search_method, coords, train, test, horizon, budget,
-                         static_cast<unsigned>(rng_seed ? rng_seed : 7100), events_path);
-            return 0;
+            return run_transfer(search_method == "all" ? "hill" : search_method, coords, train, test, horizon,
+                                budget, static_cast<unsigned>(rng_seed ? rng_seed : 7100), events_path);
         }
         // playtasks: play one vector (start vector, or --vector FILE with 101 numbers) on train+test tasks.
         Vec x;
@@ -2198,9 +2253,15 @@ int main(int argc, char** argv) {
         std::ofstream f;
         if (!events_path.empty()) { f.open(events_path); o = &f; }
         *o << std::setprecision(10) << "{\"engine\":\"aoe2_cpp\",\"civ\":\"" << civ << "\",\"horizon\":" << horizon << ",\"games\":[";
-        for (size_t t = 0; t < all.size(); ++t) { if (t) *o << ","; json_game(*o, all[t], res[0][t]); }
+        bool failed = false;
+        for (size_t t = 0; t < all.size(); ++t) {
+            if (t) *o << ',';
+            failed |= !json_game(*o, all[t], res[0][t]);
+        }
         *o << "]}\n";
-        return 0;
+        if (f.is_open()) f.close();
+        else if (o == &std::cout) o->flush();
+        return failed || !*o ? 1 : 0;
     }
     if (cmd == "prior") {
         MacroEnv env(seed, seconds, tick, legacy != 0, MECH, map_name, players);
