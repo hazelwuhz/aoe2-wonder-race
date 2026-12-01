@@ -196,3 +196,14 @@ map and does not sample hidden maps or opponent strategies. If the simulator's
 next state is effectively deterministic for a decision, increasing K can repeat
 the same outcome. Branching grows rapidly with the number of legal actions,
 K, and D, so measure the decision cost before a full run.
+
+## Prioritized replay Q-learning
+
+`aoe2sim rl --method prioritized_replay_q --map MAP --seed SEED --civ CIV
+--seconds S` runs the Chapter 17 online learner. After its 32-transition
+buffer fills, it performs eight replay updates. Transitions are sampled in
+proportion to `(|TD error| + 1e-6)^0.6`, with normalized importance weights
+using exponent 0.4. The existing linear gradient norm cap remains in effect.
+Replay uses the legal actions stored for the successor state and does not
+bootstrap terminal transitions. The output records the replay settings and
+number of updates. The model is initialized anew for each invocation.
