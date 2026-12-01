@@ -32,6 +32,14 @@ def read_vector(path, space):
     return vector
 
 
+def add_distinct_opponent(opponents, vector):
+    """Keep each exactly equal parameter vector once, with equal pool weight."""
+    if any(np.array_equal(existing, vector) for existing in opponents):
+        return False
+    opponents.append(vector.copy())
+    return True
+
+
 def score_candidates(binary, candidates, opponents, tasks, horizon, wall_limit, seed, round_number, output):
     games = []
     scores = np.zeros(len(candidates))
@@ -114,13 +122,19 @@ def main():
     if not tasks or not isinstance(tasks, list):
         p.error("tasks must be a nonempty JSON array")
     start = read_vector(args.start_vector, space)
-    opponents = [read_vector(path, space) for path in args.opponent_vector]
+    initial_opponents = [read_vector(path, space) for path in args.opponent_vector]
+    opponents = []
+    for opponent in initial_opponents:
+        add_distinct_opponent(opponents, opponent)
     out = Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=False)
     config = vars(args) | {"engine_sha256": hashlib.sha256(Path(args.binary).read_bytes()).hexdigest(),
                            "policy_bounds": space.data,
                            "tasks": tasks, "start_vector_values": start.tolist(),
-                           "opponent_vector_values": [v.tolist() for v in opponents]}
+                           "opponent_vector_values": [v.tolist() for v in initial_opponents],
+                           "opponent_weighting": "equal_per_distinct_exact_vector",
+                           "initial_distinct_opponents": len(opponents),
+                           "initial_duplicates_skipped": len(initial_opponents) - len(opponents)}
     (out / "config.json").write_text(json.dumps(config, indent=2) + "\n")
     rng = np.random.default_rng(args.seed)
     incumbent = start.copy()
@@ -139,11 +153,13 @@ def main():
             tied = np.flatnonzero(scores == best)
             chosen = 0 if 0 in tied else int(rng.choice(tied))
             incumbent = samples[chosen].copy()
-            opponents.append(incumbent.copy())
+            opponents_before = len(opponents)
+            added = add_distinct_opponent(opponents, incumbent)
             summary.append({"round": round_index + 1, "scores": scores.tolist(),
                             "ties": tied.tolist(), "selected": chosen,
                             "tie_rule": "keep_incumbent_else_seeded_random",
-                            "opponents": len(opponents) - 1, "wall_s": wall, "cpu_s": cpu,
+                            "opponents": opponents_before, "opponent_added": added,
+                            "opponents_after": len(opponents), "wall_s": wall, "cpu_s": cpu,
                             "policy": incumbent.tolist()})
             (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     np.savetxt(out / "final.vec", incumbent.reshape(1, -1), fmt="%.17g")
