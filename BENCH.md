@@ -284,3 +284,10 @@ This boundary treatment is a design choice. Integer and category parameters
 are converted by the simulator. The textbook's section 10.6 presents
 isotropic evolution strategies, so identify CMA-ES as an additional method.
 The benchmark must still measure runtime and account for the matrix overhead.
+
+Pass `--method isotropic_es` to run fixed-scale isotropic Evolution
+Strategies on the same training and evaluation interface. This uses an even
+population of antithetic Gaussian perturbations, logarithmic rank weights and
+a configurable `--learning-rate`. Its `--sigma` stays fixed. The output
+records both settings. CMA-ES and isotropic ES use different random sampling
+rules, so use independent repetitions as well as matching tasks and budgets.
