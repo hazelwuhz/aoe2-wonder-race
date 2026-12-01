@@ -218,3 +218,10 @@ and use their stored reward, successor, legal actions, and terminal status.
 The output counts simulated updates and stored state-action pairs. The model
 is reset for each invocation. This is a tabular last-observation model, so its
 ability to represent stochastic or partially observed transitions is limited.
+
+The multi-match `rl_train` runner stops with a nonzero exit if any worker
+throws, reports the phase and task, and does not write a new result file for
+the interrupted run. All workers in the batch are joined first, and no partial
+batch is passed to the learner. If the chosen output path already contains a
+file from a previous run, that old file is not deleted: use a fresh output path
+and check the exit status before consuming results.
