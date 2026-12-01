@@ -70,3 +70,8 @@ add_executable(aoe2selftest EXCLUDE_FROM_ALL src/selftest.cpp)
 target_link_libraries(aoe2selftest PRIVATE aoe2live)
 target_include_directories(aoe2selftest PRIVATE src)
 target_compile_options(aoe2selftest PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function)
+
+add_executable(editor_belief_test EXCLUDE_FROM_ALL tests/editor_belief_test.cpp)
+target_link_libraries(editor_belief_test PRIVATE aoe2live)
+target_include_directories(editor_belief_test PRIVATE src)
+target_compile_options(editor_belief_test PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function)
