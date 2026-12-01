@@ -75,3 +75,8 @@ add_executable(editor_belief_test EXCLUDE_FROM_ALL tests/editor_belief_test.cpp)
 target_link_libraries(editor_belief_test PRIVATE aoe2live)
 target_include_directories(editor_belief_test PRIVATE src)
 target_compile_options(editor_belief_test PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function)
+
+add_executable(editor_belief_probe EXCLUDE_FROM_ALL tools/editor_belief_probe.cpp)
+target_link_libraries(editor_belief_probe PRIVATE aoe2live)
+target_include_directories(editor_belief_probe PRIVATE src)
+target_compile_options(editor_belief_probe PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function)

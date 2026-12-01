@@ -149,3 +149,11 @@ The test uses saved Arabia #0 and Mediterranean #0. It checks revealed
 terrain and resource filtering, invariance to changes in hidden terrain and
 resources, an unsupported observation, and rejection of a non-editor key. It
 does not measure gameplay performance or posterior accuracy.
+
+`editor_belief_probe` measures exact-match support on four saved map families.
+It observes editor seed 0 and compares only editor seeds 3–9 of the same
+family, leaving seeds 1 and 2 unused. It records the number of explored tiles,
+known static resources, and remaining candidates after 20, 60 and 200 game
+seconds. This is a diagnostic of the candidate set, not a test of scouting
+value or solver performance. Its fixed prior is selected without the observed
+map seed; it does not solve the empty-support problem.
