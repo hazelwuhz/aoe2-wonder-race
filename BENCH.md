@@ -59,6 +59,19 @@ Hill's best villager count was 7 on both sides. Cross-entropy's best was 7. Acto
 
 A fishing ship or trade cart can be queued once a dock or market exists; the C++ ship is not sent to fish, and boarding a transport is not simulated. `ferry_passengers` is 0, so boarding is illegal on both sides. Seed 7000 has no dock site, so the prior never orders a dock or a ship. These 120 s games stay in the Dark Age.
 
+## Linear SARSA trace comparison
+
+Run `aoe2sim rl_train --algo sarsa_lin` with the same task file, training
+settings and reward in both conditions. Use `--sarsa-lambda 0` for one-step
+SARSA and `--sarsa-lambda 0.8` for accumulating eligibility traces. `--gamma`
+sets the discount in both the SARSA target and the trace decay. It defaults
+to `1` for this method. Evaluation uses the greedy policy with frozen weights.
+The JSON records the discount, trace setting and checkpoint weights.
+
+Earlier `sarsa_lin` benchmarks only decayed the currently selected action's
+trace. Report those scores with their engine revision and rerun this method
+before interpreting them as results for standard SARSA(λ).
+
 ## Search times, measured 2026-10-29
 
 Each number is the minimum of the three wall-clock runs above. 58 actions. Same draws, same 120 s MCTS event hash.
