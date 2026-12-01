@@ -158,3 +158,17 @@ It repeats that search at the next decision. Use the same tasks and
 `--macro-vector` as `rollout_one` for a paired comparison. Both methods
 use copied simulator states with full map information, and their costs depend
 on the number of legal actions.
+
+## Three-action open-loop search
+
+`aoe2sim macroeval --method open_loop_three` enumerates fixed sequences of
+three macro actions from the actions legal at the initial decision. It scores
+the end state with the Chapter 9 heuristic, chooses the first action, and
+replans at the next real decision. Subsequent actions in a simulated sequence
+may no longer be legal. The engine handles them through its ordinary action
+application rules. The copied simulation contains the full map.
+
+The number of sequences grows cubically with the initial action count. In a
+60-game-second generated-map smoke run, the search took 52.36 wall seconds
+for three decisions while the checklist took 0.035 seconds. This single run
+only measures wiring and local cost.
