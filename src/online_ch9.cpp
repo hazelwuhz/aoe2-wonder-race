@@ -488,6 +488,9 @@ static double time_leaf_value(const MacroEnv& env) {
     return -std::clamp(prediction, env.sim.time, env.horizon);
 }
 
+double completion_leaf_estimate(const MacroEnv& env) { return completion_leaf_value(env); }
+double time_leaf_estimate(const MacroEnv& env) { return time_leaf_value(env); }
+
 ActionScore scored_time_rollout(MacroEnv& env, int depth) {
     ActionScore best;
     const auto legal = env.legal_indices();

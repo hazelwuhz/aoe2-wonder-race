@@ -19,6 +19,8 @@ class FrozenLeafEvaluationTests(unittest.TestCase):
         self.assertEqual(result["time_mae_completed_matches"], 1)
         self.assertEqual(result["time_mae_seconds"], 100)
         self.assertAlmostEqual(result["brier"], 0.065)
+        self.assertAlmostEqual(result["always_predict_zero_brier"], 0.5)
+        self.assertAlmostEqual(result["mean_predicted_probability"], 0.55)
         self.assertEqual(result["auc"], 1.0)
 
     def test_auc_is_undefined_for_one_outcome_class(self):

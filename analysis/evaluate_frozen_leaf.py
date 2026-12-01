@@ -19,7 +19,10 @@ def summarize(records):
     return {
         "matches": len(records),
         "completed": sum(labels),
+        "completion_rate": float(np.mean(labels)) if records else None,
+        "mean_predicted_probability": float(np.mean(probs)) if records else None,
         "brier": float(brier_score_loss(labels, probs)) if records else None,
+        "always_predict_zero_brier": float(np.mean(labels)) if records else None,
         "auc": float(roc_auc_score(labels, probs)) if len(set(labels)) == 2 else None,
         "time_mae_seconds": float(mean_absolute_error(
             [r["actual_wonder_seconds"] for r in completed],

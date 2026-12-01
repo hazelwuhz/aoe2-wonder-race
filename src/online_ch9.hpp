@@ -32,6 +32,8 @@ ActionScore scored_rollout_lookahead(MacroEnv& env, int depth);
 void load_completion_leaf(const std::string& path, double expected_deadline);
 void load_time_leaf(const std::string& path, double expected_deadline);
 std::array<double, 15> completion_leaf_features(const MacroEnv& env);
+double completion_leaf_estimate(const MacroEnv& env);
+double time_leaf_estimate(const MacroEnv& env);
 ActionScore scored_completion_rollout(MacroEnv& env, int depth);
 ActionScore scored_time_rollout(MacroEnv& env, int depth);
 

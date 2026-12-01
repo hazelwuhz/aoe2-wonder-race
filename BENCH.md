@@ -168,6 +168,23 @@ are limited to completed matches and use the same time clipping as the C++
 rollout. The input must have explicit successful match status and full horizon.
 This evaluation does not itself show that a model improves action selection.
 
+`leaf_action_probe` makes a focused decision check on one saved editor map.
+It follows the scripted policy to the requested game time, scores every legal
+action after one scripted continuation step with the probability model, the
+time model and the existing hand-written heuristic, and verifies those choices
+against the actual rollout functions. It then continues the distinct choices
+from the same starting state with the scripted policy until the Wonder or the
+deadline. If all methods pick the same action it also tries the next-highest
+probability action. Output includes every action's scores, the selected
+actions, age times, resources, villagers and computer time. The simulation
+uses copies of the complete world, so this is a full-information development
+check, not a fog-safe POMDP test or a broad performance comparison.
+
+```bash
+cmake --build build --target leaf_action_probe
+./build/leaf_action_probe 'arabia#1' probability.json time.json 600 7200 > probe.json
+```
+
 ```bash
 python3 analysis/fit_leaf_classifier.py --input matches.jsonl \
   --provenance run.json --map-cache named_map_cache_real.json \
