@@ -117,6 +117,22 @@ the run ended. Winner `-1` means no Wonder finished and winner `0` means a
 same-tick draw. Both seats use the supplied frozen vectors. Repeat across the
 same seeds in both seat assignments to account for seat effects.
 
+## One-action checklist rollout
+
+Run the checklist, one-action rollout, and MCTS on the same matches with
+`aoe2sim macroeval --method prior,rollout_one,mcts --tasks MAP@SEED:CIV,...
+--seconds S --sims N --out FILE.json`. Supply `--macro-vector FILE` to use one
+frozen economic policy for all three methods. The results include per-match
+wall time, decisions and departures from the checklist.
+
+`rollout_one` simulates each legal first action for one 20-second decision
+interval, follows the checklist for one further interval when time remains,
+and ranks the resulting states by the existing Chapter 9 hand-written score.
+It re-evaluates after every real decision. MCTS backs up the engine's macro
+return, so the comparison varies both search and scoring. Treat this as a
+solo benchmark on known maps. The copied simulator state contains the full
+map even when the in-match checklist respects visibility.
+
 ## Incremental Wonder rollout cost
 
 Build the optional `rollout_probe` target to compare a readiness score, short
