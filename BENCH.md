@@ -311,3 +311,23 @@ The output contains training cross-entropy and action agreement before each
 batch update, a softmax checkpoint, and normal per-match evaluation records.
 The demonstrator is the scripted macro policy. The method does not query an
 expert at states visited by the learner, which is a separate DAgger experiment.
+
+## Dataset aggregation
+
+`aoe2sim rl_train --algo dagger` uses the same supervised model and CLI as
+behavioral cloning. The first batch collects expert demonstrations. Later
+batches play the current stochastic learner and label every visited state with
+the scripted policy's legal action. Each update fits all accumulated labels.
+The training curve records whether the latest states came from the expert or
+learner and the current total number of labels. Evaluation freezes the learner
+and uses greedy actions with zero scripted-action bonus.
+The training curve also records `expert_action_counts` for the accumulated
+dataset, indexed by the same action IDs used in evaluation. This makes it
+possible to spot a dominant no-op label before interpreting agreement.
+
+The multi-match `rl_train` runner stops with a nonzero exit if any worker
+throws, reports the phase and task, and does not write a new result file for
+the interrupted run. All workers in the batch are joined first, and no partial
+batch is passed to the learner. If the chosen output path already contains a
+file from a previous run, that old file is not deleted: use a fresh output path
+and check the exit status before consuming results.
