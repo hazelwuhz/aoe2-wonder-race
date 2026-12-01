@@ -133,6 +133,33 @@ return, so the comparison varies both search and scoring. Treat this as a
 solo benchmark on known maps. The copied simulator state contains the full
 map even when the in-match checklist respects visibility.
 
+## Paired CEM and Evolution Strategies comparison
+
+Use `aoe2sim transfer --method cem` and `aoe2sim transfer --method es` with
+the same `--init`, `--train`, `--test`, `--seconds`, `--step`, `--budget`,
+`--threads`, and `--rng`. Use a separate `--out` file for each. The `#seed`
+in an imported map name chooses the saved editor map. The `@seed` that follows
+it sets the simulator's random seed. Use a budget that is a multiple of eight
+candidate vectors. Each candidate plays every training match. The starting
+vector is screened and replayed separately from that budget.
+
+Both methods begin with the same independent Gaussian per active coordinate
+in the unit box, with standard deviation `2 × --step` and the same first eight
+perturbations. They select the best evaluated vector on training matches and
+then replay it on the test matches. The CEM update refits its Gaussian to the
+top two candidates. The ES update uses logarithmic rank weights from Equation
+10.13 in *Algorithms for Decision Making*, averaging ranks on ties. It takes
+a natural-gradient step for the mean (rate 0.2) and each coordinate's log
+standard deviation (rate 0.1 with a Gaussian Fisher factor of 1/2). The
+separate learned scales make this a diagonal Gaussian strategy. The existing
+`reinforce` option uses standardized absolute fitness as the update weight.
+
+The CLI reports candidate counts, the incumbent fitness at each generation,
+the selected vector, both policies' results on each map, and wall time for
+the invocation. Record the command alongside the JSON to retain the search
+step and the identity of the starting vector. The older solo tournament had
+its own CEM runner, so pair ES with the CEM result from this same entry point.
+
 ## Incremental Wonder rollout cost
 
 Build the optional `rollout_probe` target to compare a readiness score, short

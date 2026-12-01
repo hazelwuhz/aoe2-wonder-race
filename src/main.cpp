@@ -16,6 +16,7 @@
 #include <stdexcept>
 #include <iomanip>
 #include <iostream>
+#include <numeric>
 #include <string>
 #include <unordered_set>
 #include <atomic>
@@ -171,7 +172,7 @@ static void usage() {
     std::cerr << "         score the start sheet once on --map. They do not run the search iterations\n";
     std::cerr << "       ac --episodes N plays that many games (default 4)\n";
     std::cerr << "       mapcheck --map name prints the named-map fingerprint\n";
-    std::cerr << "       transfer --method random|hill|cem|spsa|reinforce --split A|B|all [--train m@s,..] [--test m@s,..]\n";
+    std::cerr << "       transfer --method random|hill|cem|spsa|reinforce|es --split A|B|all [--train m@s,..] [--test m@s,..]\n";
     std::cerr << "                --coords all|micro|macro --budget N --threads T --out FILE.json  (fit on train, play test)\n";
     std::cerr << "       playtasks --split A|B|all [--vector FILE] [--civ NAME] --out FILE.json  (one vector on tasks)\n";
     std::cerr << "       macroeval --method prior,rollout_one,forward_two,open_loop_three,branch_bound_two,sampled_successors,mcts,ac,acmcts [--tasks MAP@SEED:CIV,...] [--seconds S] --out FILE.json\n";
@@ -1101,6 +1102,34 @@ static void consider(SearchLog& log, const std::vector<Vec>& cands, const std::v
     log.curve.push_back(log.best_fit);
 }
 
+// Logarithmic rank utilities from Algorithms for Decision Making, Eq. (10.13).
+// Give tied candidates the same average utility to avoid a gradient from input order.
+static std::vector<double> es_rank_weights(const std::vector<double>& fitness) {
+    const size_t population = fitness.size();
+    std::vector<size_t> order(population);
+    std::iota(order.begin(), order.end(), 0);
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) { return fitness[a] > fitness[b]; });
+    const double cutoff = std::log(population / 2.0 + 1.0);
+    std::vector<double> by_rank(population), weights(population);
+    for (size_t i = 0; i < population; ++i) by_rank[i] = std::max(0.0, cutoff - std::log(i + 1.0));
+    const double total = std::accumulate(by_rank.begin(), by_rank.end(), 0.0);
+    for (size_t i = 0; i < population;) {
+        size_t end = i + 1;
+        while (end < population && fitness[order[end]] == fitness[order[i]]) ++end;
+        const double sum = std::accumulate(by_rank.begin() + i, by_rank.begin() + end, 0.0);
+        const double weight = sum / (total * (end - i)) - 1.0 / population;
+        for (; i < end; ++i) weights[order[i]] = weight;
+    }
+    return weights;
+}
+
+static Vec search_start_vector() {
+    Vec start;
+    start_vector(start.data());
+    if (!g_init_path.empty() && !read_vector_file(g_init_path, start.data())) throw std::runtime_error("cannot read " + g_init_path);
+    return start;
+}
+
 // Methods (budget = number of candidate vectors; each is played on every train task):
 //   random     uniform samples in the box
 //   hill       (1+8) evolution: 8 Gaussian moves around the incumbent, keep the best
@@ -1109,12 +1138,13 @@ static void consider(SearchLog& log, const std::vector<Vec>& cands, const std::v
 //   reinforce  Gaussian search distribution over parameters, REINFORCE (score-function)
 //              gradient on its mean and log-sd with a mean baseline; this is the
 //              policy-gradient method in parameter space (PGPE/NES family)
+//   es         rank-shaped diagonal Gaussian evolution strategies with separate
+//              learned scales per coordinate, starting from CEM's distribution
 static SearchLog run_multimap(const std::string& method, const std::vector<int>& active, const std::vector<Task>& train,
-                              double horizon, int budget, unsigned rng_seed) {
+                              double horizon, int budget, unsigned rng_seed, const Vec& start) {
+    if (method == "es" && (!std::isfinite(2.0 * g_step) || g_step <= 0.0))
+        throw std::runtime_error("es requires a finite positive --step");
     SearchLog log;
-    Vec start;
-    start_vector(start.data());
-    if (!g_init_path.empty() && !read_vector_file(g_init_path, start.data())) throw std::runtime_error("cannot read " + g_init_path);
     {
         std::vector<Vec> c{start};
         consider(log, c, eval_batch(c, train, horizon));
@@ -1211,42 +1241,55 @@ static SearchLog run_multimap(const std::string& method, const std::vector<int>&
                 th[k] = std::min(1.0, std::max(0.0, th[k] + a_k * g));
             }
         }
-    } else if (method == "reinforce") {
-        std::vector<double> mu = u0, logsd(n, std::log(1.25 * g_step));
+    } else if (method == "reinforce" || method == "es") {
+        const bool rank_shaped = method == "es";
+        const double initial_sd = (rank_shaped ? 2.0 : 1.25) * g_step;
+        std::vector<double> mu = u0, logsd(n, std::log(initial_sd));
         const double lr_mu = 0.2, lr_sd = 0.1;
         while (log.candidates < budget) {
+            std::vector<double> sd(n);
+            for (int k = 0; k < n; ++k)
+                sd[k] = rank_shaped && log.candidates == 0 ? initial_sd : std::exp(logsd[k]);
             std::vector<std::vector<double>> eps;
             std::vector<Vec> cands;
             for (int c = 0; c < B; ++c) {
                 std::vector<double> e(n), u(n);
                 for (int k = 0; k < n; ++k) {
                     e[k] = rng.gauss(0.0, 1.0);
-                    u[k] = mu[k] + std::exp(logsd[k]) * e[k];
+                    u[k] = mu[k] + sd[k] * e[k];
                 }
                 eps.push_back(e);
                 cands.push_back(make(u));
             }
             std::vector<double> fits;
             consider(log, cands, eval_batch(cands, train, horizon), &fits);
-            double mean = 0, var = 0;
-            for (double f : fits) mean += f;
-            mean /= B;
-            for (double f : fits) var += (f - mean) * (f - mean);
-            double sdv = std::sqrt(var / B);
-            if (sdv < 1e-12) continue;
+            std::vector<double> weights;
+            if (rank_shaped) {
+                weights = es_rank_weights(fits);
+            } else {
+                double mean = 0, var = 0;
+                for (double f : fits) mean += f;
+                mean /= B;
+                for (double f : fits) var += (f - mean) * (f - mean);
+                double sdv = std::sqrt(var / B);
+                if (sdv < 1e-12) continue;
+                for (double f : fits) weights.push_back((f - mean) / sdv);
+            }
             for (int k = 0; k < n; ++k) {
                 double gm = 0, gs = 0;
                 for (int c = 0; c < B; ++c) {
-                    double adv = (fits[c] - mean) / sdv;
-                    gm += adv * eps[c][k];                      // d log N / d mu, times sd
-                    gs += adv * (eps[c][k] * eps[c][k] - 1.0);  // d log N / d log sd
+                    gm += weights[c] * eps[c][k];
+                    gs += weights[c] * (eps[c][k] * eps[c][k] - 1.0);
                 }
-                mu[k] = std::min(1.0, std::max(0.0, mu[k] + lr_mu * std::exp(logsd[k]) * gm / B));
-                logsd[k] = std::min(std::log(0.5), std::max(std::log(0.01), logsd[k] + lr_sd * gs / B));
+                // Gaussian natural-gradient terms in mean and log standard deviation.
+                const double divisor = rank_shaped ? 1.0 : B;
+                const double scale_step = rank_shaped ? lr_sd / 2.0 : lr_sd;
+                mu[k] = std::clamp(mu[k] + lr_mu * std::exp(logsd[k]) * gm / divisor, 0.0, 1.0);
+                logsd[k] = std::clamp(logsd[k] + scale_step * gs / divisor, std::log(0.01), std::log(0.5));
             }
         }
     } else {
-        throw std::runtime_error("method must be random, hill, cem, spsa or reinforce");
+        throw std::runtime_error("method must be random, hill, cem, spsa, reinforce or es");
     }
     return log;
 }
@@ -1300,9 +1343,10 @@ static int run_transfer(const std::string& method, const std::string& coords, co
                          const std::vector<Task>& test, double horizon, int budget, unsigned rng_seed, const std::string& out_path) {
     auto t0 = std::chrono::steady_clock::now();
     std::vector<int> active = coord_set(coords);
+    Vec start = search_start_vector();
     SearchLog log;
     try {
-        log = run_multimap(method, active, train, horizon, budget, rng_seed);
+        log = run_multimap(method, active, train, horizon, budget, rng_seed, start);
     } catch (const TrainingMatchFailure& error) {
         std::cerr << "transfer: " << error.what() << '\n';
         if (!out_path.empty()) {
@@ -1320,8 +1364,6 @@ static int run_transfer(const std::string& method, const std::string& coords, co
         }
         return 1;
     }
-    Vec start;
-    start_vector(start.data());
     std::vector<Vec> pair{start, log.best};
     auto tr = eval_batch(pair, train, horizon);
     std::vector<std::vector<GameOut>> te(2);
