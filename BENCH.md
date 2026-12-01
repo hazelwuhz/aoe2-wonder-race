@@ -252,3 +252,35 @@ the interrupted run. All workers in the batch are joined first, and no partial
 batch is passed to the learner. If the chosen output path already contains a
 file from a previous run, that old file is not deleted: use a fresh output path
 and check the exit status before consuming results.
+
+## Full-covariance CMA-ES policy search
+
+`analysis/cma_es.py` runs full-covariance CMA-ES and delegates every match
+to `aoe2sim evalvecs`. Install NumPy, build the C++ simulator, and supply a
+JSON file with nonempty `train` and `test` arrays containing `map`, `seed`,
+and `civ`. An editor seed belongs in the map name, for example `arabia#0`.
+The separate `seed` field controls simulator randomness.
+
+```bash
+AOE_REAL_MAP_CACHE=/path/to/editor-maps.json \
+  python3 analysis/cma_es.py --binary /path/to/aoe2sim --split /path/to/split.json \
+    --start-vector /path/to/start.vec --out /path/to/cma.json \
+    --population 8 --generations 10 --sigma 0.16 --seconds 3600 \
+    --eval-seconds 7200 --threads 2 --seed 5
+```
+
+All candidates play every training task. The initial vector also plays those
+tasks, and the best observed vector is chosen solely by mean training fitness.
+After training, both the initial and selected vectors play the test tasks.
+The JSON records all candidates, per-match outputs, actual child process CPU
+time, elapsed time, and the binary hash. A failed or missing match aborts the
+run. Test outcomes do not alter selection.
+
+The method uses a full covariance matrix, rank-one and rank-mu adaptation,
+and cumulative step-size adaptation as in Hansen's CMA-ES tutorial
+(https://arxiv.org/abs/1604.00772). Proposals are clipped to the search
+box before C++ evaluation and the unrounded proposal drives adaptation.
+This boundary treatment is a design choice. Integer and category parameters
+are converted by the simulator. The textbook's section 10.6 presents
+isotropic evolution strategies, so identify CMA-ES as an additional method.
+The benchmark must still measure runtime and account for the matrix overhead.
