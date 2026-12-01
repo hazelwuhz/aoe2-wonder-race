@@ -291,3 +291,23 @@ population of antithetic Gaussian perturbations, logarithmic rank weights and
 a configurable `--learning-rate`. Its `--sigma` stays fixed. The output
 records both settings. CMA-ES and isotropic ES use different random sampling
 rules, so use independent repetitions as well as matching tasks and budgets.
+
+## Behavioral cloning of the scripted policy
+
+`aoe2sim rl_train --algo behavioral_cloning` collects decisions from the
+scripted macro policy on the training maps. It fits a linear softmax policy to
+predict those decisions, using only the actions legal in each recorded state.
+The learned policy has zero scripted-action bonus and is evaluated greedily on
+the requested test maps. This is a supervised imitation baseline for DAgger.
+
+For example, with a task JSON containing `train` and `test` arrays, run
+
+```bash
+aoe2sim rl_train --algo behavioral_cloning --tasks tasks.json --test-key test \
+  --episodes 16 --workers 2 --lr 0.03 --horizon 3600 --trace-inputs --out cloning.json
+```
+
+The output contains training cross-entropy and action agreement before each
+batch update, a softmax checkpoint, and normal per-match evaluation records.
+The demonstrator is the scripted macro policy. The method does not query an
+expert at states visited by the learner, which is a separate DAgger experiment.
