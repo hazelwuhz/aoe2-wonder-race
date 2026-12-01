@@ -128,4 +128,10 @@ jq -e '[.algos.prior.games[0], .algos.mcts.games[0]] |
     all(.[]; .status == "played" and .decisions == 3 and .disagree == 0)' \
     "$TMP/decision-counts.json" >/dev/null
 
+# Forward search is a separate benchmark method and emits the usual match records.
+"$AOE2SIM" macroeval --method prior,forward_two --tasks 'gen@7000:aztecs' \
+    --seconds 20 --threads 1 --out "$TMP/forward-two.json"
+jq -e '[.algos.prior.games[0], .algos.forward_two.games[0]] |
+    all(.[]; .status == "played" and .decisions == 1)' "$TMP/forward-two.json" >/dev/null
+
 echo "test_cli_and_parity: all checks (#2, #4, #5, #14) passed"

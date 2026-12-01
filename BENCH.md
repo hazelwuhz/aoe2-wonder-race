@@ -148,3 +148,13 @@ from an independent copy of the snapshot. The CSV records completion,
 Wonder readiness, and wall-clock microseconds including the copy and score.
 Lookahead `4800` runs to the absolute game deadline at 4800 seconds. Sum
 candidate times when comparing the cost of a full decision.
+
+## Two-decision forward search
+
+`aoe2sim macroeval --method forward_two` enumerates each legal macro action
+and each legal next action. It scores the resulting state with the existing
+Chapter 9 heuristic and chooses the first action in the highest-scoring pair.
+It repeats that search at the next decision. Use the same tasks and
+`--macro-vector` as `rollout_one` for a paired comparison. Both methods
+use copied simulator states with full map information, and their costs depend
+on the number of legal actions.
