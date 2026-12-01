@@ -179,6 +179,9 @@ probability action. Output includes every action's scores, the selected
 actions, age times, resources, villagers and computer time. The simulation
 uses copies of the complete world, so this is a full-information development
 check, not a fog-safe POMDP test or a broad performance comparison.
+The optional `--scores-only` flag skips full continuations. It can identify
+positions where the scores recommend different actions before selecting
+positions for a continuation check.
 
 ```bash
 cmake --build build --target leaf_action_probe

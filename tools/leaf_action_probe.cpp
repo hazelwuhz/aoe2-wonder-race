@@ -19,11 +19,12 @@ struct Choice {
 };
 
 int main(int argc, char** argv) {
-    if (argc != 6) {
-        std::cerr << "usage: leaf_action_probe EDITOR_MAP CLASSIFIER TIME_MODEL DECISION_SECONDS HORIZON_SECONDS\n";
+    if (argc != 6 && !(argc == 7 && std::string(argv[6]) == "--scores-only")) {
+        std::cerr << "usage: leaf_action_probe EDITOR_MAP CLASSIFIER TIME_MODEL DECISION_SECONDS HORIZON_SECONDS [--scores-only]\n";
         return 2;
     }
     try {
+        const bool scores_only = argc == 7;
         const std::string map = argv[1];
         const double decision_time = std::stod(argv[4]), horizon = std::stod(argv[5]);
         if (map.find('#') == std::string::npos || !named_map_key(map) ||
@@ -92,7 +93,7 @@ int main(int argc, char** argv) {
         }
         struct Outcome { int action; double end, wonder, wall; std::string age, status; int villagers; double resources[4], milestones[3]; };
         std::vector<Outcome> outcomes;
-        for (int action : selected) {
+        for (int action : scores_only ? std::vector<int>{} : selected) {
             const auto start = std::chrono::steady_clock::now();
             MacroEnv copy = root;
             copy.step(action);
@@ -119,6 +120,7 @@ int main(int argc, char** argv) {
                   << ",\"civilization\":\"aztecs\",\"simulator_seed\":7000,\"deadline\":" << horizon
                   << ",\"decision_time\":" << root.sim.time << ",\"continuation\":\"scripted prior\""
                   << ",\"information\":\"full copied simulator world\",\"planner_agreement_checked\":true"
+                  << ",\"scores_only\":" << (scores_only ? "true" : "false")
                   << ",\"scoring_wall_seconds\":" << score_wall
                   << ",\"decision_age\":" << std::quoted(root.sim.players[1].age) << ",\"decision_stock\":[";
         for (int i = 0; i < 4; ++i) std::cout << (i ? "," : "") << root.sim.players[1].stock[i];
