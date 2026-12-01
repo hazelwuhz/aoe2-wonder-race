@@ -207,3 +207,14 @@ using exponent 0.4. The existing linear gradient norm cap remains in effect.
 Replay uses the legal actions stored for the successor state and does not
 bootstrap terminal transitions. The output records the replay settings and
 number of updates. The model is initialized anew for each invocation.
+
+## Dyna-Q
+
+`aoe2sim rl --method dyna_q --map MAP --seed SEED --civ CIV --seconds S`
+runs tabular Q-learning on the Chapter 17 binned macro state. Each real
+transition updates Q and replaces the stored latest transition for that
+state-action pair. Five additional updates sample observed pairs uniformly
+and use their stored reward, successor, legal actions, and terminal status.
+The output counts simulated updates and stored state-action pairs. The model
+is reset for each invocation. This is a tabular last-observation model, so its
+ability to represent stochastic or partially observed transitions is limited.

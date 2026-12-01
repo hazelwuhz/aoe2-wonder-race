@@ -141,6 +141,10 @@ struct Model {
     };
     std::vector<Exp> replay;
     int replay_updates = 0;
+    struct DynaTransition { double reward; uint64_t next; std::vector<int> legal; bool terminal; };
+    std::unordered_map<SA, DynaTransition, SAHash> dyna_model;
+    std::vector<SA> dyna_keys;
+    int dyna_updates = 0;
     int steps = 0;
     double last_grad = 0;
 };
@@ -449,7 +453,7 @@ void linear_update(Model& m, const std::vector<double>& phi, int a, double targe
 const char* kMethods[] = {"ml_full",           "ml_randomized", "prioritized_sweeping", "rmax",
                           "bayesian_mdp",      "bayes_adaptive", "posterior_sampling",   "q_learning",
                           "sarsa",             "sarsa_lambda",   "reward_shaping",       "gradient_q",
-                          "replay_q", "prioritized_replay_q"};
+                          "replay_q", "prioritized_replay_q", "dyna_q"};
 
 bool known_method(const std::string& method) {
     for (const char* name : kMethods)
@@ -480,7 +484,7 @@ void run_chapter_method(const std::string& method, int seed, double seconds, dou
     std::vector<int> legal = env.legal_indices();
     int prior = env.prior_index();
     int a = 0;
-    if (method == "q_learning" || method == "sarsa" || method == "sarsa_lambda" || shaped)
+    if (method == "q_learning" || method == "dyna_q" || method == "sarsa" || method == "sarsa_lambda" || shaped)
         a = eps_greedy_q(model, s, legal, prior, rng);
     else if (linear)
         a = linear_act(model, phi0, legal, prior, rng);
@@ -545,6 +549,22 @@ void run_chapter_method(const std::string& method, int seed, double seconds, dou
                     any = true;
                 }
             }
+        } else if (method == "dyna_q") {
+            SA current{s, a};
+            double target = r + (env.done ? 0.0 : kGamma * max_q(model, s2, legal));
+            model.Q[current] += kAlpha * (target - q_get(model, s, a));
+            if (!model.dyna_model.count(current)) model.dyna_keys.push_back(current);
+            model.dyna_model[current] = {r, s2, legal, env.done};
+            for (int update = 0; update < 5; ++update) {
+                const SA sampled = model.dyna_keys[static_cast<size_t>(
+                    rng.randint(0, static_cast<int>(model.dyna_keys.size()) - 1))];
+                const auto& transition = model.dyna_model.at(sampled);
+                double simulated = transition.reward +
+                    (transition.terminal ? 0.0 : kGamma * max_q(model, transition.next, transition.legal));
+                model.Q[sampled] += kAlpha * (simulated - q_get(model, sampled.s, sampled.a));
+                ++model.dyna_updates;
+            }
+            a2 = eps_greedy_q(model, s2, legal, prior, rng);
         } else if (method == "q_learning" || shaped) {
             double target = r + kGamma * max_q(model, s2, legal);
             SA key{s, a};
@@ -702,6 +722,9 @@ void run_chapter_method(const std::string& method, int seed, double seconds, dou
     if (method == "prioritized_replay_q")
         std::cout << "replay_alpha 0.6\nreplay_beta 0.4\nreplay_epsilon 1e-6\nreplay_updates "
                   << model.replay_updates << "\n";
+    if (method == "dyna_q")
+        std::cout << "dyna_simulated_updates " << model.dyna_updates << "\ndyna_model_pairs "
+                  << model.dyna_keys.size() << "\n";
     write_end_snapshot_if_set(env.sim);
 }
 
