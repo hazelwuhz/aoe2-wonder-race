@@ -159,6 +159,15 @@ The report also scores one snapshot per held-out match, choosing its first
 snapshot at or after 600 game seconds. Matches that finish earlier are absent
 from that particular check, and the time model includes only completions.
 
+`analysis/evaluate_frozen_leaf.py` applies already-fitted models to a new
+editor-map match file without retraining. It checks the recorded binary,
+map-data, model and match-file hashes, chooses one snapshot per match at or
+after the requested time, and reports probability error and completion-time
+error separately for the model's fitting maps and held-out maps. Time errors
+are limited to completed matches and use the same time clipping as the C++
+rollout. The input must have explicit successful match status and full horizon.
+This evaluation does not itself show that a model improves action selection.
+
 ```bash
 python3 analysis/fit_leaf_classifier.py --input matches.jsonl \
   --provenance run.json --map-cache named_map_cache_real.json \
