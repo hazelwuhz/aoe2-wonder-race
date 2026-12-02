@@ -1,0 +1,165 @@
+{
+  "seed": 2026300,
+  "design": "proportional_stratified_30_maps_across_6_pca_clusters",
+  "excluded_count": 23,
+  "allocation_by_cluster": {
+    "4": 5,
+    "3": 8,
+    "5": 4,
+    "1": 8,
+    "0": 3,
+    "2": 2
+  },
+  "maps": [
+    {
+      "map": "fortified_clearing#0",
+      "cluster_id": 0,
+      "cluster_pool_size": 13
+    },
+    {
+      "map": "loch_ness#0",
+      "cluster_id": 0,
+      "cluster_pool_size": 13
+    },
+    {
+      "map": "sacred_springs#0",
+      "cluster_id": 0,
+      "cluster_pool_size": 13
+    },
+    {
+      "map": "acropolis#0",
+      "cluster_id": 1,
+      "cluster_pool_size": 30
+    },
+    {
+      "map": "ctr_spiral#0",
+      "cluster_id": 1,
+      "cluster_pool_size": 30
+    },
+    {
+      "map": "four_lakes#0",
+      "cluster_id": 1,
+      "cluster_pool_size": 30
+    },
+    {
+      "map": "hill_fort#0",
+      "cluster_id": 1,
+      "cluster_pool_size": 30
+    },
+    {
+      "map": "land_nomad#0",
+      "cluster_id": 1,
+      "cluster_pool_size": 30
+    },
+    {
+      "map": "northern_isles#0",
+      "cluster_id": 1,
+      "cluster_pool_size": 30
+    },
+    {
+      "map": "river_divide#0",
+      "cluster_id": 1,
+      "cluster_pool_size": 30
+    },
+    {
+      "map": "stonefront#0",
+      "cluster_id": 1,
+      "cluster_pool_size": 30
+    },
+    {
+      "map": "ctr_monsoon#0",
+      "cluster_id": 2,
+      "cluster_pool_size": 2
+    },
+    {
+      "map": "land_madness#0",
+      "cluster_id": 2,
+      "cluster_pool_size": 2
+    },
+    {
+      "map": "cenotes#0",
+      "cluster_id": 3,
+      "cluster_pool_size": 39
+    },
+    {
+      "map": "hengehold#0",
+      "cluster_id": 3,
+      "cluster_pool_size": 39
+    },
+    {
+      "map": "hideout#0",
+      "cluster_id": 3,
+      "cluster_pool_size": 39
+    },
+    {
+      "map": "hollow_woodlands#0",
+      "cluster_id": 3,
+      "cluster_pool_size": 39
+    },
+    {
+      "map": "kawasan#0",
+      "cluster_id": 3,
+      "cluster_pool_size": 39
+    },
+    {
+      "map": "prairie#0",
+      "cluster_id": 3,
+      "cluster_pool_size": 39
+    },
+    {
+      "map": "sandrift#0",
+      "cluster_id": 3,
+      "cluster_pool_size": 39
+    },
+    {
+      "map": "serengeti#0",
+      "cluster_id": 3,
+      "cluster_pool_size": 39
+    },
+    {
+      "map": "glacis#0",
+      "cluster_id": 4,
+      "cluster_pool_size": 21
+    },
+    {
+      "map": "qs_nomad#0",
+      "cluster_id": 4,
+      "cluster_pool_size": 21
+    },
+    {
+      "map": "rampart#0",
+      "cluster_id": 4,
+      "cluster_pool_size": 21
+    },
+    {
+      "map": "shoals#0",
+      "cluster_id": 4,
+      "cluster_pool_size": 21
+    },
+    {
+      "map": "wolf_hill#0",
+      "cluster_id": 4,
+      "cluster_pool_size": 21
+    },
+    {
+      "map": "archipelago#0",
+      "cluster_id": 5,
+      "cluster_pool_size": 15
+    },
+    {
+      "map": "graupel#0",
+      "cluster_id": 5,
+      "cluster_pool_size": 15
+    },
+    {
+      "map": "qs_black_forest#0",
+      "cluster_id": 5,
+      "cluster_pool_size": 15
+    },
+    {
+      "map": "team_islands#0",
+      "cluster_id": 5,
+      "cluster_pool_size": 15
+    }
+  ]
+}
