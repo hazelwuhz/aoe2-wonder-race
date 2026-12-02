@@ -2560,6 +2560,12 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             known_mine = false;
         }
     }
+    // Issue #110: on the opening departure, a visible mine on an undersized or resource-poor
+    // starting island must not suppress boarding. land_passes already encodes the full
+    // resource/site check; if it returns false the island cannot support an economy and the
+    // transport must leave regardless of what the fog map shows.
+    if (first_tc_landings == 0 && owns_ship && !land_passes(sim, anchor))
+        known_mine = false;
     auto board_first_tc_ship = [&]() {
         Unit* ship = nullptr;
         for (int id : sim.units.order) {
