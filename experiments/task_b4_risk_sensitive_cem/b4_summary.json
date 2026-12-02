@@ -1,0 +1,222 @@
+{
+  "horizon_s": 7200.0,
+  "seeds": [
+    201,
+    202,
+    203
+  ],
+  "n_train_tasks": 6,
+  "n_eval_tasks": 24,
+  "methods": [
+    {
+      "method": "ref_v16b_hill_s5",
+      "n_seeds": 1,
+      "n_eval_games": 24,
+      "completed_count": 19,
+      "completion_2h_pct": 79.2,
+      "completion_2h_ci95": [
+        59.5,
+        90.8
+      ],
+      "completion_1h_pct": 54.2,
+      "hard_map_2h_pct": 75.0,
+      "hard_map_2h_ci95": [
+        46.8,
+        91.1
+      ],
+      "median_completed_min": 51.52,
+      "iqr_completed_min": 22.14,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 68.34,
+      "mean_l2_shift": 0.205,
+      "mean_key_params": {
+        "feudal_villager_count": 14.0,
+        "sell_food_for_age_gold": 0.0,
+        "market_gold_floor": 1.0,
+        "boar_extra_hunters": 4.0,
+        "castle_villager_count": 40.0,
+        "imperial_villager_count": 60.0
+      }
+    },
+    {
+      "method": "ps_spsa_trust",
+      "n_seeds": 3,
+      "n_eval_games": 72,
+      "completed_count": 57,
+      "completion_2h_pct": 79.2,
+      "completion_2h_ci95": [
+        68.4,
+        86.9
+      ],
+      "completion_1h_pct": 54.2,
+      "hard_map_2h_pct": 75.0,
+      "hard_map_2h_ci95": [
+        58.9,
+        86.2
+      ],
+      "median_completed_min": 55.74,
+      "iqr_completed_min": 14.48,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 71.48,
+      "mean_l2_shift": 0.191,
+      "mean_key_params": {
+        "feudal_villager_count": 14.33,
+        "sell_food_for_age_gold": 0.0,
+        "market_gold_floor": 1.0,
+        "boar_extra_hunters": 4.0,
+        "castle_villager_count": 40.0,
+        "imperial_villager_count": 60.67
+      }
+    },
+    {
+      "method": "cma_es_mean",
+      "n_seeds": 3,
+      "n_eval_games": 72,
+      "completed_count": 56,
+      "completion_2h_pct": 77.8,
+      "completion_2h_ci95": [
+        66.9,
+        85.8
+      ],
+      "completion_1h_pct": 50.0,
+      "hard_map_2h_pct": 75.0,
+      "hard_map_2h_ci95": [
+        58.9,
+        86.2
+      ],
+      "median_completed_min": 57.15,
+      "iqr_completed_min": 14.16,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 71.91,
+      "mean_l2_shift": 0.705,
+      "mean_key_params": {
+        "feudal_villager_count": 14.67,
+        "sell_food_for_age_gold": 0.0,
+        "market_gold_floor": 1.0,
+        "boar_extra_hunters": 3.67,
+        "castle_villager_count": 38.67,
+        "imperial_villager_count": 60.0
+      }
+    },
+    {
+      "method": "cem_cvar_tail",
+      "n_seeds": 3,
+      "n_eval_games": 72,
+      "completed_count": 54,
+      "completion_2h_pct": 75.0,
+      "completion_2h_ci95": [
+        63.9,
+        83.6
+      ],
+      "completion_1h_pct": 40.3,
+      "hard_map_2h_pct": 66.7,
+      "hard_map_2h_ci95": [
+        50.3,
+        79.8
+      ],
+      "median_completed_min": 58.86,
+      "iqr_completed_min": 16.02,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 75.59,
+      "mean_l2_shift": 0.573,
+      "mean_key_params": {
+        "feudal_villager_count": 14.33,
+        "sell_food_for_age_gold": 0.0,
+        "market_gold_floor": 1.0,
+        "boar_extra_hunters": 4.0,
+        "castle_villager_count": 40.0,
+        "imperial_villager_count": 58.33
+      }
+    },
+    {
+      "method": "ctrl_all_fixes",
+      "n_seeds": 1,
+      "n_eval_games": 24,
+      "completed_count": 18,
+      "completion_2h_pct": 75.0,
+      "completion_2h_ci95": [
+        55.1,
+        88.0
+      ],
+      "completion_1h_pct": 41.7,
+      "hard_map_2h_pct": 66.7,
+      "hard_map_2h_ci95": [
+        39.1,
+        86.2
+      ],
+      "median_completed_min": 59.15,
+      "iqr_completed_min": 12.25,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 75.83,
+      "mean_l2_shift": 0.0,
+      "mean_key_params": {
+        "feudal_villager_count": 14.0,
+        "sell_food_for_age_gold": 0.0,
+        "market_gold_floor": 1.0,
+        "boar_extra_hunters": 4.0,
+        "castle_villager_count": 40.0,
+        "imperial_villager_count": 60.0
+      }
+    },
+    {
+      "method": "cem_mean_control",
+      "n_seeds": 3,
+      "n_eval_games": 72,
+      "completed_count": 53,
+      "completion_2h_pct": 73.6,
+      "completion_2h_ci95": [
+        62.4,
+        82.4
+      ],
+      "completion_1h_pct": 40.3,
+      "hard_map_2h_pct": 66.7,
+      "hard_map_2h_ci95": [
+        50.3,
+        79.8
+      ],
+      "median_completed_min": 58.35,
+      "iqr_completed_min": 15.45,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 76.12,
+      "mean_l2_shift": 0.634,
+      "mean_key_params": {
+        "feudal_villager_count": 14.33,
+        "sell_food_for_age_gold": 0.0,
+        "market_gold_floor": 1.0,
+        "boar_extra_hunters": 4.0,
+        "castle_villager_count": 40.0,
+        "imperial_villager_count": 58.33
+      }
+    },
+    {
+      "method": "cem_minimax_worst",
+      "n_seeds": 3,
+      "n_eval_games": 72,
+      "completed_count": 53,
+      "completion_2h_pct": 73.6,
+      "completion_2h_ci95": [
+        62.4,
+        82.4
+      ],
+      "completion_1h_pct": 40.3,
+      "hard_map_2h_pct": 66.7,
+      "hard_map_2h_ci95": [
+        50.3,
+        79.8
+      ],
+      "median_completed_min": 58.35,
+      "iqr_completed_min": 15.45,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 76.12,
+      "mean_l2_shift": 0.634,
+      "mean_key_params": {
+        "feudal_villager_count": 14.33,
+        "sell_food_for_age_gold": 0.0,
+        "market_gold_floor": 1.0,
+        "boar_extra_hunters": 4.0,
+        "castle_villager_count": 40.0,
+        "imperial_villager_count": 58.33
+      }
+    }
+  ]
+}
