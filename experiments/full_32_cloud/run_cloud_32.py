@@ -32,7 +32,7 @@ import numpy as np
 
 ROOT = Path(os.environ.get("AOE_ROOT", Path(__file__).resolve().parents[2]))
 BIN_MAIN = Path(os.environ.get("BIN_MAIN", ROOT / "build-rel" / "aoe2sim"))
-BIN_WIP = Path(os.environ.get("BIN_WIP", ROOT.parent / "aoe2_exp_wt" / "build-exp" / "aoe2sim"))
+BIN_WIP = Path(os.environ.get("BIN_WIP", ROOT.parent / "aoe2_wip_wt" / "build-rel" / "aoe2sim"))
 BIN_PERQ = Path(os.environ.get("BIN_PERQ", ROOT.parent / "aoe2_perq_wt" / "build-rel" / "aoe2sim"))
 BIN_DYNAQ = Path(os.environ.get("BIN_DYNAQ", ROOT.parent / "aoe2_dynaq_wt" / "build-rel" / "aoe2sim"))
 CMA_SCRIPT = ROOT / "analysis" / "cma_es.py"
@@ -631,7 +631,16 @@ def main():
     if args.suite == "factorial":
         eval300 = [(m["map"], 8800, cv) for m in maps30 for cv in ALL_10_CIVS]
         jl = out_dir / "factorial_32_games.jsonl"
+        done_counts: dict[str, int] = {}
+        if jl.exists():
+            for line in jl.read_text().splitlines():
+                if line.strip():
+                    r = json.loads(line)
+                    done_counts[r["algo"]] = done_counts.get(r["algo"], 0) + 1
         for algo in algos:
+            if done_counts.get(algo, 0) >= 300:
+                print(f"[{now_str()}] SKIP factorial {algo} (already {done_counts[algo]}/300)", flush=True)
+                continue
             t0 = time.time()
             recs = eval_solo_tasks(algo, default_hp(algo), train16, eval300, cluster_map, out_dir, env, args.workers, seed=8800)
             with jl.open("a") as f:
@@ -643,6 +652,12 @@ def main():
         train6 = [(m["map"], 7100 + i, ALL_10_CIVS[i % 10]) for i, m in enumerate(maps30[:6])]
         eval12 = [(m["map"], 7200 + i, ALL_10_CIVS[(i + 3) % 10]) for i, m in enumerate(maps30[6:18])]
         jl = out_dir / "hp_sweep_32_trials.jsonl"
+        done_trials = set()
+        if jl.exists():
+            for line in jl.read_text().splitlines():
+                if line.strip():
+                    r = json.loads(line)
+                    done_trials.add((r["algo"], int(r["trial_idx"])))
         for algo in algos:
             trials = [
                 default_hp(algo),
@@ -651,6 +666,9 @@ def main():
                 {"lr": 0.10, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8},
             ]
             for ti, hp in enumerate(trials):
+                if (algo, ti) in done_trials:
+                    print(f"[{now_str()}] SKIP hp_sweep {algo} t{ti}", flush=True)
+                    continue
                 t0 = time.time()
                 recs = eval_solo_tasks(algo, hp, train6, eval12, cluster_map, out_dir, env, args.workers, seed=4400 + ti)
                 clean = [r for r in recs if not r["failed"]]
