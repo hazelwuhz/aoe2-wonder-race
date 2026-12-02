@@ -172,7 +172,7 @@ def held_click(x: int, y: int, dry_run: bool = False, hold_s: float = 0.08, wait
     time.sleep(wait_s)
 
 
-def run_export(seed: int, gen_wait: float, dry_run: bool, limit: int, test_click: bool = False) -> None:
+def run_export(seed: int, gen_wait: float, dry_run: bool, limit: int, test_click: bool = False, direction: str = "up") -> None:
     if not CONFIG_PATH.is_file():
         print(f"Missing {CONFIG_PATH}. Run with --calibrate first.", file=sys.stderr)
         sys.exit(1)
@@ -221,14 +221,14 @@ def run_export(seed: int, gen_wait: float, dry_run: bool, limit: int, test_click
             moved = False
             for attempt in range(4):
                 click("map_type_dropdown", 0.65)
-                press_key("up", 0.35)
+                press_key(direction, 0.35)
                 press_key("enter", 0.50)
                 new_name = read_map_dropdown_text() if not dry_run else f"dry_{step_i}"
                 if new_name and new_name != cur_name and new_name != prev_seen:
                     cur_name = new_name
                     moved = True
                     break
-                print(f"    [retry {attempt+1}/4] Dropdown still shows '{new_name}' (prev '{cur_name}'); retrying Up...")
+                print(f"    [retry {attempt+1}/4] Dropdown still shows '{new_name}' (prev '{cur_name}'); retrying {direction}...")
             if not moved:
                 print(f"  Reached top of map list (stuck on '{cur_name}') — stopping cleanly!")
                 break
@@ -282,6 +282,7 @@ def main() -> int:
     ap.add_argument("--calibrate", action="store_true")
     ap.add_argument("--test-click", action="store_true", help="Test clicking map_tab and map_type_dropdown only")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--direction", choices=("up", "down"), default="up", help="Dropdown arrow direction (up=Z->A, down=A->Z)")
     ap.add_argument("--gen-wait", type=float, default=3.5)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
@@ -289,7 +290,7 @@ def main() -> int:
     if args.calibrate:
         calibrate()
     else:
-        run_export(args.seed, args.gen_wait, args.dry_run, args.limit, test_click=args.test_click)
+        run_export(args.seed, args.gen_wait, args.dry_run, args.limit, test_click=args.test_click, direction=args.direction)
     return 0
 
 
