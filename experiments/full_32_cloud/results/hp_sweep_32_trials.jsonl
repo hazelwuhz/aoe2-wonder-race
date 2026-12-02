@@ -1,0 +1,24 @@
+{"algo": "ps_spsa", "trial_idx": 0, "hp": {}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_spsa", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_spsa", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_spsa", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_hooke_jeeves", "trial_idx": 0, "hp": {}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.1}
+{"algo": "ps_hooke_jeeves", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_hooke_jeeves", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_hooke_jeeves", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_cem", "trial_idx": 0, "hp": {"m_cands": 8, "m_elite": 3, "sigma0": 0.16}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.1}
+{"algo": "ps_cem", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_cem", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_cem", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_hill_thompson", "trial_idx": 0, "hp": {}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_hill_thompson", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_hill_thompson", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_hill_thompson", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_genetic", "trial_idx": 0, "hp": {"m_cands": 8, "mut_std": 0.1}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.1}
+{"algo": "ps_genetic", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_genetic", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_genetic", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_block_sgd", "trial_idx": 0, "hp": {}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_block_sgd", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_block_sgd", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "ps_block_sgd", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
