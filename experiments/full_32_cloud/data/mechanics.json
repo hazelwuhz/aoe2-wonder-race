@@ -1,0 +1,694 @@
+{
+  "_status": "Each section carries a _label: sourced (URL in RESEARCH_NOTES.md), assumed (our guess, marked per key), or measured (from this simulator). Keys named *_assumed are not from the game.",
+  "_units": {
+    "time": "seconds (game clock as quoted on the wiki)",
+    "distance": "tiles",
+    "speed": "tiles per second",
+    "work_rate": "resource units per second"
+  },
+  "villager": {
+    "_label": "sourced: https://ageofempires.fandom.com/wiki/Villager_(Age_of_Empires_II) except keys ending _assumed",
+    "speed": 0.8,
+    "train_time": 25.0,
+    "cost": {
+      "food": 50
+    },
+    "hp": 25,
+    "attack": 3,
+    "reload": 2.0,
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "los": 4,
+    "garrison_firepower": 2.5,
+    "melee_reach_assumed": 1.0,
+    "hunt_range_assumed": 3.0,
+    "carry": {
+      "sheep": 10,
+      "boar": 35,
+      "deer": 35,
+      "berries": 10,
+      "wood": 10,
+      "gold": 10,
+      "stone": 10,
+      "farm": 10,
+      "fish": 10
+    },
+    "work_rate": {
+      "sheep": 0.33,
+      "boar": 0.41,
+      "deer": 0.41,
+      "berries": 0.31,
+      "wood": 0.39,
+      "gold": 0.38,
+      "stone": 0.36,
+      "farm": 0.32,
+      "fish": 0.43,
+      "deep_fish": 0.43,
+      "build": 1.0
+    }
+  },
+  "scout": {
+    "_label": "sourced: https://ageofempires.fandom.com/wiki/Scout_Cavalry_(Age_of_Empires_II); dark-age values for the starting scout",
+    "hp": 45,
+    "attack": {
+      "dark": 3,
+      "feudal": 5,
+      "castle": 5,
+      "imperial": 5
+    },
+    "reload": 2.0,
+    "armor_melee": 0,
+    "armor_pierce": 2,
+    "speed": {
+      "dark": 1.2,
+      "feudal": 1.55,
+      "castle": 1.55,
+      "imperial": 1.55
+    },
+    "los": {
+      "dark": 4,
+      "feudal": 6,
+      "castle": 8,
+      "imperial": 10
+    },
+    "melee_reach_assumed": 1.0,
+    "can_attack_deer": false
+  },
+  "population_ceiling": 200,
+  "starting_state": {
+    "_label": "sourced: Villager page (3 villagers, Chinese 6, Maya 4) and Scout page (start with one scout); resource amounts carried from the previous mechanics.json (standard start), not re-verified. population_ceiling is the tournament housing cap, not a starting population: completed houses and town centers still add their population fields and still cost wood.",
+    "food": 200,
+    "wood": 200,
+    "gold": 100,
+    "stone": 200,
+    "villagers": 3,
+    "scouts": 1,
+    "population_capacity": 5
+  },
+  "tc": {
+    "_label": "sourced: https://ageofempires.fandom.com/wiki/Town_Center_(Age_of_Empires_II) except base_arrows_assumed",
+    "range": 6.0,
+    "reload": 2.0,
+    "arrow_attack": 5,
+    "base_arrows_assumed": 1,
+    "garrison_capacity": 15,
+    "los": 8,
+    "town_bell_range": 23
+  },
+  "buildings": {
+    "_label": "sourced: building table on https://ageofempires.fandom.com/wiki/Building_(Age_of_Empires_II); hp is the Dark/first-age value; dock LOS 8 from the Dock page",
+    "town_center": {
+      "footprint": [
+        4,
+        4
+      ],
+      "build_time": 150,
+      "cost": {
+        "wood": 275,
+        "stone": 100
+      },
+      "dropoff": [
+        "sheep",
+        "boar",
+        "deer",
+        "berries",
+        "wood",
+        "gold",
+        "stone"
+      ],
+      "population": 5,
+      "hp": 2400,
+      "los": 8
+    },
+    "house": {
+      "footprint": [
+        2,
+        2
+      ],
+      "build_time": 25,
+      "cost": {
+        "wood": 25
+      },
+      "dropoff": [],
+      "population": 5,
+      "hp": 550,
+      "los": 2
+    },
+    "lumber_camp": {
+      "footprint": [
+        2,
+        2
+      ],
+      "build_time": 35,
+      "cost": {
+        "wood": 100
+      },
+      "dropoff": [
+        "wood"
+      ],
+      "population": 0,
+      "hp": 600,
+      "los": 6
+    },
+    "mill": {
+      "footprint": [
+        2,
+        2
+      ],
+      "build_time": 35,
+      "cost": {
+        "wood": 100
+      },
+      "dropoff": [
+        "berries",
+        "sheep",
+        "boar",
+        "deer",
+        "farm"
+      ],
+      "population": 0,
+      "hp": 600,
+      "los": 6
+    },
+    "mining_camp": {
+      "footprint": [
+        2,
+        2
+      ],
+      "build_time": 35,
+      "cost": {
+        "wood": 100
+      },
+      "dropoff": [
+        "gold",
+        "stone"
+      ],
+      "population": 0,
+      "hp": 600,
+      "los": 6
+    },
+    "barracks": {
+      "footprint": [
+        3,
+        3
+      ],
+      "build_time": 50,
+      "cost": {
+        "wood": 175
+      },
+      "dropoff": [],
+      "population": 0,
+      "hp": 1200,
+      "los": 6
+    },
+    "dock": {
+      "footprint": [
+        3,
+        3
+      ],
+      "build_time": 35,
+      "cost": {
+        "wood": 150
+      },
+      "dropoff": [
+        "fish"
+      ],
+      "population": 0,
+      "hp": 1800,
+      "los": 8,
+      "water": true
+    },
+    "farm": {
+      "footprint": [
+        3,
+        3
+      ],
+      "build_time": 15,
+      "cost": {
+        "wood": 60
+      },
+      "dropoff": [],
+      "population": 0,
+      "hp": 480,
+      "los": 1,
+      "requires": [
+        "mill"
+      ],
+      "walkable": true
+    },
+    "blacksmith": {
+      "footprint": [
+        3,
+        3
+      ],
+      "build_time": 40,
+      "cost": {
+        "wood": 150
+      },
+      "dropoff": [],
+      "population": 0,
+      "hp": 1800,
+      "los": 6,
+      "age": "feudal"
+    },
+    "market": {
+      "footprint": [
+        4,
+        4
+      ],
+      "build_time": 60,
+      "cost": {
+        "wood": 175
+      },
+      "dropoff": [],
+      "population": 0,
+      "hp": 1800,
+      "los": 6,
+      "age": "feudal"
+    },
+    "archery_range": {
+      "footprint": [
+        3,
+        3
+      ],
+      "build_time": 50,
+      "cost": {
+        "wood": 175
+      },
+      "dropoff": [],
+      "population": 0,
+      "hp": 1500,
+      "los": 6,
+      "requires": [
+        "barracks"
+      ],
+      "age": "feudal"
+    },
+    "stable": {
+      "footprint": [
+        3,
+        3
+      ],
+      "build_time": 50,
+      "cost": {
+        "wood": 175
+      },
+      "dropoff": [],
+      "population": 0,
+      "hp": 1500,
+      "los": 6,
+      "requires": [
+        "barracks"
+      ],
+      "age": "feudal"
+    },
+    "university": {
+      "footprint": [
+        4,
+        4
+      ],
+      "build_time": 60,
+      "cost": {
+        "wood": 200
+      },
+      "dropoff": [],
+      "population": 0,
+      "hp": 2100,
+      "los": 6,
+      "age": "castle"
+    },
+    "monastery": {
+      "footprint": [
+        3,
+        3
+      ],
+      "build_time": 40,
+      "cost": {
+        "wood": 175
+      },
+      "dropoff": [],
+      "population": 0,
+      "hp": 2100,
+      "los": 6,
+      "age": "castle"
+    },
+    "wonder": {
+      "footprint": [
+        5,
+        5
+      ],
+      "build_time": 3500,
+      "cost": {
+        "wood": 1000,
+        "gold": 1000,
+        "stone": 1000
+      },
+      "dropoff": [],
+      "population": 0,
+      "hp": 4800,
+      "los": 8,
+      "age": "imperial"
+    },
+    "palisade_wall": {
+      "_label": "local dat note in aoe2_revised/AOE2DE_LOCAL_NOTES.md, palisade wall id 72. One tile. No age is stated in that note, so this record has no age gate.",
+      "footprint": [1, 1],
+      "build_time": 7,
+      "cost": {"wood": 3},
+      "dropoff": [],
+      "population": 0,
+      "hp": 150,
+      "los": 2
+    },
+    "stone_wall": {
+      "_label": "local dat note in aoe2_revised/AOE2DE_LOCAL_NOTES.md, stone wall id 117. One tile. No age is stated in that note, so this record has no age gate.",
+      "footprint": [1, 1],
+      "build_time": 10,
+      "cost": {"stone": 5},
+      "dropoff": [],
+      "population": 0,
+      "hp": 1080,
+      "los": 2
+    },
+    "_age_label": "building ages from the building table (Building page)"
+  },
+  "build_refund": {
+    "_label": "sourced: manual + r/aoe2 threads in RESEARCH_NOTES.md; refund = cost * (1 - progress). No damage dependence. Deleting a completed building refunds nothing.",
+    "rule": "unbuilt_fraction"
+  },
+  "age_requirements": {
+    "_label": "sourced: https://www.ageofempires.com/learn-to-play/advancing-aoe2/ and https://liquipedia.net/ageofempires/Imperial_Age",
+    "feudal_age": {
+      "any_two_of": [
+        "lumber_camp",
+        "mill",
+        "mining_camp",
+        "barracks",
+        "dock"
+      ]
+    },
+    "castle_age": {
+      "any_two_of": [
+        "blacksmith",
+        "stable",
+        "archery_range",
+        "market"
+      ]
+    },
+    "imperial_age": {
+      "any_two_of": [
+        "monastery",
+        "university"
+      ],
+      "or_any_of": [
+        "castle"
+      ]
+    },
+    "wonder": {
+      "age": "imperial"
+    }
+  },
+  "research": {
+    "_label": "feudal/castle/imperial sourced (ageofempires.com + Steam research-times guide); loom sourced (fandom Loom); wheelbarrow cost/time from previous json + Steam guide time 75 s, effect +25% carry +10% speed per Villager page; double_bit_axe time 25 s (Steam guide), cost carried from previous json",
+    "feudal_age": {
+      "time": 130,
+      "cost": {
+        "food": 500
+      },
+      "building": "town_center"
+    },
+    "castle_age": {
+      "time": 160,
+      "cost": {
+        "food": 800,
+        "gold": 200
+      },
+      "requires_age": "feudal",
+      "building": "town_center"
+    },
+    "imperial_age": {
+      "time": 190,
+      "cost": {
+        "food": 1000,
+        "gold": 800
+      },
+      "requires_age": "castle",
+      "building": "town_center"
+    },
+    "loom": {
+      "time": 25,
+      "cost": {
+        "gold": 50
+      },
+      "building": "town_center",
+      "hp_bonus": 15,
+      "armor_melee_bonus": 1,
+      "armor_pierce_bonus": 2
+    },
+    "wheelbarrow": {
+      "time": 75,
+      "cost": {
+        "food": 175,
+        "wood": 50
+      },
+      "requires_age": "feudal",
+      "building": "town_center",
+      "speed_multiplier": 1.1,
+      "carry_multiplier": 1.25,
+      "carry_multiplier_dat": 1.2695,
+      "_carry_multiplier_dat": "17 Nov 2026: installed game data, effect 'Wheelbarrow': villager-class carry x1.2695, speed x1.1. Used by the C++ engine from v10; v9 and earlier (and the Python engine) use carry_multiplier."
+    },
+    "double_bit_axe": {
+      "time": 25,
+      "cost": {
+        "food": 100,
+        "wood": 50
+      },
+      "requires_age": "feudal",
+      "building": "lumber_camp",
+      "wood_rate_multiplier": 1.2
+    },
+    "fishing_lines": {
+      "_label": "World's Edge, 28 January 2026, 'A New Naval Warfare': Dock, Feudal (II), precursor to Gillnets, 50 food and 100 wood, fishing ships gather +10% faster and carry +5. Research time 20 s is aoe2db.com/technologies/fishing-lines and aoe2codex.com/upgrades/fishing-lines. That time is not in the World's Edge post.",
+      "time": 20,
+      "cost": {
+        "food": 50,
+        "wood": 100
+      },
+      "requires_age": "feudal",
+      "building": "dock"
+    },
+    "gillnets": {
+      "_label": "Same World's Edge post: cost changed from 150 food and 200 wood to 100 food and 125 wood, and the effect from gather +15% to gather +10% and carry +5. Fishing Lines is the precursor. Castle Age is the local CivTechTrees age id 3 reading, which the post does not restate. Research time 30 s is aoe2db.com/technologies/gillnets and aoe2codex.com/upgrades/gillnets, not the World's Edge post. age2hub.com also lists 30 s and calls the tech repeatable. The post does not say it can be researched twice, so this button is once.",
+      "time": 30,
+      "cost": {
+        "food": 100,
+        "wood": 125
+      },
+      "requires_age": "castle",
+      "requires": ["fishing_lines"],
+      "building": "dock"
+    }
+  },
+  "resources": {
+    "_label": "sheep/deer/boar food and decay sourced from the Sheep/Deer/Boar wiki pages; berries, gold, stone, wood amounts carried from the previous json (not re-verified); fish 200 from the Shore Fish page; farm 175 from the Farm page. Boar-like animal food amounts extracted from empires2_x2_p1.dat (26 Nov 2026, uid+137 resource_storage offset, confirmed type=0/unit_type=0x46): wild_boar=340, rhinoceros=400, elephant=400, walrus=400, iron_boar=700. The engine maps rhinoceros/elephant/walrus/iron_boar to kind='boar' (amount 340), which underestimates; exact amounts would require per-kind engine support.",
+    "sheep": {
+      "amount": 100,
+      "passable": true,
+      "worker_slots": 6,
+      "hp": 7,
+      "speed": 0.7,
+      "los_neutral": 3,
+      "los_owned": 2,
+      "rot_per_s": 0.25
+    },
+    "boar": {
+      "amount": 340,
+      "passable": true,
+      "worker_slots": 8,
+      "hp": 75,
+      "attack": 7,
+      "reload": 2.0,
+      "armor_melee": 0,
+      "armor_pierce": 0,
+      "speed_walk": 0.8,
+      "speed_run": 0.96,
+      "los": 4,
+      "rot_per_s": 0.4
+    },
+    "farm": {
+      "amount": 175,
+      "passable": true,
+      "worker_slots": 1,
+      "reseed_cost": {
+        "wood": 60
+      }
+    },
+    "deer": {
+      "amount": 140,
+      "passable": true,
+      "worker_slots": 4,
+      "hp": 5,
+      "speed_walk": 0.74,
+      "speed_run": 1.4,
+      "los": 2,
+      "rot_per_s": 0.25
+    },
+    "berries": {
+      "amount": 125,
+      "passable": false,
+      "worker_slots": 1
+    },
+    "wood": {
+      "amount": 100,
+      "passable": false,
+      "worker_slots": 1
+    },
+    "gold": {
+      "amount": 800,
+      "passable": false,
+      "worker_slots": 1
+    },
+    "stone": {
+      "amount": 350,
+      "passable": false,
+      "worker_slots": 1
+    },
+    "relic": {
+      "_label": "Gold is 30 per minute, 0.5 per second, and only while the relic is inside a monastery. https://ageofempires.fandom.com/wiki/Relic_(Age_of_Empires_II). A monk must walk to it, pick it up, and carry it in. If the monk dies, the relic drops at his feet and the gold stops.",
+      "amount": 1,
+      "passable": true,
+      "worker_slots": 0,
+      "gold_per_second": 0.5
+    },
+    "fish": {
+      "amount": 200,
+      "_label": "Shore fish id 69 FISHS, food 200, in AOE2DE_LOCAL_NOTES.md.",
+      "passable": true,
+      "worker_slots": 1
+    },
+    "deep_fish": {
+      "amount": 225,
+      "_label": "Dorado, salmon, tuna, snapper, and FISH5 ids 455-459, food 225, in AOE2DE_LOCAL_NOTES.md. Not a shore-fish pile.",
+      "passable": true,
+      "worker_slots": 1
+    }
+  },
+  "monk": {
+    "_label": "sourced: https://ageofempires.fandom.com/wiki/Monk_(Age_of_Empires_II). HP 30, speed 0.7, cost 100 gold, train time 51 seconds, trained at the Monastery from the Castle Age. Conversion, healing, and Sanctity are not implemented. Melee and pierce armor are 0.",
+    "hp": 30,
+    "speed": 0.7,
+    "reload": 0,
+    "cost": {
+      "gold": 100
+    },
+    "train_time": 51,
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "population": 1
+  },
+  "wolf": {
+    "_label": "sourced: https://ageofempires.fandom.com/wiki/Arabian_Wolf; spawn counts assumed",
+    "hp": 25,
+    "attack": 3,
+    "reload": 2.0,
+    "speed_walk": 0.7,
+    "speed_run": 1.05,
+    "los": 12,
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "aggro_radius_assumed": 12.0,
+    "per_player_assumed": 2,
+    "spawn_band_assumed": [
+      26.0,
+      34.0
+    ]
+  },
+  "animal_ai_assumed": {
+    "_label": "Boar roam speed is the Boar page walk speed (0.8 while roaming). Deer flee distance and stay time are the community notes in RESEARCH_NOTES.md. Wolf attack radius is the Wolf page LOS of 12. wander_radius_assumed and wander_pause_s_assumed are not on those pages: the pages do not say how far one roam step goes or how long the animal waits. Those two numbers were chosen here.",
+    "boar_deaggro_grace_s": 1.0,
+    "boar_deaggro_radius": 4.0,
+    "boar_stuck_s": 3.0,
+    "boar_home_radius": 1.0,
+    "wander_radius_assumed": 4.0,
+    "wander_pause_s_assumed": 2.0,
+    "deer_flee_trigger": 2.0,
+    "deer_flee_distance": 2.0,
+    "deer_stay_s": 4.0,
+    "deer_return_prob_per_s": 0.25,
+    "sheep_convert_radius": 3.0,
+    "melee_reach": 1.0,
+    "unit_separation": 0.4
+  },
+  "victory": {
+    "_label": "sourced: https://ageofempires.fandom.com/wiki/Wonder_(Age_of_Empires_II)",
+    "countdown_s_by_map": {
+      "miniature": 500,
+      "tiny": 1000,
+      "normal": 1500,
+      "large": 1750,
+      "huge": 2000
+    },
+    "default_countdown_key": "tiny"
+  },
+  "extensions": {
+    "market_trade": {
+      "_label": "user-pasted wiki text (2026-10-27), Age of Empires Series Wiki Market page, as supplied in the task. Not a dat dump. AOE2DE_LOCAL_NOTES.md records that the local dat file did not contain a price curve. Exchange rates are global gold per 100 commodity. Charged gold is sell_multiplier times the rate or buy_multiplier times the rate, with no extra rounding. 0.7 times 115 is 80.5; the pasted wiki states 81, and that 81 figure is not reproduced. The fee stays 30 percent. Guilds 15 percent, Grand Trunk Road 10 percent, and Saracens 5 percent are not implemented. One click moves one lot of 100 and then steps the rate by 2. A 500 order is five of those clicks, from the pasted wiki sentence that Shift is 500 as five clicks. A 1000 order is ten of those clicks. The local UI strings name Sell/Buy 1000 and do not say that 1000 is ten price steps; ten is this engine reading a 1000 button as ten lots of 100. Trade-cart gold uses the pasted formula 0.46 times d times (d / map_size + 0.3). The 0.46 already includes cart speed, so the engine does not multiply by speed again.",
+      "lot": 100,
+      "clicks_for_lot": {"100": 1, "500": 5, "1000": 10},
+      "start_rate": {"wood": 100, "food": 115, "stone": 130},
+      "fee": 0.3,
+      "sell_multiplier": 0.7,
+      "buy_multiplier": 1.3,
+      "step": 2,
+      "floor": 20,
+      "ceiling": 9999,
+      "trade_cart_coefficient": 0.46,
+      "trade_cart_edge_inset": 5,
+      "trade_cart_d_floor": 0.1,
+      "trade_cart_size_term": 0.3
+    },
+    "fishing_ship": {
+      "_label": "From empires2_x2_p1.dat unit 13 FSHSP, trained at dock 45. WorkRate is 0.24. Gather multipliers are separate: shore fish 1.0, sea and deep fish 1.75, fish trap 1.45. See AOE2DE_LOCAL_NOTES.md. The help strings and the 28 January 2026 World's Edge naval post both say each tech is +10% gather and +5 carry. The post gives the costs, which are the research.fishing_lines and research.gillnets buttons. The bonus still applies only when that name is in the player's techs. The post does not say a second +10% compounds on the first. This engine adds 10 percent of the base rate per tech present, and +5 carry per tech present.",
+      "fishing_techs": {
+        "fishing_lines": {"rate_bonus": 0.1, "carry_bonus": 5, "age_id": 2, "building_id": 45},
+        "gillnets": {"rate_bonus": 0.1, "carry_bonus": 5, "age_id": 3, "building_id": 45}
+      },
+      "cost": {
+        "wood": 75
+      },
+      "train_time": 40,
+      "hp": 50,
+      "speed": 1.26,
+      "carry": 15,
+      "work_rate": 0.24,
+      "shore_multiplier": 1.0,
+      "deep_multiplier": 1.75,
+      "trap_multiplier": 1.45,
+      "population": 1,
+      "los": 5
+    },
+    "transport_ship": {
+      "_label": "From empires2_x2_p1.dat unit 545 XPORT, trained at dock 45.",
+      "cost": {
+        "wood": 125
+      },
+      "train_time": 46,
+      "hp": 70,
+      "speed": 1.45,
+      "capacity": 20,
+      "population": 1,
+      "los": 5
+    },
+    "trade_cart": {
+      "_label": "From empires2_x2_p1.dat unit 128 TCART, trained at market 84 in 51 s. Speed 1.25. Gold per trip is not stored on the unit.",
+      "cost": {
+        "wood": 100,
+        "gold": 50
+      },
+      "train_time": 51,
+      "hp": 70,
+      "speed": 1.25,
+      "population": 1
+    }
+  }
+}

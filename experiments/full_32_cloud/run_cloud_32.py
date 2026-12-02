@@ -155,8 +155,11 @@ def eval_vectors(
         cmd += ["--players", str(players), "--player-side", "1", "--opponent-vector", str(opp_vec_path)]
     r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=DUEL_TIMEOUT_S)
     vf.unlink(missing_ok=True)
+    if r.returncode != 0:
+        of.unlink(missing_ok=True)
+        raise RuntimeError(f"evalvecs failed (rc={r.returncode}): {r.stderr[-300:]}")
     res: list[list[dict]] = [[] for _ in range(len(vecs))]
-    if r.returncode == 0 and of.exists():
+    if of.exists():
         for line in of.read_text().splitlines():
             if not line.strip():
                 continue
@@ -185,9 +188,11 @@ def train_ps(
         method = "cma_es" if algo == "ps_cma_es" else "isotropic_es"
         sp = work_dir / f"_split_{algo}_{next_uid()}.json"
         op = work_dir / f"_out_{algo}_{next_uid()}.json"
+        train_maps_set = {m for m, _, _ in train_tasks}
+        dummy_map = next(m for m in ("fortified_clearing#0", "oasis#0", "acropolis#0", "arabia#0") if m not in train_maps_set)
         sp.write_text(json.dumps({
             "train": [{"map": m, "seed": s, "civ": c} for m, s, c in train_tasks],
-            "test": [{"map": train_tasks[0][0], "seed": train_tasks[0][1], "civ": train_tasks[0][2]}],
+            "test": [{"map": dummy_map, "seed": 9999, "civ": "khmer"}],
         }))
         cmd = [
             sys.executable, str(CMA_SCRIPT),

@@ -45,6 +45,8 @@ jobs:
           git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
       - name: Build 4 Release aoe2sim binaries
         run: |
+          mkdir -p aoe2_revised/data
+          cp repo_main/experiments/full_32_cloud/data/*.json aoe2_revised/data/
           sed -i '/wall_denial_eval/d' repo_wip/CMakeLists.txt
           for d in repo_main repo_wip repo_perq repo_dynaq; do
             cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -85,6 +87,8 @@ jobs:
           git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
       - name: Build 4 Release aoe2sim binaries
         run: |
+          mkdir -p aoe2_revised/data
+          cp repo_main/experiments/full_32_cloud/data/*.json aoe2_revised/data/
           sed -i '/wall_denial_eval/d' repo_wip/CMakeLists.txt
           for d in repo_main repo_wip repo_perq repo_dynaq; do
             cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -125,6 +129,8 @@ jobs:
           git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
       - name: Build 4 Release aoe2sim binaries
         run: |
+          mkdir -p aoe2_revised/data
+          cp repo_main/experiments/full_32_cloud/data/*.json aoe2_revised/data/
           sed -i '/wall_denial_eval/d' repo_wip/CMakeLists.txt
           for d in repo_main repo_wip repo_perq repo_dynaq; do
             cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -165,6 +171,8 @@ jobs:
           git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
       - name: Build 4 Release aoe2sim binaries
         run: |
+          mkdir -p aoe2_revised/data
+          cp repo_main/experiments/full_32_cloud/data/*.json aoe2_revised/data/
           sed -i '/wall_denial_eval/d' repo_wip/CMakeLists.txt
           for d in repo_main repo_wip repo_perq repo_dynaq; do
             cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
