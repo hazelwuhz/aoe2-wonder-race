@@ -1,0 +1,213 @@
+name: Full 32-Algorithm Cloud Experimental Suite
+
+on:
+  push:
+    branches:
+      - results/factorial-30x10-new8-algos
+    paths:
+      - '.github/workflows/full_32_cloud_suite.yml'
+  workflow_dispatch:
+    inputs:
+      run_factorial:
+        description: "Run 30x10x32 Factorial ANOVA (9,600 games)"
+        type: boolean
+        default: true
+      run_hp_sweep:
+        description: "Run Uniform 32-Algo x 4-Trial HP Sweep"
+        type: boolean
+        default: true
+      run_transfer:
+        description: "Run Bidirectional Solo <-> 1v1 Transfer Study"
+        type: boolean
+        default: true
+      run_tournament:
+        description: "Run 32-Algo 2h Solo Tournament (Seeds 1 & 2)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  factorial:
+    if: ${{ github.event_name == 'push' || inputs.run_factorial }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["0/8", "1/8", "2/8", "3/8", "4/8", "5/8", "6/8", "7/8"]
+    steps:
+      - name: Checkout branches & install deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq cmake ninja-build python3-numpy liblapack-dev
+          git clone --depth 1 -b "${{ github.ref_name }}" "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_main
+          git clone --depth 1 -b wip/transfer-1v1-duel-and-handoff "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_wip
+          git clone --depth 1 -b codex/batch-prioritized-replay "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_perq
+          git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
+      - name: Build 4 Release aoe2sim binaries
+        run: |
+          for d in repo_main repo_wip repo_perq repo_dynaq; do
+            cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
+            cmake --build "$d/build-rel" --target aoe2sim -j "$(nproc)"
+          done
+      - name: Run Factorial 30x10x32 shard ${{ matrix.shard }}
+        env:
+          AOE_ROOT: ${{ github.workspace }}/repo_main
+          BIN_MAIN: ${{ github.workspace }}/repo_main/build-rel/aoe2sim
+          BIN_WIP: ${{ github.workspace }}/repo_wip/build-rel/aoe2sim
+          BIN_PERQ: ${{ github.workspace }}/repo_perq/build-rel/aoe2sim
+          BIN_DYNAQ: ${{ github.workspace }}/repo_dynaq/build-rel/aoe2sim
+        run: |
+          python3 repo_main/experiments/full_32_cloud/run_cloud_32.py \
+            --suite factorial --shard "${{ matrix.shard }}" \
+            --workers "$(nproc)" --out-dir out_factorial
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: factorial-${{ strategy.job-index }}
+          path: out_factorial/*.jsonl
+
+  hp_sweep:
+    if: ${{ github.event_name == 'push' || inputs.run_hp_sweep }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["0/4", "1/4", "2/4", "3/4"]
+    steps:
+      - name: Checkout branches & install deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq cmake ninja-build python3-numpy liblapack-dev
+          git clone --depth 1 -b "${{ github.ref_name }}" "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_main
+          git clone --depth 1 -b wip/transfer-1v1-duel-and-handoff "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_wip
+          git clone --depth 1 -b codex/batch-prioritized-replay "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_perq
+          git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
+      - name: Build 4 Release aoe2sim binaries
+        run: |
+          for d in repo_main repo_wip repo_perq repo_dynaq; do
+            cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
+            cmake --build "$d/build-rel" --target aoe2sim -j "$(nproc)"
+          done
+      - name: Run Uniform HP Sweep 32x4 shard ${{ matrix.shard }}
+        env:
+          AOE_ROOT: ${{ github.workspace }}/repo_main
+          BIN_MAIN: ${{ github.workspace }}/repo_main/build-rel/aoe2sim
+          BIN_WIP: ${{ github.workspace }}/repo_wip/build-rel/aoe2sim
+          BIN_PERQ: ${{ github.workspace }}/repo_perq/build-rel/aoe2sim
+          BIN_DYNAQ: ${{ github.workspace }}/repo_dynaq/build-rel/aoe2sim
+        run: |
+          python3 repo_main/experiments/full_32_cloud/run_cloud_32.py \
+            --suite hp_sweep --shard "${{ matrix.shard }}" \
+            --workers "$(nproc)" --out-dir out_hp
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hp-${{ strategy.job-index }}
+          path: out_hp/*.jsonl
+
+  transfer:
+    if: ${{ github.event_name == 'push' || inputs.run_transfer }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["0/4", "1/4", "2/4", "3/4"]
+    steps:
+      - name: Checkout branches & install deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq cmake ninja-build python3-numpy liblapack-dev
+          git clone --depth 1 -b "${{ github.ref_name }}" "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_main
+          git clone --depth 1 -b wip/transfer-1v1-duel-and-handoff "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_wip
+          git clone --depth 1 -b codex/batch-prioritized-replay "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_perq
+          git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
+      - name: Build 4 Release aoe2sim binaries
+        run: |
+          for d in repo_main repo_wip repo_perq repo_dynaq; do
+            cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
+            cmake --build "$d/build-rel" --target aoe2sim -j "$(nproc)"
+          done
+      - name: Run Bidirectional Transfer shard ${{ matrix.shard }}
+        env:
+          AOE_ROOT: ${{ github.workspace }}/repo_main
+          BIN_MAIN: ${{ github.workspace }}/repo_main/build-rel/aoe2sim
+          BIN_WIP: ${{ github.workspace }}/repo_wip/build-rel/aoe2sim
+          BIN_PERQ: ${{ github.workspace }}/repo_perq/build-rel/aoe2sim
+          BIN_DYNAQ: ${{ github.workspace }}/repo_dynaq/build-rel/aoe2sim
+        run: |
+          python3 repo_main/experiments/full_32_cloud/run_cloud_32.py \
+            --suite transfer --shard "${{ matrix.shard }}" \
+            --workers "$(nproc)" --out-dir out_transfer
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: transfer-${{ strategy.job-index }}
+          path: out_transfer/*.jsonl
+
+  tournament:
+    if: ${{ github.event_name == 'push' || inputs.run_tournament }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [2026001, 2026002]
+    steps:
+      - name: Checkout branches & install deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq cmake ninja-build python3-numpy liblapack-dev
+          git clone --depth 1 -b "${{ github.ref_name }}" "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_main
+          git clone --depth 1 -b wip/transfer-1v1-duel-and-handoff "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_wip
+          git clone --depth 1 -b codex/batch-prioritized-replay "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_perq
+          git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
+      - name: Build 4 Release aoe2sim binaries
+        run: |
+          for d in repo_main repo_wip repo_perq repo_dynaq; do
+            cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
+            cmake --build "$d/build-rel" --target aoe2sim -j "$(nproc)"
+          done
+      - name: Run 32-Algo 2h Solo Tournament seed=${{ matrix.seed }}
+        env:
+          AOE_ROOT: ${{ github.workspace }}/repo_main
+          BIN_MAIN: ${{ github.workspace }}/repo_main/build-rel/aoe2sim
+          BIN_WIP: ${{ github.workspace }}/repo_wip/build-rel/aoe2sim
+          BIN_PERQ: ${{ github.workspace }}/repo_perq/build-rel/aoe2sim
+          BIN_DYNAQ: ${{ github.workspace }}/repo_dynaq/build-rel/aoe2sim
+        run: |
+          python3 repo_main/experiments/full_32_cloud/run_cloud_32.py \
+            --suite tournament --seed "${{ matrix.seed }}" \
+            --workers "$(nproc)" --out-dir out_tournament
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tournament-${{ matrix.seed }}
+          path: out_tournament/*.jsonl
+
+  aggregate:
+    needs: [factorial, hp_sweep, transfer, tournament]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: experiments/full_32_cloud/artifacts
+      - name: Merge results and commit to branch
+        run: |
+          mkdir -p experiments/full_32_cloud/results
+          find experiments/full_32_cloud/artifacts -name 'factorial_32_games.jsonl' -exec cat {} + > experiments/full_32_cloud/results/factorial_32_games.jsonl || true
+          find experiments/full_32_cloud/artifacts -name 'hp_sweep_32_trials.jsonl' -exec cat {} + > experiments/full_32_cloud/results/hp_sweep_32_trials.jsonl || true
+          find experiments/full_32_cloud/artifacts -name 'transfer_32_games.jsonl' -exec cat {} + > experiments/full_32_cloud/results/transfer_32_games.jsonl || true
+          find experiments/full_32_cloud/artifacts -name 'tournament_32_seed*.jsonl' -exec cp {} experiments/full_32_cloud/results/ \; || true
+          rm -rf experiments/full_32_cloud/artifacts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add experiments/full_32_cloud/results
+          if ! git diff --cached --quiet; then
+            git commit -m "Add Full 32-Algorithm Cloud Suite results"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
