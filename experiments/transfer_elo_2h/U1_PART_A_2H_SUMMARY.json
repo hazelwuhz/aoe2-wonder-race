@@ -1,0 +1,26 @@
+{
+  "n_games": 120,
+  "wall_s": 35132.7,
+  "var_w2h_across_maps": 0.040625,
+  "var_w2h_across_civs": 0.004792,
+  "by_map": {
+    "fortress#0": 0.45,
+    "oasis#0": 0.5,
+    "mired#0": 0.5,
+    "ctr_random#0": 0.65,
+    "mountain_pass#0": 0.45,
+    "ctr_monsoon#0": 0.0
+  },
+  "by_civ": {
+    "aztecs": 0.5,
+    "britons": 0.4166666666666667,
+    "celts": 0.4166666666666667,
+    "chinese": 0.4166666666666667,
+    "franks": 0.5,
+    "generic": 0.5,
+    "goths": 0.4166666666666667,
+    "huns": 0.4166666666666667,
+    "khmer": 0.25,
+    "mongols": 0.4166666666666667
+  }
+}

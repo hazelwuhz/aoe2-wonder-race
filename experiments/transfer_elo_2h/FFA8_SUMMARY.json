@@ -1,0 +1,227 @@
+{
+  "n_matches": 24,
+  "n_completed": 12,
+  "ranking": [
+    {
+      "algo": "ps_cem",
+      "ffa_elo": 1593.16,
+      "matches": 7,
+      "wins": 6,
+      "wonder_wins": 6,
+      "mean_placement": 1.14,
+      "top3_rate": 1.0
+    },
+    {
+      "algo": "ps_spsa",
+      "ffa_elo": 1552.91,
+      "matches": 5,
+      "wins": 2,
+      "wonder_wins": 2,
+      "mean_placement": 2.0,
+      "top3_rate": 0.8
+    },
+    {
+      "algo": "ps_hill_thompson",
+      "ffa_elo": 1550.89,
+      "matches": 4,
+      "wins": 2,
+      "wonder_wins": 2,
+      "mean_placement": 1.5,
+      "top3_rate": 1.0
+    },
+    {
+      "algo": "ps_block_sgd",
+      "ffa_elo": 1538.87,
+      "matches": 4,
+      "wins": 2,
+      "wonder_wins": 1,
+      "mean_placement": 2.25,
+      "top3_rate": 0.75
+    },
+    {
+      "algo": "ps_hooke_jeeves",
+      "ffa_elo": 1536.56,
+      "matches": 6,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 3.0,
+      "top3_rate": 0.833
+    },
+    {
+      "algo": "ps_genetic",
+      "ffa_elo": 1530.03,
+      "matches": 4,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 2.75,
+      "top3_rate": 1.0
+    },
+    {
+      "algo": "rl_ac_gae",
+      "ffa_elo": 1518.76,
+      "matches": 3,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 3.0,
+      "top3_rate": 0.667
+    },
+    {
+      "algo": "rl_fqi_trees",
+      "ffa_elo": 1507.1,
+      "matches": 5,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 4.2,
+      "top3_rate": 0.2
+    },
+    {
+      "algo": "rl_q_tab",
+      "ffa_elo": 1503.2,
+      "matches": 3,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 4.33,
+      "top3_rate": 0.667
+    },
+    {
+      "algo": "plan_mcts_pw",
+      "ffa_elo": 1500.24,
+      "matches": 4,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 4.5,
+      "top3_rate": 0.0
+    },
+    {
+      "algo": "rl_lspi",
+      "ffa_elo": 1498.12,
+      "matches": 3,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 4.67,
+      "top3_rate": 0.0
+    },
+    {
+      "algo": "rl_ppo",
+      "ffa_elo": 1489.88,
+      "matches": 3,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 5.33,
+      "top3_rate": 0.333
+    },
+    {
+      "algo": "rl_sarsa_lin",
+      "ffa_elo": 1489.35,
+      "matches": 3,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 5.33,
+      "top3_rate": 0.333
+    },
+    {
+      "algo": "plan_mcts",
+      "ffa_elo": 1486.7,
+      "matches": 4,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 5.25,
+      "top3_rate": 0.25
+    },
+    {
+      "algo": "plan_despot",
+      "ffa_elo": 1484.55,
+      "matches": 1,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 8.0,
+      "top3_rate": 0.0
+    },
+    {
+      "algo": "rl_mc_lin",
+      "ffa_elo": 1482.77,
+      "matches": 5,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 5.4,
+      "top3_rate": 0.0
+    },
+    {
+      "algo": "plan_pomcp",
+      "ffa_elo": 1478.11,
+      "matches": 2,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 7.0,
+      "top3_rate": 0.0
+    },
+    {
+      "algo": "rl_trpo",
+      "ffa_elo": 1476.75,
+      "matches": 4,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 6.0,
+      "top3_rate": 0.25
+    },
+    {
+      "algo": "rl_replay_q",
+      "ffa_elo": 1473.6,
+      "matches": 4,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 6.0,
+      "top3_rate": 0.0
+    },
+    {
+      "algo": "rl_reinforce",
+      "ffa_elo": 1473.24,
+      "matches": 5,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 5.8,
+      "top3_rate": 0.0
+    },
+    {
+      "algo": "plan_acmcts",
+      "ffa_elo": 1472.15,
+      "matches": 3,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 6.67,
+      "top3_rate": 0.0
+    },
+    {
+      "algo": "plan_mcts_dpw",
+      "ffa_elo": 1464.17,
+      "matches": 5,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 6.2,
+      "top3_rate": 0.0
+    },
+    {
+      "algo": "rl_q_lin",
+      "ffa_elo": 1449.94,
+      "matches": 5,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 7.0,
+      "top3_rate": 0.0
+    },
+    {
+      "algo": "rl_natural_pg",
+      "ffa_elo": 1448.94,
+      "matches": 4,
+      "wins": 0,
+      "wonder_wins": 0,
+      "mean_placement": 7.5,
+      "top3_rate": 0.0
+    }
+  ],
+  "mean_final_market_prices": {
+    "food": 150.17,
+    "wood": 148.5,
+    "stone": 145.17
+  }
+}
