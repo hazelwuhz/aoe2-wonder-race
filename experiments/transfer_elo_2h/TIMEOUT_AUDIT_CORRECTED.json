@@ -1,0 +1,441 @@
+{
+  "wall_timeouts_by_family": {
+    "plan": 180,
+    "ps": 45
+  },
+  "wall_timeouts_by_algo": {
+    "plan_despot": 101,
+    "ps_hill_thompson": 34,
+    "plan_mcts": 8,
+    "plan_acmcts": 6,
+    "plan_mcts_pw": 28,
+    "plan_mcts_dpw": 15,
+    "plan_pomcp": 22,
+    "ps_spsa": 3,
+    "ps_cem": 6,
+    "ps_block_sgd": 1,
+    "ps_hooke_jeeves": 1
+  },
+  "blocks": {
+    "stage1_pilot": {
+      "solo_to_solo": {
+        "total": 30,
+        "played": 30,
+        "wall_timeouts": 0,
+        "old_buggy_win_pct": 100.0,
+        "clean_played_win_pct": 100.0,
+        "strict_zero_on_timeout_win_pct": 100.0,
+        "comp_of_all_pct": 100.0,
+        "comp_of_played_pct": 100.0,
+        "med_min": 43.3
+      },
+      "1v1_to_solo": {
+        "total": 24,
+        "played": 24,
+        "wall_timeouts": 0,
+        "old_buggy_win_pct": 100.0,
+        "clean_played_win_pct": 100.0,
+        "strict_zero_on_timeout_win_pct": 100.0,
+        "comp_of_all_pct": 100.0,
+        "comp_of_played_pct": 100.0,
+        "med_min": 45.3
+      },
+      "solo_to_1v1": {
+        "total": 60,
+        "played": 56,
+        "wall_timeouts": 4,
+        "old_buggy_win_pct": 5.0,
+        "clean_played_win_pct": 1.8,
+        "strict_zero_on_timeout_win_pct": 1.7,
+        "comp_of_all_pct": 1.7,
+        "comp_of_played_pct": 1.8,
+        "med_min": 49.0
+      },
+      "1v1_to_1v1": {
+        "total": 48,
+        "played": 46,
+        "wall_timeouts": 2,
+        "old_buggy_win_pct": 2.1,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      }
+    },
+    "stage2_joint6": {
+      "solo_to_solo": {
+        "total": 180,
+        "played": 162,
+        "wall_timeouts": 18,
+        "old_buggy_win_pct": 56.7,
+        "clean_played_win_pct": 63.0,
+        "strict_zero_on_timeout_win_pct": 56.7,
+        "comp_of_all_pct": 56.7,
+        "comp_of_played_pct": 63.0,
+        "med_min": 67.6
+      },
+      "1v1_to_solo": {
+        "total": 144,
+        "played": 135,
+        "wall_timeouts": 9,
+        "old_buggy_win_pct": 56.9,
+        "clean_played_win_pct": 60.7,
+        "strict_zero_on_timeout_win_pct": 56.9,
+        "comp_of_all_pct": 56.9,
+        "comp_of_played_pct": 60.7,
+        "med_min": 63.3
+      },
+      "solo_to_1v1": {
+        "total": 360,
+        "played": 302,
+        "wall_timeouts": 58,
+        "old_buggy_win_pct": 15.6,
+        "clean_played_win_pct": 8.9,
+        "strict_zero_on_timeout_win_pct": 7.5,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      },
+      "1v1_to_1v1": {
+        "total": 288,
+        "played": 256,
+        "wall_timeouts": 32,
+        "old_buggy_win_pct": 13.5,
+        "clean_played_win_pct": 9.0,
+        "strict_zero_on_timeout_win_pct": 8.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      }
+    },
+    "stage3_indep_pair0_meadow": {
+      "solo_to_solo": {
+        "total": 30,
+        "played": 29,
+        "wall_timeouts": 1,
+        "old_buggy_win_pct": 23.3,
+        "clean_played_win_pct": 24.1,
+        "strict_zero_on_timeout_win_pct": 23.3,
+        "comp_of_all_pct": 23.3,
+        "comp_of_played_pct": 24.1,
+        "med_min": 69.8
+      },
+      "1v1_to_solo": {
+        "total": 24,
+        "played": 23,
+        "wall_timeouts": 1,
+        "old_buggy_win_pct": 45.8,
+        "clean_played_win_pct": 47.8,
+        "strict_zero_on_timeout_win_pct": 45.8,
+        "comp_of_all_pct": 45.8,
+        "comp_of_played_pct": 47.8,
+        "med_min": 61.6
+      },
+      "solo_to_1v1": {
+        "total": 60,
+        "played": 57,
+        "wall_timeouts": 3,
+        "old_buggy_win_pct": 2.5,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      },
+      "1v1_to_1v1": {
+        "total": 48,
+        "played": 46,
+        "wall_timeouts": 2,
+        "old_buggy_win_pct": 2.1,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      }
+    },
+    "stage3_indep_pair1_city_of_lakes": {
+      "solo_to_solo": {
+        "total": 30,
+        "played": 26,
+        "wall_timeouts": 4,
+        "old_buggy_win_pct": 13.3,
+        "clean_played_win_pct": 15.4,
+        "strict_zero_on_timeout_win_pct": 13.3,
+        "comp_of_all_pct": 13.3,
+        "comp_of_played_pct": 15.4,
+        "med_min": 79.6
+      },
+      "1v1_to_solo": {
+        "total": 24,
+        "played": 21,
+        "wall_timeouts": 3,
+        "old_buggy_win_pct": 37.5,
+        "clean_played_win_pct": 42.9,
+        "strict_zero_on_timeout_win_pct": 37.5,
+        "comp_of_all_pct": 37.5,
+        "comp_of_played_pct": 42.9,
+        "med_min": 70.6
+      },
+      "solo_to_1v1": {
+        "total": 60,
+        "played": 49,
+        "wall_timeouts": 11,
+        "old_buggy_win_pct": 9.2,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      },
+      "1v1_to_1v1": {
+        "total": 48,
+        "played": 42,
+        "wall_timeouts": 6,
+        "old_buggy_win_pct": 6.2,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      }
+    },
+    "stage3_indep_pair2_mangrove_jungle": {
+      "solo_to_solo": {
+        "total": 30,
+        "played": 22,
+        "wall_timeouts": 8,
+        "old_buggy_win_pct": 73.3,
+        "clean_played_win_pct": 100.0,
+        "strict_zero_on_timeout_win_pct": 73.3,
+        "comp_of_all_pct": 73.3,
+        "comp_of_played_pct": 100.0,
+        "med_min": 56.6
+      },
+      "1v1_to_solo": {
+        "total": 24,
+        "played": 20,
+        "wall_timeouts": 4,
+        "old_buggy_win_pct": 83.3,
+        "clean_played_win_pct": 100.0,
+        "strict_zero_on_timeout_win_pct": 83.3,
+        "comp_of_all_pct": 83.3,
+        "comp_of_played_pct": 100.0,
+        "med_min": 56.0
+      },
+      "solo_to_1v1": {
+        "total": 60,
+        "played": 38,
+        "wall_timeouts": 22,
+        "old_buggy_win_pct": 18.3,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      },
+      "1v1_to_1v1": {
+        "total": 48,
+        "played": 36,
+        "wall_timeouts": 12,
+        "old_buggy_win_pct": 12.5,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      }
+    },
+    "stage3_indep_pair3_golden_swamp": {
+      "solo_to_solo": {
+        "total": 30,
+        "played": 29,
+        "wall_timeouts": 1,
+        "old_buggy_win_pct": 96.7,
+        "clean_played_win_pct": 100.0,
+        "strict_zero_on_timeout_win_pct": 96.7,
+        "comp_of_all_pct": 96.7,
+        "comp_of_played_pct": 100.0,
+        "med_min": 51.8
+      },
+      "1v1_to_solo": {
+        "total": 24,
+        "played": 23,
+        "wall_timeouts": 1,
+        "old_buggy_win_pct": 95.8,
+        "clean_played_win_pct": 100.0,
+        "strict_zero_on_timeout_win_pct": 95.8,
+        "comp_of_all_pct": 95.8,
+        "comp_of_played_pct": 100.0,
+        "med_min": 51.8
+      },
+      "solo_to_1v1": {
+        "total": 60,
+        "played": 56,
+        "wall_timeouts": 4,
+        "old_buggy_win_pct": 3.3,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      },
+      "1v1_to_1v1": {
+        "total": 48,
+        "played": 46,
+        "wall_timeouts": 2,
+        "old_buggy_win_pct": 2.1,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      }
+    },
+    "stage3_indep_pair4_sacred_springs": {
+      "solo_to_solo": {
+        "total": 30,
+        "played": 28,
+        "wall_timeouts": 2,
+        "old_buggy_win_pct": 93.3,
+        "clean_played_win_pct": 100.0,
+        "strict_zero_on_timeout_win_pct": 93.3,
+        "comp_of_all_pct": 93.3,
+        "comp_of_played_pct": 100.0,
+        "med_min": 77.4
+      },
+      "1v1_to_solo": {
+        "total": 24,
+        "played": 23,
+        "wall_timeouts": 1,
+        "old_buggy_win_pct": 95.8,
+        "clean_played_win_pct": 100.0,
+        "strict_zero_on_timeout_win_pct": 95.8,
+        "comp_of_all_pct": 95.8,
+        "comp_of_played_pct": 100.0,
+        "med_min": 75.8
+      },
+      "solo_to_1v1": {
+        "total": 60,
+        "played": 54,
+        "wall_timeouts": 6,
+        "old_buggy_win_pct": 5.0,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      },
+      "1v1_to_1v1": {
+        "total": 48,
+        "played": 44,
+        "wall_timeouts": 4,
+        "old_buggy_win_pct": 4.2,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      }
+    },
+    "stage3_indep_pair5_ctr_monsoon": {
+      "solo_to_solo": {
+        "total": 30,
+        "played": 30,
+        "wall_timeouts": 0,
+        "old_buggy_win_pct": 0.0,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      },
+      "1v1_to_solo": {
+        "total": 24,
+        "played": 24,
+        "wall_timeouts": 0,
+        "old_buggy_win_pct": 0.0,
+        "clean_played_win_pct": 0.0,
+        "strict_zero_on_timeout_win_pct": 0.0,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      },
+      "solo_to_1v1": {
+        "total": 60,
+        "played": 58,
+        "wall_timeouts": 2,
+        "old_buggy_win_pct": 50.0,
+        "clean_played_win_pct": 50.0,
+        "strict_zero_on_timeout_win_pct": 48.3,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      },
+      "1v1_to_1v1": {
+        "total": 48,
+        "played": 46,
+        "wall_timeouts": 2,
+        "old_buggy_win_pct": 50.0,
+        "clean_played_win_pct": 50.0,
+        "strict_zero_on_timeout_win_pct": 47.9,
+        "comp_of_all_pct": 0.0,
+        "comp_of_played_pct": 0.0,
+        "med_min": null
+      }
+    }
+  },
+  "elo_pairings_clean": 351,
+  "elo_pairings_skipped_wall_timeout": 119,
+  "clean_carried_elo_top12": [
+    {
+      "agent": "ps_hill_thompson__1v1",
+      "elo": 1597.37
+    },
+    {
+      "agent": "ps_genetic__solo",
+      "elo": 1596.76
+    },
+    {
+      "agent": "ps_cem__1v1",
+      "elo": 1596.69
+    },
+    {
+      "agent": "rl_mc_lin__1v1",
+      "elo": 1593.89
+    },
+    {
+      "agent": "ps_hooke_jeeves__1v1",
+      "elo": 1570.0
+    },
+    {
+      "agent": "rl_q_tab__solo",
+      "elo": 1556.97
+    },
+    {
+      "agent": "ps_block_sgd__1v1",
+      "elo": 1552.01
+    },
+    {
+      "agent": "rl_q_lin__1v1",
+      "elo": 1550.89
+    },
+    {
+      "agent": "ps_cem__solo",
+      "elo": 1537.38
+    },
+    {
+      "agent": "rl_reinforce__solo",
+      "elo": 1536.7
+    },
+    {
+      "agent": "rl_replay_q__1v1",
+      "elo": 1527.9
+    },
+    {
+      "agent": "rl_ac_gae__solo",
+      "elo": 1527.65
+    }
+  ]
+}

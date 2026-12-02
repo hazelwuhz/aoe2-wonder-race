@@ -628,15 +628,19 @@ def run_single_elim_elo(
             g1 = run_duel_match(mp, 2, cv, 2, entrants[ea_name], entrants[eb_name], rng_seed=rng_seed + round_num * 1000 + idx * 2)
             # Game 2: B as Player 1 (left) vs A as Player 2 (right)
             g2 = run_duel_match(mp, 2, cv, 2, entrants[eb_name], entrants[ea_name], rng_seed=rng_seed + round_num * 1000 + idx * 2 + 1)
-            sa1 = 1.0 if g1.get("winner") == 1 else (0.0 if g1.get("winner") == 2 else 0.5)
-            sa2 = 1.0 if g2.get("winner") == 2 else (0.0 if g2.get("winner") == 1 else 0.5)
-            # Tiebreak by faster completed Wonder time across the two games
-            wa = [x for x in (g1.get("p1", {}).get("wonder"), g2.get("p2", {}).get("wonder")) if x is not None and x > 0]
-            wb = [x for x in (g1.get("p2", {}).get("wonder"), g2.get("p1", {}).get("wonder")) if x is not None and x > 0]
-            tot_a = sa1 + sa2
-            if tot_a > 1.0:
+            g1_fail = bool(g1.get("failed") or g1.get("timeout"))
+            g2_fail = bool(g2.get("failed") or g2.get("timeout"))
+            sa1 = None if g1_fail else (1.0 if g1.get("winner") == 1 else (0.0 if g1.get("winner") == 2 else 0.5))
+            sa2 = None if g2_fail else (1.0 if g2.get("winner") == 2 else (0.0 if g2.get("winner") == 1 else 0.5))
+            # Tiebreak by faster completed Wonder time across the cleanly played games
+            wa = [x for x in (None if g1_fail else g1.get("p1", {}).get("wonder"), None if g2_fail else g2.get("p2", {}).get("wonder")) if x is not None and x > 0]
+            wb = [x for x in (None if g1_fail else g1.get("p2", {}).get("wonder"), None if g2_fail else g2.get("p1", {}).get("wonder")) if x is not None and x > 0]
+            valid_scores = [s for s in (sa1, sa2) if s is not None]
+            tot_a = sum(valid_scores) if valid_scores else None
+            half_played = 0.5 * len(valid_scores)
+            if tot_a is not None and tot_a > half_played:
                 adv = ea_name
-            elif tot_a < 1.0:
+            elif tot_a is not None and tot_a < half_played:
                 adv = eb_name
             else:
                 ma = float(np.mean(wa)) if wa else 99999.0
@@ -645,6 +649,7 @@ def run_single_elim_elo(
             return {
                 "round": round_num, "map": mp, "civ": cv, "a": ea_name, "b": eb_name,
                 "score_a_g1": sa1, "score_a_g2": sa2, "score_a_total": tot_a,
+                "g1_failed": g1_fail, "g2_failed": g2_fail,
                 "wonder_a_mean_s": round(float(np.mean(wa)), 1) if wa else None,
                 "wonder_b_mean_s": round(float(np.mean(wb)), 1) if wb else None,
                 "winner": adv,
@@ -663,10 +668,12 @@ def run_single_elim_elo(
         winners = []
         for ea_name, eb_name in active_pairs_list:
             rec = cached[(round_num, ea_name, eb_name)]
-            # Update Elo sequentially for both games of the side-swapped match
+            # Update Elo ONLY on cleanly played games (never count computer timeouts as draws!)
             ra, rb = elo.get(ea_name, 1500.0), elo.get(eb_name, 1500.0)
-            ra, rb = elo_update(ra, rb, rec["score_a_g1"])
-            ra, rb = elo_update(ra, rb, rec["score_a_g2"])
+            if rec.get("score_a_g1") is not None and not rec.get("g1_failed"):
+                ra, rb = elo_update(ra, rb, rec["score_a_g1"])
+            if rec.get("score_a_g2") is not None and not rec.get("g2_failed"):
+                ra, rb = elo_update(ra, rb, rec["score_a_g2"])
             elo[ea_name], elo[eb_name] = round(ra, 2), round(rb, 2)
             winners.append(rec["winner"])
             round_records.append(rec)
@@ -797,12 +804,20 @@ def run_one_block(
             # Evaluate as Player 2 (right) vs distinct held-out opponent on Player 1 (left)
             res = run_duel_match(p["map"], 2, p["civ"], 2, opp_spec, aspec, rng_seed=seed_offset + 903)
             pinfo = res.get("p2", {})
+        is_failed = bool(res.get("failed") or res.get("timeout"))
+        if is_failed:
+            win_flag = None
+        elif emode == "solo":
+            win_flag = 1.0 if (pinfo.get("wonder") is not None and pinfo.get("wonder") > 0) else 0.0
+        elif emode == "1v1_p1":
+            win_flag = 1.0 if res.get("winner") == 1 else (0.5 if res.get("winner") == 0 else 0.0)
+        else:
             win_flag = 1.0 if res.get("winner") == 2 else (0.5 if res.get("winner") == 0 else 0.0)
         return {
             "agent": aname, "eval_mode": emode, "map": p["map"], "civ": p["civ"],
-            "wonder": pinfo.get("wonder"), "age": pinfo.get("age"), "villagers": pinfo.get("villagers"),
+            "wonder": None if is_failed else pinfo.get("wonder"), "age": pinfo.get("age"), "villagers": pinfo.get("villagers"),
             "win_score": win_flag, "wall_s": res.get("wall_s", 0.0),
-            "failed": bool(res.get("failed")), "timeout": bool(res.get("timeout")),
+            "failed": is_failed, "timeout": bool(res.get("timeout")),
         }
 
     if eval_jobs:
@@ -843,15 +858,17 @@ def run_one_block(
                     if (f"{algo}__{tr_m}", em, p["map"]) in done_eval
                 ]
                 if rows:
-                    comp = float(np.mean([1.0 if (r["wonder"] is not None and r["wonder"] > 0) else 0.0 for r in rows]))
-                    winr = float(np.mean([r["win_score"] for r in rows]))
-                    wins = sum(1 for r in rows if r["win_score"] == 1.0)
-                    draws = sum(1 for r in rows if r["win_score"] == 0.5)
-                    losses = sum(1 for r in rows if r["win_score"] == 0.0)
-                    timeouts = sum(1 for r in rows if r.get("timeout"))
-                    ws = [r["wonder"] / 60.0 for r in rows if r["wonder"] is not None and r["wonder"] > 0]
+                    played = [r for r in rows if not r.get("failed") and not r.get("timeout") and r.get("win_score") is not None]
+                    comp = float(np.mean([1.0 if (r["wonder"] is not None and r["wonder"] > 0) else 0.0 for r in played])) if played else 0.0
+                    winr = float(np.mean([r["win_score"] for r in played])) if played else 0.0
+                    wins = sum(1 for r in played if r["win_score"] == 1.0)
+                    draws = sum(1 for r in played if r["win_score"] == 0.5)
+                    losses = sum(1 for r in played if r["win_score"] == 0.0)
+                    timeouts = sum(1 for r in rows if r.get("failed") or r.get("timeout"))
+                    ws = [r["wonder"] / 60.0 for r in played if r["wonder"] is not None and r["wonder"] > 0]
                     transfer_matrix[key].append({
-                        "algo": algo, "comp_rate": comp, "win_rate": winr,
+                        "algo": algo, "played": len(played), "total": len(rows),
+                        "comp_rate": comp, "win_rate": winr,
                         "wins": wins, "draws": draws, "losses": losses, "timeouts": timeouts,
                         "med_min": float(np.median(ws)) if ws else None,
                     })
