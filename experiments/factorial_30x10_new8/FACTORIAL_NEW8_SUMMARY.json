@@ -1,0 +1,91 @@
+{
+  "updated_at": "2026-12-02 12:41:32",
+  "n_total_games": 1200,
+  "target_total_games": 2400,
+  "by_algo": {
+    "il_bc": {
+      "n_total": 300,
+      "n_failed": 0,
+      "w2h_rate": 0.92,
+      "med_min": 81.94,
+      "std_min": 18.57,
+      "mean_wall_s": 0.0
+    },
+    "il_dagger": {
+      "n_total": 300,
+      "n_failed": 0,
+      "w2h_rate": 0.92,
+      "med_min": 81.94,
+      "std_min": 18.57,
+      "mean_wall_s": 0.0
+    },
+    "rl_dyna_q": {
+      "n_total": 300,
+      "n_failed": 0,
+      "w2h_rate": 0.67,
+      "med_min": 100.23,
+      "std_min": 18.55,
+      "mean_wall_s": 0.0
+    },
+    "rl_per_q": {
+      "n_total": 300,
+      "n_failed": 0,
+      "w2h_rate": 0.0633,
+      "med_min": 72.78,
+      "std_min": 16.82,
+      "mean_wall_s": 0.0
+    }
+  },
+  "by_civ": {
+    "aztecs": {
+      "n": 120,
+      "w2h_rate": 0.6333,
+      "med_min": 84.5
+    },
+    "britons": {
+      "n": 120,
+      "w2h_rate": 0.6083,
+      "med_min": 89.36
+    },
+    "celts": {
+      "n": 120,
+      "w2h_rate": 0.6333,
+      "med_min": 89.04
+    },
+    "chinese": {
+      "n": 120,
+      "w2h_rate": 0.625,
+      "med_min": 83.27
+    },
+    "franks": {
+      "n": 120,
+      "w2h_rate": 0.6333,
+      "med_min": 88.75
+    },
+    "generic": {
+      "n": 120,
+      "w2h_rate": 0.625,
+      "med_min": 88.56
+    },
+    "goths": {
+      "n": 120,
+      "w2h_rate": 0.625,
+      "med_min": 88.56
+    },
+    "huns": {
+      "n": 120,
+      "w2h_rate": 0.6083,
+      "med_min": 85.6
+    },
+    "khmer": {
+      "n": 120,
+      "w2h_rate": 0.8333,
+      "med_min": 72.8
+    },
+    "mongols": {
+      "n": 120,
+      "w2h_rate": 0.6083,
+      "med_min": 88.67
+    }
+  }
+}
