@@ -1,0 +1,2252 @@
+[
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.29 225807.aoe2record",
+    "mode": "SP",
+    "size_bytes": 3104930,
+    "mtime": "2026-11-29T23:17:44",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 2
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 7921195,
+    "duration_s_parsed": 12.38,
+    "bytes_walked": 13999,
+    "body_bytes": 2061350,
+    "walk_coverage_pct": 0.7,
+    "n_sync": 500,
+    "n_actions": 56,
+    "top_action_ids": {
+      "103": 40,
+      "0": 5,
+      "37": 4,
+      "2": 3,
+      "10": 2,
+      "100": 1,
+      "102": 1
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"04\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.29 224753.aoe2record",
+    "mode": "SP",
+    "size_bytes": 4179190,
+    "mtime": "2026-11-29T22:56:51",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 16
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 29300738,
+    "duration_s_parsed": 17.64,
+    "bytes_walked": 28824,
+    "body_bytes": 76490,
+    "walk_coverage_pct": 37.7,
+    "n_sync": 500,
+    "n_actions": 514,
+    "top_action_ids": {
+      "103": 373,
+      "37": 63,
+      "102": 24,
+      "10": 22,
+      "111": 16,
+      "100": 8,
+      "18": 8
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"04\",\"tauntNumber\":0,\"messageAGP\":\"@#11 Porus: 04\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.29 224724.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1939516,
+    "mtime": "2026-11-29T22:47:43",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13842171,
+    "duration_s_parsed": 14.25,
+    "bytes_walked": 17987,
+    "body_bytes": 23222,
+    "walk_coverage_pct": 77.5,
+    "n_sync": 500,
+    "n_actions": 182,
+    "top_action_ids": {
+      "103": 125,
+      "37": 26,
+      "102": 9,
+      "10": 7,
+      "111": 6,
+      "100": 3,
+      "18": 3,
+      "117": 3
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.29 224558.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2038879,
+    "mtime": "2026-11-29T22:47:14",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 14502887,
+    "duration_s_parsed": 12.86,
+    "bytes_walked": 17541,
+    "body_bytes": 76631,
+    "walk_coverage_pct": 22.9,
+    "n_sync": 500,
+    "n_actions": 171,
+    "top_action_ids": {
+      "103": 117,
+      "37": 26,
+      "102": 10,
+      "111": 6,
+      "10": 6,
+      "18": 3,
+      "100": 2,
+      "101": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.29 224529.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1952231,
+    "mtime": "2026-11-29T22:45:38",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 14391537,
+    "duration_s_parsed": 7.36,
+    "bytes_walked": 21645,
+    "body_bytes": 21699,
+    "walk_coverage_pct": 99.8,
+    "n_sync": 292,
+    "n_actions": 327,
+    "top_action_ids": {
+      "10": 157,
+      "103": 87,
+      "0": 50,
+      "37": 26,
+      "111": 6,
+      "11": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.29 224454.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1932239,
+    "mtime": "2026-11-29T22:45:06",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 14038707,
+    "duration_s_parsed": 8.84,
+    "bytes_walked": 13145,
+    "body_bytes": 13199,
+    "walk_coverage_pct": 99.6,
+    "n_sync": 350,
+    "n_actions": 148,
+    "top_action_ids": {
+      "103": 95,
+      "37": 26,
+      "102": 8,
+      "111": 6,
+      "10": 6,
+      "100": 3,
+      "18": 3,
+      "11": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.29 224420.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1973309,
+    "mtime": "2026-11-29T22:44:41",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 14299962,
+    "duration_s_parsed": 13.78,
+    "bytes_walked": 19080,
+    "body_bytes": 31220,
+    "walk_coverage_pct": 61.1,
+    "n_sync": 500,
+    "n_actions": 205,
+    "top_action_ids": {
+      "103": 122,
+      "0": 44,
+      "37": 26,
+      "10": 7,
+      "111": 6
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.29 224317.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1936298,
+    "mtime": "2026-11-29T22:43:28",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13941269,
+    "duration_s_parsed": 8.0,
+    "bytes_walked": 12499,
+    "body_bytes": 12553,
+    "walk_coverage_pct": 99.6,
+    "n_sync": 316,
+    "n_actions": 145,
+    "top_action_ids": {
+      "103": 91,
+      "37": 26,
+      "102": 9,
+      "111": 6,
+      "10": 6,
+      "100": 3,
+      "18": 3,
+      "11": 1
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"<player_id,1,0> advanced to the Feudal Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":2,\"channel\":0,\"message\":\"<player_id,2,0> advanced to the Feudal Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.29 224232.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1987017,
+    "mtime": "2026-11-29T22:42:48",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 14954702,
+    "duration_s_parsed": 8.65,
+    "bytes_walked": 14465,
+    "body_bytes": 14519,
+    "walk_coverage_pct": 99.6,
+    "n_sync": 403,
+    "n_actions": 149,
+    "top_action_ids": {
+      "103": 95,
+      "37": 26,
+      "102": 9,
+      "111": 6,
+      "10": 6,
+      "100": 3,
+      "18": 3,
+      "11": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.29 224156.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1973842,
+    "mtime": "2026-11-29T22:42:17",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 14690061,
+    "duration_s_parsed": 7.39,
+    "bytes_walked": 11709,
+    "body_bytes": 11763,
+    "walk_coverage_pct": 99.5,
+    "n_sync": 246,
+    "n_actions": 172,
+    "top_action_ids": {
+      "103": 88,
+      "37": 26,
+      "2": 22,
+      "10": 10,
+      "102": 10,
+      "111": 6,
+      "100": 6,
+      "18": 3,
+      "11": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "MP Replay v101.103.57257.0 @2026.11.29 222817 (1).aoe2record",
+    "mode": "MP",
+    "size_bytes": 1562627,
+    "mtime": "2026-11-29T22:40:27",
+    "rms_files": [],
+    "ai_mentions": {},
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": false,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 5194820,
+    "duration_s_parsed": 16.89,
+    "bytes_walked": 13064,
+    "body_bytes": 881801,
+    "walk_coverage_pct": 1.5,
+    "n_sync": 500,
+    "n_actions": 28,
+    "top_action_ids": {
+      "103": 7,
+      "129": 7,
+      "3": 6,
+      "102": 4,
+      "41": 3,
+      "38": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "MP Replay v101.103.57257.0 @2026.11.29 214852 (1).aoe2record",
+    "mode": "MP",
+    "size_bytes": 5966961,
+    "mtime": "2026-11-29T22:21:42",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 7
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": false,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13385692,
+    "duration_s_parsed": 15.32,
+    "bytes_walked": 26244,
+    "body_bytes": 4399333,
+    "walk_coverage_pct": 0.6,
+    "n_sync": 500,
+    "n_actions": 400,
+    "top_action_ids": {
+      "103": 217,
+      "2": 166,
+      "123": 4,
+      "10": 4,
+      "101": 4,
+      "100": 3,
+      "102": 2
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 172430.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2357524,
+    "mtime": "2026-11-28T17:25:50",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13420443,
+    "duration_s_parsed": 13.86,
+    "bytes_walked": 35931,
+    "body_bytes": 493927,
+    "walk_coverage_pct": 7.3,
+    "n_sync": 500,
+    "n_actions": 597,
+    "top_action_ids": {
+      "2": 253,
+      "103": 202,
+      "0": 97,
+      "37": 26,
+      "10": 12,
+      "131": 3,
+      "117": 2,
+      "102": 2
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 172307.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2108046,
+    "mtime": "2026-11-28T17:24:26",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13420443,
+    "duration_s_parsed": 11.41,
+    "bytes_walked": 26482,
+    "body_bytes": 244400,
+    "walk_coverage_pct": 10.8,
+    "n_sync": 500,
+    "n_actions": 363,
+    "top_action_ids": {
+      "103": 176,
+      "0": 84,
+      "2": 62,
+      "37": 26,
+      "10": 11,
+      "131": 3,
+      "117": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 171913.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2476185,
+    "mtime": "2026-11-28T17:22:47",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 12745843,
+    "duration_s_parsed": 9.6,
+    "bytes_walked": 19530,
+    "body_bytes": 658187,
+    "walk_coverage_pct": 3.0,
+    "n_sync": 500,
+    "n_actions": 226,
+    "top_action_ids": {
+      "103": 156,
+      "37": 26,
+      "0": 24,
+      "10": 11,
+      "102": 6,
+      "100": 3
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 163900.aoe2record",
+    "mode": "SP",
+    "size_bytes": 4925751,
+    "mtime": "2026-11-28T16:57:14",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 8
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 15463289,
+    "duration_s_parsed": 10.35,
+    "bytes_walked": 23745,
+    "body_bytes": 2796796,
+    "walk_coverage_pct": 0.8,
+    "n_sync": 500,
+    "n_actions": 348,
+    "top_action_ids": {
+      "103": 220,
+      "0": 55,
+      "37": 34,
+      "10": 14,
+      "18": 13,
+      "102": 8,
+      "100": 4
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"04\",\"tauntNumber\":0,\"messageAGP\":\"@#11 Prince John: 04\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 163814.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1383969,
+    "mtime": "2026-11-28T16:38:37",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 4
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 10226723,
+    "duration_s_parsed": 10.2,
+    "bytes_walked": 15719,
+    "body_bytes": 30306,
+    "walk_coverage_pct": 51.9,
+    "n_sync": 500,
+    "n_actions": 103,
+    "top_action_ids": {
+      "103": 70,
+      "37": 17,
+      "10": 6,
+      "2": 6,
+      "100": 2,
+      "18": 2
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"04\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"TC.5\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"Surrounded: Islands.\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"I will adapt depending on the situation.\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 163714.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1418429,
+    "mtime": "2026-11-28T16:37:52",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 4
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 10420204,
+    "duration_s_parsed": 12.05,
+    "bytes_walked": 19863,
+    "body_bytes": 36746,
+    "walk_coverage_pct": 54.1,
+    "n_sync": 500,
+    "n_actions": 179,
+    "top_action_ids": {
+      "103": 76,
+      "10": 74,
+      "37": 17,
+      "0": 6,
+      "2": 4,
+      "102": 2
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"04\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"TC.5\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"Surrounded: Islands.\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"I will adapt depending on the situation.\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 163443.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2100072,
+    "mtime": "2026-11-28T16:36:48",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 12339923,
+    "duration_s_parsed": 11.39,
+    "bytes_walked": 18040,
+    "body_bytes": 458558,
+    "walk_coverage_pct": 3.9,
+    "n_sync": 500,
+    "n_actions": 169,
+    "top_action_ids": {
+      "103": 110,
+      "37": 25,
+      "102": 11,
+      "0": 9,
+      "10": 8,
+      "2": 6
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"04\",\"tauntNumber\":0,\"messageAGP\":\"@#11 Antipater: 04\"}"
+      },
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"TC.5\",\"tauntNumber\":0,\"messageAGP\":\"@#11 Antipater: TC.5\"}"
+      },
+      {
+        "time_s": 10.43,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"Surrounded: Islands.\",\"tauntNumber\":0,\"messageAGP\":\"@#11 Antipater: Surrounded: Islands.\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 162233.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1518007,
+    "mtime": "2026-11-28T16:24:03",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 4
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 10626626,
+    "duration_s_parsed": 9.89,
+    "bytes_walked": 16441,
+    "body_bytes": 132186,
+    "walk_coverage_pct": 12.4,
+    "n_sync": 500,
+    "n_actions": 140,
+    "top_action_ids": {
+      "103": 68,
+      "37": 17,
+      "18": 16,
+      "23": 14,
+      "0": 14,
+      "2": 6,
+      "10": 3,
+      "100": 2
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 162157.aoe2record",
+    "mode": "SP",
+    "size_bytes": 3521350,
+    "mtime": "2026-11-28T16:22:17",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 14
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 25602731,
+    "duration_s_parsed": 12.93,
+    "bytes_walked": 23920,
+    "body_bytes": 37427,
+    "walk_coverage_pct": 63.9,
+    "n_sync": 500,
+    "n_actions": 376,
+    "top_action_ids": {
+      "103": 270,
+      "37": 55,
+      "2": 24,
+      "10": 13,
+      "18": 7,
+      "100": 6,
+      "101": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 162029.aoe2record",
+    "mode": "SP",
+    "size_bytes": 3515242,
+    "mtime": "2026-11-28T16:21:32",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 14
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 25109731,
+    "duration_s_parsed": 13.26,
+    "bytes_walked": 24803,
+    "body_bytes": 75147,
+    "walk_coverage_pct": 33.0,
+    "n_sync": 500,
+    "n_actions": 392,
+    "top_action_ids": {
+      "103": 273,
+      "37": 55,
+      "10": 29,
+      "2": 21,
+      "100": 7,
+      "18": 7
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 161723.aoe2record",
+    "mode": "SP",
+    "size_bytes": 3553658,
+    "mtime": "2026-11-28T16:19:46",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 14
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 24941599,
+    "duration_s_parsed": 13.96,
+    "bytes_walked": 29195,
+    "body_bytes": 106398,
+    "walk_coverage_pct": 27.4,
+    "n_sync": 500,
+    "n_actions": 491,
+    "top_action_ids": {
+      "103": 282,
+      "0": 151,
+      "37": 55,
+      "10": 3
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 161549.aoe2record",
+    "mode": "SP",
+    "size_bytes": 4142068,
+    "mtime": "2026-11-28T16:17:07",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 14
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 25023654,
+    "duration_s_parsed": 16.0,
+    "bytes_walked": 86931,
+    "body_bytes": 683318,
+    "walk_coverage_pct": 12.7,
+    "n_sync": 500,
+    "n_actions": 1731,
+    "top_action_ids": {
+      "2": 830,
+      "103": 304,
+      "10": 269,
+      "0": 243,
+      "37": 55,
+      "102": 22,
+      "131": 7,
+      "101": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 161454.aoe2record",
+    "mode": "SP",
+    "size_bytes": 3550524,
+    "mtime": "2026-11-28T16:15:28",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 14
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 25184065,
+    "duration_s_parsed": 12.23,
+    "bytes_walked": 42051,
+    "body_bytes": 106357,
+    "walk_coverage_pct": 39.5,
+    "n_sync": 500,
+    "n_actions": 708,
+    "top_action_ids": {
+      "10": 268,
+      "103": 262,
+      "0": 123,
+      "37": 55
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 161247.aoe2record",
+    "mode": "SP",
+    "size_bytes": 3678339,
+    "mtime": "2026-11-28T16:14:03",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 14
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 25325064,
+    "duration_s_parsed": 15.4,
+    "bytes_walked": 25763,
+    "body_bytes": 211582,
+    "walk_coverage_pct": 12.2,
+    "n_sync": 500,
+    "n_actions": 423,
+    "top_action_ids": {
+      "103": 299,
+      "37": 55,
+      "2": 23,
+      "0": 21,
+      "10": 12,
+      "102": 10,
+      "106": 3
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 160713.aoe2record",
+    "mode": "SP",
+    "size_bytes": 3540406,
+    "mtime": "2026-11-28T16:09:30",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 14
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 24641395,
+    "duration_s_parsed": 13.96,
+    "bytes_walked": 25407,
+    "body_bytes": 117493,
+    "walk_coverage_pct": 21.6,
+    "n_sync": 500,
+    "n_actions": 406,
+    "top_action_ids": {
+      "103": 283,
+      "37": 55,
+      "10": 36,
+      "2": 18,
+      "100": 7,
+      "18": 7
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 160540.aoe2record",
+    "mode": "SP",
+    "size_bytes": 3476275,
+    "mtime": "2026-11-28T16:06:31",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 14
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 24418003,
+    "duration_s_parsed": 12.09,
+    "bytes_walked": 23176,
+    "body_bytes": 59985,
+    "walk_coverage_pct": 38.6,
+    "n_sync": 500,
+    "n_actions": 355,
+    "top_action_ids": {
+      "103": 260,
+      "37": 55,
+      "10": 14,
+      "2": 12,
+      "18": 7,
+      "100": 6,
+      "101": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 155557.aoe2record",
+    "mode": "SP",
+    "size_bytes": 3589111,
+    "mtime": "2026-11-28T16:04:07",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 16
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 17270307,
+    "duration_s_parsed": 36.43,
+    "bytes_walked": 17801,
+    "body_bytes": 1312284,
+    "walk_coverage_pct": 1.4,
+    "n_sync": 501,
+    "n_actions": 78,
+    "top_action_ids": {
+      "10": 26,
+      "0": 21,
+      "103": 18,
+      "135": 8,
+      "1": 4,
+      "216": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 155521.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1235691,
+    "mtime": "2026-11-28T15:55:42",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 9262632,
+    "duration_s_parsed": 25.75,
+    "bytes_walked": 14689,
+    "body_bytes": 19541,
+    "walk_coverage_pct": 75.2,
+    "n_sync": 501,
+    "n_actions": 24,
+    "top_action_ids": {
+      "10": 9,
+      "103": 8,
+      "135": 3,
+      "0": 3,
+      "76": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 154417.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2016037,
+    "mtime": "2026-11-28T15:50:40",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 8
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 9879452,
+    "duration_s_parsed": 14.2,
+    "bytes_walked": 13880,
+    "body_bytes": 701460,
+    "walk_coverage_pct": 2.0,
+    "n_sync": 500,
+    "n_actions": 40,
+    "top_action_ids": {
+      "0": 14,
+      "10": 12,
+      "103": 10,
+      "135": 4
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 153553.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2245612,
+    "mtime": "2026-11-28T15:43:31",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 8
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 10662755,
+    "duration_s_parsed": 15.43,
+    "bytes_walked": 14832,
+    "body_bytes": 899428,
+    "walk_coverage_pct": 1.6,
+    "n_sync": 500,
+    "n_actions": 60,
+    "top_action_ids": {
+      "10": 25,
+      "0": 18,
+      "103": 10,
+      "135": 4,
+      "100": 2,
+      "1": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 153510.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1361736,
+    "mtime": "2026-11-28T15:35:31",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 8
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 10694782,
+    "duration_s_parsed": 8.84,
+    "bytes_walked": 10161,
+    "body_bytes": 10193,
+    "walk_coverage_pct": 99.7,
+    "n_sync": 348,
+    "n_actions": 36,
+    "top_action_ids": {
+      "10": 20,
+      "103": 6,
+      "0": 5,
+      "135": 4,
+      "11": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 151616.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1853466,
+    "mtime": "2026-11-28T15:17:00",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13110209,
+    "duration_s_parsed": 11.7,
+    "bytes_walked": 18995,
+    "body_bytes": 75251,
+    "walk_coverage_pct": 25.2,
+    "n_sync": 500,
+    "n_actions": 199,
+    "top_action_ids": {
+      "103": 111,
+      "0": 58,
+      "37": 26,
+      "10": 3,
+      "117": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 151010.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2708749,
+    "mtime": "2026-11-28T15:16:06",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13425292,
+    "duration_s_parsed": 14.31,
+    "bytes_walked": 24646,
+    "body_bytes": 907489,
+    "walk_coverage_pct": 2.7,
+    "n_sync": 500,
+    "n_actions": 300,
+    "top_action_ids": {
+      "10": 129,
+      "103": 125,
+      "37": 26,
+      "0": 9,
+      "2": 6,
+      "102": 3,
+      "3": 2
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 150939.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2002341,
+    "mtime": "2026-11-28T15:09:56",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 14454721,
+    "duration_s_parsed": 10.61,
+    "bytes_walked": 19474,
+    "body_bytes": 34473,
+    "walk_coverage_pct": 56.5,
+    "n_sync": 500,
+    "n_actions": 199,
+    "top_action_ids": {
+      "103": 105,
+      "10": 49,
+      "37": 26,
+      "0": 9,
+      "3": 4,
+      "2": 4,
+      "102": 2
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 150859.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1984083,
+    "mtime": "2026-11-28T15:09:27",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 14097240,
+    "duration_s_parsed": 14.72,
+    "bytes_walked": 18010,
+    "body_bytes": 46051,
+    "walk_coverage_pct": 39.1,
+    "n_sync": 500,
+    "n_actions": 184,
+    "top_action_ids": {
+      "103": 128,
+      "37": 26,
+      "10": 10,
+      "2": 5,
+      "3": 5,
+      "102": 4,
+      "100": 3,
+      "18": 3
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 150359.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2705588,
+    "mtime": "2026-11-28T15:08:43",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13950042,
+    "duration_s_parsed": 13.63,
+    "bytes_walked": 17530,
+    "body_bytes": 783572,
+    "walk_coverage_pct": 2.2,
+    "n_sync": 500,
+    "n_actions": 172,
+    "top_action_ids": {
+      "103": 122,
+      "37": 26,
+      "0": 10,
+      "2": 6,
+      "102": 5,
+      "10": 2,
+      "3": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 150213.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1777310,
+    "mtime": "2026-11-28T15:02:23",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 12957768,
+    "duration_s_parsed": 4.75,
+    "bytes_walked": 8271,
+    "body_bytes": 8325,
+    "walk_coverage_pct": 99.4,
+    "n_sync": 159,
+    "n_actions": 146,
+    "top_action_ids": {
+      "103": 69,
+      "37": 26,
+      "18": 16,
+      "23": 14,
+      "0": 14,
+      "100": 3,
+      "10": 3,
+      "11": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 145233.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2083141,
+    "mtime": "2026-11-28T14:59:35",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13877015,
+    "duration_s_parsed": 14.88,
+    "bytes_walked": 17363,
+    "body_bytes": 258485,
+    "walk_coverage_pct": 6.7,
+    "n_sync": 500,
+    "n_actions": 167,
+    "top_action_ids": {
+      "103": 116,
+      "37": 26,
+      "2": 10,
+      "10": 7,
+      "18": 3,
+      "100": 2,
+      "102": 2,
+      "101": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 145123.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1828373,
+    "mtime": "2026-11-28T14:52:10",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13179055,
+    "duration_s_parsed": 20.48,
+    "bytes_walked": 17870,
+    "body_bytes": 47752,
+    "walk_coverage_pct": 37.4,
+    "n_sync": 500,
+    "n_actions": 185,
+    "top_action_ids": {
+      "103": 140,
+      "37": 26,
+      "10": 7,
+      "2": 6,
+      "100": 3,
+      "18": 3
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 144741.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2264356,
+    "mtime": "2026-11-28T14:49:47",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 14059269,
+    "duration_s_parsed": 14.63,
+    "bytes_walked": 35546,
+    "body_bytes": 445527,
+    "walk_coverage_pct": 8.0,
+    "n_sync": 500,
+    "n_actions": 498,
+    "top_action_ids": {
+      "10": 295,
+      "103": 114,
+      "0": 63,
+      "37": 26
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 144605.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1899566,
+    "mtime": "2026-11-28T14:46:41",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13928962,
+    "duration_s_parsed": 18.61,
+    "bytes_walked": 39091,
+    "body_bytes": 70257,
+    "walk_coverage_pct": 55.6,
+    "n_sync": 500,
+    "n_actions": 662,
+    "top_action_ids": {
+      "2": 379,
+      "103": 131,
+      "0": 99,
+      "37": 26,
+      "10": 18,
+      "102": 4,
+      "131": 3,
+      "111": 1,
+      "11": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 034717.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2610466,
+    "mtime": "2026-11-28T03:49:50",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13220701,
+    "duration_s_parsed": 11.14,
+    "bytes_walked": 32899,
+    "body_bytes": 836881,
+    "walk_coverage_pct": 3.9,
+    "n_sync": 500,
+    "n_actions": 440,
+    "top_action_ids": {
+      "10": 265,
+      "103": 98,
+      "0": 49,
+      "37": 26,
+      "3": 1,
+      "117": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 034622.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1888750,
+    "mtime": "2026-11-28T03:47:00",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 14459992,
+    "duration_s_parsed": 14.56,
+    "bytes_walked": 17162,
+    "body_bytes": 60044,
+    "walk_coverage_pct": 28.6,
+    "n_sync": 500,
+    "n_actions": 161,
+    "top_action_ids": {
+      "103": 114,
+      "37": 26,
+      "10": 9,
+      "2": 6,
+      "100": 3,
+      "18": 3
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 034521.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1849643,
+    "mtime": "2026-11-28T03:46:07",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 12724022,
+    "duration_s_parsed": 12.07,
+    "bytes_walked": 17891,
+    "body_bytes": 96137,
+    "walk_coverage_pct": 18.6,
+    "n_sync": 500,
+    "n_actions": 147,
+    "top_action_ids": {
+      "103": 103,
+      "37": 26,
+      "10": 6,
+      "2": 6,
+      "100": 3,
+      "18": 3
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":3,\"channel\":0,\"message\":\"<player_id,3,-1> advanced to the Imperial Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"<player_id,1,0> advanced to the Feudal Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":2,\"channel\":0,\"message\":\"<player_id,2,-1> advanced to the Feudal Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":4,\"channel\":0,\"message\":\"<player_id,4,-1> advanced to the Feudal Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":3,\"channel\":0,\"message\":\"<player_id,3,-1> advanced to the Feudal Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"<player_id,1,0> advanced to the Castle Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":4,\"channel\":0,\"message\":\"<player_id,4,-1> advanced to the Castle Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":3,\"channel\":0,\"message\":\"<player_id,3,-1> advanced to the Castle Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":2,\"channel\":0,\"message\":\"<player_id,2,-1> advanced to the Castle Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.02,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"<player_id,1,0> advanced to the Imperial Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 034430.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1832760,
+    "mtime": "2026-11-28T03:45:03",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13178696,
+    "duration_s_parsed": 13.08,
+    "bytes_walked": 17174,
+    "body_bytes": 47107,
+    "walk_coverage_pct": 36.5,
+    "n_sync": 500,
+    "n_actions": 158,
+    "top_action_ids": {
+      "103": 107,
+      "37": 26,
+      "10": 14,
+      "2": 4,
+      "100": 3,
+      "18": 3,
+      "102": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 034328.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1864877,
+    "mtime": "2026-11-28T03:44:04",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13423521,
+    "duration_s_parsed": 13.93,
+    "bytes_walked": 18395,
+    "body_bytes": 67334,
+    "walk_coverage_pct": 27.3,
+    "n_sync": 500,
+    "n_actions": 158,
+    "top_action_ids": {
+      "103": 111,
+      "37": 26,
+      "2": 9,
+      "10": 6,
+      "100": 3,
+      "18": 3
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":4,\"channel\":0,\"message\":\"<player_id,4,-1> advanced to the Imperial Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":3,\"channel\":0,\"message\":\"<player_id,3,-1> advanced to the Imperial Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.03,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"<player_id,1,0> advanced to the Feudal Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.03,
+        "text": "{\"player\":2,\"channel\":0,\"message\":\"<player_id,2,-1> advanced to the Feudal Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.03,
+        "text": "{\"player\":4,\"channel\":0,\"message\":\"<player_id,4,-1> advanced to the Feudal Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.03,
+        "text": "{\"player\":3,\"channel\":0,\"message\":\"<player_id,3,-1> advanced to the Feudal Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.03,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"<player_id,1,0> advanced to the Castle Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.03,
+        "text": "{\"player\":4,\"channel\":0,\"message\":\"<player_id,4,-1> advanced to the Castle Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.03,
+        "text": "{\"player\":3,\"channel\":0,\"message\":\"<player_id,3,-1> advanced to the Castle Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.03,
+        "text": "{\"player\":2,\"channel\":0,\"message\":\"<player_id,2,-1> advanced to the Castle Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.03,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"<player_id,1,0> advanced to the Imperial Age.\",\"tauntNumber\":-1,\"messageAGP\":\"\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 032258.aoe2record",
+    "mode": "SP",
+    "size_bytes": 4917302,
+    "mtime": "2026-11-28T03:42:10",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13111278,
+    "duration_s_parsed": 10.92,
+    "bytes_walked": 26178,
+    "body_bytes": 3135595,
+    "walk_coverage_pct": 0.8,
+    "n_sync": 500,
+    "n_actions": 344,
+    "top_action_ids": {
+      "2": 126,
+      "103": 98,
+      "0": 72,
+      "37": 26,
+      "10": 16,
+      "131": 3,
+      "3": 1,
+      "102": 1,
+      "117": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 032219.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1859923,
+    "mtime": "2026-11-28T03:22:48",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 6
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 13081718,
+    "duration_s_parsed": 10.85,
+    "bytes_walked": 29021,
+    "body_bytes": 77651,
+    "walk_coverage_pct": 37.4,
+    "n_sync": 500,
+    "n_actions": 378,
+    "top_action_ids": {
+      "103": 98,
+      "10": 90,
+      "2": 89,
+      "0": 72,
+      "37": 26,
+      "131": 3
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"04\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"Surrounded: Islands.\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      },
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"I will attempt to boom.\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.28 032043.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2165590,
+    "mtime": "2026-11-28T03:21:59",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 8
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 14768775,
+    "duration_s_parsed": 11.07,
+    "bytes_walked": 18446,
+    "body_bytes": 141682,
+    "walk_coverage_pct": 13.0,
+    "n_sync": 500,
+    "n_actions": 196,
+    "top_action_ids": {
+      "103": 130,
+      "37": 34,
+      "2": 10,
+      "10": 7,
+      "18": 5,
+      "100": 4,
+      "0": 3,
+      "23": 2,
+      "102": 1
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"04\",\"tauntNumber\":0,\"messageAGP\":\"@#11 Gwanggaeto the Great: 04\"}"
+      },
+      {
+        "time_s": 10.4,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"Surrounded: Islands.\",\"tauntNumber\":0,\"messageAGP\":\"@#11 Gwanggaeto the Great: Surrounded: Islands.\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.26 204803.aoe2record",
+    "mode": "SP",
+    "size_bytes": 1178828,
+    "mtime": "2026-11-26T20:50:16",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 2
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 7185225,
+    "duration_s_parsed": 12.54,
+    "bytes_walked": 14012,
+    "body_bytes": 237615,
+    "walk_coverage_pct": 5.9,
+    "n_sync": 500,
+    "n_actions": 56,
+    "top_action_ids": {
+      "103": 36,
+      "0": 15,
+      "37": 4,
+      "10": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.26 204440.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2683613,
+    "mtime": "2026-11-26T20:45:07",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 10
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 19024296,
+    "duration_s_parsed": 20.62,
+    "bytes_walked": 37563,
+    "body_bytes": 74879,
+    "walk_coverage_pct": 50.2,
+    "n_sync": 500,
+    "n_actions": 792,
+    "top_action_ids": {
+      "103": 234,
+      "18": 162,
+      "23": 156,
+      "0": 156,
+      "37": 43,
+      "10": 23,
+      "2": 12,
+      "100": 5,
+      "3": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.26 204330.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2742200,
+    "mtime": "2026-11-26T20:44:21",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 10
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 19258550,
+    "duration_s_parsed": 12.76,
+    "bytes_walked": 20235,
+    "body_bytes": 115671,
+    "walk_coverage_pct": 17.5,
+    "n_sync": 500,
+    "n_actions": 254,
+    "top_action_ids": {
+      "103": 176,
+      "37": 43,
+      "10": 22,
+      "100": 5,
+      "18": 5,
+      "2": 3
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.26 204251.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2658365,
+    "mtime": "2026-11-26T20:43:10",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 10
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 18960655,
+    "duration_s_parsed": 13.5,
+    "bytes_walked": 26212,
+    "body_bytes": 48515,
+    "walk_coverage_pct": 54.0,
+    "n_sync": 500,
+    "n_actions": 437,
+    "top_action_ids": {
+      "103": 182,
+      "18": 63,
+      "23": 53,
+      "0": 53,
+      "37": 43,
+      "10": 25,
+      "2": 12,
+      "100": 4,
+      "101": 1,
+      "3": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.26 204201.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2673339,
+    "mtime": "2026-11-26T20:42:27",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 10
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 19226866,
+    "duration_s_parsed": 14.62,
+    "bytes_walked": 21280,
+    "body_bytes": 41475,
+    "walk_coverage_pct": 51.3,
+    "n_sync": 500,
+    "n_actions": 282,
+    "top_action_ids": {
+      "103": 189,
+      "37": 43,
+      "10": 23,
+      "2": 15,
+      "18": 5,
+      "100": 4,
+      "3": 2,
+      "101": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.26 204048.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2673469,
+    "mtime": "2026-11-26T20:41:12",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 10
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 19112414,
+    "duration_s_parsed": 18.46,
+    "bytes_walked": 22129,
+    "body_bytes": 41261,
+    "walk_coverage_pct": 53.6,
+    "n_sync": 500,
+    "n_actions": 298,
+    "top_action_ids": {
+      "103": 217,
+      "37": 43,
+      "2": 12,
+      "10": 10,
+      "131": 6,
+      "100": 5,
+      "18": 5
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.26 203946.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2688901,
+    "mtime": "2026-11-26T20:40:29",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 10
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 18660884,
+    "duration_s_parsed": 14.27,
+    "bytes_walked": 20851,
+    "body_bytes": 89894,
+    "walk_coverage_pct": 23.2,
+    "n_sync": 500,
+    "n_actions": 271,
+    "top_action_ids": {
+      "103": 187,
+      "37": 43,
+      "10": 25,
+      "2": 6,
+      "100": 5,
+      "18": 5
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.26 203851.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2674324,
+    "mtime": "2026-11-26T20:39:26",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 10
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 18594538,
+    "duration_s_parsed": 12.57,
+    "bytes_walked": 23347,
+    "body_bytes": 86355,
+    "walk_coverage_pct": 27.0,
+    "n_sync": 500,
+    "n_actions": 356,
+    "top_action_ids": {
+      "103": 174,
+      "37": 43,
+      "18": 39,
+      "23": 36,
+      "0": 36,
+      "10": 14,
+      "2": 8,
+      "100": 5,
+      "102": 1
+    },
+    "parsed_chats": [],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.26 192104.aoe2record",
+    "mode": "SP",
+    "size_bytes": 3014485,
+    "mtime": "2026-11-26T19:23:49",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 10
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 18671186,
+    "duration_s_parsed": 14.53,
+    "bytes_walked": 32015,
+    "body_bytes": 413527,
+    "walk_coverage_pct": 7.7,
+    "n_sync": 500,
+    "n_actions": 616,
+    "top_action_ids": {
+      "103": 188,
+      "18": 122,
+      "23": 111,
+      "0": 111,
+      "37": 43,
+      "10": 25,
+      "2": 6,
+      "3": 5,
+      "100": 4,
+      "101": 1
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"04\",\"tauntNumber\":0,\"messageAGP\":\"\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  },
+  {
+    "file": "SP Replay v101.103.57257.0 @2026.11.26 192039.aoe2record",
+    "mode": "SP",
+    "size_bytes": 2868308,
+    "mtime": "2026-11-26T19:20:54",
+    "rms_files": [],
+    "ai_mentions": {
+      "PromiDE": 12
+    },
+    "wr_tokens": [
+      "WR_D"
+    ],
+    "has_wonder_race_ai_rules": true,
+    "steam_ids": [],
+    "hdr_decomp_bytes": 20269188,
+    "duration_s_parsed": 6.86,
+    "bytes_walked": 16173,
+    "body_bytes": 16205,
+    "walk_coverage_pct": 99.8,
+    "n_sync": 353,
+    "n_actions": 241,
+    "top_action_ids": {
+      "103": 155,
+      "37": 51,
+      "10": 19,
+      "100": 6,
+      "18": 6,
+      "2": 3,
+      "11": 1
+    },
+    "parsed_chats": [
+      {
+        "time_s": 0.0,
+        "text": "{\"player\":1,\"channel\":0,\"message\":\"04\",\"tauntNumber\":0,\"messageAGP\":\"@#11 Ashot Kaj: 04\"}"
+      }
+    ],
+    "json_chats_count": 0,
+    "json_chats_sample": []
+  }
+]

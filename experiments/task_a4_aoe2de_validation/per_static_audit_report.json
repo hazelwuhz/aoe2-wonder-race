@@ -1,0 +1,534 @@
+{
+  "de_vocabulary_heads": 296,
+  "de_strategic_numbers": 213,
+  "policies": {
+    "v16b_hill_s5": {
+      "label": "Wave 2 & 4B #1 Multi-Map Champion (v16b_hill_s5)",
+      "key_params": {
+        "feudal_villager_count": 14,
+        "castle_villager_count": 40,
+        "imperial_villager_count": 60,
+        "villager_goal_fixed": 0,
+        "wonder_builders": 25,
+        "market_gold_floor": 1,
+        "sell_food_for_age_gold": 0
+      },
+      "raw_make_per_audit": {
+        "n_defrules": 39,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 4,
+        "max_actions_per_rule": 23,
+        "max_elements_per_rule": 24,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 1,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [
+          {
+            "rule_index": 31,
+            "builders_pct": 31
+          }
+        ],
+        "has_huns_guard": false,
+        "has_nomad_tc_guard": false,
+        "has_khmer_guard": false,
+        "has_second_mining_camp": false,
+        "has_imperial_farm_guard": false,
+        "issue_count": 8,
+        "issues": [
+          "Exceeds DE 16-action-per-defrule cap ([{'rule_index': 1, 'actions': 23, 'facts': 1}])",
+          "Sets sn-percent-civilian-builders > 0 without updating sn-percent-civilian-gatherers: [{'rule_index': 31, 'builders_pct': 31}]",
+          "Initializes sn-percent-civilian-builders to 0 (can starve multi-villager construction)",
+          "Missing Huns (no_houses) guard on house rule",
+          "Missing Nomad / transport-start Town Center build rule",
+          "Missing Khmer (no_age_buildings) fast-age-up bypass rule",
+          "Only builds 1 mining camp total (risks cross-map stone/gold walking)",
+          "Allows unlimited farm building in Imperial Age during Wonder saving"
+        ],
+        "de_compile_safe": false
+      },
+      "validated_per_audit": {
+        "n_defrules": 45,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 6,
+        "max_actions_per_rule": 13,
+        "max_elements_per_rule": 14,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 0,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [],
+        "has_huns_guard": true,
+        "has_nomad_tc_guard": true,
+        "has_khmer_guard": true,
+        "has_second_mining_camp": true,
+        "has_imperial_farm_guard": true,
+        "issue_count": 0,
+        "issues": [],
+        "de_compile_safe": true
+      }
+    },
+    "v16b_hill_s6": {
+      "label": "Multi-Map Hill Climbing Seed 6 (v16b_hill_s6)",
+      "key_params": {
+        "feudal_villager_count": 14,
+        "castle_villager_count": 40,
+        "imperial_villager_count": 60,
+        "villager_goal_fixed": 0,
+        "wonder_builders": 25,
+        "market_gold_floor": 1,
+        "sell_food_for_age_gold": 0
+      },
+      "raw_make_per_audit": {
+        "n_defrules": 39,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 4,
+        "max_actions_per_rule": 23,
+        "max_elements_per_rule": 24,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 1,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [
+          {
+            "rule_index": 31,
+            "builders_pct": 31
+          }
+        ],
+        "has_huns_guard": false,
+        "has_nomad_tc_guard": false,
+        "has_khmer_guard": false,
+        "has_second_mining_camp": false,
+        "has_imperial_farm_guard": false,
+        "issue_count": 8,
+        "issues": [
+          "Exceeds DE 16-action-per-defrule cap ([{'rule_index': 1, 'actions': 23, 'facts': 1}])",
+          "Sets sn-percent-civilian-builders > 0 without updating sn-percent-civilian-gatherers: [{'rule_index': 31, 'builders_pct': 31}]",
+          "Initializes sn-percent-civilian-builders to 0 (can starve multi-villager construction)",
+          "Missing Huns (no_houses) guard on house rule",
+          "Missing Nomad / transport-start Town Center build rule",
+          "Missing Khmer (no_age_buildings) fast-age-up bypass rule",
+          "Only builds 1 mining camp total (risks cross-map stone/gold walking)",
+          "Allows unlimited farm building in Imperial Age during Wonder saving"
+        ],
+        "de_compile_safe": false
+      },
+      "validated_per_audit": {
+        "n_defrules": 45,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 6,
+        "max_actions_per_rule": 13,
+        "max_elements_per_rule": 14,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 0,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [],
+        "has_huns_guard": true,
+        "has_nomad_tc_guard": true,
+        "has_khmer_guard": true,
+        "has_second_mining_camp": true,
+        "has_imperial_farm_guard": true,
+        "issue_count": 0,
+        "issues": [],
+        "de_compile_safe": true
+      }
+    },
+    "v15_fixes_s5": {
+      "label": "Wave 4B #2 1v1 Champion (v15_fixes_s5)",
+      "key_params": {
+        "feudal_villager_count": 14,
+        "castle_villager_count": 40,
+        "imperial_villager_count": 60,
+        "villager_goal_fixed": 0,
+        "wonder_builders": 25,
+        "market_gold_floor": 1,
+        "sell_food_for_age_gold": 0
+      },
+      "raw_make_per_audit": {
+        "n_defrules": 39,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 4,
+        "max_actions_per_rule": 23,
+        "max_elements_per_rule": 24,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 1,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [
+          {
+            "rule_index": 31,
+            "builders_pct": 31
+          }
+        ],
+        "has_huns_guard": false,
+        "has_nomad_tc_guard": false,
+        "has_khmer_guard": false,
+        "has_second_mining_camp": false,
+        "has_imperial_farm_guard": false,
+        "issue_count": 8,
+        "issues": [
+          "Exceeds DE 16-action-per-defrule cap ([{'rule_index': 1, 'actions': 23, 'facts': 1}])",
+          "Sets sn-percent-civilian-builders > 0 without updating sn-percent-civilian-gatherers: [{'rule_index': 31, 'builders_pct': 31}]",
+          "Initializes sn-percent-civilian-builders to 0 (can starve multi-villager construction)",
+          "Missing Huns (no_houses) guard on house rule",
+          "Missing Nomad / transport-start Town Center build rule",
+          "Missing Khmer (no_age_buildings) fast-age-up bypass rule",
+          "Only builds 1 mining camp total (risks cross-map stone/gold walking)",
+          "Allows unlimited farm building in Imperial Age during Wonder saving"
+        ],
+        "de_compile_safe": false
+      },
+      "validated_per_audit": {
+        "n_defrules": 45,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 6,
+        "max_actions_per_rule": 13,
+        "max_elements_per_rule": 14,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 0,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [],
+        "has_huns_guard": true,
+        "has_nomad_tc_guard": true,
+        "has_khmer_guard": true,
+        "has_second_mining_camp": true,
+        "has_imperial_farm_guard": true,
+        "issue_count": 0,
+        "issues": [],
+        "de_compile_safe": true
+      }
+    },
+    "v15_hill_pool8": {
+      "label": "Pool-8 Hill Climbing Reference (v15_hill_pool8)",
+      "key_params": {
+        "feudal_villager_count": 14,
+        "castle_villager_count": 40,
+        "imperial_villager_count": 60,
+        "villager_goal_fixed": 0,
+        "wonder_builders": 25,
+        "market_gold_floor": 0,
+        "sell_food_for_age_gold": 0
+      },
+      "raw_make_per_audit": {
+        "n_defrules": 39,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 4,
+        "max_actions_per_rule": 23,
+        "max_elements_per_rule": 24,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 1,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [
+          {
+            "rule_index": 31,
+            "builders_pct": 31
+          }
+        ],
+        "has_huns_guard": false,
+        "has_nomad_tc_guard": false,
+        "has_khmer_guard": false,
+        "has_second_mining_camp": false,
+        "has_imperial_farm_guard": false,
+        "issue_count": 8,
+        "issues": [
+          "Exceeds DE 16-action-per-defrule cap ([{'rule_index': 1, 'actions': 23, 'facts': 1}])",
+          "Sets sn-percent-civilian-builders > 0 without updating sn-percent-civilian-gatherers: [{'rule_index': 31, 'builders_pct': 31}]",
+          "Initializes sn-percent-civilian-builders to 0 (can starve multi-villager construction)",
+          "Missing Huns (no_houses) guard on house rule",
+          "Missing Nomad / transport-start Town Center build rule",
+          "Missing Khmer (no_age_buildings) fast-age-up bypass rule",
+          "Only builds 1 mining camp total (risks cross-map stone/gold walking)",
+          "Allows unlimited farm building in Imperial Age during Wonder saving"
+        ],
+        "de_compile_safe": false
+      },
+      "validated_per_audit": {
+        "n_defrules": 45,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 6,
+        "max_actions_per_rule": 13,
+        "max_elements_per_rule": 14,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 0,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [],
+        "has_huns_guard": true,
+        "has_nomad_tc_guard": true,
+        "has_khmer_guard": true,
+        "has_second_mining_camp": true,
+        "has_imperial_farm_guard": true,
+        "issue_count": 0,
+        "issues": [],
+        "de_compile_safe": true
+      }
+    },
+    "hill_topk_b4": {
+      "label": "Top-k Block-4 Hill Climbing (hill_topk_b4)",
+      "key_params": {
+        "feudal_villager_count": 14,
+        "castle_villager_count": 40,
+        "imperial_villager_count": 60,
+        "villager_goal_fixed": 0,
+        "wonder_builders": 25,
+        "market_gold_floor": 0,
+        "sell_food_for_age_gold": 0
+      },
+      "raw_make_per_audit": {
+        "n_defrules": 39,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 4,
+        "max_actions_per_rule": 23,
+        "max_elements_per_rule": 24,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 1,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [
+          {
+            "rule_index": 31,
+            "builders_pct": 31
+          }
+        ],
+        "has_huns_guard": false,
+        "has_nomad_tc_guard": false,
+        "has_khmer_guard": false,
+        "has_second_mining_camp": false,
+        "has_imperial_farm_guard": false,
+        "issue_count": 8,
+        "issues": [
+          "Exceeds DE 16-action-per-defrule cap ([{'rule_index': 1, 'actions': 23, 'facts': 1}])",
+          "Sets sn-percent-civilian-builders > 0 without updating sn-percent-civilian-gatherers: [{'rule_index': 31, 'builders_pct': 31}]",
+          "Initializes sn-percent-civilian-builders to 0 (can starve multi-villager construction)",
+          "Missing Huns (no_houses) guard on house rule",
+          "Missing Nomad / transport-start Town Center build rule",
+          "Missing Khmer (no_age_buildings) fast-age-up bypass rule",
+          "Only builds 1 mining camp total (risks cross-map stone/gold walking)",
+          "Allows unlimited farm building in Imperial Age during Wonder saving"
+        ],
+        "de_compile_safe": false
+      },
+      "validated_per_audit": {
+        "n_defrules": 45,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 6,
+        "max_actions_per_rule": 13,
+        "max_elements_per_rule": 14,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 0,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [],
+        "has_huns_guard": true,
+        "has_nomad_tc_guard": true,
+        "has_khmer_guard": true,
+        "has_second_mining_camp": true,
+        "has_imperial_farm_guard": true,
+        "issue_count": 0,
+        "issues": [],
+        "de_compile_safe": true
+      }
+    },
+    "hill_weighted_b4": {
+      "label": "Importance-Weighted Block-4 Hill Climbing (hill_weighted_b4)",
+      "key_params": {
+        "feudal_villager_count": 14,
+        "castle_villager_count": 40,
+        "imperial_villager_count": 60,
+        "villager_goal_fixed": 0,
+        "wonder_builders": 25,
+        "market_gold_floor": 0,
+        "sell_food_for_age_gold": 0
+      },
+      "raw_make_per_audit": {
+        "n_defrules": 39,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 4,
+        "max_actions_per_rule": 23,
+        "max_elements_per_rule": 24,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 1,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [
+          {
+            "rule_index": 31,
+            "builders_pct": 31
+          }
+        ],
+        "has_huns_guard": false,
+        "has_nomad_tc_guard": false,
+        "has_khmer_guard": false,
+        "has_second_mining_camp": false,
+        "has_imperial_farm_guard": false,
+        "issue_count": 8,
+        "issues": [
+          "Exceeds DE 16-action-per-defrule cap ([{'rule_index': 1, 'actions': 23, 'facts': 1}])",
+          "Sets sn-percent-civilian-builders > 0 without updating sn-percent-civilian-gatherers: [{'rule_index': 31, 'builders_pct': 31}]",
+          "Initializes sn-percent-civilian-builders to 0 (can starve multi-villager construction)",
+          "Missing Huns (no_houses) guard on house rule",
+          "Missing Nomad / transport-start Town Center build rule",
+          "Missing Khmer (no_age_buildings) fast-age-up bypass rule",
+          "Only builds 1 mining camp total (risks cross-map stone/gold walking)",
+          "Allows unlimited farm building in Imperial Age during Wonder saving"
+        ],
+        "de_compile_safe": false
+      },
+      "validated_per_audit": {
+        "n_defrules": 45,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 6,
+        "max_actions_per_rule": 13,
+        "max_elements_per_rule": 14,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 0,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [],
+        "has_huns_guard": true,
+        "has_nomad_tc_guard": true,
+        "has_khmer_guard": true,
+        "has_second_mining_camp": true,
+        "has_imperial_farm_guard": true,
+        "issue_count": 0,
+        "issues": [],
+        "de_compile_safe": true
+      }
+    },
+    "all_fixes": {
+      "label": "Baseline Control with Stall-Fix Switches (all_fixes)",
+      "key_params": {
+        "feudal_villager_count": 14,
+        "castle_villager_count": 40,
+        "imperial_villager_count": 60,
+        "villager_goal_fixed": 0,
+        "wonder_builders": 25,
+        "market_gold_floor": 1,
+        "sell_food_for_age_gold": 0
+      },
+      "raw_make_per_audit": {
+        "n_defrules": 39,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 4,
+        "max_actions_per_rule": 23,
+        "max_elements_per_rule": 24,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 1,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [
+          {
+            "rule_index": 31,
+            "builders_pct": 31
+          }
+        ],
+        "has_huns_guard": false,
+        "has_nomad_tc_guard": false,
+        "has_khmer_guard": false,
+        "has_second_mining_camp": false,
+        "has_imperial_farm_guard": false,
+        "issue_count": 8,
+        "issues": [
+          "Exceeds DE 16-action-per-defrule cap ([{'rule_index': 1, 'actions': 23, 'facts': 1}])",
+          "Sets sn-percent-civilian-builders > 0 without updating sn-percent-civilian-gatherers: [{'rule_index': 31, 'builders_pct': 31}]",
+          "Initializes sn-percent-civilian-builders to 0 (can starve multi-villager construction)",
+          "Missing Huns (no_houses) guard on house rule",
+          "Missing Nomad / transport-start Town Center build rule",
+          "Missing Khmer (no_age_buildings) fast-age-up bypass rule",
+          "Only builds 1 mining camp total (risks cross-map stone/gold walking)",
+          "Allows unlimited farm building in Imperial Age during Wonder saving"
+        ],
+        "de_compile_safe": false
+      },
+      "validated_per_audit": {
+        "n_defrules": 45,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 6,
+        "max_actions_per_rule": 13,
+        "max_elements_per_rule": 14,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 0,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [],
+        "has_huns_guard": true,
+        "has_nomad_tc_guard": true,
+        "has_khmer_guard": true,
+        "has_second_mining_camp": true,
+        "has_imperial_farm_guard": true,
+        "issue_count": 0,
+        "issues": [],
+        "de_compile_safe": true
+      }
+    },
+    "start_vector": {
+      "label": "Unmodified Hand-Crafted Starting Vector (start_vector)",
+      "key_params": {
+        "feudal_villager_count": 14,
+        "castle_villager_count": 40,
+        "imperial_villager_count": 60,
+        "villager_goal_fixed": 0,
+        "wonder_builders": 25,
+        "market_gold_floor": 0,
+        "sell_food_for_age_gold": 0
+      },
+      "raw_make_per_audit": {
+        "n_defrules": 39,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 4,
+        "max_actions_per_rule": 23,
+        "max_elements_per_rule": 24,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 1,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [
+          {
+            "rule_index": 31,
+            "builders_pct": 31
+          }
+        ],
+        "has_huns_guard": false,
+        "has_nomad_tc_guard": false,
+        "has_khmer_guard": false,
+        "has_second_mining_camp": false,
+        "has_imperial_farm_guard": false,
+        "issue_count": 8,
+        "issues": [
+          "Exceeds DE 16-action-per-defrule cap ([{'rule_index': 1, 'actions': 23, 'facts': 1}])",
+          "Sets sn-percent-civilian-builders > 0 without updating sn-percent-civilian-gatherers: [{'rule_index': 31, 'builders_pct': 31}]",
+          "Initializes sn-percent-civilian-builders to 0 (can starve multi-villager construction)",
+          "Missing Huns (no_houses) guard on house rule",
+          "Missing Nomad / transport-start Town Center build rule",
+          "Missing Khmer (no_age_buildings) fast-age-up bypass rule",
+          "Only builds 1 mining camp total (risks cross-map stone/gold walking)",
+          "Allows unlimited farm building in Imperial Age during Wonder saving"
+        ],
+        "de_compile_safe": false
+      },
+      "validated_per_audit": {
+        "n_defrules": 45,
+        "unbalanced_parens": 0,
+        "max_facts_per_rule": 6,
+        "max_actions_per_rule": 13,
+        "max_elements_per_rule": 14,
+        "unknown_heads": [],
+        "unknown_strategic_numbers": [],
+        "over_action_limit_count": 0,
+        "gatherer_sum_errors": [],
+        "builder_gatherer_conflicts": [],
+        "has_huns_guard": true,
+        "has_nomad_tc_guard": true,
+        "has_khmer_guard": true,
+        "has_second_mining_camp": true,
+        "has_imperial_farm_guard": true,
+        "issue_count": 0,
+        "issues": [],
+        "de_compile_safe": true
+      }
+    }
+  }
+}
