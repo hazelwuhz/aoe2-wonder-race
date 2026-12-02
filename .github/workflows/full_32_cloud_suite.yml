@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - results/factorial-30x10-new8-algos
-    paths:
-      - '.github/workflows/full_32_cloud_suite.yml'
   workflow_dispatch:
     inputs:
       run_factorial:
