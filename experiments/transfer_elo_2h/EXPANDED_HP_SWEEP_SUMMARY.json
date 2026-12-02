@@ -1,0 +1,74 @@
+{
+  "by_algo": {
+    "ps_cem": {
+      "n_trials": 4,
+      "w2h_min": 0.9,
+      "w2h_max": 0.9,
+      "w2h_spread": 0.0,
+      "med_min_range": [
+        48.5,
+        60.0
+      ]
+    },
+    "ps_genetic": {
+      "n_trials": 4,
+      "w2h_min": 0.9,
+      "w2h_max": 0.9,
+      "w2h_spread": 0.0,
+      "med_min_range": [
+        51.3,
+        56.8
+      ]
+    },
+    "ps_hooke_jeeves": {
+      "n_trials": 4,
+      "w2h_min": 0.9,
+      "w2h_max": 0.9,
+      "w2h_spread": 0.0,
+      "med_min_range": [
+        56.6,
+        57.8
+      ]
+    },
+    "plan_pomcp": {
+      "n_trials": 3,
+      "w2h_min": 0.9,
+      "w2h_max": 0.9,
+      "w2h_spread": 0.0,
+      "med_min_range": [
+        58.0,
+        58.0
+      ]
+    },
+    "plan_mcts_dpw": {
+      "n_trials": 3,
+      "w2h_min": 0.9,
+      "w2h_max": 0.9,
+      "w2h_spread": 0.0,
+      "med_min_range": [
+        58.0,
+        58.0
+      ]
+    },
+    "plan_mcts": {
+      "n_trials": 3,
+      "w2h_min": 0.9,
+      "w2h_max": 0.9,
+      "w2h_spread": 0.0,
+      "med_min_range": [
+        58.0,
+        58.0
+      ]
+    },
+    "plan_mcts_pw": {
+      "n_trials": 3,
+      "w2h_min": 0.9,
+      "w2h_max": 0.9,
+      "w2h_spread": 0.0,
+      "med_min_range": [
+        58.0,
+        58.0
+      ]
+    }
+  }
+}

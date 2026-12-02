@@ -1,0 +1,110 @@
+{
+  "eta2_completion_360games_pct": {
+    "Map": 96.23,
+    "Algorithm": 0.04,
+    "Civilization": 0.19,
+    "Map \u00d7 Algorithm": 0.22,
+    "Map \u00d7 Civilization": 0.97,
+    "Algorithm \u00d7 Civilization": 0.39,
+    "3-Way Residual": 1.95
+  },
+  "eta2_wonder_time_240games_4maps_pct": {
+    "Map": 6.9,
+    "Algorithm": 31.62,
+    "Civilization": 8.24,
+    "Map \u00d7 Algorithm": 17.11,
+    "Map \u00d7 Civilization": 5.87,
+    "Algorithm \u00d7 Civilization": 9.68,
+    "3-Way Residual": 20.57
+  },
+  "balanced_time_maps": [
+    "ctr_random#0",
+    "fortress#0",
+    "mountain_pass#0",
+    "oasis#0"
+  ],
+  "civ_time_stats": {
+    "khmer": {
+      "comp_pct": 77.8,
+      "median_min": 53.73,
+      "std_min": 11.93
+    },
+    "huns": {
+      "comp_pct": 83.3,
+      "median_min": 56.15,
+      "std_min": 13.36
+    },
+    "aztecs": {
+      "comp_pct": 83.3,
+      "median_min": 56.16,
+      "std_min": 10.91
+    },
+    "chinese": {
+      "comp_pct": 83.3,
+      "median_min": 57.72,
+      "std_min": 12.77
+    },
+    "celts": {
+      "comp_pct": 83.3,
+      "median_min": 62.23,
+      "std_min": 9.75
+    },
+    "goths": {
+      "comp_pct": 83.3,
+      "median_min": 62.86,
+      "std_min": 9.37
+    },
+    "franks": {
+      "comp_pct": 83.3,
+      "median_min": 63.07,
+      "std_min": 10.18
+    },
+    "generic": {
+      "comp_pct": 83.3,
+      "median_min": 63.62,
+      "std_min": 10.21
+    },
+    "britons": {
+      "comp_pct": 83.3,
+      "median_min": 63.85,
+      "std_min": 12.52
+    },
+    "mongols": {
+      "comp_pct": 83.3,
+      "median_min": 64.28,
+      "std_min": 9.73
+    }
+  },
+  "algo_time_stats": {
+    "plan_mcts_dpw": {
+      "comp_pct": 83.3,
+      "median_min": 63.49,
+      "std_min": 9.43
+    },
+    "plan_pomcp": {
+      "comp_pct": 83.3,
+      "median_min": 63.49,
+      "std_min": 9.43
+    },
+    "ps_cem": {
+      "comp_pct": 81.7,
+      "median_min": 48.73,
+      "std_min": 11.07
+    },
+    "ps_genetic": {
+      "comp_pct": 83.3,
+      "median_min": 54.17,
+      "std_min": 9.17
+    },
+    "ps_spsa": {
+      "comp_pct": 81.7,
+      "median_min": 67.79,
+      "std_min": 9.4
+    },
+    "rl_q_tab": {
+      "comp_pct": 83.3,
+      "median_min": 58.21,
+      "std_min": 12.29
+    }
+  }
+}
