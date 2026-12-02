@@ -45,6 +45,7 @@ jobs:
           git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
       - name: Build 4 Release aoe2sim binaries
         run: |
+          sed -i '/wall_denial_eval/d' repo_wip/CMakeLists.txt
           for d in repo_main repo_wip repo_perq repo_dynaq; do
             cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
             cmake --build "$d/build-rel" --target aoe2sim -j "$(nproc)"
@@ -84,6 +85,7 @@ jobs:
           git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
       - name: Build 4 Release aoe2sim binaries
         run: |
+          sed -i '/wall_denial_eval/d' repo_wip/CMakeLists.txt
           for d in repo_main repo_wip repo_perq repo_dynaq; do
             cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
             cmake --build "$d/build-rel" --target aoe2sim -j "$(nproc)"
@@ -123,6 +125,7 @@ jobs:
           git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
       - name: Build 4 Release aoe2sim binaries
         run: |
+          sed -i '/wall_denial_eval/d' repo_wip/CMakeLists.txt
           for d in repo_main repo_wip repo_perq repo_dynaq; do
             cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
             cmake --build "$d/build-rel" --target aoe2sim -j "$(nproc)"
@@ -162,6 +165,7 @@ jobs:
           git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
       - name: Build 4 Release aoe2sim binaries
         run: |
+          sed -i '/wall_denial_eval/d' repo_wip/CMakeLists.txt
           for d in repo_main repo_wip repo_perq repo_dynaq; do
             cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
             cmake --build "$d/build-rel" --target aoe2sim -j "$(nproc)"
