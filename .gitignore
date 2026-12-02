@@ -54,3 +54,8 @@ results_v*/
 !results_v11/*.jsonl
 !results_v11/*.log
 !results_v11/run_*.sh
+
+# Windows build binaries and per-seed experiment checkpoints
+*.exe
+*.dll
+experiments/**/checkpoints/

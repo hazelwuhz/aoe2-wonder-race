@@ -15,6 +15,12 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#ifdef _WIN32
+#include <cstdlib>
+static int setenv(const char* name, const char* value, int) { return _putenv_s(name, value ? value : ""); }
+static int unsetenv(const char* name) { return _putenv_s(name, ""); }
+#endif
+
 #include <sstream>
 #include <string>
 #include <vector>

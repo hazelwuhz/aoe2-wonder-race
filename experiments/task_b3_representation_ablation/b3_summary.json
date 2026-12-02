@@ -1,0 +1,252 @@
+{
+  "horizon_s": 7200.0,
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "train_episodes": 72,
+  "n_train_tasks": 6,
+  "n_eval_tasks": 18,
+  "methods": [
+    {
+      "method": "ps_cem_119d",
+      "family": "Direct Policy Search",
+      "representation": "119-D Build Vector",
+      "n_seeds": 3,
+      "n_eval_games": 54,
+      "completed_count": 40,
+      "completion_rate_pct": 74.1,
+      "completion_ci95": [
+        61.1,
+        83.9
+      ],
+      "median_completed_min": 58.81,
+      "iqr_completed_min": 18.94,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 77.42,
+      "mean_censored_ci95": [
+        69.84,
+        85.15
+      ],
+      "override_rate_pct": 0.0,
+      "mean_train_wall_s": 105.9
+    },
+    {
+      "method": "ps_spsa_119d",
+      "family": "Direct Policy Search",
+      "representation": "119-D Build Vector",
+      "n_seeds": 3,
+      "n_eval_games": 54,
+      "completed_count": 39,
+      "completion_rate_pct": 72.2,
+      "completion_ci95": [
+        59.1,
+        82.4
+      ],
+      "median_completed_min": 58.93,
+      "iqr_completed_min": 12.24,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 79.1,
+      "mean_censored_ci95": [
+        71.67,
+        86.74
+      ],
+      "override_rate_pct": 0.0,
+      "mean_train_wall_s": 126.99
+    },
+    {
+      "method": "ctrl_all_fixes_119d",
+      "family": "Baseline Control",
+      "representation": "119-D Build Vector",
+      "n_seeds": 1,
+      "n_eval_games": 18,
+      "completed_count": 13,
+      "completion_rate_pct": 72.2,
+      "completion_ci95": [
+        49.1,
+        87.5
+      ],
+      "median_completed_min": 60.19,
+      "iqr_completed_min": 8.02,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 79.39,
+      "mean_censored_ci95": [
+        67.03,
+        92.43
+      ],
+      "override_rate_pct": 0.0,
+      "mean_train_wall_s": 0.0
+    },
+    {
+      "method": "rl_q_tab_macro59",
+      "family": "Reinforcement Learning (Value)",
+      "representation": "27x59 Macro Options",
+      "n_seeds": 3,
+      "n_eval_games": 54,
+      "completed_count": 34,
+      "completion_rate_pct": 63.0,
+      "completion_ci95": [
+        49.6,
+        74.6
+      ],
+      "median_completed_min": 76.49,
+      "iqr_completed_min": 13.84,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 93.51,
+      "mean_censored_ci95": [
+        87.19,
+        99.94
+      ],
+      "override_rate_pct": 58.03,
+      "mean_train_wall_s": 202.88
+    },
+    {
+      "method": "ctrl_prior_macro",
+      "family": "Baseline Control",
+      "representation": "27x59 Macro Options",
+      "n_seeds": 1,
+      "n_eval_games": 18,
+      "completed_count": 11,
+      "completion_rate_pct": 61.1,
+      "completion_ci95": [
+        38.6,
+        79.7
+      ],
+      "median_completed_min": 54.5,
+      "iqr_completed_min": 19.38,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 83.94,
+      "mean_censored_ci95": [
+        69.76,
+        98.22
+      ],
+      "override_rate_pct": 0.0,
+      "mean_train_wall_s": 0.0
+    },
+    {
+      "method": "ps_cem_macro59",
+      "family": "Direct Policy Search",
+      "representation": "27x59 Macro Options",
+      "n_seeds": 3,
+      "n_eval_games": 54,
+      "completed_count": 33,
+      "completion_rate_pct": 61.1,
+      "completion_ci95": [
+        47.8,
+        73.0
+      ],
+      "median_completed_min": 54.5,
+      "iqr_completed_min": 25.58,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 83.94,
+      "mean_censored_ci95": [
+        75.5,
+        92.25
+      ],
+      "override_rate_pct": 0.0,
+      "mean_train_wall_s": 93.42
+    },
+    {
+      "method": "ps_spsa_macro59",
+      "family": "Direct Policy Search",
+      "representation": "27x59 Macro Options",
+      "n_seeds": 3,
+      "n_eval_games": 54,
+      "completed_count": 33,
+      "completion_rate_pct": 61.1,
+      "completion_ci95": [
+        47.8,
+        73.0
+      ],
+      "median_completed_min": 54.5,
+      "iqr_completed_min": 25.58,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 83.94,
+      "mean_censored_ci95": [
+        75.5,
+        92.25
+      ],
+      "override_rate_pct": 0.0,
+      "mean_train_wall_s": 89.87
+    },
+    {
+      "method": "rl_ac_gae_macro59",
+      "family": "Reinforcement Learning (PG)",
+      "representation": "27x59 Macro Options",
+      "n_seeds": 3,
+      "n_eval_games": 54,
+      "completed_count": 27,
+      "completion_rate_pct": 50.0,
+      "completion_ci95": [
+        37.1,
+        62.9
+      ],
+      "median_completed_min": 77.61,
+      "iqr_completed_min": 30.2,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 96.59,
+      "mean_censored_ci95": [
+        89.28,
+        103.94
+      ],
+      "override_rate_pct": 52.35,
+      "mean_train_wall_s": 247.12
+    },
+    {
+      "method": "rl_reinforce_macro59",
+      "family": "Reinforcement Learning (PG)",
+      "representation": "27x59 Macro Options",
+      "n_seeds": 3,
+      "n_eval_games": 54,
+      "completed_count": 24,
+      "completion_rate_pct": 44.4,
+      "completion_ci95": [
+        32.0,
+        57.6
+      ],
+      "median_completed_min": 76.69,
+      "iqr_completed_min": 42.6,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 100.62,
+      "mean_censored_ci95": [
+        93.19,
+        107.67
+      ],
+      "override_rate_pct": 54.96,
+      "mean_train_wall_s": 218.06
+    },
+    {
+      "method": "rl_sarsa_lin_macro59",
+      "family": "Reinforcement Learning (Value)",
+      "representation": "27x59 Macro Options",
+      "n_seeds": 3,
+      "n_eval_games": 54,
+      "completed_count": 21,
+      "completion_rate_pct": 38.9,
+      "completion_ci95": [
+        27.0,
+        52.2
+      ],
+      "median_completed_min": 91.46,
+      "iqr_completed_min": 17.43,
+      "p90_censored_min": 120.0,
+      "mean_censored_min": 107.18,
+      "mean_censored_ci95": [
+        102.08,
+        111.92
+      ],
+      "override_rate_pct": 90.66,
+      "mean_train_wall_s": 250.08
+    }
+  ],
+  "decomposition": {
+    "representation_effect_cem_comp_pp": 13.0,
+    "representation_effect_spsa_comp_pp": 11.1,
+    "representation_effect_cem_median_min": 4.31,
+    "representation_effect_spsa_median_min": 4.43,
+    "optimizer_effect_within_macro59_cem_vs_ac_gae_pp": 11.1,
+    "optimizer_effect_within_macro59_cem_vs_qtab_pp": -1.9,
+    "optimizer_effect_within_macro59_cem_vs_sarsa_pp": 22.2
+  }
+}
