@@ -59,6 +59,19 @@ Hill's best villager count was 7 on both sides. Cross-entropy's best was 7. Acto
 
 A fishing ship or trade cart can be queued once a dock or market exists; the C++ ship is not sent to fish, and boarding a transport is not simulated. `ferry_passengers` is 0, so boarding is illegal on both sides. Seed 7000 has no dock site, so the prior never orders a dock or a ship. These 120 s games stay in the Dark Age.
 
+## Linear SARSA trace comparison
+
+Run `aoe2sim rl_train --algo sarsa_lin` with the same task file, training
+settings and reward in both conditions. Use `--sarsa-lambda 0` for one-step
+SARSA and `--sarsa-lambda 0.8` for accumulating eligibility traces. `--gamma`
+sets the discount in both the SARSA target and the trace decay. It defaults
+to `1` for this method. Evaluation uses the greedy policy with frozen weights.
+The JSON records the discount, trace setting and checkpoint weights.
+
+Earlier `sarsa_lin` benchmarks only decayed the currently selected action's
+trace. Report those scores with their engine revision and rerun this method
+before interpreting them as results for standard SARSA(λ).
+
 ## Search times, measured 2026-10-29
 
 Each number is the minimum of the three wall-clock runs above. 58 actions. Same draws, same 120 s MCTS event hash.
@@ -104,6 +117,49 @@ the run ended. Winner `-1` means no Wonder finished and winner `0` means a
 same-tick draw. Both seats use the supplied frozen vectors. Repeat across the
 same seeds in both seat assignments to account for seat effects.
 
+## One-action checklist rollout
+
+Run the checklist, one-action rollout, and MCTS on the same matches with
+`aoe2sim macroeval --method prior,rollout_one,mcts --tasks MAP@SEED:CIV,...
+--seconds S --sims N --out FILE.json`. Supply `--macro-vector FILE` to use one
+frozen economic policy for all three methods. The results include per-match
+wall time, decisions and departures from the checklist.
+
+`rollout_one` simulates each legal first action for one 20-second decision
+interval, follows the checklist for one further interval when time remains,
+and ranks the resulting states by the existing Chapter 9 hand-written score.
+It re-evaluates after every real decision. MCTS backs up the engine's macro
+return, so the comparison varies both search and scoring. Treat this as a
+solo benchmark on known maps. The copied simulator state contains the full
+map even when the in-match checklist respects visibility.
+
+## Paired CEM and Evolution Strategies comparison
+
+Use `aoe2sim transfer --method cem` and `aoe2sim transfer --method es` with
+the same `--init`, `--train`, `--test`, `--seconds`, `--step`, `--budget`,
+`--threads`, and `--rng`. Use a separate `--out` file for each. The `#seed`
+in an imported map name chooses the saved editor map. The `@seed` that follows
+it sets the simulator's random seed. Use a budget that is a multiple of eight
+candidate vectors. Each candidate plays every training match. The starting
+vector is screened and replayed separately from that budget.
+
+Both methods begin with the same independent Gaussian per active coordinate
+in the unit box, with standard deviation `2 × --step` and the same first eight
+perturbations. They select the best evaluated vector on training matches and
+then replay it on the test matches. The CEM update refits its Gaussian to the
+top two candidates. The ES update uses logarithmic rank weights from Equation
+10.13 in *Algorithms for Decision Making*, averaging ranks on ties. It takes
+a natural-gradient step for the mean (rate 0.2) and each coordinate's log
+standard deviation (rate 0.1 with a Gaussian Fisher factor of 1/2). The
+separate learned scales make this a diagonal Gaussian strategy. The existing
+`reinforce` option uses standardized absolute fitness as the update weight.
+
+The CLI reports candidate counts, the incumbent fitness at each generation,
+the selected vector, both policies' results on each map, and wall time for
+the invocation. Record the command alongside the JSON to retain the search
+step and the identity of the starting vector. The older solo tournament had
+its own CEM runner, so pair ES with the CEM result from this same entry point.
+
 ## Incremental Wonder rollout cost
 
 Build the optional `rollout_probe` target to compare a readiness score, short
@@ -119,3 +175,224 @@ from an independent copy of the snapshot. The CSV records completion,
 Wonder readiness, and wall-clock microseconds including the copy and score.
 Lookahead `4800` runs to the absolute game deadline at 4800 seconds. Sum
 candidate times when comparing the cost of a full decision.
+
+## Approximate iterated best response
+
+`analysis/iterated_best_response.py` performs Gaussian policy-vector search
+against a growing pool of frozen opponents. Every candidate plays each training
+map against each opponent from both starting positions. Its score is mean
+Wonder Race win rate, with draws worth half a point. Ties keep the current
+policy when possible and otherwise use the recorded random seed. The selected
+policy joins the opponent pool for the next round. This is an approximate
+best-response procedure using finite candidate samples.
+
+The script requires a C++ binary with the `duel` command. For example
+
+```bash
+python3 analysis/iterated_best_response.py --binary /path/to/aoe2sim \
+  --tasks /path/to/train-tasks.json --start-vector /path/to/start.vec \
+  --opponent-vector /path/to/opponent.vec --out-dir /path/to/new-output-dir \
+  --rounds 2 --candidates 4 --seconds 7200 --seed 5
+```
+
+Training tasks are a JSON array of objects with `map`, `seed`, and `civ`.
+An editor seed belongs in the map name, such as `arabia#0`. Match records,
+candidates, seed, engine hash, CPU time, and wall time are saved. Failed or
+timed-out matches stop the search and receive no score. Final evaluation on
+held-out maps and opponents requires a separate experiment. The `duel` code
+is currently in an unmerged development checkout and must be reviewed before
+interpreting competitive results.
+
+## Editor-scenario map belief prototype
+
+`EditorScenarioPrior` in `src/editor_belief.hpp` loads an explicit list of saved
+Scenario Editor maps and assigns equal weight to each entry. It filters that
+fixed list using only a `MapSight` of explored terrain and remembered static
+resources. An empty result means no candidate is supported; it must not be
+replaced with the true hidden map. The caller is responsible for selecting
+candidate scenarios without seeing the hidden seed and for keeping test maps
+out of the prior when appropriate.
+
+This is groundwork, not an integrated QMDP, calibrated posterior, or complete
+game state. Filtering currently compares land/water and static wood, berries,
+gold, and stone locations; it does not model hidden players, mobile animals,
+resource amounts, or every terrain subtype. Exact matching can leave no
+candidate even for a perfectly valid observation. Candidate weights are equal
+per supplied map, not learned map-generation probabilities.
+
+For a C++ wiring check against the editor exports, set `AOE_REAL_MAP_CACHE` to
+the imported Scenario Editor data and run:
+
+```bash
+cmake --build build --target editor_belief_test
+./build/editor_belief_test
+```
+
+The test uses saved Arabia #0 and Mediterranean #0. It checks revealed
+terrain and resource filtering, invariance to changes in hidden terrain and
+resources, an unsupported observation, and rejection of a non-editor key. It
+does not measure gameplay performance or posterior accuracy.
+
+`editor_belief_probe` measures exact-match support on four saved map families.
+It observes editor seed 0 and compares only editor seeds 3–9 of the same
+family, leaving seeds 1 and 2 unused. It records the number of explored tiles,
+known static resources, and remaining candidates after 20, 60 and 200 game
+seconds. This is a diagnostic of the candidate set, not a test of scouting
+value or solver performance. Its fixed prior is selected without the observed
+map seed; it does not solve the empty-support problem.
+
+## Two-decision forward search
+
+`aoe2sim macroeval --method forward_two` enumerates each legal macro action
+and each legal next action. It scores the resulting state with the existing
+Chapter 9 heuristic and chooses the first action in the highest-scoring pair.
+It repeats that search at the next decision. Use the same tasks and
+`--macro-vector` as `rollout_one` for a paired comparison. Both methods
+use copied simulator states with full map information, and their costs depend
+on the number of legal actions.
+
+## Three-action open-loop search
+
+`aoe2sim macroeval --method open_loop_three` enumerates fixed sequences of
+three macro actions from the actions legal at the initial decision. It scores
+the end state with the Chapter 9 heuristic, chooses the first action, and
+replans at the next real decision. Subsequent actions in a simulated sequence
+may no longer be legal. The engine handles them through its ordinary action
+application rules. The copied simulation contains the full map.
+
+The number of sequences grows cubically with the initial action count. In a
+60-game-second generated-map smoke run, the search took 52.36 wall seconds
+for three decisions while the checklist took 0.035 seconds. This single run
+only measures wiring and local cost.
+
+## Two-decision branch-and-bound search
+
+`aoe2sim macroeval --method branch_bound_two` runs the existing depth-two
+branch-and-bound planner with the Chapter 9 heuristic and its score ceiling.
+Pair it with `forward_two` on the same match. The ceiling applies to that
+heuristic after one remaining macro step. The benchmark has not established
+that the ceiling bounds Wonder completion probability or other utilities.
+The match output includes decision counts but does not count pruned branches.
+
+## Sampled successor search
+
+`aoe2sim macroeval --method sampled_successors --successor-samples K
+--sample-depth D` evaluates all legal actions and averages K simulated
+successors per action at each node to depth D. Each successor copies the
+current simulator state and receives independent simulator random streams.
+The cutoff uses the Chapter 9 heuristic, without accumulated step rewards.
+K defaults to 1 and D defaults to 2. Both values are recorded in the output.
+
+This samples transition randomness in the simulator. It uses the copied full
+map and does not sample hidden maps or opponent strategies. If the simulator's
+next state is effectively deterministic for a decision, increasing K can repeat
+the same outcome. Branching grows rapidly with the number of legal actions,
+K, and D, so measure the decision cost before a full run.
+
+## Prioritized replay Q-learning
+
+`aoe2sim rl --method prioritized_replay_q --map MAP --seed SEED --civ CIV
+--seconds S` runs the Chapter 17 online learner. After its 32-transition
+buffer fills, it performs eight replay updates. Transitions are sampled in
+proportion to `(|TD error| + 1e-6)^0.6`, with normalized importance weights
+using exponent 0.4. The existing linear gradient norm cap remains in effect.
+Replay uses the legal actions stored for the successor state and does not
+bootstrap terminal transitions. The output records the replay settings and
+number of updates. The model is initialized anew for each invocation.
+
+## Dyna-Q
+
+`aoe2sim rl --method dyna_q --map MAP --seed SEED --civ CIV --seconds S`
+runs tabular Q-learning on the Chapter 17 binned macro state. Each real
+transition updates Q and replaces the stored latest transition for that
+state-action pair. Five additional updates sample observed pairs uniformly
+and use their stored reward, successor, legal actions, and terminal status.
+The output counts simulated updates and stored state-action pairs. The model
+is reset for each invocation. This is a tabular last-observation model, so its
+ability to represent stochastic or partially observed transitions is limited.
+
+The multi-match `rl_train` runner stops with a nonzero exit if any worker
+throws, reports the phase and task, and does not write a new result file for
+the interrupted run. All workers in the batch are joined first, and no partial
+batch is passed to the learner. If the chosen output path already contains a
+file from a previous run, that old file is not deleted: use a fresh output path
+and check the exit status before consuming results.
+
+## Full-covariance CMA-ES policy search
+
+`analysis/cma_es.py` runs full-covariance CMA-ES and delegates every match
+to `aoe2sim evalvecs`. Install NumPy, build the C++ simulator, and supply a
+JSON file with nonempty `train` and `test` arrays containing `map`, `seed`,
+and `civ`. An editor seed belongs in the map name, for example `arabia#0`.
+The separate `seed` field controls simulator randomness.
+
+```bash
+AOE_REAL_MAP_CACHE=/path/to/editor-maps.json \
+  python3 analysis/cma_es.py --binary /path/to/aoe2sim --split /path/to/split.json \
+    --start-vector /path/to/start.vec --out /path/to/cma.json \
+    --population 8 --generations 10 --sigma 0.16 --seconds 3600 \
+    --eval-seconds 7200 --threads 2 --seed 5
+```
+
+All candidates play every training task. The initial vector also plays those
+tasks, and the best observed vector is chosen solely by mean training fitness.
+After training, both the initial and selected vectors play the test tasks.
+The JSON records all candidates, per-match outputs, actual child process CPU
+time, elapsed time, and the binary hash. A failed or missing match aborts the
+run. Test outcomes do not alter selection.
+
+The method uses a full covariance matrix, rank-one and rank-mu adaptation,
+and cumulative step-size adaptation as in Hansen's CMA-ES tutorial
+(https://arxiv.org/abs/1604.00772). Proposals are clipped to the search
+box before C++ evaluation and the unrounded proposal drives adaptation.
+This boundary treatment is a design choice. Integer and category parameters
+are converted by the simulator. The textbook's section 10.6 presents
+isotropic evolution strategies, so identify CMA-ES as an additional method.
+The benchmark must still measure runtime and account for the matrix overhead.
+
+Pass `--method isotropic_es` to run fixed-scale isotropic Evolution
+Strategies on the same training and evaluation interface. This uses an even
+population of antithetic Gaussian perturbations, logarithmic rank weights and
+a configurable `--learning-rate`. Its `--sigma` stays fixed. The output
+records both settings. CMA-ES and isotropic ES use different random sampling
+rules, so use independent repetitions as well as matching tasks and budgets.
+
+## Behavioral cloning of the scripted policy
+
+`aoe2sim rl_train --algo behavioral_cloning` collects decisions from the
+scripted macro policy on the training maps. It fits a linear softmax policy to
+predict those decisions, using only the actions legal in each recorded state.
+The learned policy has zero scripted-action bonus and is evaluated greedily on
+the requested test maps. This is a supervised imitation baseline for DAgger.
+
+For example, with a task JSON containing `train` and `test` arrays, run
+
+```bash
+aoe2sim rl_train --algo behavioral_cloning --tasks tasks.json --test-key test \
+  --episodes 16 --workers 2 --lr 0.03 --horizon 3600 --trace-inputs --out cloning.json
+```
+
+The output contains training cross-entropy and action agreement before each
+batch update, a softmax checkpoint, and normal per-match evaluation records.
+The demonstrator is the scripted macro policy. The method does not query an
+expert at states visited by the learner, which is a separate DAgger experiment.
+
+## Dataset aggregation
+
+`aoe2sim rl_train --algo dagger` uses the same supervised model and CLI as
+behavioral cloning. The first batch collects expert demonstrations. Later
+batches play the current stochastic learner and label every visited state with
+the scripted policy's legal action. Each update fits all accumulated labels.
+The training curve records whether the latest states came from the expert or
+learner and the current total number of labels. Evaluation freezes the learner
+and uses greedy actions with zero scripted-action bonus.
+The training curve also records `expert_action_counts` for the accumulated
+dataset, indexed by the same action IDs used in evaluation. This makes it
+possible to spot a dominant no-op label before interpreting agreement.
+
+The multi-match `rl_train` runner stops with a nonzero exit if any worker
+throws, reports the phase and task, and does not write a new result file for
+the interrupted run. All workers in the batch are joined first, and no partial
+batch is passed to the learner. If the chosen output path already contains a
+file from a previous run, that old file is not deleted: use a fresh output path
+and check the exit status before consuming results.

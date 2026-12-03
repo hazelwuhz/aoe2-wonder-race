@@ -1,0 +1,14 @@
+method reward_to_go
+age imperial
+villagers 71
+population 75
+pop_cap 80
+wonder_done 3486
+town_center 1
+wonder_buildings 1
+update reward_to_go
+grad_norm 2.35906
+step_norm 2.35906
+update_note likelihood-ratio ascent step_size 1
+steps 117
+wall_s 16.7455

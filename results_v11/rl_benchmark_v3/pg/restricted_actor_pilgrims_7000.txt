@@ -1,0 +1,14 @@
+method restricted_actor
+age dark
+villagers 10
+population 11
+pop_cap 5
+wonder_done none
+town_center 0
+wonder_buildings 0
+update restricted_actor
+grad_norm 0.000543467
+step_norm 3
+update_note restricted step sqrt(2*4.5) * g/||g|| on the baseline likelihood-ratio gradient
+steps 120
+wall_s 307.457

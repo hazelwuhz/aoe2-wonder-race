@@ -4,7 +4,9 @@ Keys are "<map>#<seed>"; tables "2" (both players) and "1" (player 1 only).
 Terrain: deep/medium water=water, shallows=amphibious+nofarm. Ice and Ice (Soft)
 are walkable and unbuildable. Ice, Navigable is also sailable, and still refuses
 farms, houses, Town Centers, and docks. Trees/mines/animals/relics/fish become
-resource nodes. Read-only. Usage: python3 tools/import_scenarios.py [--jobs 4]
+resource nodes. Starting walls and gates are kept: a closed
+piece blocks its tile, and an open gate does not. Read-only.
+Usage: python3 tools/import_scenarios.py [--jobs 4]
 """
 import argparse, json, math, os, re, sys
 from multiprocessing import Pool
@@ -55,6 +57,42 @@ HERD = {"sheep", "goat", "pig", "cow_a", "cow_b", "cow_c", "cow_d", "water_buffa
 DEER = {"deer", "ibex", "zebra", "ostrich", "gazelle", "elk", "wild_horse", "wild_camel", "javelina"}
 
 
+# Scenario Editor building ids. Each piece is one tile.
+# Closed gates and foundations block. Open leaves do not. Arena.rms places stone wall 117
+# (includes/walls.inc WALL_TYPE) for every player; the gate ids are the editor objects
+# from AoE2ScenarioParser BuildingInfo and the Conquerors open/closed pairs.
+_STONE_WALL = {117, 81, 95, 663, 671}  # wall plus the stone stubs stored beside a gate
+_FORTIFIED_WALL = {155, 80, 92, 664, 672}
+_PALISADE_WALL = {72, 791, 795, 799, 803}
+_FORTIFIED_PALISADE = {119}
+_STONE_GATE_CLOSED = {64, 88, 659, 667, 487, 490, 665, 673, 63, 85, 660, 668, 488, 491, 666, 674}
+_STONE_GATE_OPEN = {78, 91, 661, 669, 67, 90, 662, 670}
+_PALISADE_GATE_CLOSED = {789, 793, 797, 801, 792, 796, 800, 804}
+_PALISADE_GATE_OPEN = {790, 794, 798, 802}
+
+
+def barrier_of(unit_const):
+    """(kind, blocks_movement) for a wall or gate, else None."""
+    uid = int(unit_const)
+    if uid in _STONE_WALL: return "stone_wall", True
+    if uid in _FORTIFIED_WALL: return "fortified_wall", True
+    if uid in _PALISADE_WALL: return "palisade_wall", True
+    if uid in _FORTIFIED_PALISADE: return "fortified_palisade_wall", True
+    if uid in _STONE_GATE_CLOSED: return "stone_gate", True
+    if uid in _STONE_GATE_OPEN: return "stone_gate", False
+    if uid in _PALISADE_GATE_CLOSED: return "palisade_gate", True
+    if uid in _PALISADE_GATE_OPEN: return "palisade_gate", False
+    return None
+
+
+def structure_record(player, unit_const, x, y):
+    """Cache row for one editor wall or gate: owner, kind, tile, footprint, blocks."""
+    spec = barrier_of(unit_const)
+    if spec is None: return None
+    kind, blocks = spec
+    return [int(player), kind, int(math.floor(x)), int(math.floor(y)), int(player), 1, 1, 1 if blocks else 0]
+
+
 def terrain_flags(tid):
     """water, amphibious, unbuildable, nofarm for one scenario terrain id."""
     tid = int(tid)
@@ -91,7 +129,7 @@ def apply_terrain(terrain_ids):
 
 
 def kind_of(n):
-    if n.startswith("tree"): return "wood"
+    if n.startswith("tree") or n in ("bush_a", "bush_b"): return "wood"
     if n == "gold_mine": return "gold"
     if n == "stone_mine": return "stone"
     if n == "wild_boar": return "boar"
@@ -102,6 +140,19 @@ def kind_of(n):
     if n == "shore_fish": return "fish"
     if n.startswith("fish_"): return "deep_fish"
     return None
+
+
+def add_bamboo_wood(terrain, resources, buildings):
+    # Bamboo forest can be painted directly as terrain, with no tree object.
+    # Keep explicit resources authoritative where both records share a tile.
+    occupied = {(x, y) for table in resources.values() for _, x, y in table}
+    for _, _, x, y, _, width, height, *_ in buildings:
+        occupied.update((x + dx, y + dy) for dy in range(height) for dx in range(width))
+    for tile in terrain:
+        if int(tile.terrain_id) == 18:  # FOREST_BAMBOO
+            x, y = tile.xy
+            if (x, y) not in occupied:
+                resources[1].append(["wood", x, y])
 
 
 def load(job):
@@ -131,6 +182,8 @@ def load(job):
     vpos = {1: [], 2: []}
     for u in units:
         p = int(u.player); uid = int(u.unit_const); nm = NAME.get(uid, "")
+        rec = structure_record(p, uid, u.x, u.y)
+        if rec and p in (0, 1, 2): blds.append(rec)
         if p in (1, 2):
             if uid == int(BuildingInfo.TOWN_CENTER.ID) or nm == "town_center":
                 blds.append([p, "town_center", int(round(u.x)) - 2, int(round(u.y)) - 2, p, 4, 4]); starts[p] = [p, int(round(u.x)) - 2, int(round(u.y)) - 2]
@@ -140,13 +193,9 @@ def load(job):
             elif "fishing" in nm: start_units[p]["fish"] += 1
         k = kind_of(nm)
         if k:
-            for table in ((1, 2) if p in (0,) else (p,)):
-                pass
-            owner = p
             item = [k, int(math.floor(u.x)), int(math.floor(u.y))]
-            res[1 if owner != 2 else 2].append(item) if False else None
-            (res[1] if owner != 2 else res[2]).append(item)
-            if owner != 1 and owner != 2: res[2].append(item) if False else None
+            res[2 if p == 2 else 1].append(item)
+    add_bamboo_wood(ter, res, blds)
     for p in (1, 2):
         if p not in starts and vpos[p]:
             starts[p] = [p, int(sum(x for x, _ in vpos[p]) / len(vpos[p])), int(sum(y for _, y in vpos[p]) / len(vpos[p]))]
@@ -155,10 +204,16 @@ def load(job):
                  "res1": res[1], "res2": res[2], "blds": blds, "starts": starts, "su": start_units}
 
 
+def cache_building(index, row):
+    blocks = row[7] if len(row) > 7 else 1
+    return [index + 1000, row[1], row[2], row[3], row[0], row[5], row[6], blocks]
+
+
 def entry(d, players):
     res = d["res1"] + (d["res2"] if players == 2 else [])
     resources = [[i + 2, k, x, y] for i, (k, x, y) in enumerate(res)]
-    blds = [[i + 1000, k, x, y, o, w, h] for i, (o, k, x, y, _, w, h) in enumerate([b for b in d["blds"] if players == 2 or b[0] == 1])]
+    kept = [b for b in d["blds"] if players == 2 or b[0] == 1]
+    blds = [cache_building(i, b) for i, b in enumerate(kept)]
     st = [[p, *v[1:]] for p, v in sorted(d["starts"].items(), key=lambda kv: kv[0]) if players == 2 or p == 1]
     su = d["su"][1]
     ships = su["ship"]

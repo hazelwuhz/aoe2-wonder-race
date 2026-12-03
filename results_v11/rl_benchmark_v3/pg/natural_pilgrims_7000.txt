@@ -1,0 +1,14 @@
+method natural
+age dark
+villagers 10
+population 11
+pop_cap 5
+wonder_done none
+town_center 0
+wonder_buildings 0
+update natural
+grad_norm 0.000543467
+step_norm 0.000419248
+update_note natural gradient (F + damping I) x = g, alpha 0.05, damping 0.01
+steps 120
+wall_s 286.339

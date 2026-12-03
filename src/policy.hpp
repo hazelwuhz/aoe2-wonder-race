@@ -37,8 +37,9 @@ public:
     int first_tc_landings = 0;  // runtime: unloads ordered by ensure_first_tc
     // Landing rule for a start with no Town Center and a transport (15 Nov 2026).
     // 1 (v5): before unloading, sample landing_samples random coastal drop-off points and count
-    //   the resource nodes reachable on foot from each (whole-map knowledge, not fog); sail to
-    //   the nearest point that passes (trees, gold, stone and a Town Center site), else the
+    //   the resource nodes reachable on foot from each. Under fog a node counts only when the
+    //   player knows it or its tile has been explored; with fog off every node still counts.
+    //   Sail to the nearest point that passes (trees, gold, stone and a Town Center site), else the
     //   best-scoring one, and settle there. 0 (v4): the engine's choice (largest other
     //   landmass, shore nearest the ship), re-boarding when the landing fails the tree check.
     int landing_rule = 1;
@@ -97,7 +98,7 @@ public:
     bool choose_for_ferry = false;
     bool ferry_target_set = false, first_target_set = false;
     Point ferry_target, first_target;
-    bool unload_home(Simulation& sim, Unit& ship);
+    bool unload_home(Simulation& sim, Unit& ship, const Building* foundation = nullptr);
     int choose_landing(Simulation& sim, Unit& ship, Point& water_tile, LandingLog& lg);
     bool ferry_destination_ok(Simulation& sim, Unit& ship);
     bool ferry_unload(Simulation& sim, Unit& ship);
@@ -184,6 +185,8 @@ public:
     std::string scout_job;
     int exploring_scout = -1;
     std::unordered_set<int> attempted_scout_tiles;
+    // Explore orders already given. A tile stays a candidate until it is ordered or seen.
+    std::unordered_set<int> attempted_explore_tiles;
     bool lure_on = false;
     int lure_boar = -1, lure_lurer = -1, lure_tries = 0, lures_done = 0;
     double lure_t0 = 0;
@@ -204,6 +207,7 @@ public:
     std::string prior_action(Simulation& sim);
 
 private:
+    friend struct PolicyTestAccess;
     Player& pl(Simulation& sim) { return sim.players[player]; }
     std::vector<Villager*> vils(Simulation& sim);
     bool is_lurer(int id) const { return lure_on && id == lure_lurer; }
@@ -250,6 +254,7 @@ private:
     void production(Simulation& sim);
     bool ensure_first_tc(Simulation& sim);
     // First lumber camp and first Town Center only. A footprint that holds resources is cleared.
+    // Under fog the score uses known resources and explored tiles.
     bool place_over_resources(Simulation& sim, const std::string& kind, Point near, int radius);
     const char* next_age_name(Simulation& sim);
     double age_building_wood(Simulation& sim);
@@ -332,10 +337,34 @@ struct MacroEnv {
 const std::vector<std::string>& macro_action_names();
 std::vector<double> macro_features(MacroEnv& env);
 
+// Versioned observation schemas ("v1", "v2", "v2_priority", "v3", "v3_priority").
+// Scales record the divisor applied to raw counts/stocks (1.0 when unscaled or binary/fraction).
+bool valid_macro_observation_version(const std::string& version);
+std::vector<const char*> macro_observation_names(const std::string& version);
+std::vector<double> macro_observation_scales(const std::string& version);
+std::vector<double> macro_observation(MacroEnv& env, const std::string& version);
+
+// Walking distance from villagers assigned to a resource to a completed drop-off
+// that accepts it. Five values per food, wood, gold, and stone: assigned workers,
+// workers with no route, then mean, median, and nearest-rank p90 of the routes
+// that exist. Unreachable workers stay out of those three summaries.
+const std::vector<const char*>& dropoff_access_feature_names();
+std::vector<double> dropoff_access_features(Simulation& sim, int player);
+
 // Same UCT wrapper as aoe2_revised/mcts.py: prior action expanded first, then
 // the other legal macro actions, rollout is prior_action. The shuffle is
 // PyRandom, the same Fisher-Yates as random.Random.shuffle. Zero simulations
-// is the prior checklist at `interval`.
+// is the prior checklist at `interval`. `mean` is the backed-up MacroEnv
+// return of the chosen child, not macro_score_state. `searched` is false when
+// choose returns the prior or the only legal action without simulating.
+struct MctsPick {
+    int action = -1;
+    int visits = 0;
+    double mean = 0;
+    bool searched = false;
+    int prior_action = -1;
+};
+
 struct Mcts {
     int n_sims = 4;
     double c = 0.3;
@@ -344,6 +373,10 @@ struct Mcts {
     PyRandom rng;
     explicit Mcts(int sims, uint32_t seed = 0);
     int choose(MacroEnv& env);
+    MctsPick choose_pick(MacroEnv& env);
 };
+
+// Depth-two deterministic backup: one visit and one return per traversed edge.
+int test_mcts_edge_visits();
 
 }  // namespace aoe

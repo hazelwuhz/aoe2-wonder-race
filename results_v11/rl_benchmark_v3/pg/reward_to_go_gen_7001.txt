@@ -1,0 +1,14 @@
+method reward_to_go
+age castle
+villagers 71
+population 72
+pop_cap 80
+wonder_done none
+town_center 1
+wonder_buildings 0
+update reward_to_go
+grad_norm 1.25952
+step_norm 1.25952
+update_note likelihood-ratio ascent step_size 1
+steps 120
+wall_s 7.12084

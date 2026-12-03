@@ -3,7 +3,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iostream>
 #include <memory>
+#include <optional>
 #include <random>
 #include <set>
 #include <tuple>
@@ -78,6 +80,9 @@ static bool research_if_ready(Simulation& sim, const std::string& name, int play
     if (p.techs.count(name)) return false;
     for (auto& it : p.queue)
         if (it.kind == name) return false;
+    for (const auto& kv : p.town_queues)
+        for (const auto& it : kv.second)
+            if (it.kind == name) return false;
     for (auto& it : p.side_queue)
         if (it.kind == name) return false;
     if (sim.mechanics["research"].has(name) && !sim.can_afford(sim.research_cost(name, player), player)) return false;
@@ -110,7 +115,7 @@ static bool market_if_ready(Simulation& sim, int player, const std::string& reso
 
 static std::string next_age_building(Policy& pol, Simulation& sim);
 static bool has_water(const Simulation& sim);
-static Point nearest_unexplored(Simulation& sim, int player, Point origin);
+static Point nearest_unexplored(Policy& pol, Simulation& sim, Point origin);
 static bool delete_to_place(Simulation& sim, int player, const std::string& kind, Point near, int radius, int margin);
 
 Policy Policy::prior_rule() {
@@ -357,7 +362,7 @@ double Policy::dropoff_distance(Simulation& sim, const std::string& kind, Point 
         Building* b = sim.world.buildings.get(id);
         if (!b || b->owner != player) continue;
         bool ok = false;
-        for (auto& x : sim.mechanics["buildings"][b->kind]["dropoff"].a)
+        for (auto& x : building_mechanics(sim.mechanics, b->kind)["dropoff"].a)
             if (x.s == kind) ok = true;
         if (ok) best = std::min(best, dist(b->center(), p));
     }
@@ -639,7 +644,7 @@ int Policy::nearest_dropoff_id(Simulation& sim, const std::string& kind, Point p
         Building* b = sim.world.buildings.get(id);
         if (!b || b->owner != player) continue;
         bool ok = false;
-        for (auto& x : sim.mechanics["buildings"][b->kind]["dropoff"].a)
+        for (auto& x : building_mechanics(sim.mechanics, b->kind)["dropoff"].a)
             if (x.s == kind) ok = true;
         if (!ok) continue;
         double d = dist(b->center(), p);
@@ -862,6 +867,20 @@ std::vector<Point> Policy::waypoints(Simulation& sim) {
             }
             r += 9;
         }
+    } else if (scout_mode == "sweep") {
+        // Lawn mower from policies.py. Rows every 8 tiles, nearest the Town Center first.
+        // Columns every 12 tiles, reversing each row. Map size and the Town Center only.
+        std::vector<int> rows;
+        for (int y = 4; y < h - 3; y += 8) rows.push_back(y);
+        std::stable_sort(rows.begin(), rows.end(), [&](int a, int b) {
+            return std::abs(a - tc.y) < std::abs(b - tc.y);
+        });
+        for (size_t k = 0; k < rows.size(); ++k) {
+            std::vector<int> xs;
+            for (int x = 2; x < w - 2; x += 12) xs.push_back(x);
+            if (k % 2) std::reverse(xs.begin(), xs.end());
+            for (int x : xs) pts.push_back({static_cast<double>(x), static_cast<double>(rows[k])});
+        }
     }
     return pts;
 }
@@ -936,6 +955,30 @@ Point Policy::outside_tc(Simulation& sim, ResourceNode& boar) {
 void Policy::lure_step(Simulation& sim) {
     // The usual lure waits for boar_lure_at villagers. Castle food with every farm
     // slot taken does not: a boar (or the nearest deer) is hunted at that point.
+    // Fog uses the same known-node list as villager gathering. An unseen boar or
+    // deer is not a destination, even when it is the nearest one.
+    auto revealed = [&](const ResourceNode& node) {
+        if (!sim.fog_enabled || pl(sim).fog.explored.empty()) return true;
+        const KnownNode* known = pl(sim).known.get(node.id);
+        if (!known || known->kind != node.kind || !(known->amount > 0)) return false;
+        if (node.kind == "boar" && !known->alive) return false;
+        return true;
+    };
+    if (lure_on) {
+        ResourceNode* current = sim.world.resources.get(lure_boar);
+        if (current && current->alive && !revealed(*current)) {
+            if (Villager* lurer = sim.villagers.get(lure_lurer)) {
+                if (lurer->target_id == current->id) {
+                    lurer->mode = VMode::Idle;
+                    lurer->target_id = -1;
+                    lurer->resume_resource_id = -1;
+                    lurer->path.clear();
+                    lurer->has_retreat = false;
+                }
+            }
+            lure_on = false;
+        }
+    }
     bool hunt = age_food_needs_hunt(sim);
     if (!hunt && (boar_lure_count <= 0 || lures_done >= boar_lure_count)) return;
     Point tc = sim.tc_center(player);
@@ -954,7 +997,7 @@ void Policy::lure_step(Simulation& sim) {
             double boar_d = 1e300;
             for (int id : sim.world.resources.order) {
                 ResourceNode* node = sim.world.resources.get(id);
-                if (!node || node->kind != "boar" || !node->alive || !(node->amount > 0)) continue;
+                if (!node || node->kind != "boar" || !node->alive || !(node->amount > 0) || !revealed(*node)) continue;
                 double d = dist(node->position, tc);
                 if (d < boar_d) {
                     boar_d = d;
@@ -985,11 +1028,21 @@ void Policy::lure_step(Simulation& sim) {
                 }
                 return;
             }
+            for (Villager* v : vils(sim)) {
+                if (v->target_id < 0) continue;
+                if (v->mode != VMode::Gather && v->mode != VMode::WalkResource) continue;
+                ResourceNode* node = sim.world.resources.get(v->target_id);
+                if (!node || node->kind != "deer" || revealed(*node)) continue;
+                v->mode = VMode::Idle;
+                v->target_id = -1;
+                v->resume_resource_id = -1;
+                v->path.clear();
+            }
             ResourceNode* deer = nullptr;
             double best = 1e300;
             for (int id : sim.world.resources.order) {
                 ResourceNode* node = sim.world.resources.get(id);
-                if (!node || node->kind != "deer" || !(node->amount > 0)) continue;
+                if (!node || node->kind != "deer" || !(node->amount > 0) || !revealed(*node)) continue;
                 double d = dist(node->position, tc);
                 if (d < best) {
                     best = d;
@@ -1473,7 +1526,7 @@ static bool delete_to_place(Simulation& sim, int player, const std::string& kind
         if (b->kind == "town_center" || b->kind == "wonder") continue;
         // v13 (17 Nov 2026): never delete a drop-off building or the market to make room. On Crater Lake and Mired the Mill
         // was deleted to fit another building, never rebuilt, and 40+ farmers stood idle for the last 10 minutes.
-        if (sim.v13_keep_dropoffs && (b->kind == "market" || !sim.mechanics["buildings"][b->kind]["dropoff"].a.empty())) continue;
+        if (sim.v13_keep_dropoffs && (b->kind == "market" || !building_mechanics(sim.mechanics, b->kind)["dropoff"].a.empty())) continue;
         ids.push_back(id);
     }
     std::stable_sort(ids.begin(), ids.end(), [&](int a, int b) {
@@ -1601,32 +1654,7 @@ struct Land {
 };
 
 Land label_land(const WorldMap& world) {
-    Land land;
-    land.w = world.width;
-    land.h = world.height;
-    land.id.assign(land.w * land.h, -1);
-    if (land.w <= 0 || (int)world.water.size() != land.w * land.h) return land;
-    int next = 0;
-    for (int y = 0; y < land.h; ++y) {
-        for (int x = 0; x < land.w; ++x) {
-            int start = y * land.w + x;
-            if (world.water[start] || land.id[start] >= 0) continue;
-            std::vector<int> stack{start};
-            while (!stack.empty()) {
-                int t = stack.back();
-                stack.pop_back();
-                if (t < 0 || t >= land.w * land.h || land.id[t] >= 0 || world.water[t]) continue;
-                land.id[t] = next;
-                int tx = t % land.w, ty = t / land.w;
-                if (tx + 1 < land.w) stack.push_back(t + 1);
-                if (tx > 0) stack.push_back(t - 1);
-                if (ty + 1 < land.h) stack.push_back(t + land.w);
-                if (ty > 0) stack.push_back(t - land.w);
-            }
-            ++next;
-        }
-    }
-    return land;
+    return {world.width, world.height, world.terrain_land_components()};
 }
 
 // Explored or currently visible. The player's own transport counts as seen
@@ -1847,6 +1875,13 @@ bool island_should_sail(Simulation& sim, int player) {
     return false;
 }
 
+// Fog uses the same known-node list as villager gathering. An unseen tree is not a destination.
+bool revealed_resource(const Simulation& sim, int player, const ResourceNode& node) {
+    if (!sim.fog_enabled || sim.players[player].fog.explored.empty()) return true;
+    const KnownNode* known = sim.players[player].known.get(node.id);
+    return known && known->kind == node.kind && known->amount > 0;
+}
+
 void gather_island_wood(Simulation& sim, int player) {
     Land land = label_land(sim.world);
     int comp = anchor_component(sim, player, land);
@@ -1858,15 +1893,17 @@ void gather_island_wood(Simulation& sim, int player) {
             v->mode == VMode::Boarding || v->mode == VMode::Garrison)
             continue;
         ResourceNode* current = v->target_id >= 0 ? sim.world.resources.get(v->target_id) : nullptr;
+        const bool dropping = v->mode == VMode::Return && v->has_carried && v->carried_amount > 1e-9;
         if (current && current->kind == "wood" &&
             (v->mode == VMode::Gather || v->mode == VMode::WalkResource || v->mode == VMode::Return) &&
-            comp_at(land, current->position) == comp)
+            comp_at(land, current->position) == comp &&
+            (dropping || revealed_resource(sim, player, *current)))
             continue;
         ResourceNode* best = nullptr;
         double bd = 1e300;
         for (int nid : sim.world.resources.order) {
             ResourceNode* node = sim.world.resources.get(nid);
-            if (!node || node->kind != "wood" || !(node->amount > 0)) continue;
+            if (!node || node->kind != "wood" || !(node->amount > 0) || !revealed_resource(sim, player, *node)) continue;
             if (comp_at(land, node->position) != comp) continue;
             double d = dist(v->position, node->position);
             if (d < bd) {
@@ -1875,6 +1912,13 @@ void gather_island_wood(Simulation& sim, int player) {
             }
         }
         if (best && (!sim.v11_guard || sim.node_reachable_from(v->position, *best))) sim.assign_gather(v->id, best->id);  // v11
+        else if (current && current->kind == "wood" && !revealed_resource(sim, player, *current) &&
+                 (v->mode == VMode::Gather || v->mode == VMode::WalkResource)) {
+            v->mode = VMode::Idle;
+            v->target_id = -1;
+            v->resume_resource_id = -1;
+            v->path.clear();
+        }
     }
 }
 }  // namespace
@@ -1917,23 +1961,52 @@ bool Policy::place_over_resources(Simulation& sim, const std::string& kind, Poin
     };
     // v11 (17 Nov 2026): one pass over the resources into a tile grid (counts, and wood counts) instead of a
     // pass over every resource for every candidate site (this routine was 78% of a game's CPU on forest maps).
+    // Under fog, a node counts only when the player knows it or the tile has been explored. An unseen
+    // node must not move the site. With fog off, every resource on the map still counts.
     const int GW = sim.world.width, GH = sim.world.height;
     std::vector<int> res_n(static_cast<size_t>(GW) * GH, 0), wood_n(static_cast<size_t>(GW) * GH, 0);
+    const FogMap* fog = nullptr;
+    if (sim.fog_enabled && player >= 0 && player < static_cast<int>(sim.players.size()) &&
+        !sim.players[player].fog.explored.empty())
+        fog = &sim.players[player].fog;
+    // A mill cleared onto a footprint under fog still requires every footprint tile to
+    // have been seen. The water test is true ground; do not read it on an unseen tile.
+    // An unseen spacing-ring tile is not a block and does not count as a way onto the
+    // site. Other buildings still read true water. Fog off is unchanged.
+    const bool fog_mill = kind == "mill" && fog != nullptr;
+    auto mill_seen = [&](int x, int y) {
+        if (!fog_mill) return true;
+        Point tile{static_cast<double>(x), static_cast<double>(y)};
+        return fog->is_explored(tile) || fog->is_visible(tile);
+    };
+    auto scored = [&](const ResourceNode& node, int tx, int ty) {
+        if (!fog) return true;
+        Point tile{static_cast<double>(tx), static_cast<double>(ty)};
+        if (fog->is_explored(tile) || fog->is_visible(tile)) return true;
+        const KnownNode* known = sim.players[player].known.get(node.id);
+        return known && known->amount > 0;
+    };
+    int counted = 0;
     for (int id : sim.world.resources.order) {
         ResourceNode* node = sim.world.resources.get(id);
         if (!node || !(node->amount > 0)) continue;
         int tx = tile_coord(node->position.x), ty = tile_coord(node->position.y);
         if (tx < 0 || ty < 0 || tx >= GW || ty >= GH) continue;
+        if (!scored(*node, tx, ty)) continue;
         ++res_n[ty * GW + tx];
+        ++counted;
         if (node->kind == "wood") ++wood_n[ty * GW + tx];
     }
+    sim.probes["site_resources_counted"] = counted;
     for (int y = y_lo; y <= y_hi; ++y) {
         for (int x = x_lo; x <= x_hi; ++x) {
             bool bad = false;
             for (int dx = 0; dx < fw && !bad; ++dx)
                 for (int dy = 0; dy < fh && !bad; ++dy) {
                     int xx = x + dx, yy = y + dy;
-                    if (!sim.world.in_bounds_xy(xx, yy) || sim.world.water[yy * sim.world.width + xx]) bad = true;
+                    if (!sim.world.in_bounds_xy(xx, yy)) bad = true;
+                    else if (fog_mill && !mill_seen(xx, yy)) bad = true;
+                    else if (sim.world.water[yy * sim.world.width + xx]) bad = true;
                     else if (!sim.world.unbuildable.empty() && sim.world.unbuildable[yy * sim.world.width + xx]) bad = true;
                     else if (building_at(xx, yy)) bad = true;
                 }
@@ -1951,7 +2024,9 @@ bool Policy::place_over_resources(Simulation& sim, const std::string& kind, Poin
                     bool inside = dx >= 0 && dx < fw && dy >= 0 && dy < fh;
                     if (inside) continue;
                     int xx = x + dx, yy = y + dy;
-                    if (!sim.world.in_bounds_xy(xx, yy) || sim.world.water[yy * sim.world.width + xx]) continue;
+                    if (!sim.world.in_bounds_xy(xx, yy)) continue;
+                    if (fog_mill && !mill_seen(xx, yy)) continue;
+                    if (sim.world.water[yy * sim.world.width + xx]) continue;
                     if (building_at(xx, yy)) continue;
                     stand_x = xx;
                     stand_y = yy;
@@ -1999,16 +2074,29 @@ bool Policy::place_over_resources(Simulation& sim, const std::string& kind, Poin
 struct LandRC { int trees = 0, gold = 0, stone = 0, food = 0; };
 
 // Resource nodes reachable on foot from each walkable region (node_reachable_from's rule).
-static std::unordered_map<int, LandRC> reachable_counts(Simulation& sim) {
+// Under fog, gold, stone, wood, berries, sheep, deer, and boar count only when the player
+// knows the node or its tile has been explored. An unseen node must not change which shore
+// passes, or the score used when none pass. With fog off, every node still counts.
+static std::unordered_map<int, LandRC> reachable_counts(Simulation& sim, int player) {
     WorldMap& w = sim.world;
     if (!w.blocked_valid) w.recompute_blocked();
     if (!w.region_valid) w.recompute_regions();
     const int W = w.width;
     auto reg = [&](int x, int y) { return w.in_bounds_xy(x, y) ? w.region[y * W + x] : -1; };
+    const FogMap* fog = nullptr;
+    if (sim.fog_enabled && player >= 0 && player < static_cast<int>(sim.players.size()) &&
+        !sim.players[player].fog.explored.empty())
+        fog = &sim.players[player].fog;
+    auto player_sees = [&](const ResourceNode& node) {
+        if (!fog) return true;
+        if (fog->is_explored(node.position) || fog->is_visible(node.position)) return true;
+        const KnownNode* known = sim.players[player].known.get(node.id);
+        return known && known->kind == node.kind && known->amount > 0;
+    };
     std::unordered_map<int, LandRC> rc;
     for (int id : w.resources.order) {
         ResourceNode* n = w.resources.get(id);
-        if (!n || !(n->amount > 0)) continue;
+        if (!n || !(n->amount > 0) || !player_sees(*n)) continue;
         const std::string& k = n->kind;
         int kind = k == "wood" ? 0 : k == "gold" ? 1 : k == "stone" ? 2 : (k == "berries" || k == "sheep" || k == "deer" || k == "boar") ? 3 : -1;
         if (kind < 0) continue;
@@ -2032,7 +2120,7 @@ static std::unordered_map<int, LandRC> reachable_counts(Simulation& sim) {
 
 bool Policy::land_passes(Simulation& sim, Point p) {
     WorldMap& w = sim.world;
-    auto rc = reachable_counts(sim);
+    auto rc = reachable_counts(sim, player);
     Point t = tile_of(p);
     int x = static_cast<int>(t.x), y = static_cast<int>(t.y);
     int r = w.in_bounds_xy(x, y) ? w.region[y * w.width + x] : -1;
@@ -2116,12 +2204,13 @@ bool Policy::ferry_unload(Simulation& sim, Unit& ship) {
 }
 
 // Unload at the shore of the Town Center's land, nearest to the ship.
-bool Policy::unload_home(Simulation& sim, Unit& ship) {
+bool Policy::unload_home(Simulation& sim, Unit& ship, const Building* foundation) {
     WorldMap& w = sim.world;
     if (!w.blocked_valid) w.recompute_blocked();
     if (!w.region_valid) w.recompute_regions();
-    Building* tcb = sim.tc(player);
-    if (!tcb) return sim.order_unload(ship.id);
+    const auto fallback = [&]() { return !foundation && sim.order_unload(ship.id); };
+    const Building* tcb = foundation ? foundation : sim.tc(player);
+    if (!tcb) return fallback();
     int home = -1;
     for (Point p : adjacent_tiles(building_tiles(*tcb))) {
         int x = static_cast<int>(p.x), y = static_cast<int>(p.y);
@@ -2130,12 +2219,12 @@ bool Policy::unload_home(Simulation& sim, Unit& ship) {
             break;
         }
     }
-    if (home < 0) return sim.order_unload(ship.id);
+    if (home < 0) return fallback();
     const int W = w.width, H = w.height;
     Point st = tile_of(ship.position);
     int sx = static_cast<int>(st.x), sy = static_cast<int>(st.y);
     std::vector<int> prev(static_cast<size_t>(W) * H, -2), q;
-    if (!w.in_bounds_xy(sx, sy)) return sim.order_unload(ship.id);
+    if (!w.in_bounds_xy(sx, sy)) return fallback();
     prev[sy * W + sx] = -1;
     q.push_back(sy * W + sx);
     const int dx8[8] = {1, -1, 0, 0, 1, 1, -1, -1}, dy8[8] = {0, 0, 1, -1, 1, -1, 1, -1};
@@ -2154,7 +2243,7 @@ bool Policy::unload_home(Simulation& sim, Unit& ship) {
             q.push_back(ny * W + nx);
         }
     }
-    return sim.order_unload(ship.id);
+    return fallback();
 }
 
 // Samples landing_samples random drop-off points the ship can sail to and counts the resource
@@ -2166,24 +2255,38 @@ int Policy::choose_landing(Simulation& sim, Unit& ship, Point& water_tile, Landi
     if (!w.region_valid) w.recompute_regions();
     const int W = w.width, H = w.height;
     auto reg = [&](int x, int y) { return w.in_bounds_xy(x, y) ? w.region[y * W + x] : -1; };
-    // Land the party is leaving: where villagers stand, and the land touching the ship.
+    // A regular ferry serves the Town Center's home island. Workers already
+    // delivered elsewhere and the ship's current shore are destinations, not
+    // evidence that those shores are the origin of its next trip.
     std::set<int> home;
-    for (Villager* v : vils(sim)) {
-        if (v->mode == VMode::Aboard || v->mode == VMode::Boarding) continue;
-        Point t = tile_of(v->position);
-        int r = reg(static_cast<int>(t.x), static_cast<int>(t.y));
-        if (r >= 0) home.insert(r);
-    }
     Point st = tile_of(ship.position);
     const int sx = static_cast<int>(st.x), sy = static_cast<int>(st.y);
-    for (int dx = -1; dx <= 1; ++dx)
-        for (int dy = -1; dy <= 1; ++dy) {
-            int r = reg(sx + dx, sy + dy);
+    if (choose_for_ferry) {
+        if (const Building* town = sim.completed_kind(player, "town_center")) {
+            for (Point pt : adjacent_tiles(building_tiles(*town))) {
+                int r = reg(static_cast<int>(pt.x), static_cast<int>(pt.y));
+                if (r >= 0) home.insert(r);
+            }
+        }
+    }
+    // For an opening crossing, or when no usable Town Center exists, retain
+    // the existing rule based on the party and the ship's current shore.
+    if (home.empty()) {
+        for (Villager* v : vils(sim)) {
+            if (v->mode == VMode::Aboard || v->mode == VMode::Boarding) continue;
+            Point t = tile_of(v->position);
+            int r = reg(static_cast<int>(t.x), static_cast<int>(t.y));
             if (r >= 0) home.insert(r);
         }
+        for (int dx = -1; dx <= 1; ++dx)
+            for (int dy = -1; dy <= 1; ++dy) {
+                int r = reg(sx + dx, sy + dy);
+                if (r >= 0) home.insert(r);
+            }
+    }
     // Resource nodes reachable from each region.
     using RC = LandRC;
-    std::unordered_map<int, RC> rc = reachable_counts(sim);
+    std::unordered_map<int, RC> rc = reachable_counts(sim, player);
     // Water the ship can reach (8-neighbour, no corner cutting, as the engine's water_path).
     std::vector<char> wet(static_cast<size_t>(W) * H, 0);
     std::vector<int> q;
@@ -2276,6 +2379,56 @@ int Policy::choose_landing(Simulation& sim, Unit& ship, Point& water_tile, Landi
     return best_pass >= 0 ? 1 : 0;
 }
 
+static int transport_seats_reserved(const Simulation& sim, const Unit& ship) {
+    int reserved = ship.passenger_count();
+    for (int vid : sim.villagers.order) {
+        const Villager* v = sim.villagers.get(vid);
+        if (v && v->mode == VMode::Boarding && v->target_id == ship.id) ++reserved;
+    }
+    for (int uid : sim.units.order) {
+        const Unit* u = sim.units.get(uid);
+        if (u && u->kind == "scout" && u->mode == "boarding" && u->target == ship.id) ++reserved;
+    }
+    for (int nid : sim.world.resources.order) {
+        const ResourceNode* n = sim.world.resources.get(nid);
+        if (n && n->kind == "sheep" && n->alive && n->mode == "boarding" && n->target_id == ship.id) ++reserved;
+    }
+    return reserved;
+}
+
+static bool any_sheep_boarding(const Simulation& sim, int player) {
+    for (int nid : sim.world.resources.order) {
+        const ResourceNode* n = sim.world.resources.get(nid);
+        if (n && n->kind == "sheep" && n->alive && n->owner == player && n->mode == "boarding") return true;
+    }
+    return false;
+}
+
+static bool board_owned_herdables(Simulation& sim, Unit& ship, int player, int cap) {
+    int seats_left = cap - transport_seats_reserved(sim, ship);
+    if (seats_left <= 0) return false;
+    std::vector<ResourceNode*> herd;
+    for (int sid : sim.owned_sheep(player)) {
+        ResourceNode* s = sim.world.resources.get(sid);
+        if (!s || !s->alive || s->mode == "aboard" || s->mode == "boarding") continue;
+        herd.push_back(s);
+    }
+    std::stable_sort(herd.begin(), herd.end(), [&](const ResourceNode* a, const ResourceNode* b) {
+        double da = dist(a->position, ship.position), db = dist(b->position, ship.position);
+        if (da != db) return da < db;
+        return a->id < b->id;
+    });
+    bool ordered = false;
+    for (ResourceNode* sheep : herd) {
+        if (seats_left <= 0) break;
+        if (sim.approach_transport_sheep(ship.id, sheep->id)) {
+            ordered = true;
+            --seats_left;
+        }
+    }
+    return ordered;
+}
+
 bool Policy::ensure_first_tc(Simulation& sim) {
     // No Town Center means pop cap 0. Pilgrims, Nomad, Graupel, and Water Nomad start that way.
     // The Town Center cost is mechanics.json buildings.town_center. Graupel's ice has no wood,
@@ -2285,9 +2438,27 @@ bool Policy::ensure_first_tc(Simulation& sim) {
     // A foundation is not a Town Center yet. Returning here left it without a builder,
     // so the wood was spent and pop_cap stayed 0.
     if (have(sim, "town_center", true)) return false;
+    std::vector<Villager*> people = vils(sim);
+    const Building* abandoned_site = nullptr;
+    // Finish the first foundation before considering another voyage. A
+    // landing retry can otherwise board its builder and abandon the site.
+    for (int id : sim.world.buildings.order) {
+        Building* foundation = sim.world.buildings.get(id);
+        if (!foundation || foundation->owner != player ||
+            foundation->kind != "town_center" || foundation->complete())
+            continue;
+        for (Villager* v : people)
+            if (v->target_id == id && (v->mode == VMode::Build || v->mode == VMode::WalkBuild))
+                return true;
+        for (Villager* v : people) {
+            if (v->mode == VMode::Aboard || v->mode == VMode::Boarding || v->mode == VMode::Garrison) continue;
+            if (sim.can_reach_building(v->position, *foundation) && sim.assign_build(v->id, id))
+                return true;
+        }
+        if (!abandoned_site) abandoned_site = foundation;
+    }
     Land land = label_land(sim.world);
     Point anchor = sim.tc_center(player);
-    std::vector<Villager*> people = vils(sim);
     for (Villager* v : people) {
         if (v->mode == VMode::Aboard || v->mode == VMode::Boarding) continue;
         anchor = v->position;
@@ -2321,8 +2492,27 @@ bool Policy::ensure_first_tc(Simulation& sim) {
     // v5: the drop-off point was checked before sailing (unload_vetted), so the party settles
     // where it landed and is never ferried back.
     // Before the first boarding the land underfoot gets the same test; a start that passes stays.
-    if (landing_rule == 1 && first_tc_landings == 0 && !anyone_aboard && owns_ship && land_passes(sim, anchor)) owns_ship = false;
-    if (first_tc_landings > 0 && !anyone_aboard && landing_rule == 1 && (last_landing_vetted || landing_explore_s > 0)) {
+    if (!abandoned_site && landing_rule == 1 && first_tc_landings == 0 && !anyone_aboard && owns_ship) {
+        if (land_passes(sim, anchor)) {
+            owns_ship = false;
+        } else if (known_mine) {
+            // Seeing a mine alone is insufficient to found a transport-start
+            // economy. Require enough known, reachable wood on its shore.
+            const auto counts = reachable_counts(sim, player);
+            int regions[5];
+            const int region_count = sim.regions_at(anchor, regions);
+            known_mine = false;
+            for (int i = 0; i < region_count; ++i) {
+                const auto it = counts.find(regions[i]);
+                if (it != counts.end() && it->second.trees >= landing_min_trees) {
+                    known_mine = true;
+                    break;
+                }
+            }
+        }
+    }
+    if (!abandoned_site && first_tc_landings > 0 && !anyone_aboard &&
+        landing_rule == 1 && (last_landing_vetted || landing_explore_s > 0)) {
         if (landing_explore_s <= 0 || landing_settled) {
             owns_ship = false;
         } else {
@@ -2331,27 +2521,10 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             if (landed_at < 0) landed_at = sim.time;
             double wait = landing_explore_s * std::pow(std::max(1.0, landing_backoff), first_tc_landings - 1);
             if (sim.time - landed_at < wait) {
-                WorldMap& w = sim.world;
-                if (!w.blocked_valid) w.recompute_blocked();
-                if (!w.region_valid) w.recompute_regions();
                 const FogMap& fog = pl(sim).fog;
                 for (Villager* v : people) {
                     if (v->mode != VMode::Idle || fog.explored.empty()) continue;
-                    Point t = tile_of(v->position);
-                    int sx = static_cast<int>(t.x), sy = static_cast<int>(t.y);
-                    int r0 = w.in_bounds_xy(sx, sy) ? w.region[sy * w.width + sx] : -1;
-                    if (r0 < 0) continue;
-                    Point best{-1, -1};
-                    double bd = 1e300;
-                    for (int y = 0; y < fog.height && y < w.height; ++y)
-                        for (int x = 0; x < fog.width && x < w.width; ++x) {
-                            if (fog.explored[y * fog.width + x] || w.region[y * w.width + x] != r0) continue;
-                            double d = (x - v->position.x) * (x - v->position.x) + (y - v->position.y) * (y - v->position.y);
-                            if (d < bd) {
-                                bd = d;
-                                best = {static_cast<double>(x), static_cast<double>(y)};
-                            }
-                        }
+                    Point best = nearest_unexplored(*this, sim, v->position);
                     if (best.x >= 0) sim.villager_explore(v->id, best);
                 }
                 return true;
@@ -2373,7 +2546,8 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             }
         }
     }
-    if (first_tc_landings > 0 && !anyone_aboard && (landing_rule == 0 || (!last_landing_vetted && landing_explore_s <= 0))) {
+    if (!abandoned_site && first_tc_landings > 0 && !anyone_aboard &&
+        (landing_rule == 0 || (!last_landing_vetted && landing_explore_s <= 0))) {
         int trees = 0;
         Point here = anchor;
         for (int id : sim.world.resources.order) {
@@ -2400,7 +2574,13 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             known_mine = false;
         }
     }
-    if (owns_ship && !known_mine) {
+    // Issue #110: on the opening departure, a visible mine on an undersized or resource-poor
+    // starting island must not suppress boarding. land_passes already encodes the full
+    // resource/site check; if it returns false the island cannot support an economy and the
+    // transport must leave regardless of what the fog map shows.
+    if (first_tc_landings == 0 && owns_ship && !land_passes(sim, anchor))
+        known_mine = false;
+    auto board_first_tc_ship = [&]() {
         Unit* ship = nullptr;
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
@@ -2414,16 +2594,26 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             }
             if (Unit* scout = scout_unit(sim)) {
                 if (scout->hp > 0 && scout->mode != "aboard" && scout->mode != "boarding" &&
-                    static_cast<int>(ship->passengers.size()) < sim.transport_capacity())
+                    ship->passenger_count() < sim.transport_capacity())
                     sim.approach_transport_unit(ship->id, scout->id);
             }
+            if (!sim.legacy_gather_reach) board_owned_herdables(sim, *ship, player, sim.transport_capacity());
             bool walking = false;
             for (Villager* v : people)
                 if (v->mode == VMode::Boarding) walking = true;
             if (Unit* scout = scout_unit(sim))
                 if (scout->mode == "boarding") walking = true;
-            if (!walking && !ship->passengers.empty() && unload_vetted(sim, *ship)) ++first_tc_landings;
+            if (!sim.legacy_gather_reach && any_sheep_boarding(sim, player)) walking = true;
+            if (!walking && ship->has_passengers()) {
+                if ((abandoned_site && unload_home(sim, *ship, abandoned_site)) || unload_vetted(sim, *ship))
+                    ++first_tc_landings;
+            } else if (abandoned_site && !walking && ship->mode == "idle" && !people.empty()) {
+                sim.ship_meet(ship->id, anchor);
+            }
         }
+    };
+    if (owns_ship && (!known_mine || anyone_aboard || abandoned_site)) {
+        board_first_tc_ship();
         return true;
     }
     // A dry patch that can hold the Town Center is built on, including one with no trees.
@@ -2438,35 +2628,13 @@ bool Policy::ensure_first_tc(Simulation& sim) {
     // Sail from seen land only. The owned transport is known without a seen mainland.
     Land seen_land = label_land_seen(sim, player);
     if ((first_tc_landings == 0 || anyone_aboard) && !wood_on_component(sim, player, comp_at(seen_land, anchor), seen_land)) {
-        Unit* ship = nullptr;
-        for (int id : sim.units.order) {
-            Unit* u = sim.units.get(id);
-            if (!u || u->owner != player || u->kind != "transport_ship") continue;
-            if (!ship || u->mode == "idle") ship = u;
-        }
-        if (ship && ship->mode != "sail_unload") {
-            for (Villager* v : people) {
-                if (v->mode == VMode::Aboard) continue;
-                sim.approach_transport(ship->id, v->id);
-            }
-            if (Unit* scout = scout_unit(sim)) {
-                if (scout->hp > 0 && scout->mode != "aboard" && scout->mode != "boarding" &&
-                    static_cast<int>(ship->passengers.size()) < sim.transport_capacity())
-                    sim.approach_transport_unit(ship->id, scout->id);
-            }
-            bool walking = false;
-            for (Villager* v : people)
-                if (v->mode == VMode::Boarding) walking = true;
-            if (Unit* scout = scout_unit(sim))
-                if (scout->mode == "boarding") walking = true;
-            if (!walking && !ship->passengers.empty() && unload_vetted(sim, *ship)) ++first_tc_landings;
-        }
+        board_first_tc_ship();
         return true;
     }
     for (int id : sim.world.buildings.order) {
         Building* b = sim.world.buildings.get(id);
         if (!b || b->owner != player || b->complete()) continue;
-        if (b->kind != "lumber_camp" && b->kind != "town_center") continue;
+        if (b->kind != "lumber_camp") continue;
         bool busy = false;
         for (Villager* v : people)
             if (v->target_id == b->id && (v->mode == VMode::Build || v->mode == VMode::WalkBuild)) busy = true;
@@ -2484,7 +2652,8 @@ bool Policy::ensure_first_tc(Simulation& sim) {
     }
     if (!afford) {
         // Same weights as pick_builder, against the nearest wood on this land.
-        // The best no_tc_wood_fraction go to wood. The rest try food, then wood.
+        // Under fog that tree is one the player has seen. The best no_tc_wood_fraction
+        // go to wood. The rest try food, then wood.
         std::vector<Villager*> eligible;
         for (Villager* v : people) {
             if (is_lurer(v->id)) continue;
@@ -2499,7 +2668,7 @@ bool Policy::ensure_first_tc(Simulation& sim) {
             double bd = 1e300;
             for (int nid : sim.world.resources.order) {
                 ResourceNode* node = sim.world.resources.get(nid);
-                if (!node || node->kind != "wood" || !(node->amount > 0)) continue;
+                if (!node || node->kind != "wood" || !(node->amount > 0) || !revealed_resource(sim, player, *node)) continue;
                 if (comp >= 0 && comp_at(land, node->position) != comp) continue;
                 if (max_villagers_per_node > 0 && sim.slots_used(node->id, v->id) >= max_villagers_per_node) continue;
                 double d = dist(v->position, node->position);
@@ -2524,8 +2693,17 @@ bool Policy::ensure_first_tc(Simulation& sim) {
         for (int i = 0; i < static_cast<int>(eligible.size()); ++i) {
             Villager* v = eligible[i];
             if (i < wood_n) {
-                if (ResourceNode* node = nearest_wood(v))
+                if (ResourceNode* node = nearest_wood(v)) {
                     if ((!sim.v11_guard || sim.node_reachable_from(v->position, *node)) && sim.assign_gather(v->id, node->id)) continue;  // v11
+                }
+                ResourceNode* current = v->target_id >= 0 ? sim.world.resources.get(v->target_id) : nullptr;
+                if (current && current->kind == "wood" && !revealed_resource(sim, player, *current) &&
+                    (v->mode == VMode::Gather || v->mode == VMode::WalkResource)) {
+                    v->mode = VMode::Idle;
+                    v->target_id = -1;
+                    v->resume_resource_id = -1;
+                    v->path.clear();
+                }
             }
             if (!assign_kind(sim, *v, {"sheep", "berries", "deer", "boar"})) assign_kind(sim, *v, {"wood"});
         }
@@ -2740,6 +2918,17 @@ void Policy::gather_for_next_age(Simulation& sim) {
 }
 
 void Policy::buildings(Simulation& sim) {
+    // After an opening landing, let first-Town-Center logic finish exploring
+    // and decide whether to retry before the emergency ferry can reboard.
+    if (landing_rule == 1 && !have(sim, "town_center", true)) {
+        for (int id : sim.units.order) {
+            const Unit* ship = sim.units.get(id);
+            if (ship && ship->owner == player && ship->kind == "transport_ship") {
+                ensure_first_tc(sim);
+                return;
+            }
+        }
+    }
     if (island_should_sail(sim, player)) {
         ferry(sim, -1, 0, true);
         return;
@@ -2914,7 +3103,7 @@ void Policy::satellite_camps(Simulation& sim) {
         const Building* b = w.buildings.get(id);
         if (!b || b->owner != player) continue;
         // Include foundations so a camp already ordered for this resource is not placed again.
-        const auto& accepted = sim.mechanics["buildings"][b->kind]["dropoff"].a;
+        const auto& accepted = building_mechanics(sim.mechanics, b->kind)["dropoff"].a;
         if (accepted.empty()) continue;
         for (Point t : adjacent_tiles(building_tiles(*b))) {
             int x = static_cast<int>(t.x), y = static_cast<int>(t.y);
@@ -3203,13 +3392,20 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
             if (v->mode == VMode::Boarding) return true;
         if (Unit* scout = scout_unit(sim))
             if (scout->mode == "boarding") return true;
+        if (!sim.legacy_gather_reach && any_sheep_boarding(sim, player)) return true;
         return false;
     };
+    // Ordinary resource ferries depart from the Town Center's land. A worker
+    // already delivered to the destination must not be selected for the next
+    // outward trip while other workers are still waiting at home.
+    const Building* ferry_home = !escape && landing_rule == 1
+                                     ? sim.completed_kind(player, "town_center") : nullptr;
     auto board_scout = [&](Unit* ship) {
         Unit* scout = scout_unit(sim);
         if (!scout || !(scout->hp > 0)) return;
+        if (ferry_home && !sim.can_reach_building(scout->position, *ferry_home)) return;
         if (scout->mode == "aboard" || scout->mode == "boarding") return;
-        if (static_cast<int>(ship->passengers.size()) >= sim.transport_capacity()) return;
+        if (ship->passenger_count() >= sim.transport_capacity()) return;
         sim.approach_transport_unit(ship->id, scout->id);
     };
     // v11: a villager is only told to board when it can walk to a tile beside the ship; if nobody can, the empty
@@ -3222,17 +3418,19 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
         return false;
     };
     auto board_people = [&](Unit* ship, bool idle_only) {
-        int seated = static_cast<int>(ship->passengers.size());
+        int seated = ship->passenger_count();
         auto consider = [&](Villager* v) {
             if (seated >= seats || seated >= sim.transport_capacity()) return;
             if (keep > 0 && n - seated <= keep) return;
             if (v->mode == VMode::Aboard || v->mode == VMode::Boarding) return;
             if (v->mode == VMode::Build || v->mode == VMode::WalkBuild) return;
+            if (ferry_home && !sim.can_reach_building(v->position, *ferry_home)) return;
             if (!can_reach_ship(ship, v)) {
                 if (!stranded) stranded = v;
                 return;
             }
             if (sim.approach_transport(ship->id, v->id)) ++seated;
+            else if (!stranded) stranded = v;
         };
         if (idle_only) {
             for (Villager* v : sim.idle_villagers(player)) consider(v);
@@ -3271,7 +3469,7 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
             if (a.d != b.d) return a.d < b.d;
             return a.v->id < b.v->id;
         });
-        int seated = static_cast<int>(ship->passengers.size());
+        int seated = ship->passenger_count();
         for (const Cand& c : cands) {
             if (seated >= seats || seated >= sim.transport_capacity()) break;
             if (keep > 0 && n - seated <= keep) break;
@@ -3279,12 +3477,13 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
             if (sim.approach_transport(ship->id, c.v->id)) ++seated;
         }
         board_scout(ship);
+        if (!sim.legacy_gather_reach) board_owned_herdables(sim, *ship, player, sim.transport_capacity());
     };
     auto board_trip = [&](Unit* ship) {
         stranded = nullptr;
         if (escape) board_small_island(ship);
         else board_people(ship, true);
-        if (sim.v11_guard && stranded && ship->passengers.empty() && ship->mode == "idle")
+        if (sim.v11_guard && stranded && !ship->has_passengers() && ship->mode == "idle")
             sim.ship_meet(ship->id, stranded->position);
     };
     std::vector<Unit*> owned_ships;
@@ -3304,7 +3503,7 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
         if (someone_boarding()) return;
         board_trip(ship);
         if (someone_boarding()) return;
-        if (!ship->passengers.empty()) {
+        if (ship->has_passengers()) {
             if (landing_rule == 1) unload_vetted(sim, *ship);
             else sim.order_unload(ship->id);
             ++ferry_landings;
@@ -3345,7 +3544,7 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
     if (ship->mode == "sail_unload") return;
     if (!escape && n < need) return;
     if (someone_boarding()) return;
-    if (!escape && !ship->passengers.empty()) {
+    if (!escape && ship->has_passengers()) {
         board_scout(ship);
         if (someone_boarding()) return;
         if (landing_rule == 1) ferry_unload(sim, *ship);
@@ -3356,7 +3555,7 @@ void Policy::ferry(Simulation& sim, int passengers, int wait, bool escape) {
     if (!escape && landing_rule == 1 && !ferry_destination_ok(sim, *ship)) return;
     board_trip(ship);
     if (someone_boarding()) return;
-    if (!ship->passengers.empty()) {
+    if (ship->has_passengers()) {
         if (landing_rule == 1) {
             if (escape) unload_vetted(sim, *ship);
             else ferry_unload(sim, *ship);
@@ -3462,15 +3661,40 @@ void Policy::relic_monks(Simulation& sim) {
         if (b && b->owner == player && b->kind == "monastery" && b->complete()) monastery = b;
     }
     if (!monastery) return;
+    // Fog uses the same known-node list as villager gathering. An unseen relic
+    // is not a destination, and it does not justify training a monk.
+    auto seen_relic = [&](const ResourceNode& node) {
+        if (!sim.fog_enabled || pl(sim).fog.explored.empty()) return true;
+        const KnownNode* known = pl(sim).known.get(node.id);
+        return known && known->kind == "relic" && known->amount > 0;
+    };
+    auto stop_unseen_fetch = [&](Unit& monk) {
+        if (monk.mode != "fetch") return;
+        ResourceNode* target = monk.target >= 0 ? sim.world.resources.get(monk.target) : nullptr;
+        if (!target || target->kind != "relic" || target->mode == "carried" || seen_relic(*target)) return;
+        if (target->mode == "claimed" && target->target_id == monk.id) {
+            target->mode = "idle";
+            target->target_id = -1;
+        }
+        monk.mode = "idle";
+        monk.target = -1;
+        monk.path.clear();
+    };
     std::vector<ResourceNode*> idle;
     bool any_free = false;
     for (int id : sim.world.resources.order) {
         ResourceNode* n = sim.world.resources.get(id);
-        if (!n || n->kind != "relic" || n->mode == "garrisoned") continue;
+        if (!n || n->kind != "relic" || n->mode == "garrisoned" || !seen_relic(*n)) continue;
         any_free = true;
         if (n->mode == "idle") idle.push_back(n);
     }
-    if (!any_free) return;
+    if (!any_free) {
+        for (int id : sim.units.order) {
+            Unit* u = sim.units.get(id);
+            if (u && u->kind == "monk" && u->owner == player && u->hp > 0) stop_unseen_fetch(*u);
+        }
+        return;
+    }
     std::vector<Unit*> monks;
     for (int id : sim.units.order) {
         Unit* u = sim.units.get(id);
@@ -3495,6 +3719,7 @@ void Policy::relic_monks(Simulation& sim) {
         }
     }
     for (Unit* monk : monks) {
+        stop_unseen_fetch(*monk);
         if (monk->mode == "fetch" || monk->mode == "return") continue;
         ResourceNode* carried = nullptr;
         ResourceNode* claimed = nullptr;
@@ -3508,6 +3733,11 @@ void Policy::relic_monks(Simulation& sim) {
             monk->mode = "return";
             monk->target = carried->id;
             continue;
+        }
+        if (claimed && !seen_relic(*claimed)) {
+            claimed->mode = "idle";
+            claimed->target_id = -1;
+            claimed = nullptr;
         }
         if (claimed) {
             monk->mode = "fetch";
@@ -3739,7 +3969,8 @@ void Policy::manage_sheep(Simulation& sim) {
     Point tc = sim.tc_center(player);
     std::vector<ResourceNode*> all;
     for (int id : owned)
-        if (ResourceNode* s = sim.world.resources.get(id)) all.push_back(s);
+        if (ResourceNode* s = sim.world.resources.get(id); s && s->mode != "aboard" && s->mode != "boarding")
+            all.push_back(s);
     std::stable_sort(all.begin(), all.end(), [&](ResourceNode* a, ResourceNode* b) {
         return dist(a->position, tc) < dist(b->position, tc);
     });
@@ -3759,7 +3990,7 @@ void Policy::manage_sheep(Simulation& sim) {
         std::vector<Point> taken;
         for (int id2 : sim.owned_sheep(player)) {
             ResourceNode* o = sim.world.resources.get(id2);
-            if (!o) continue;
+            if (!o || o->mode == "aboard") continue;
             taken.push_back(o->has_goal ? tile_of(o->goal) : tile_of(o->position));
         }
         for (int k = 0; k < 16; ++k) {
@@ -3897,6 +4128,7 @@ bool Policy::assign_meat(Simulation& sim, Villager& v, const std::string& only) 
         if (!only.empty() && k->kind != only) continue;
         ResourceNode* node = sim.world.resources.get(k->id);
         if (!node) continue;
+        if (node->kind == "sheep" && node->mode == "aboard") continue;
         if (node->kind == "sheep" && node->owner != 0 && node->owner != player) continue;
         if (node->kind == "boar" && node->alive) continue;
         // v5: the same reachability test as assign_kind; unreachable sheep across a lake were
@@ -3992,36 +4224,12 @@ void Policy::assign(Simulation& sim) {
         --sim.probe_depth;
         if (!placed) unplaced.push_back(v);
     }
-    // v5 prospecting (see policy.hpp): nobody else is out looking, so one of these villagers
-    // goes to the nearest unexplored tile in its walkable region (a villager standing on a
-    // blocked tile, next to a camp or a resource, uses a neighbouring tile's region).
+    // Nobody else is out looking, so one idle villager walks toward the nearest unexplored tile.
     if (!unplaced.empty() && prospect_rule && sim.time >= next_prospect) {
         Villager* cur = prospector >= 0 ? sim.villagers.get(prospector) : nullptr;
         if (!cur || cur->mode != VMode::Flee) {
-            WorldMap& w = sim.world;
-            if (!w.blocked_valid) w.recompute_blocked();
-            if (!w.region_valid) w.recompute_regions();
-            const FogMap& fog = pl(sim).fog;
             for (Villager* stuck : unplaced) {
-                if (!sim.fog_enabled || fog.explored.empty()) break;
-                Point t = tile_of(stuck->position);
-                int sx = static_cast<int>(t.x), sy = static_cast<int>(t.y);
-                int r0 = w.in_bounds_xy(sx, sy) ? w.region[sy * w.width + sx] : -1;
-                const int nb[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
-                for (int k = 0; k < 8 && r0 < 0; ++k)
-                    if (w.in_bounds_xy(sx + nb[k][0], sy + nb[k][1])) r0 = w.region[(sy + nb[k][1]) * w.width + sx + nb[k][0]];
-                if (r0 < 0) continue;
-                Point best{-1, -1};
-                double bd = 1e300;
-                for (int y = 0; y < fog.height && y < w.height; ++y)
-                    for (int x = 0; x < fog.width && x < w.width; ++x) {
-                        if (fog.explored[y * fog.width + x] || w.region[y * w.width + x] != r0) continue;
-                        double d = (x - stuck->position.x) * (x - stuck->position.x) + (y - stuck->position.y) * (y - stuck->position.y);
-                        if (d < bd) {
-                            bd = d;
-                            best = {static_cast<double>(x), static_cast<double>(y)};
-                        }
-                    }
+                Point best = nearest_unexplored(*this, sim, stuck->position);
                 if (best.x >= 0 && sim.villager_explore(stuck->id, best)) {
                     prospector = stuck->id;
                     ++prospect_orders;
@@ -4102,8 +4310,8 @@ void Policy::update(Simulation& sim) {
     if (sim.v16_camps) satellite_camps(sim);
     if (promisory_saving(sim, 600.0)) release_food_gatherers(sim, 4);  // v15 (Promisory): off food while saving for the Wonder
     // v12 (17 Nov 2026): a start with no scout (Nomad) explored 19% of its own land in an hour. As players do there,
-    // one villager scouts for the first 8 minutes once a Town Center is placed: it walks to the nearest unexplored
-    // tile it can reach and picks a new one when it arrives or stops.
+    // one villager scouts for the first 8 minutes once a Town Center is placed: it walks toward the nearest
+    // unexplored tile and picks a new one when it arrives or stops.
     if (sim.v12_vscout && !scout_unit(sim) && sim.time < 480 && have(sim, "town_center")) {
         Villager* vs = villager_scout >= 0 ? sim.villagers.get(villager_scout) : nullptr;
         if (!vs || (vs->mode != VMode::Flee && vs->mode != VMode::Idle)) {
@@ -4113,7 +4321,7 @@ void Policy::update(Simulation& sim) {
             villager_scout = vs ? vs->id : -1;
         }
         if (vs && (vs->mode == VMode::Idle || vs->path.empty())) {
-            Point t = nearest_unexplored(sim, player, vs->position);
+            Point t = nearest_unexplored(*this, sim, vs->position);
             if (t.x >= 0) sim.villager_explore(vs->id, t);
         }
     } else if (villager_scout >= 0 && sim.time >= 480) {
@@ -4137,29 +4345,12 @@ void Policy::update(Simulation& sim) {
         }
         Villager* cur = prospector >= 0 ? sim.villagers.get(prospector) : nullptr;
         if (missing && (!cur || cur->mode != VMode::Flee)) {
-            WorldMap& w = sim.world;
-            if (!w.blocked_valid) w.recompute_blocked();
-            if (!w.region_valid) w.recompute_regions();
             const FogMap& fog = p.fog;
             for (Villager* v : vils(sim)) {
                 if (v->mode == VMode::Build || v->mode == VMode::WalkBuild || v->mode == VMode::Aboard || v->mode == VMode::Boarding ||
                     v->mode == VMode::Garrison || is_lurer(v->id) || fog.explored.empty())
                     continue;
-                Point t = tile_of(v->position);
-                int sx = static_cast<int>(t.x), sy = static_cast<int>(t.y);
-                int r0 = w.in_bounds_xy(sx, sy) ? w.region[sy * w.width + sx] : -1;
-                if (r0 < 0) continue;
-                Point best{-1, -1};
-                double bd = 1e300;
-                for (int y = 0; y < fog.height && y < w.height; ++y)
-                    for (int x = 0; x < fog.width && x < w.width; ++x) {
-                        if (fog.explored[y * fog.width + x] || w.region[y * w.width + x] != r0) continue;
-                        double d = (x - v->position.x) * (x - v->position.x) + (y - v->position.y) * (y - v->position.y);
-                        if (d < bd) {
-                            bd = d;
-                            best = {static_cast<double>(x), static_cast<double>(y)};
-                        }
-                    }
+                Point best = nearest_unexplored(*this, sim, v->position);
                 if (best.x >= 0 && sim.villager_explore(v->id, best)) {
                     prospector = v->id;
                     ++prospect_orders;
@@ -4318,7 +4509,7 @@ bool Policy::legal(Simulation& sim, const std::string& action) {
     if (action == "sheep_scout" || action == "sheep_to_tc" || action == "sheep_away") {
         for (int id : sim.owned_sheep(player)) {
             ResourceNode* s = sim.world.resources.get(id);
-            if (s && s->alive) return true;
+            if (s && s->alive && s->mode != "aboard") return true;
         }
         return false;
     }
@@ -4374,22 +4565,26 @@ bool Policy::legal(Simulation& sim, const std::string& action) {
         if (have(sim, "town_center") &&
             (ferry_passengers <= 0 || static_cast<int>(vils(sim).size()) < ferry_wait_villagers))
             return false;
-        int cap = static_cast<int>(sim.mechanics["extensions"]["transport_ship"]["capacity"].n);
+        int cap = sim.transport_capacity();
         int limit = std::min(ferry_passengers, cap);
         bool room = false;
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
-            if (u && u->owner == player && u->kind == "transport_ship" && static_cast<int>(u->passengers.size()) < limit) room = true;
+            if (u && u->owner == player && u->kind == "transport_ship" && u->passenger_count() < limit) room = true;
         }
         if (!room) return false;
         for (Villager* v : vils(sim))
             if (v->mode != VMode::Aboard) return true;
+        for (int sid : sim.owned_sheep(player)) {
+            ResourceNode* s = sim.world.resources.get(sid);
+            if (s && s->alive && s->mode != "aboard") return true;
+        }
         return false;
     }
     if (action == "unload_transport") {
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
-            if (u && u->owner == player && u->kind == "transport_ship" && !u->passengers.empty()) return true;
+            if (u && u->owner == player && u->kind == "transport_ship" && u->has_passengers()) return true;
         }
         return false;
     }
@@ -4580,7 +4775,7 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
         ResourceNode* sheep = nullptr;
         for (int id : sim.owned_sheep(player)) {
             ResourceNode* s = sim.world.resources.get(id);
-            if (s && s->alive) {
+            if (s && s->alive && s->mode != "aboard") {
                 sheep = s;
                 break;
             }
@@ -4596,7 +4791,7 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
             return sim.move_sheep(sheep->id, tc, player);
         }
         if (action == "sheep_away") return sim.move_sheep(sheep->id, Point{tc.x + 8, tc.y}, player);
-        Point tgt = nearest_unexplored(sim, player, sheep->position);
+        Point tgt = nearest_unexplored(*this, sim, sheep->position);
         return tgt.x >= 0 && sim.move_sheep(sheep->id, tgt, player);
     }
     if (action == "garrison") {
@@ -4673,7 +4868,7 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
             if (!u || u->owner != player || u->kind != "transport_ship") continue;
-            int n = static_cast<int>(u->passengers.size());
+            int n = u->passenger_count();
             if (n >= seats) continue;
             double d = dist(u->position, tc);
             if (!ship || n < fewest || (n == fewest && d < nearest)) {
@@ -4685,11 +4880,11 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
         if (!ship) return false;
         std::vector<Villager*> waiting;
         for (Villager* v : vils(sim))
-            if (v->mode != VMode::Aboard) waiting.push_back(v);
+            if (v->mode != VMode::Aboard && v->mode != VMode::Boarding) waiting.push_back(v);
         std::sort(waiting.begin(), waiting.end(), [&](Villager* a, Villager* b) {
             return dist(a->position, ship->position) < dist(b->position, ship->position);
         });
-        int ordered = static_cast<int>(ship->passengers.size());
+        int ordered = transport_seats_reserved(sim, *ship);
         bool moved = false;
         for (Villager* villager : waiting) {
             if (ordered >= seats) break;
@@ -4701,17 +4896,20 @@ bool Policy::execute(Simulation& sim, const std::string& action) {
         Unit* scout = nullptr;
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
-            if (u && u->owner == player && u->kind == "scout" && u->hp > 0 && u->mode != "aboard") scout = u;
+            if (u && u->owner == player && u->kind == "scout" && u->hp > 0 && u->mode != "aboard" &&
+                u->mode != "boarding")
+                scout = u;
         }
-        if (scout && static_cast<int>(ship->passengers.size()) < cap) {
+        if (scout && transport_seats_reserved(sim, *ship) < cap) {
             if (sim.approach_transport_unit(ship->id, scout->id)) moved = true;
         }
+        if (board_owned_herdables(sim, *ship, player, cap)) moved = true;
         return moved;
     }
     if (action == "unload_transport") {
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
-            if (u && u->owner == player && u->kind == "transport_ship" && !u->passengers.empty())
+            if (u && u->owner == player && u->kind == "transport_ship" && u->has_passengers())
                 return sim.order_unload(u->id);
         }
         return false;
@@ -4795,17 +4993,18 @@ void Policy::rebalance(Simulation& sim, int k) {
 std::vector<double> macro_features(MacroEnv& env) {
     Simulation& sim = env.sim;
     const Policy& pol = env.pol;
-    const Player& pl = sim.players[1];
+    const int pid = pol.player;
+    const Player& pl = sim.players[pid];
     int n = 0;
     for (int id : sim.villagers.order)
-        if (const Villager* v = sim.villagers.get(id); v && v->owner == 1) ++n;
+        if (const Villager* v = sim.villagers.get(id); v && v->owner == pid) ++n;
     int age = pl.age == "feudal" ? 1 : pl.age == "castle" ? 2 : pl.age == "imperial" ? 3 : 0;
-    auto workers = [&](const std::vector<std::string>& kinds) { return sim.workers_on(1, kinds); };
+    auto workers = [&](const std::vector<std::string>& kinds) { return sim.workers_on(pid, kinds); };
     int farms = 0;
     bool lumber = false, mill = false, mine = false, barracks = false;
     for (int id : sim.world.buildings.order) {
         const Building* b = sim.world.buildings.get(id);
-        if (!b || b->owner != 1) continue;
+        if (!b || b->owner != pid) continue;
         if (b->kind == "farm") ++farms;
         if (!b->complete()) continue;
         if (b->kind == "lumber_camp") lumber = true;
@@ -4823,7 +5022,7 @@ std::vector<double> macro_features(MacroEnv& env) {
         1.0,
         pl.stock[0] / 500.0, pl.stock[1] / 500.0, pl.stock[2] / 500.0, pl.stock[3] / 500.0,
         n / 60.0,
-        (sim.pop_cap(1) - sim.pop_reserved(1)) / 10.0,
+        (sim.pop_cap(pid) - sim.pop_reserved(pid)) / 10.0,
         (age == 0) ? 1.0 : 0.0, (age == 1) ? 1.0 : 0.0, (age == 2) ? 1.0 : 0.0, (age == 3) ? 1.0 : 0.0,
         sim.time / env.horizon,
         workers({"sheep", "boar", "deer"}) / 10.0,
@@ -4836,9 +5035,273 @@ std::vector<double> macro_features(MacroEnv& env) {
         pl.techs.count("loom") ? 1.0 : 0.0,
         queued ? 1.0 : 0.0,
         age_q ? 1.0 : 0.0,
-        sim.idle_villagers(1).size() / 10.0,
+        sim.idle_villagers(pid).size() / 10.0,
         priority,
     };
+}
+
+bool valid_macro_observation_version(const std::string& version) {
+    return version == "v1" || version == "v2" || version == "v2_priority" ||
+           version == "v3" || version == "v3_priority";
+}
+
+std::vector<const char*> macro_observation_names(const std::string& version) {
+    if (!valid_macro_observation_version(version))
+        throw std::runtime_error("Unknown observation version: " + version);
+    std::vector<const char*> names = {
+        "intercept", "food_stock_over_500", "wood_stock_over_500", "gold_stock_over_500", "stone_stock_over_500",
+        "villagers_over_60", "free_pop_over_10", "dark", "feudal", "castle", "imperial", "elapsed_fraction",
+        "hunt_workers_over_10", "berry_workers_over_8", "wood_workers_over_20", "gold_workers_over_10",
+        "farm_workers_over_15", "farms_over_10", "has_lumber_camp", "has_mill", "has_mining_camp",
+        "has_barracks", "loom", "tc_queue_nonempty", "tc_queued_age", "idle_villagers_over_10", "economy_priority"
+    };
+    if (version == "v1") return names;
+    names[12] = "sheep_workers";
+    names[18] = "completed_lumber_camps";
+    names[19] = "completed_mills";
+    names[20] = "completed_mining_camps";
+    names[21] = "completed_barracks";
+    names[23] = "busy_town_centers";
+    names.pop_back();  // remove ordinal economy_priority
+    for (const char* name : {"boar_workers", "deer_workers", "stone_workers", "shore_fish_workers",
+                             "active_fishing_ships", "completed_town_centers"})
+        names.push_back(name);
+    if (version == "v3" || version == "v3_priority") {
+        for (const char* name : dropoff_access_feature_names()) names.push_back(name);
+    }
+    if (version == "v2_priority" || version == "v3_priority") {
+        for (const char* name : {"priority_balanced", "priority_food", "priority_wood", "priority_gold"})
+            names.push_back(name);
+    }
+    return names;
+}
+
+std::vector<double> macro_observation_scales(const std::string& version) {
+    if (!valid_macro_observation_version(version))
+        throw std::runtime_error("Unknown observation version: " + version);
+    std::vector<double> scales = {
+        1.0, 500.0, 500.0, 500.0, 500.0,
+        60.0, 10.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+        10.0, 8.0, 20.0, 10.0,
+        15.0, 10.0, 1.0, 1.0, 1.0,
+        1.0, 1.0, 1.0, 1.0, 10.0, 1.0
+    };
+    if (version == "v1") return scales;
+    scales[12] = 1.0;  // sheep_workers raw count
+    scales.pop_back(); // remove ordinal economy_priority
+    for (int i = 0; i < 6; ++i) scales.push_back(1.0);
+    if (version == "v3" || version == "v3_priority") {
+        scales.insert(scales.end(), dropoff_access_feature_names().size(), 1.0);
+    }
+    if (version == "v2_priority" || version == "v3_priority") {
+        scales.insert(scales.end(), 4, 1.0);
+    }
+    return scales;
+}
+
+std::vector<double> macro_observation(MacroEnv& env, const std::string& version) {
+    if (!valid_macro_observation_version(version))
+        throw std::runtime_error("Unknown observation version: " + version);
+    auto values = macro_features(env);
+    if (version == "v1") return values;
+    Simulation& sim = env.sim;
+    const int pid = env.pol.player;
+    std::fill(values.begin() + 18, values.begin() + 22, 0.0);
+    int active_ships = 0;
+    for (int id : sim.world.buildings.order) {
+        const auto* b = sim.world.buildings.get(id);
+        if (!b || b->owner != pid || !b->complete()) continue;
+        if (b->kind == "lumber_camp") ++values[18];
+        else if (b->kind == "mill") ++values[19];
+        else if (b->kind == "mining_camp") ++values[20];
+        else if (b->kind == "barracks") ++values[21];
+    }
+    for (int id : sim.units.order) {
+        const auto* u = sim.units.get(id);
+        if (u && u->owner == pid && u->hp > 0 && u->kind == "fishing_ship" && u->mode == "fish")
+            ++active_ships;
+    }
+    values[12] = sim.workers_on(pid, {"sheep"});
+    sim.tc(pid);
+    values[23] = sim.busy_town_centers(pid);
+    bool any_age_q = false;
+    const Player& pl = sim.players[pid];
+    auto has_age_front = [](const std::vector<ProdItem>& q) {
+        return !q.empty() && q.front().kind.size() >= 4 && q.front().kind.rfind("_age") == q.front().kind.size() - 4;
+    };
+    if (values[23] > 0) {
+        if (const Building* primary = sim.world.buildings.get(pl.tc_id);
+            primary && primary->owner == pid && primary->kind == "town_center" && primary->complete()) {
+            any_age_q = any_age_q || has_age_front(pl.queue);
+        }
+        for (const auto& kv : pl.town_queues) {
+            if (kv.first == pl.tc_id) continue;
+            const Building* center = sim.world.buildings.get(kv.first);
+            if (center && center->owner == pid && center->kind == "town_center" && center->complete())
+                any_age_q = any_age_q || has_age_front(kv.second);
+        }
+    }
+    values[24] = any_age_q ? 1.0 : 0.0;
+    values.pop_back();  // remove ordinal economy_priority
+    values.push_back(sim.workers_on(pid, {"boar"}));
+    values.push_back(sim.workers_on(pid, {"deer"}));
+    values.push_back(sim.workers_on(pid, {"stone"}));
+    values.push_back(sim.workers_on(pid, {"fish"}));
+    values.push_back(active_ships);
+    values.push_back(sim.completed_town_centers(pid));
+    if (version == "v3" || version == "v3_priority") {
+        for (double distance : dropoff_access_features(sim, pid)) values.push_back(distance);
+    }
+    if (version == "v2_priority" || version == "v3_priority") {
+        const std::string& pr = env.pol.priority;
+        const bool is_food = (pr == "food");
+        const bool is_wood = (pr == "wood");
+        const bool is_gold = (pr == "gold");
+        const bool is_bal  = (!is_food && !is_wood && !is_gold);
+        values.push_back(is_bal ? 1.0 : 0.0);
+        values.push_back(is_food ? 1.0 : 0.0);
+        values.push_back(is_wood ? 1.0 : 0.0);
+        values.push_back(is_gold ? 1.0 : 0.0);
+    }
+    return values;
+}
+
+const std::vector<const char*>& dropoff_access_feature_names() {
+    static const std::vector<const char*> names = {
+        "food_workers", "food_unreachable", "food_dropoff_mean", "food_dropoff_median", "food_dropoff_p90",
+        "wood_workers", "wood_unreachable", "wood_dropoff_mean", "wood_dropoff_median", "wood_dropoff_p90",
+        "gold_workers", "gold_unreachable", "gold_dropoff_mean", "gold_dropoff_median", "gold_dropoff_p90",
+        "stone_workers", "stone_unreachable", "stone_dropoff_mean", "stone_dropoff_median", "stone_dropoff_p90",
+    };
+    return names;
+}
+
+static int access_group(const std::string& kind) {
+    if (kind == "wood") return 1;
+    if (kind == "gold") return 2;
+    if (kind == "stone") return 3;
+    if (kind == "sheep" || kind == "boar" || kind == "deer" || kind == "berries" || kind == "farm" || kind == "fish")
+        return 0;
+    return -1;
+}
+
+static bool building_drops(const Simulation& sim, const std::string& building, const std::string& resource) {
+    const Json& spec = sim.mechanics["buildings"][building];
+    if (!spec.has("dropoff")) return false;
+    for (const Json& item : spec["dropoff"].a)
+        if (item.s == resource) return true;
+    return false;
+}
+
+// Shortest deposit walk. Fog uses explored tiles only, so an unseen shortcut
+// cannot change the distance when its hidden terrain changes.
+static std::optional<double> dropoff_walk(Simulation& sim, const Villager& villager, const std::string& resource,
+                                          const std::vector<uint8_t>* unseen) {
+    double best = 1e300;
+    for (int id : sim.world.buildings.order) {
+        const Building* building = sim.world.buildings.get(id);
+        if (!building || building->owner != villager.owner || !building->complete()) continue;
+        if (!building_drops(sim, building->kind, resource)) continue;
+        const double x0 = building->position.x, y0 = building->position.y;
+        const double x1 = x0 + building->width - 1, y1 = y0 + building->height - 1;
+        const Point edge = closest_on_tiles(villager.position, x0, y0, x1, y1);
+        if (sim.drop_edge >= 0) {
+            if (dist(villager.position, edge) <= sim.drop_edge + 1e-9) return 0.0;
+        } else {
+            for (Point tile : building_tiles(*building))
+                if (dist(villager.position, tile) <= 1.5) return 0.0;
+        }
+        std::vector<Point> path = find_path(sim.world, villager.position, adjacent_tiles(building_tiles(*building)), -1, unseen);
+        if (path.empty()) continue;
+        if (sim.drop_edge >= 0) {
+            const Point stand = path.back();
+            const Point fin = approach_point(stand, closest_on_tiles(stand, x0, y0, x1, y1), sim.drop_edge * 0.5);
+            if (fin.x != stand.x || fin.y != stand.y) path.push_back(fin);
+        }
+        double distance = 0;
+        Point previous = villager.position;
+        for (Point next : path) {
+            distance += dist(previous, next);
+            previous = next;
+        }
+        best = std::min(best, distance);
+    }
+    if (!(best < 1e299)) return std::nullopt;
+    return best;
+}
+
+static double access_median(std::vector<double> values) {
+    if (values.empty()) return 0;
+    std::sort(values.begin(), values.end());
+    const int n = static_cast<int>(values.size());
+    if (n % 2) return values[n / 2];
+    return 0.5 * (values[n / 2 - 1] + values[n / 2]);
+}
+
+static double access_p90(std::vector<double> values) {
+    if (values.empty()) return 0;
+    std::sort(values.begin(), values.end());
+    const int n = static_cast<int>(values.size());
+    const int rank = std::max(1, static_cast<int>(std::ceil(0.9 * n)));
+    return values[std::min(rank, n) - 1];
+}
+
+std::vector<double> dropoff_access_features(Simulation& sim, int player) {
+    const std::vector<const char*>& names = dropoff_access_feature_names();
+    std::vector<double> out(names.size(), 0);
+    if (player <= 0 || player >= static_cast<int>(sim.players.size())) return out;
+    const Player& owner = sim.players[player];
+    std::vector<uint8_t> unseen_tiles;
+    const std::vector<uint8_t>* unseen = nullptr;
+    if (sim.fog_enabled && !owner.fog.explored.empty()) {
+        unseen_tiles.assign(static_cast<size_t>(sim.world.width * sim.world.height), 1);
+        const int n = std::min(static_cast<int>(unseen_tiles.size()), static_cast<int>(owner.fog.explored.size()));
+        for (int i = 0; i < n; ++i)
+            if (owner.fog.explored[i]) unseen_tiles[i] = 0;
+        unseen = &unseen_tiles;
+    }
+    struct Group {
+        int workers = 0;
+        int unreachable = 0;
+        std::vector<double> reachable;
+    };
+    Group groups[4];
+    for (int id : sim.villagers.order) {
+        const Villager* villager = sim.villagers.get(id);
+        if (!villager || villager->owner != player) continue;
+        const ResourceNode* target = nullptr;
+        if ((villager->mode == VMode::WalkResource || villager->mode == VMode::Gather || villager->mode == VMode::Return) &&
+            villager->target_id >= 0)
+            target = sim.world.resources.get(villager->target_id);
+        const ResourceNode* resume =
+            villager->resume_resource_id >= 0 ? sim.world.resources.get(villager->resume_resource_id) : nullptr;
+        bool counted[4] = {};
+        for (const ResourceNode* node : {target, resume}) {
+            if (!node) continue;
+            const int group = access_group(node->kind);
+            if (group < 0 || counted[group]) continue;
+            counted[group] = true;
+            Group& stats = groups[group];
+            ++stats.workers;
+            if (const std::optional<double> distance = dropoff_walk(sim, *villager, node->kind, unseen))
+                stats.reachable.push_back(*distance);
+            else
+                ++stats.unreachable;
+        }
+    }
+    for (int group = 0; group < 4; ++group) {
+        const Group& stats = groups[group];
+        const int base = group * 5;
+        out[base] = stats.workers;
+        out[base + 1] = stats.unreachable;
+        if (stats.reachable.empty()) continue;
+        double sum = 0;
+        for (double distance : stats.reachable) sum += distance;
+        out[base + 2] = sum / static_cast<double>(stats.reachable.size());
+        out[base + 3] = access_median(stats.reachable);
+        out[base + 4] = access_p90(stats.reachable);
+    }
+    return out;
 }
 
 std::string Policy::prior_action(Simulation& sim) {
@@ -4925,33 +5388,28 @@ static bool has_water(const Simulation& sim) {
     return false;
 }
 
-static Point nearest_unexplored(Simulation& sim, int player, Point origin) {
-    const FogMap& fog = sim.players[player].fog;
+static Point nearest_unexplored(Policy& pol, Simulation& sim, Point origin) {
+    const FogMap& fog = sim.players[pol.player].fog;
     Point best{-1, -1};
     double best_d = 1e300;
     if (!sim.fog_enabled || fog.explored.empty()) return best;
-    // v11: only targets the walker can reach (the game's own pathfinder knows the terrain, explored or not, and a
-    // unit sent to an unreachable spot just stops at the shore; that wasted sheep scouts and refused orders).
-    int from_r[5];
-    int nfr = sim.v11_guard ? sim.regions_at(origin, from_r) : 0;
+    // Rank unseen tiles from the explored mask. Walkability and region of those tiles are hidden;
+    // a refused step is recorded so the next order tries a different tile, and movement stops at the shore.
+    int best_index = -1;
     for (int y = 0; y < fog.height; ++y) {
         for (int x = 0; x < fog.width; ++x) {
-            if (fog.explored[y * fog.width + x]) continue;
-            Point p{double(x), double(y)};
-            if (!sim.world.walkable(p)) continue;
-            if (nfr > 0) {
-                int r = sim.world.region[y * sim.world.width + x];
-                bool same = false;
-                for (int k = 0; k < nfr; ++k) same |= r == from_r[k];
-                if (!same) continue;
-            }
-            double d = (x - origin.x) * (x - origin.x) + (y - origin.y) * (y - origin.y);
+            const int index = y * fog.width + x;
+            if (fog.explored[index] || pol.attempted_explore_tiles.count(index)) continue;
+            const double dx = x - origin.x, dy = y - origin.y;
+            const double d = dx * dx + dy * dy;
             if (d < best_d) {
                 best_d = d;
-                best = p;
+                best = {double(x), double(y)};
+                best_index = index;
             }
         }
     }
+    if (best_index >= 0) pol.attempted_explore_tiles.insert(best_index);
     return best;
 }
 
@@ -5016,7 +5474,11 @@ TrainingUtility training_utility(const Simulation& sim, double horizon, bool inc
     for (const auto& item : sim.world.buildings.data) {
         const Building& building = item.second;
         if (building.owner != player || !building.complete()) continue;
-        double cost = score_resource_cost(buildings.find(building.kind));
+        const Json* bspec = buildings.find(building.kind);
+        if (!bspec && (building.kind == "fortified_wall" || building.kind == "stone_gate" ||
+                       building.kind == "fortified_palisade_wall" || building.kind == "palisade_gate"))
+            bspec = &building_mechanics(sim.mechanics, building.kind);
+        double cost = score_resource_cost(bspec);
         if (building.kind == "wonder" || building.kind == "castle") monuments += cost;
         else assets += cost;
     }
@@ -5122,13 +5584,27 @@ static int ucb_pick(const MctsNode& node, double c) {
     return best;
 }
 
+struct MctsEdge {
+    MctsNode* node;
+    int action;
+    double reward;
+};
+
+// Credit the child reached by each edge once. Also incrementing the parent
+// gives an intermediate node a second visit for the same traversal, while its
+// return is stored only once, so the mean and the UCB bonus shrink with depth.
+static void backup_mcts(const std::vector<MctsEdge>& path, double tail) {
+    double running = tail;
+    for (auto it = path.rbegin(); it != path.rend(); ++it) {
+        running += it->reward;
+        MctsNode* child = it->node->child(it->action);
+        child->n += 1;
+        child->total += running;
+    }
+}
+
 static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root) {
-    struct Rec {
-        MctsNode* node;
-        int action;
-        double reward;
-    };
-    std::vector<Rec> path;
+    std::vector<MctsEdge> path;
     MctsNode* node = &root;
     int depth = 0;
     double ret = 0;
@@ -5168,33 +5644,60 @@ static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root)
     }
     double tail = 0;
     if (!env.done) tail = env.run_prior(t_root + search.lookahead);
-    // Each edge is updated once: credit the child node reached by that edge.
-    // The parent's visit count is NOT incremented here; only the traversed child is.
-    // Root visit count stays at sum of its children's visits (implicit).
-    double running = tail;
-    for (auto it = path.rbegin(); it != path.rend(); ++it) {
-        running += it->reward;
-        MctsNode* child = it->node->child(it->action);
-        child->n += 1;
-        child->total += running;
-    }
+    backup_mcts(path, tail);
     (void)ret;
+}
+
+int test_mcts_edge_visits() {
+    // One root→A→B traversal. A pays 0, B pays 3, and the rollout adds 7.
+    // Each node stores one visit and the return from its own action onward.
+    // The root is not an edge destination, so its counter stays at zero.
+    MctsNode root;
+    auto a_node = std::make_unique<MctsNode>();
+    auto b_node = std::make_unique<MctsNode>();
+    MctsNode* a = a_node.get();
+    MctsNode* b = b_node.get();
+    root.children.emplace_back(0, std::move(a_node));
+    a->children.emplace_back(1, std::move(b_node));
+    const std::vector<MctsEdge> path{{&root, 0, 0.0}, {a, 1, 3.0}};
+    backup_mcts(path, 7.0);
+    if (root.n != 0 || a->n != 1 || b->n != 1 || a->total != 10.0 || b->total != 10.0) {
+        std::cerr << "one traversal counted an edge twice\n";
+        return 1;
+    }
+    backup_mcts(path, 7.0);
+    if (root.n != 0 || a->n != 2 || b->n != 2 || a->total != 20.0 || b->total != 20.0 ||
+        a->total / a->n != 10.0) {
+        std::cerr << "a second traversal changed the mean\n";
+        return 1;
+    }
+    std::cout << "mcts backup counts each edge once\n";
+    return 0;
 }
 
 Mcts::Mcts(int sims, uint32_t seed) : n_sims(sims), rng(static_cast<long long>(seed)) {}
 
-int Mcts::choose(MacroEnv& env) {
-    if (n_sims <= 0) return env.prior_index();
+int Mcts::choose(MacroEnv& env) { return choose_pick(env).action; }
+
+MctsPick Mcts::choose_pick(MacroEnv& env) {
+    MctsPick pick;
+    if (n_sims <= 0) {
+        pick.action = pick.prior_action = env.prior_index();
+        return pick;
+    }
     MctsNode root;
     root.untried = env.legal_indices();
     rng.shuffle(root.untried);
-    int prior = env.prior_index();
+    int prior = pick.prior_action = env.prior_index();
     auto it = std::find(root.untried.begin(), root.untried.end(), prior);
     if (it != root.untried.end()) {
         root.untried.erase(it);
         root.untried.insert(root.untried.begin(), prior);
     }
-    if (root.untried.size() == 1 && root.children.empty()) return root.untried[0];
+    if (root.untried.size() == 1 && root.children.empty()) {
+        pick.action = root.untried[0];
+        return pick;
+    }
     double t_root = env.sim.time;
     for (int i = 0; i < n_sims; ++i) {
         MacroEnv copy = env;
@@ -5211,7 +5714,11 @@ int Mcts::choose(MacroEnv& env) {
             best = kv.first;
         }
     }
-    return best;
+    pick.action = best;
+    pick.visits = best_n < 0 ? 0 : best_n;
+    pick.mean = best_mean;
+    pick.searched = true;
+    return pick;
 }
 
 }  // namespace aoe

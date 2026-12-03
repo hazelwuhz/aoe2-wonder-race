@@ -1,0 +1,14 @@
+method restricted_actor
+age feudal
+villagers 67
+population 69
+pop_cap 75
+wonder_done none
+town_center 1
+wonder_buildings 0
+update restricted_actor
+grad_norm 0.00452464
+step_norm 3
+update_note restricted step sqrt(2*4.5) * g/||g|| on the baseline likelihood-ratio gradient
+steps 120
+wall_s 16.1557

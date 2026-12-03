@@ -445,6 +445,7 @@ void draw_frame(uint32_t* px, int W, int H, const uint8_t* map, int mw, int mh, 
         int alive = r.u8();
         r.u8();
         std::string mode = r.str();
+        if (mode == "aboard" || mode == "garrisoned") continue;
         int vis = seen(static_cast<int>(x), static_cast<int>(y));
         std::string key = kind;
         const char* anim = "idle";
