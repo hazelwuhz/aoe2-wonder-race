@@ -31,6 +31,7 @@ simulated time (the late game has more units), so FGE understates the surrogate'
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -43,30 +44,143 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-BIN = os.environ.get("AOE_BIN", os.path.join(ROOT, "build_v5", "aoe2sim"))
+
+BIN = os.environ.get("AOE_BIN")
+if BIN is None:
+    raise EnvironmentError(
+        "AOE_BIN is not set. Set it to the aoe2sim binary to use, e.g.:\n"
+        f"  export AOE_BIN={os.path.join(ROOT, 'build_v11', 'aoe2sim')}")
+
 OUT = os.environ.get("AOE_OUT", os.path.join(ROOT, "results_v5"))
 
 
 # ----------------------------------------------------------------------------- search space
-def parse_space():
-    # The header next to the binary wins (each build keeps a copy of the search space it was
-    # compiled with), so runs on an older build keep its coordinates when src/ moves on.
-    here = os.path.join(os.path.dirname(BIN), "search_space.hpp")
-    src = open(here if os.path.exists(here) else os.path.join(ROOT, "src", "search_space.hpp")).read()
+def _header_path(binary):
+    here = os.path.join(os.path.dirname(os.path.abspath(binary)), "search_space.hpp")
+    return here if os.path.exists(here) else os.path.join(ROOT, "src", "search_space.hpp")
 
+
+def _parse_header(src, n=None):
+    """Parse lo/hi/isint arrays and coordinate names from search_space.hpp source text."""
     def arr(name):
         m = re.search(name + r"\[NCOORD\] = \{(.*?)\};", src, re.S)
         return [float(eval(t)) for t in re.findall(r"[-+]?\d*\.?\d+(?:/\d+\.?\d*)?", m.group(1))]
 
-    lo, hi, isint = arr("BOX_LO"), arr("BOX_HI"), arr("BOX_INT")
-    names = [None] * len(lo)
+    lo, hi, isint_raw = arr("BOX_LO"), arr("BOX_HI"), arr("BOX_INT")
+    n = n if n is not None else len(lo)
+    names = [None] * n
     for m in re.finditer(r"pol\.([a-z_\[\]0-9]+) = (?:ri|clip_coord|flag|[A-Z_]+\[ri)\((\d+)", src):
-        names[int(m.group(2))] = m.group(1)
-    names = [n or f"x{i}" for i, n in enumerate(names)]
-    return np.array(lo), np.array(hi), np.array(isint) > 0, names
+        idx = int(m.group(2))
+        if idx < n:
+            names[idx] = m.group(1)
+    return (np.array(lo, dtype=float), np.array(hi, dtype=float),
+            np.array(isint_raw) > 0, [nm or f"x{i}" for i, nm in enumerate(names)])
 
 
-LO, HI, ISINT, NAMES = parse_space()
+def _load_space(binary):
+    """Load policy-vector bounds from binary and coordinate names from the header.
+
+    Calls `binary policy_bounds` for the authoritative N, lo, hi, and integer flags when the
+    binary supports that command (builds compiled from src/ after Issue #156).  Falls back to
+    parsing search_space.hpp for older binaries that predate the command.
+
+    When both sources are available, raises RuntimeError if the header's NCOORD disagrees with
+    the binary's reported n, catching a stale or mis-matched header next to the binary.
+    """
+    result = subprocess.run([binary, "policy_bounds"], capture_output=True, text=True)
+    if result.returncode == 0:
+        # Binary supports policy_bounds — use it as authoritative source of bounds
+        data = json.loads(result.stdout)
+        lo = np.array(data["lo"], dtype=float)
+        hi = np.array(data["hi"], dtype=float)
+        isint = np.array(data["integer"], dtype=float) > 0
+        n = data["n"]
+        hpath = _header_path(binary)
+        src = open(hpath).read()
+        # Cross-check NCOORD only for a build-local header (not the src/ fallback)
+        here = os.path.join(os.path.dirname(os.path.abspath(binary)), "search_space.hpp")
+        if os.path.exists(here):
+            m_n = re.search(r"constexpr\s+int\s+NCOORD\s*=\s*(\d+)", src)
+            if m_n and int(m_n.group(1)) != n:
+                raise RuntimeError(
+                    f"search_space.hpp NCOORD={m_n.group(1)} differs from "
+                    f"`{binary} policy_bounds` n={n}. "
+                    "Recompile the binary or set AOE_BIN to the correct build.")
+        names = [None] * n
+        for m in re.finditer(r"pol\.([a-z_\[\]0-9]+) = (?:ri|clip_coord|flag|[A-Z_]+\[ri)\((\d+)", src):
+            idx = int(m.group(2))
+            if idx < n:
+                names[idx] = m.group(1)
+        return lo, hi, isint, [nm or f"x{i}" for i, nm in enumerate(names)]
+    # Older binary without policy_bounds — fall back to header parse
+    src = open(_header_path(binary)).read()
+    return _parse_header(src)
+
+
+def binary_schema(binary=None):
+    """Return a dict recording the binary, its SHA-256, N, and a hash of its policy bounds.
+
+    Two builds are compatible iff their bounds are equal; use assert_compatible() to check
+    before mixing policy vectors from different builds.  The schema records which source was
+    used to derive the bounds: 'policy_bounds' (the binary command, authoritative) or
+    'header' (search_space.hpp, legacy fallback for older binaries).
+    """
+    if binary is None:
+        binary = BIN
+    result = subprocess.run([binary, "policy_bounds"], capture_output=True, text=True)
+    if result.returncode == 0:
+        data = json.loads(result.stdout)
+        source = "policy_bounds"
+        lo_list, hi_list, int_list = data["lo"], data["hi"], data["integer"]
+        n = data["n"]
+    else:
+        src = open(_header_path(binary)).read()
+        lo_arr, hi_arr, isint_arr, _ = _parse_header(src)
+        source = "header"
+        lo_list = lo_arr.tolist()
+        hi_list = hi_arr.tolist()
+        int_list = isint_arr.astype(int).tolist()
+        n = len(lo_list)
+    bounds_hash = hashlib.sha256(
+        json.dumps({"n": n, "lo": lo_list, "hi": hi_list, "integer": int_list},
+                   sort_keys=True).encode()
+    ).hexdigest()
+    try:
+        with open(binary, "rb") as fh:
+            bin_hash = hashlib.sha256(fh.read()).hexdigest()
+    except OSError:
+        bin_hash = None
+    return {
+        "binary": os.path.abspath(binary),
+        "binary_sha256": bin_hash,
+        "source": source,
+        "n": n,
+        "lo": lo_list,
+        "hi": hi_list,
+        "integer": int_list,
+        "bounds_sha256": bounds_hash,
+    }
+
+
+def assert_compatible(schema_a, schema_b, name_a="schema_a", name_b="schema_b"):
+    """Raise RuntimeError if two binary schemas have incompatible policy bounds.
+
+    Call this before using policy vectors from one build to initialize or evaluate another.
+    Two builds are compatible when they report the same N, lo, hi, and integer flags.
+    """
+    if schema_a["n"] != schema_b["n"]:
+        raise RuntimeError(
+            f"policy vector length mismatch: {name_a} n={schema_a['n']}, {name_b} n={schema_b['n']}")
+    if schema_a["bounds_sha256"] != schema_b["bounds_sha256"]:
+        raise RuntimeError(
+            f"policy bounds mismatch between {name_a} and {name_b}:\n"
+            f"  {name_a}: bounds_sha256={schema_a['bounds_sha256']!r}, "
+            f"binary={schema_a.get('binary')}\n"
+            f"  {name_b}: bounds_sha256={schema_b['bounds_sha256']!r}, "
+            f"binary={schema_b.get('binary')}")
+
+
+LO, HI, ISINT, NAMES = _load_space(BIN)
 N = len(LO)
 MICRO = [6, 7, 19, 20, 35, 36, 37, 38, 39, 40, 41, 42, 44, 54, 55, 56, 81, 82, 83, 84, 85, 86, 87, 88, 89, 92, 93, 94, 95, 96, 97]
 MACRO = [i for i in range(N) if i not in MICRO]
