@@ -176,6 +176,44 @@ Wonder readiness, and wall-clock microseconds including the copy and score.
 Lookahead `4800` runs to the absolute game deadline at 4800 seconds. Sum
 candidate times when comparing the cost of a full decision.
 
+## Editor-scenario map belief prototype
+
+`EditorScenarioPrior` in `src/editor_belief.hpp` loads an explicit list of saved
+Scenario Editor maps and assigns equal weight to each entry. It filters that
+fixed list using only a `MapSight` of explored terrain and remembered static
+resources. An empty result means no candidate is supported; it must not be
+replaced with the true hidden map. The caller is responsible for selecting
+candidate scenarios without seeing the hidden seed and for keeping test maps
+out of the prior when appropriate.
+
+This is groundwork, not an integrated QMDP, calibrated posterior, or complete
+game state. Filtering currently compares land/water and static wood, berries,
+gold, and stone locations; it does not model hidden players, mobile animals,
+resource amounts, or every terrain subtype. Exact matching can leave no
+candidate even for a perfectly valid observation. Candidate weights are equal
+per supplied map, not learned map-generation probabilities.
+
+For a C++ wiring check against the editor exports, set `AOE_REAL_MAP_CACHE` to
+the imported Scenario Editor data and run:
+
+```bash
+cmake --build build --target editor_belief_test
+./build/editor_belief_test
+```
+
+The test uses saved Arabia #0 and Mediterranean #0. It checks revealed
+terrain and resource filtering, invariance to changes in hidden terrain and
+resources, an unsupported observation, and rejection of a non-editor key. It
+does not measure gameplay performance or posterior accuracy.
+
+`editor_belief_probe` measures exact-match support on four saved map families.
+It observes editor seed 0 and compares only editor seeds 3–9 of the same
+family, leaving seeds 1 and 2 unused. It records the number of explored tiles,
+known static resources, and remaining candidates after 20, 60 and 200 game
+seconds. This is a diagnostic of the candidate set, not a test of scouting
+value or solver performance. Its fixed prior is selected without the observed
+map seed; it does not solve the empty-support problem.
+
 ## Two-decision forward search
 
 `aoe2sim macroeval --method forward_two` enumerates each legal macro action
