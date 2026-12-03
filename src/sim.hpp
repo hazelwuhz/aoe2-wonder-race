@@ -243,11 +243,14 @@ public:
     // tiles, garrisons and leaves on that side. Found on Shipwreck: the first Town Center cut a 2-tile strip of shore off
     // the island with 3 of the 7 villagers on it, idle until the Feudal Age.
     bool v16_unstick = true;
-    // v16 camps (17 Nov 2026, AOE_V16_CAMPS=1, OFF by default; S5 satellite camps): when 2+ villagers stand in a walkable
+    // v16 camps (17 Nov 2026, AOE_V16_CAMPS=1; S5 satellite camps): when 2+ villagers stand in a walkable
     // region with a known resource that has no local drop-off, one of them builds one by that resource.
     // Prioritize stone and gold needed for the Wonder in Castle and Imperial, then wood, other minerals, or food.
     // Found on Shipwreck: ferried villagers idle on a 5,142-tile island ("no drop-off path", 16,048 refused orders a game).
-    bool v16_camps = false;
+    // Issue #110 Defect 3: ON by default so ferried villagers on the mainland can establish drop-offs.
+    // The original "no gain" benchmark result predates the ferry fix (Defects 1 & 2); on standard land starts
+    // the feature still rarely triggers (all resources already have a local drop-off), so it cannot regress.
+    bool v16_camps = true;
     // v16 stay (18 Nov 2026, AOE_V16_STAY; ON by default from build_v16b, adopted after its A/B: never a Wonder lost, +1/+2 on the
     // benchmark, +2/+3 on test for the best v15 vectors): see island_should_sail in policy.cpp.
     bool v16_stay = true;

@@ -32,6 +32,7 @@ ActionScore scored_rollout_lookahead(MacroEnv& env, int depth);
 // Candidate, then the best legal next action, then macro_score_state.
 // Same action as plan_online_action("forward_search").
 ActionScore scored_forward_search(MacroEnv& env);
+ActionScore scored_sampled_successors(MacroEnv& env, int samples, int depth, unsigned seed);
 
 // Depth-2 branch and bound. `ceiling(child)` must be >= every score one more
 // step can reach from that child. A ceiling of +infinity evaluates every action.

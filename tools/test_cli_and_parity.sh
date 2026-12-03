@@ -59,9 +59,42 @@ set -e
 jq -es 'map(.game.status) == ["played", "failed"]' "$TMP/partial.jsonl" >/dev/null
 jq -e '(.algos.prior.games|map(.status)) == ["played", "failed"]' "$TMP/partial-macro.json" >/dev/null
 
+# Failed training matches must stop search. Failed evaluation matches must reach the caller.
+played='gen@7000:aztecs'
+missing='land_madness#0@7000:aztecs'
+set +e
+AOE_REAL_MAP_CACHE="$TMP/empty-map-cache.json" "$AOE2SIM" playtasks \
+    --train "$tasks" --seconds 20 --threads 1 --out "$TMP/playtasks.json"
+rc_play=$?
+AOE_REAL_MAP_CACHE="$TMP/empty-map-cache.json" "$AOE2SIM" transfer \
+    --method random --train "$tasks" --test "$played" --budget 1 --seconds 20 --threads 1 --out "$TMP/train-fail.json"
+rc_train=$?
+AOE_REAL_MAP_CACHE="$TMP/empty-map-cache.json" "$AOE2SIM" transfer \
+    --method random --train "$played" --test "$missing" --budget 1 --seconds 20 --threads 1 --out "$TMP/test-fail.json"
+rc_test=$?
+set -e
+[[ "$rc_play" -eq 1 && "$rc_train" -eq 1 && "$rc_test" -eq 1 ]]
+jq -e '([.games[].status] == ["played", "failed"])' "$TMP/playtasks.json" >/dev/null
+jq -e '.status == "failed" and .phase == "train" and ([.games[].status] == ["played", "failed"]) and (has("best_vector")|not)' \
+    "$TMP/train-fail.json" >/dev/null
+jq -e '.status == "failed" and .train.best[0].status == "played" and .test.best[0].status == "failed"' \
+    "$TMP/test-fail.json" >/dev/null
+"$AOE2SIM" transfer --method random --train "$played" --test 'gen@7001:aztecs' \
+    --budget 1 --seconds 20 --threads 1 --out "$TMP/transfer-ok.json"
+jq -e '.status == "played" and .test.best[0].status == "played"' "$TMP/transfer-ok.json" >/dev/null
+
 # 3. Issue #4: prior launched from outside the repository root succeeds using configured AOE2_REVISED_DIR
 smoke_out="$(cd "$TMP" && "$AOE2SIM" prior --seed 7000 --seconds 300 --tick 0.5 --legacy 1)"
 grep -q '^events 566$' <<<"$smoke_out"
+
+# A command-wide civilization supplies the default for tasks without their own civilization.
+"$AOE2SIM" playtasks --train 'gen@7000:aztecs,gen@7000:generic,gen@7000' \
+    --civ franks --seconds 20 --threads 1 --out "$TMP/mixed-civs.json"
+jq -e '[.games[].civ] == ["aztecs", "generic", "franks"]' "$TMP/mixed-civs.json" >/dev/null
+"$AOE2SIM" transfer --method random --train 'gen@7000:aztecs' --test 'gen@7001:britons,gen@7002' \
+    --budget 1 --civ franks --seconds 20 --threads 1 --out "$TMP/transfer-civs.json"
+jq -e '.train.best[0].civ == "aztecs" and ([.test.best[].civ] == ["britons", "franks"])' \
+    "$TMP/transfer-civs.json" >/dev/null
 
 # 4. Issue #2: tools/parity.sh exits 0 on identical streams and exits 1 printing DIFFERENT on mismatch
 match_out="$(AOE2SIM="$AOE2SIM" "$HERE/tools/parity.sh" 7000)"
@@ -94,5 +127,11 @@ fi
 jq -e '[.algos.prior.games[0], .algos.mcts.games[0]] |
     all(.[]; .status == "played" and .decisions == 3 and .disagree == 0)' \
     "$TMP/decision-counts.json" >/dev/null
+
+# Forward search is a separate benchmark method and emits the usual match records.
+"$AOE2SIM" macroeval --method prior,forward_two --tasks 'gen@7000:aztecs' \
+    --seconds 20 --threads 1 --out "$TMP/forward-two.json"
+jq -e '[.algos.prior.games[0], .algos.forward_two.games[0]] |
+    all(.[]; .status == "played" and .decisions == 1)' "$TMP/forward-two.json" >/dev/null
 
 echo "test_cli_and_parity: all checks (#2, #4, #5, #14) passed"
