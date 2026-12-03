@@ -182,11 +182,60 @@ candidate times when comparing the cost of a full decision.
 classifier from full-match JSONL snapshots. It requires explicit disjoint
 training and test map names, checks their outcome labels and match horizons,
 and exports the coefficients, exact feature order, map lists, file hashes,
-and held-out AUC and Brier score. NumPy and scikit-learn are required to fit
+and held-out AUC and Brier score. Fitting requires run provenance recording the
+editor scenario keys and source hashes, simulator binary hash, imported map
+data hash, and the hashes of the input files. The trainer verifies those
+against its inputs and rejects unlisted maps and matches without an explicit
+`played` status. This records and checks the supplied provenance; it does not
+independently prove the simulator actually used the declared map data. NumPy
+and scikit-learn are required to fit
 the model. All matches are still simulated by the C++ engine.
+The C++ model loader rejects models lacking the editor-map provenance fields.
+It checks that the fields exist, not that their claims are authentic.
+Each match has equal total weight during fitting and validation, so matches
+with more frequent snapshots do not outweigh the others. Snapshots from the
+same match remain correlated; their count is not an independent sample size.
+The report also scores one snapshot per held-out match, choosing its first
+snapshot at or after 600 game seconds. Matches that finish earlier are absent
+from that particular check, and the time model includes only completions.
+
+`analysis/evaluate_frozen_leaf.py` applies already-fitted models to a new
+editor-map match file without retraining. It checks the recorded binary,
+map-data, model and match-file hashes, chooses one snapshot per match at or
+after the requested time, and reports probability error and completion-time
+error separately for the model's fitting maps and held-out maps. Time errors
+are limited to completed matches and use the same time clipping as the C++
+rollout. The input must have explicit successful match status and full horizon.
+This evaluation does not itself show that a model improves action selection.
+
+`leaf_action_probe` makes a focused decision check on one saved editor map.
+It follows the scripted policy to the requested game time, scores every legal
+action after one scripted continuation step with the probability model, the
+time model and the existing hand-written heuristic, and verifies those choices
+against the actual rollout functions. It then continues the distinct choices
+from the same starting state with the scripted policy until the Wonder or the
+deadline. If all methods pick the same action it also tries the next-highest
+probability action. Output includes every action's scores, the selected
+actions, age times, resources, villagers and computer time. The simulation
+uses copies of the complete world, so this is a full-information development
+check, not a fog-safe POMDP test or a broad performance comparison.
+The optional `--scores-only` flag skips full continuations. It can identify
+positions where the scores recommend different actions before selecting
+positions for a continuation check.
+Alternatively, `--action ID` runs one specified legal action. Run each action
+in a separate process with its own time limit to retain completed results if
+another action is slow; a process timeout is not a failed Wonder outcome.
+Food-source amounts are removed from sources after the decision, including
+food still carried at the end; gathered resources are cumulative deliveries.
+
+```bash
+cmake --build build --target leaf_action_probe
+./build/leaf_action_probe 'arabia#1' probability.json time.json 600 7200 > probe.json
+```
 
 ```bash
 python3 analysis/fit_leaf_classifier.py --input matches.jsonl \
+  --provenance run.json --map-cache named_map_cache_real.json \
   --train-map training_map_name --test-map held_out_map_name --out leaf.json
 aoe2sim macroeval --method rollout_one,rollout_completion --leaf-model leaf.json \
   --tasks 'evaluation_map#0@7000:aztecs' --seconds 7200 --out comparison.json
@@ -212,8 +261,10 @@ inputs from one C++ state against its emitted snapshot.
 `analysis/fit_leaf_time.py` fits ridge regression using snapshots from matches
 that finished by the deadline. Its target is absolute Wonder completion time in
 game seconds. It exports the same 15-feature schema as the classifier, training
-and test map names, input hashes, and held-out errors. Match failures and
-unfinished matches do not appear in the regression fit.
+and test map names, input hashes, held-out errors, and the number of completed
+matches per map. Maps with no completion contribute no regression examples;
+the output records the zero rather than treating an unfinished match as a
+completion. Match failures and unfinished matches do not appear in the fit.
 
 Use `macroeval --method rollout_one,rollout_completion,rollout_time
 --leaf-model probability.json --time-model time.json --seconds 7200` to
