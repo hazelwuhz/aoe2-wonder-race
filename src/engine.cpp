@@ -146,8 +146,10 @@ const CivInfo& Simulation::civ_info(int pid) const {
 Json Simulation::research_cost(const std::string& name, int player) const {
     Json c = mechanics["research"][name]["cost"];
     if (!civ_v10 || player <= 0 || player >= static_cast<int>(players.size())) return c;
-    int ar = std::clamp(age_rank(players[player].age), 0, 3);
     const CivInfo& ci = civ_info(player);
+    for (const auto& ft : ci.free_techs)
+        if (ft == name) { for (auto& kv : c.o) kv.second.n = 0; return c; }
+    int ar = std::clamp(age_rank(players[player].age), 0, 3);
     double mul = ci.research_cost_mul[ar];
     if (ends_age(name)) mul *= ci.age_up_cost_mul[ar];
     if (mul != 1)
@@ -167,6 +169,13 @@ Json Simulation::building_cost(const std::string& kind, int player) const {
     } else if (kind == "market" && ci.market_wood_cost >= 0) {
         for (auto& kv : c.o)
             if (kv.first == "wood") kv.second.n = ci.market_wood_cost;
+    } else {
+        double wood_mul = (kind != "farm") ? ci.building_wood_mul : 1.0;
+        if (kind == "mill" || kind == "lumber_camp" || kind == "mining_camp")
+            wood_mul *= ci.eco_building_wood_mul;
+        if (wood_mul != 1.0)
+            for (auto& kv : c.o)
+                if (kv.first == "wood") kv.second.n = std::round(kv.second.n * wood_mul);
     }
     return c;
 }
@@ -603,8 +612,16 @@ bool Simulation::age_requirements_met(const std::string& name, int player) const
 
 bool Simulation::enqueue_villager(int player, int building_id) {
     const Json& spec = mechanics["villager"];
-    if (!can_afford(spec["cost"], player)) return reject("cost");
-    pay(spec["cost"], player);
+    Json cost = spec["cost"];
+    if (civ_v10) {
+        int ar = std::clamp(age_rank(players[player].age), 0, 3);
+        double mul = civ_info(player).villager_cost_mul[ar];
+        if (mul != 1)
+            for (auto& kv : cost.o)
+                if (kv.first == "food") kv.second.n = std::round(kv.second.n * mul);
+    }
+    if (!can_afford(cost, player)) return reject("cost");
+    pay(cost, player);
     std::vector<ProdItem>& q = building_id == players[player].tc_id ? players[player].queue
                                                                     : players[player].town_queues[building_id];
     q.push_back(ProdItem{"villager", spec["train_time"].n});
@@ -2191,6 +2208,7 @@ void Simulation::advance_ship(Unit& unit, double dt) {
         for (auto& kv : spec["fishing_techs"].o)
             if (players[unit.owner].techs.count(kv.first)) carry_cap += kv.second["carry_bonus"].n;
     }
+    if (civ_v10) carry_cap += civ_info(unit.owner).fish_carry_add;
     if (unit.carried_amount + 1e-9 >= carry_cap) {
         Building* dock = unit.home_id >= 0 ? world.buildings.get(unit.home_id) : nullptr;
         if (!dock) return;
@@ -2221,6 +2239,12 @@ void Simulation::advance_ship(Unit& unit, double dt) {
                 rate += spec["work_rate"].n * mult * kv.second["rate_bonus"].n;
                 carry += kv.second["carry_bonus"].n;
             }
+        }
+        if (civ_v10) {
+            const CivInfo& ci = civ_info(unit.owner);
+            int ar = std::clamp(age_rank(players[unit.owner].age), 0, 3);
+            rate *= ci.fish_work_mul[ar];
+            carry += ci.fish_carry_add;
         }
         double room = carry - unit.carried_amount;
         double take = std::min(rate * dt, std::min(node->amount, room));
@@ -2978,6 +3002,12 @@ void Simulation::finish_research(const std::string& name, int pid, int building_
                 u->max_hp = st["max_hp"];
                 u->hp += std::max(0.0, gain);
             }
+        }
+        if (civ_v10) {
+            const CivInfo& ci = civ_info(pid);
+            p.stock[(int)Resource::Food] += ci.age_grant_food;
+            p.stock[(int)Resource::Wood] += ci.age_grant_wood;
+            p.stock[(int)Resource::Gold] += ci.age_grant_gold;
         }
     } else if (name == "loom") {
         double bonus = spec["hp_bonus"].n;

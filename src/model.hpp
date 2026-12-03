@@ -368,6 +368,16 @@ struct CivInfo {
     double market_fee = -1;           // Saracens: 0.05; -1 = use mechanics value
     double market_wood_cost = -1;     // Saracens: 75 wood for market; -1 = use mechanics value
     double tc_work_mul[4] = {1, 1, 1, 1}; // Persians: 1.05/1.10/1.15/1.20 TC production rate per age
+    // v11 Tier-2 scalar civs (3 Dec 2026).
+    std::vector<std::string> free_techs;   // Vikings: ["wheelbarrow"]; Burmese: ["double_bit_axe"]
+    double age_grant_food = 0;             // Ethiopians: 100; grant on each age-up completion
+    double age_grant_wood = 0;             // Dravidians: 200
+    double age_grant_gold = 0;             // Ethiopians: 100
+    double villager_cost_mul[4] = {1, 1, 1, 1}; // Hindustanis: 0.92/0.87/0.82/0.77 per age
+    double building_wood_mul = 1;          // Malians: 0.85 for all non-farm buildings
+    double eco_building_wood_mul = 1;      // Japanese: 0.5 for mill/lumber_camp/mining_camp
+    double fish_work_mul[4] = {1, 1, 1, 1}; // Japanese: 1.05/1.10/1.15/1.20 fish gather rate per age
+    double fish_carry_add = 0;             // Dravidians: +15
 };
 
 // Civ given to every player at Simulation construction. Set once before games start.
@@ -496,6 +506,71 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
             pe.tc_work_mul[2] = 1.15;
             pe.tc_work_mul[3] = 1.20;
             m["persians"] = pe;
+        }
+        // v11 Tier-2 scalar civs
+        {
+            CivInfo vi;
+            vi.free_techs = {"wheelbarrow"};
+            m["vikings"] = vi;
+        }
+        {
+            CivInfo bu;
+            bu.free_techs = {"double_bit_axe"};
+            m["burmese"] = bu;
+        }
+        {
+            CivInfo ma;
+            ma.start_villagers_add = 1;
+            ma.start_food = -50;
+            ma.farm_food_mul = 1.15;
+            ma.rate["sheep"] = 1.15;
+            ma.rate["boar"] = 1.15;
+            ma.rate["deer"] = 1.15;
+            ma.rate["berries"] = 1.15;
+            ma.rate["wood"] = 1.15;
+            ma.rate["gold"] = 1.15;
+            ma.rate["stone"] = 1.15;
+            m["maya"] = ma;
+        }
+        {
+            CivInfo et;
+            et.age_grant_food = 100;
+            et.age_grant_gold = 100;
+            m["ethiopians"] = et;
+        }
+        {
+            CivInfo dr;
+            dr.age_grant_wood = 200;
+            dr.fish_carry_add = 15;
+            m["dravidians"] = dr;
+        }
+        {
+            CivInfo hi;
+            hi.villager_cost_mul[0] = 0.92;
+            hi.villager_cost_mul[1] = 0.87;
+            hi.villager_cost_mul[2] = 0.82;
+            hi.villager_cost_mul[3] = 0.77;
+            m["hindustanis"] = hi;
+        }
+        {
+            CivInfo ml;
+            ml.rate["gold"] = 1.1;
+            ml.building_wood_mul = 0.85;
+            m["malians"] = ml;
+        }
+        {
+            CivInfo ja;
+            ja.eco_building_wood_mul = 0.5;
+            ja.fish_work_mul[0] = 1.05;
+            ja.fish_work_mul[1] = 1.10;
+            ja.fish_work_mul[2] = 1.15;
+            ja.fish_work_mul[3] = 1.20;
+            m["japanese"] = ja;
+        }
+        {
+            CivInfo ko;
+            ko.rate["stone"] = 1.2;
+            m["koreans"] = ko;
         }
         return m;
     }();

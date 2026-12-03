@@ -6021,6 +6021,99 @@ static int test_tier1_civs(const std::string& mechanics) {
     return 0;
 }
 
+static int test_tier2_civs(const std::string& mechanics) {
+    auto mk = [&](const std::string& civ) {
+        default_civ() = civ;
+        Simulation sim(7001, 0.5, 96, 1, "none", 0, false, false, mechanics);
+        default_civ() = "generic";
+        return sim;
+    };
+    // Vikings: wheelbarrow costs 0
+    {
+        Simulation sim = mk("generic");
+        sim.players[1].civ = "vikings";
+        Json vc = sim.research_cost("wheelbarrow", 1);
+        double food = vc.has("food") ? vc["food"].n : 0;
+        double wood = vc.has("wood") ? vc["wood"].n : 0;
+        if (food != 0 || wood != 0) {
+            std::cerr << "Vikings wheelbarrow cost wrong: food=" << food << " wood=" << wood << "\n";
+            return 1;
+        }
+    }
+    // Hindustanis: villager costs 92% food in dark age
+    {
+        Simulation sim = mk("hindustanis");
+        double base_food = sim.mechanics["villager"]["cost"]["food"].n;
+        double expected = std::round(base_food * 0.92);
+        sim.players[1].stock[(int)Resource::Food] = 999999;
+        double before = sim.players[1].stock[(int)Resource::Food];
+        sim.queue_villager(1);
+        double after = sim.players[1].stock[(int)Resource::Food];
+        double paid = before - after;
+        if (std::abs(paid - expected) > 0.5) {
+            std::cerr << "Hindustanis villager cost wrong: paid=" << paid << " expected=" << expected << "\n";
+            return 1;
+        }
+    }
+    // Malians: mill costs 85% wood
+    {
+        Simulation sim = mk("generic");
+        sim.players[1].civ = "malians";
+        double base_wood = sim.mechanics["buildings"]["mill"]["cost"]["wood"].n;
+        double expected = std::round(base_wood * 0.85);
+        Json mc = sim.building_cost("mill", 1);
+        double got = mc["wood"].n;
+        if (std::abs(got - expected) > 0.5) {
+            std::cerr << "Malians mill wood cost wrong: " << got << " vs " << expected << "\n";
+            return 1;
+        }
+    }
+    // Japanese: lumber_camp costs 50% wood
+    {
+        Simulation sim = mk("generic");
+        sim.players[1].civ = "japanese";
+        double base_wood = sim.mechanics["buildings"]["lumber_camp"]["cost"]["wood"].n;
+        double expected = std::round(base_wood * 0.5);
+        Json jc = sim.building_cost("lumber_camp", 1);
+        double got = jc["wood"].n;
+        if (std::abs(got - expected) > 0.5) {
+            std::cerr << "Japanese lumber_camp wood cost wrong: " << got << " vs " << expected << "\n";
+            return 1;
+        }
+    }
+    // Ethiopians: feudal_age completion grants 100 food + 100 gold
+    {
+        Simulation sim = mk("ethiopians");
+        sim.players[1].stock[(int)Resource::Food] = 999999;
+        sim.players[1].stock[(int)Resource::Wood] = 999999;
+        for (const auto& kv : std::vector<std::pair<std::string, int>>{{"barracks", 3}, {"mill", 2}}) {
+            Building b;
+            b.id = sim.next_entity_id++;
+            b.kind = kv.first;
+            b.position = {30.0 + (b.id % 10) * 5.0, 30.0};
+            b.width = kv.second; b.height = kv.second;
+            b.owner = 1; b.progress = 1.0; b.hp = 1;
+            sim.world.buildings.set(b.id, std::move(b));
+        }
+        sim.world.invalidate();
+        sim.queue_research_impl("feudal_age", 1, 0);
+        double food_before = sim.players[1].stock[(int)Resource::Food];
+        double gold_before = sim.players[1].stock[(int)Resource::Gold];
+        for (int i = 0; i < 400 && sim.players[1].age != "feudal"; ++i) sim.step();
+        bool advanced = sim.players[1].age == "feudal";
+        double food_delta = sim.players[1].stock[(int)Resource::Food] - food_before;
+        double gold_delta = sim.players[1].stock[(int)Resource::Gold] - gold_before;
+        // We expect +100 food and +100 gold from the civ bonus (food also decreases from age-up cost)
+        if (!advanced || food_delta < 99.5 || gold_delta < 99.5) {
+            std::cerr << "Ethiopians age grant wrong: advanced=" << advanced
+                      << " food_delta=" << food_delta << " gold_delta=" << gold_delta << "\n";
+            return 1;
+        }
+    }
+    std::cout << "Tier-2 civs: Vikings free tech, Hindustanis vill cost, Malians/Japanese building wood, Ethiopians age grant\n";
+    return 0;
+}
+
 static int test_sarsa_trace_decay() {
     std::vector<double> trace(4, 0.0);
     accumulate_sarsa_trace(trace, 0, {2.0, 4.0}, 0.25);
@@ -6115,5 +6208,6 @@ int main(int argc, char** argv) {
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
     if (cmd == "sarsa-traces") return test_sarsa_trace_decay();
     if (cmd == "tier1-civs" && argc == 3) return test_tier1_civs(argv[2]);
+    if (cmd == "tier2-civs" && argc == 3) return test_tier2_civs(argv[2]);
     return 2;
 }
