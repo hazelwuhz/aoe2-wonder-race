@@ -1,0 +1,16 @@
+{
+  "train": [
+    {"map":"arabia#0","seed":7000,"civ":"aztecs"},
+    {"map":"graupel#0","seed":7000,"civ":"aztecs"}
+  ],
+  "validation": [
+    {"map":"acclivity#1","seed":7101,"civ":"aztecs"},
+    {"map":"migration#1","seed":7101,"civ":"aztecs"}
+  ],
+  "evaluation": [
+    {"map":"sacred_springs#2","seed":7202,"civ":"aztecs"},
+    {"map":"enclosed#2","seed":7202,"civ":"aztecs"},
+    {"map":"golden_swamp#2","seed":7202,"civ":"aztecs"},
+    {"map":"mountain_pass#2","seed":7202,"civ":"aztecs"}
+  ]
+}
