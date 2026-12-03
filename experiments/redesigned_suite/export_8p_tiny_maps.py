@@ -254,20 +254,17 @@ def run_export(seed: int, gen_wait: float, dry_run: bool, limit: int, test_click
         click("save_as_btn", 0.4)
         if not dry_run:
             wait_for_region_change(header_region, before_save_open, fallback_wait=2.5, max_wait=35.0, label="Save dialog open")
-        click("filename_box", 0.45)
+        click("filename_box", 0.35)
         if not dry_run:
-            # Clear previous filename reliably even if DirectX ignores Ctrl+A
+            # Select all, delete, and paste via clipboard (instant and IME-proof)
             pyautogui.hotkey("ctrl", "a")
-            time.sleep(0.10)
-            press_key("end", 0.05)
-            for _ in range(32):
-                if pdi is not None:
-                    pdi.press("backspace")
-                else:
-                    pyautogui.press("backspace")
-            time.sleep(0.10)
-            pyautogui.write(fname, interval=0.04)
-            time.sleep(0.4)
+            time.sleep(0.08)
+            press_key("backspace", 0.08)
+            import subprocess
+            subprocess.run(["clip"], input=fname.encode("utf-8"), check=False)
+            time.sleep(0.06)
+            pyautogui.hotkey("ctrl", "v")
+            time.sleep(0.35)
         save_open_snap = None if dry_run else pyautogui.screenshot(region=header_region)
         click("save_confirm_btn", 0.5)
         press_key("enter", 0.4)
