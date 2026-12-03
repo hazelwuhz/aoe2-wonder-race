@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <array>
 #include <string>
 #include <vector>
 namespace aoe {
@@ -28,6 +29,9 @@ struct ActionScore {
 // plan_online_action("rollout_lookahead") uses depth 3. Depth 1 is one
 // continuation step: one-order rollout under the current prior.
 ActionScore scored_rollout_lookahead(MacroEnv& env, int depth);
+void load_completion_leaf(const std::string& path, double expected_deadline);
+std::array<double, 15> completion_leaf_features(const MacroEnv& env);
+ActionScore scored_completion_rollout(MacroEnv& env, int depth);
 
 // Candidate, then the best legal next action, then macro_score_state.
 // Same action as plan_online_action("forward_search").

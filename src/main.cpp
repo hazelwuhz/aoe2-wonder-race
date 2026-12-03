@@ -1646,6 +1646,9 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             } else if (algo == "rollout_one") {
                 prior = env.prior_index();
                 action = scored_rollout_lookahead(env, 1).action;
+            } else if (algo == "rollout_completion") {
+                prior = env.prior_index();
+                action = scored_completion_rollout(env, 1).action;
             } else if (algo == "forward_two") {
                 prior = env.prior_index();
                 action = scored_forward_search(env).action;
@@ -1833,7 +1836,7 @@ int main(int argc, char** argv) {
     std::string map_name;
     std::string split = "A", train_spec, test_spec, coords = "all", vector_path, civ = "generic", civs_mode, dataset_path, ac_out_path;
     std::string vectors_path, tasks_spec, ac_ckpt_spec;  // v5: evalvecs and AC checkpoints
-    std::string ac_in_path;
+    std::string ac_in_path, leaf_model_path;
     int budget = 48;
     for (int i = 2; i < argc; ++i) {
         std::string a = argv[i];
@@ -1841,7 +1844,8 @@ int main(int argc, char** argv) {
             if (i + 1 >= argc) throw std::runtime_error(name);
             return std::string(argv[++i]);
         };
-        if (a == "--successor-samples") g_successor_samples = std::stoi(need("--successor-samples"));
+        if (a == "--leaf-model") leaf_model_path = need("--leaf-model");
+        else if (a == "--successor-samples") g_successor_samples = std::stoi(need("--successor-samples"));
         else if (a == "--sample-depth") g_sample_depth = std::stoi(need("--sample-depth"));
         else if (a == "--seed") seed = std::stoi(need("--seed"));
         else if (a == "--seconds") {
@@ -2224,6 +2228,28 @@ int main(int argc, char** argv) {
         o.close();
         return failed || !o ? 1 : 0;
     }
+    if (cmd == "leafcheck") {
+        const auto tasks = parse_tasks(tasks_spec);
+        if (tasks.size() != 1) {
+            std::cerr << "leafcheck requires exactly one --tasks entry\n";
+            return 1;
+        }
+        const Task& task = tasks.front();
+        default_civ() = task.civ;
+        MacroEnv::gen_map_size = 120;
+        MacroEnv env(task.seed, 120, 0.5, false, MECH, task.map == "gen" ? "" : task.map, 1);
+        env.enable_wonder(120);
+        env.step(env.prior_index());
+        const auto features = completion_leaf_features(env);
+        std::ofstream o(events_path.empty() ? "/dev/stdout" : events_path);
+        o << std::setprecision(17) << "{\"features\":[";
+        for (size_t i = 0; i < features.size(); ++i) o << (i ? "," : "") << features[i];
+        o << "],\"snapshot\":";
+        snapshot_json(o, env.sim);
+        o << "}\n";
+        o.close();
+        return o ? 0 : 1;
+    }
     if (cmd == "macroeval") {
         // macroeval --split rand:K --method prior,rollout_one,mcts,ac,acmcts [--micro FILE] [--episodes N] [--sims N]
         //           [--fast-test] --out FILE.json [--ac-out FILE.json]
@@ -2259,6 +2285,18 @@ int main(int argc, char** argv) {
             std::stringstream ss(search_method == "all" ? std::string("prior,mcts,ac,acmcts") : search_method);
             std::string a;
             while (std::getline(ss, a, ',')) algos.push_back(a);
+        }
+        if (std::find(algos.begin(), algos.end(), "rollout_completion") != algos.end()) {
+            if (leaf_model_path.empty()) {
+                std::cerr << "rollout_completion requires --leaf-model\n";
+                return 1;
+            }
+            try {
+                load_completion_leaf(leaf_model_path, horizon);
+            } catch (const std::exception& error) {
+                std::cerr << "Invalid completion model: " << error.what() << '\n';
+                return 1;
+            }
         }
         AcModel ac;
         std::vector<double> curve;

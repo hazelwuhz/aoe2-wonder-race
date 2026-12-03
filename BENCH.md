@@ -176,6 +176,37 @@ Wonder readiness, and wall-clock microseconds including the copy and score.
 Lookahead `4800` runs to the absolute game deadline at 4800 seconds. Sum
 candidate times when comparing the cost of a full decision.
 
+## Completion-classifier rollout
+
+`analysis/fit_leaf_classifier.py` fits a standardized logistic completion
+classifier from full-match JSONL snapshots. It requires explicit disjoint
+training and test map names, checks their outcome labels and match horizons,
+and exports the coefficients, exact feature order, map lists, file hashes,
+and held-out AUC and Brier score. NumPy and scikit-learn are required to fit
+the model. All matches are still simulated by the C++ engine.
+
+```bash
+python3 analysis/fit_leaf_classifier.py --input matches.jsonl \
+  --train-map training_map_name --test-map held_out_map_name --out leaf.json
+aoe2sim macroeval --method rollout_one,rollout_completion --leaf-model leaf.json \
+  --tasks 'evaluation_map#0@7000:aztecs' --seconds 7200 --out comparison.json
+```
+
+The model predicts completion by its recorded deadline. The benchmark rejects
+a model with a different deadline or feature schema. Each rollout tries one
+legal action, continues for one checklist step, and ranks the resulting state
+by predicted completion probability. A completed Wonder scores one and an
+unfinished terminal match scores zero. The hand-score and classifier
+conditions use the same action search and continuation. Copied rollout states
+contain the full map. Models fitted on old runs describe those policies and
+maps, so evaluate calibration and action quality on new matches before drawing
+conclusions about their value in planning.
+
+To verify that the C++ leaf scorer and Python fitting script interpret a saved
+snapshot identically, use `python3 analysis/check_leaf_features.py --binary
+/path/to/aoe2sim --task 'arabia#0@7000:aztecs'`. The checker compares all 15
+inputs from one C++ state against its emitted snapshot.
+
 ## Approximate iterated best response
 
 `analysis/iterated_best_response.py` performs Gaussian policy-vector search
