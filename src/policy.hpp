@@ -207,6 +207,7 @@ public:
     std::string prior_action(Simulation& sim);
 
 private:
+    friend struct PolicyTestAccess;
     Player& pl(Simulation& sim) { return sim.players[player]; }
     std::vector<Villager*> vils(Simulation& sim);
     bool is_lurer(int id) const { return lure_on && id == lure_lurer; }
