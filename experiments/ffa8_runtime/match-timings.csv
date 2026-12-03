@@ -1,0 +1,25 @@
+match_id,original_wall_s,original_status,replay_wall_s,replay_status,returned_game_end_s,algorithms_in_seat_order
+0,548.9699187,returned,,,3264.5,ps_hooke_jeeves rl_sarsa_lin ps_hill_thompson plan_mcts_dpw rl_fqi_trees plan_acmcts plan_mcts_pw rl_ppo
+1,600.1,timeout,3600.138,timeout,,plan_despot plan_pomcp rl_lspi rl_natural_pg rl_q_tab rl_trpo rl_ac_gae plan_mcts
+2,90.23294226,returned,,,2907,rl_replay_q rl_reinforce ps_cem ps_spsa ps_genetic rl_mc_lin ps_block_sgd rl_q_lin
+3,544.9730047,returned,,,7200,rl_q_lin rl_q_tab ps_block_sgd rl_lspi rl_replay_q rl_trpo plan_mcts ps_genetic
+4,261.6194985,returned,,,2643.5,plan_mcts_pw plan_pomcp rl_natural_pg rl_fqi_trees ps_hooke_jeeves rl_reinforce ps_cem plan_mcts_dpw
+5,600.1,timeout,2553.315,returned,3204.5,plan_acmcts ps_hill_thompson plan_despot rl_ac_gae rl_sarsa_lin rl_ppo ps_spsa rl_mc_lin
+6,150.8406144,returned,,,2803.5,ps_hooke_jeeves ps_genetic rl_trpo ps_spsa rl_mc_lin ps_cem rl_sarsa_lin plan_mcts_dpw
+7,600.1,timeout,3600.122,timeout,,plan_mcts_pw rl_natural_pg plan_acmcts plan_despot rl_lspi ps_block_sgd ps_hill_thompson rl_ppo
+8,600.1,timeout,1573.471,returned,7200,rl_reinforce rl_ac_gae plan_mcts rl_q_lin rl_fqi_trees rl_replay_q rl_q_tab plan_pomcp
+9,600.1,timeout,2688.457,returned,3011,plan_despot rl_reinforce rl_ac_gae rl_replay_q ps_spsa rl_fqi_trees plan_mcts_pw rl_q_tab
+10,197.5461076,returned,,,2651.5,rl_ppo rl_mc_lin ps_cem plan_mcts plan_mcts_dpw rl_natural_pg ps_hill_thompson rl_q_lin
+11,600.1,timeout,1791.193,returned,7200,ps_block_sgd rl_trpo plan_acmcts ps_hooke_jeeves plan_pomcp rl_sarsa_lin ps_genetic rl_lspi
+12,600.1,timeout,2604.56,returned,3193,plan_pomcp rl_replay_q ps_hill_thompson rl_sarsa_lin plan_mcts_pw plan_despot rl_natural_pg rl_ac_gae
+13,116.3834851,returned,,,3195.5,ps_cem plan_acmcts ps_block_sgd rl_fqi_trees rl_trpo ps_spsa ps_hooke_jeeves rl_q_lin
+14,600.1,timeout,2122.869,returned,7200,rl_q_tab plan_mcts_dpw ps_genetic rl_reinforce rl_ppo rl_lspi plan_mcts rl_mc_lin
+15,131.3328814,returned,,,2743,rl_mc_lin ps_cem rl_ppo rl_q_lin plan_pomcp rl_q_tab ps_genetic ps_hill_thompson
+16,600.0,timeout,2478.603,returned,3071.5,plan_mcts_dpw plan_despot rl_trpo rl_replay_q rl_lspi rl_sarsa_lin ps_spsa ps_hooke_jeeves
+17,379.4542256,returned,,,3398.5,plan_mcts plan_mcts_pw rl_fqi_trees rl_ac_gae plan_acmcts rl_natural_pg ps_block_sgd rl_reinforce
+18,600.1,timeout,2295.218,returned,7200,ps_block_sgd ps_hill_thompson ps_genetic rl_ppo plan_mcts_dpw plan_mcts_pw rl_sarsa_lin plan_acmcts
+19,600.1,timeout,2177.567,returned,2654.5,rl_fqi_trees plan_pomcp plan_despot ps_cem rl_mc_lin rl_q_tab rl_q_lin rl_trpo
+20,181.7198801,returned,,,3126.5,rl_lspi ps_spsa rl_replay_q rl_ac_gae plan_mcts rl_natural_pg ps_hooke_jeeves rl_reinforce
+21,600.0,timeout,2546.165,returned,7200,rl_q_lin plan_acmcts rl_natural_pg plan_mcts ps_block_sgd plan_pomcp ps_genetic rl_ppo
+22,520.1230076,returned,,,2671,rl_q_tab rl_lspi ps_hooke_jeeves rl_sarsa_lin ps_cem rl_reinforce rl_fqi_trees plan_despot
+23,205.5608047,returned,,,3165.5,ps_spsa rl_mc_lin rl_trpo ps_hill_thompson plan_mcts_pw plan_mcts_dpw rl_ac_gae rl_replay_q
