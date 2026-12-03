@@ -1222,6 +1222,125 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
     return out;
 }
 
+
+// Multi-match linear Q-learning with proportional prioritized replay.
+static JV run_prioritized_replay(const std::vector<Task>& train, const std::vector<Task>& test,
+                                 int episodes, int workers, double learning_rate, double epsilon,
+                                 double gamma, const std::string& reward_mode, int replay_seed,
+                                 int replay_capacity, int replay_warmup, int updates_per_step,
+                                 double priority_alpha, double importance_beta) {
+    struct Experience {
+        std::vector<double> phi, next_phi;
+        std::vector<int> next_legal;
+        int action;
+        double reward, priority;
+        bool terminal;
+    };
+    const size_t capacity = static_cast<size_t>(replay_capacity);
+    const size_t warmup = static_cast<size_t>(replay_warmup);
+    constexpr double priority_floor = 1e-6;
+    const double rate = learning_rate > 0 ? learning_rate : 0.02;
+    std::vector<double> weights(A * feature_count, 0.0);
+    std::vector<Experience> replay;
+    size_t replace_at = 0;
+    std::mt19937 rng(static_cast<unsigned>(replay_seed));
+    int done = 0, updates = 0;
+    JV curve = JV::array();
+    auto start = std::chrono::steady_clock::now();
+
+    auto td_error = [&](const Experience& sample) {
+        double q = 0;
+        for (int i = 0; i < feature_count; ++i)
+            q += weights[sample.action * feature_count + i] * sample.phi[i];
+        double next = 0;
+        bool found = false;
+        if (!sample.terminal) {
+            for (int action : sample.next_legal) {
+                double value = 0;
+                for (int i = 0; i < feature_count; ++i)
+                    value += weights[action * feature_count + i] * sample.next_phi[i];
+                if (!found || value > next) { next = value; found = true; }
+            }
+        }
+        return sample.reward + gamma * next - q;
+    };
+
+    while (done < episodes) {
+        const int batch = std::min(workers, episodes - done);
+        Params behavior;
+        behavior.W = weights;
+        const auto trajectories = run_round(train, done, batch, PolicyType::QLin,
+                                            behavior, epsilon, true, reward_mode, 7);
+        double mean_return = 0, mean_fitness = 0;
+        for (const auto& match : trajectories) {
+            mean_fitness += match.res.fitness_val;
+            for (size_t t = 0; t < match.traj.size(); ++t) {
+                const auto& step = match.traj[t];
+                mean_return += step.reward;
+                bool terminal = t + 1 == match.traj.size();
+                Experience sample{step.phi, terminal ? std::vector<double>{} : match.traj[t + 1].phi,
+                                  terminal ? std::vector<int>{} : match.traj[t + 1].legal,
+                                  step.action, step.reward, 0.0, terminal};
+                sample.priority = std::fabs(td_error(sample)) + priority_floor;
+                if (replay.size() < capacity) replay.push_back(std::move(sample));
+                else {
+                    replay[replace_at] = std::move(sample);
+                    replace_at = (replace_at + 1) % capacity;
+                }
+                if (replay.size() < warmup) continue;
+                for (int update = 0; update < updates_per_step; ++update) {
+                    std::vector<double> probabilities;
+                    probabilities.reserve(replay.size());
+                    for (const auto& item : replay)
+                        probabilities.push_back(std::pow(item.priority, priority_alpha));
+                    std::discrete_distribution<size_t> choose(probabilities.begin(), probabilities.end());
+                    const size_t chosen = choose(rng);
+                    const double min_weight = *std::min_element(probabilities.begin(), probabilities.end());
+                    const double correction = std::pow(min_weight / probabilities[chosen], importance_beta);
+                    Experience& item = replay[chosen];
+                    const double delta = td_error(item);
+                    for (int i = 0; i < feature_count; ++i)
+                        weights[item.action * feature_count + i] += rate * correction * delta * item.phi[i];
+                    item.priority = std::fabs(td_error(item)) + priority_floor;
+                    ++updates;
+                }
+            }
+        }
+        done += batch;
+        JV point;
+        point["episodes"] = done;
+        point["mean_return"] = mean_return / batch;
+        point["mean_fitness"] = mean_fitness / batch;
+        point["replay_size"] = static_cast<int>(replay.size());
+        point["replay_updates"] = updates;
+        curve.push_back(point);
+    }
+    const double train_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    Params frozen;
+    frozen.W = weights;
+    JV evaluation = evaluate(test, PolicyType::QLin, frozen, workers,
+                             "prioritized_replay_lin@" + std::to_string(done), done);
+    evaluation["episodes"] = done;
+    evaluation["train_wall_s"] = train_wall;
+    JV evals = JV::array();
+    evals.push_back(evaluation);
+    JV out;
+    out["algo"] = "prioritized_replay_lin";
+    out["episodes"] = done;
+    out["wall_s"] = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    out["train_curve"] = curve;
+    out["evals"] = evals;
+    out["gamma"] = gamma;
+    out["priority_alpha"] = priority_alpha;
+    out["importance_beta"] = importance_beta;
+    out["priority_floor"] = priority_floor;
+    out["replay_capacity"] = static_cast<int>(capacity);
+    out["replay_warmup"] = static_cast<int>(warmup);
+    out["updates_per_step"] = updates_per_step;
+    out["replay_seed"] = replay_seed;
+    return out;
+}
+
 // --------------------------------------------------------------------- batch collection
 static std::pair<std::vector<std::vector<Step>>, std::vector<EpResult>>
 collect_batch(const std::vector<Task>& train, int n_episodes, int workers,
@@ -1629,10 +1748,12 @@ int run_rl_train(int argc, char** argv) {
     std::string potential   = AOE2_REVISED_DIR "/../aoe2_cpp/results_v6/potential_coef.json";
     int    episodes  = 128;
     int    workers   = 8;
+    int replay_seed = 7100, replay_capacity = 512, replay_warmup = 32, replay_updates = 4;
     double lr        = -1;
     double eps       = 0.1;
     double gae_gamma = 0.99;
     double gae_lam   = 0.95;
+    double priority_alpha = 0.6, importance_beta = 0.4;
     double sarsa_lambda = 0.8;
     bool gamma_set = false;
 
@@ -1649,6 +1770,12 @@ int run_rl_train(int argc, char** argv) {
         else if (a == "--potential")     potential   = next();
         else if (a == "--episodes")      episodes    = std::stoi(next());
         else if (a == "--workers")       workers     = std::stoi(next());
+        else if (a == "--replay-seed") replay_seed = std::stoi(next());
+        else if (a == "--replay-capacity") replay_capacity = std::stoi(next());
+        else if (a == "--replay-warmup") replay_warmup = std::stoi(next());
+        else if (a == "--replay-updates") replay_updates = std::stoi(next());
+        else if (a == "--priority-alpha") priority_alpha = std::stod(next());
+        else if (a == "--importance-beta") importance_beta = std::stod(next());
         else if (a == "--lr")            lr          = std::stod(next());
         else if (a == "--eps")           eps         = std::stod(next());
         else if (a == "--gamma") {
@@ -1662,9 +1789,11 @@ int run_rl_train(int argc, char** argv) {
 
     if (algo.empty()) {
         std::cerr << "usage: aoe2sim rl_train --algo ALGO [options]\n"
-                  << "  ALGO: prior|random_legal|q_tab|sarsa_lin|q_lin|mc_lin|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet|reinforce|behavioral_cloning|dagger\n"
+                  << "  ALGO: prior|random_legal|q_tab|sarsa_lin|q_lin|mc_lin|prioritized_replay_lin|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet|reinforce|behavioral_cloning|dagger\n"
                   << "  --episodes N    (default 128)\n"
                   << "  --workers N     (default 8)\n"
+                  << "  --replay-seed N --replay-capacity N --replay-warmup N --replay-updates N\n"
+                  << "  --priority-alpha X --importance-beta X   prioritized replay settings\n"
                   << "  --reward-mode   cpp|fitness|combined (default combined)\n"
                   << "  --tasks FILE    task JSON\n"
                   << "  --observations v1|v2|v2_priority|v3|v3_priority (default v1)\n"
@@ -1723,7 +1852,20 @@ int run_rl_train(int argc, char** argv) {
     static const std::set<std::string> lin_algos = {"sarsa_lin", "q_lin", "mc_lin"};
     static const std::set<std::string> ac_algos  = {"ac", "ac_gae", "ac_shaped", "ac_dirichlet", "reinforce"};
 
-    if (algo == "behavioral_cloning" || algo == "dagger") {
+    if (algo == "prioritized_replay_lin") {
+        if (episodes < 1 || workers < 1 || train_tasks.empty() || test_tasks.empty() ||
+            !std::isfinite(lr) || !std::isfinite(eps) || eps < 0 || eps > 1 ||
+            !std::isfinite(gae_gamma) || gae_gamma < 0 || gae_gamma > 1 ||
+            replay_capacity < 1 || replay_warmup < 1 || replay_warmup > replay_capacity || replay_updates < 1 ||
+            !std::isfinite(priority_alpha) || priority_alpha < 0 ||
+            !std::isfinite(importance_beta) || importance_beta < 0 || importance_beta > 1) {
+            std::cerr << "Invalid prioritized replay settings\n";
+            return 1;
+        }
+        result = run_prioritized_replay(train_tasks, test_tasks, episodes, workers, lr, eps, gae_gamma, reward_mode,
+                                        replay_seed, replay_capacity, replay_warmup, replay_updates,
+                                        priority_alpha, importance_beta);
+    } else if (algo == "behavioral_cloning" || algo == "dagger") {
         if (episodes < 1 || workers < 1) {
             std::cerr << algo << " requires positive episodes and workers\n";
             return 1;
@@ -1769,7 +1911,7 @@ int run_rl_train(int argc, char** argv) {
     behavior["eval_epsilon"] = 0.0;
     behavior["eval_temperature"] = 0.0;
     behavior["eval_greedy"] = (algo != "random_legal" && algo != "random");
-    behavior["lr"] = lr > 0 ? lr : (algo == "q_tab" ? 0.2 : (lin_algos.count(algo) ? 0.02 : ((algo == "behavioral_cloning" || algo == "dagger" || ac_algos.count(algo)) ? 0.03 : 0.0)));
+    behavior["lr"] = lr > 0 ? lr : (algo == "q_tab" ? 0.2 : ((lin_algos.count(algo) || algo == "prioritized_replay_lin") ? 0.02 : ((algo == "behavioral_cloning" || algo == "dagger" || ac_algos.count(algo)) ? 0.03 : 0.0)));
     behavior["gamma"] = algo == "sarsa_lin" ? sarsa_gamma : gae_gamma;
     behavior["gae_lambda"] = gae_lam;
     if (algo == "sarsa_lin") {

@@ -331,6 +331,21 @@ Replay uses the legal actions stored for the successor state and does not
 bootstrap terminal transitions. The output records the replay settings and
 number of updates. The model is initialized anew for each invocation.
 
+## Multi-match prioritized replay
+
+`aoe2sim rl_train --algo prioritized_replay_lin --tasks tasks.json --test-key
+test --episodes 128 --workers 2 --horizon 3600 --gamma 0.99 --out replay.json`
+retains a linear Q function and replay buffer across the training matches,
+then freezes the learned weights for test-map evaluation. The output includes
+the checkpoint, training return and fitness, replay size and update counts.
+
+Use `--replay-seed`, `--replay-capacity`, `--replay-warmup`,
+`--replay-updates`, `--priority-alpha`, and `--importance-beta` to record
+and vary the replay configuration. Their defaults are 7100, 512, 32, 4, 0.6,
+and 0.4. Alpha 0 gives uniform sampling. Transitions retain the legal
+successor actions and terminal status. Importance weights are normalized by
+the largest weight in the current buffer.
+
 ## Dyna-Q
 
 `aoe2sim rl --method dyna_q --map MAP --seed SEED --civ CIV --seconds S`
