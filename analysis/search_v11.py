@@ -331,7 +331,8 @@ def checkpoint(eng, s, u, label, curve, extra=None):
 def run_search(a):
     s = load_split()
     rng = np.random.default_rng(a.seed)
-    name = a.name or f"{a.cmd}_{a.select}_b{a.block}" + (f"_rs{a.random_start}" if a.random_start is not None else "")
+    schedule_sfx = f"_{a.step_schedule}" if getattr(a, "step_schedule", "fixed") != "fixed" else ""
+    name = a.name or f"{a.cmd}_{a.select}_b{a.block}" + (f"_rs{a.random_start}" if a.random_start is not None else "") + schedule_sfx
     sur = None
     if a.reward.startswith("surrogate:"):
         # Surrogate reward (17 Nov 2026, Q6): training games stop at T and are scored by the value model of
@@ -373,27 +374,72 @@ def run_search(a):
     mu, sigma = u.copy(), np.full(N, a.step * 2.5)  # CEM state
     gen = 0
     accepted = 0
+    # Step-schedule state (issue #113)
+    step_history: list = []        # step value recorded each hill generation
+    noop_skipped_total = 0         # integer-coordinate no-op retries across all generations
+    rec_window_data: list = []     # Rechenberg: rolling acceptance window
+    hj_failed_gens = 0             # Hooke-Jeeves: consecutive-failure count
     while eng.train_cost < a.budget - 1e-9:
         gen += 1
         mb = minibatch(train_pool, a.minibatch, rng)
         C = sel.pick() if a.cmd != "cem" or a.select != "all" else list(range(N))
         if a.cmd == "hill":
+            # Per-coordinate step floor: for integer coords ensure step >= 1 unit in raw space
+            # (issue #113: prevents Gaussian perturbations from rounding back to the same integer
+            # value and wasting a full simulation budget on a zero-effect no-op candidate).
+            sc = np.array([max(step, (1.0 / (HI[i] - LO[i])) if ISINT[i] else 0.0) for i in C])
             cands = []
             for _ in range(a.lam):
-                v = u.copy()
-                v[C] = np.clip(v[C] + rng.normal(0, step, len(C)), 0, 1)
+                for _retry in range(6):  # re-sample up to 5 times to avoid integer no-ops
+                    v = u.copy()
+                    v[C] = np.clip(v[C] + rng.normal(0, 1, len(C)) * sc, 0, 1)
+                    if not np.allclose(sd.effective(sd.from_unit(v)), sd.effective(sd.from_unit(u))):
+                        break
+                    noop_skipped_total += 1
                 cands.append(v)
             F = fit_matrix(eng.play([sd.from_unit(u)] + [sd.from_unit(v) for v in cands], mb, f"{name}:g{gen}")).mean(axis=1)
             j = int(np.argmax(F[1:]))
-            ok = F[1 + j] > F[0] + max(1e-12, a.accept_margin)  # --accept-margin (17 Nov 2026): keep only clear wins
+            ok = F[1 + j] > F[0] + max(1e-12, a.accept_margin)
             if ok:
+                u_save = u.copy()   # for Hooke-Jeeves pattern move
                 u = cands[j]
                 accepted += 1
                 if val_games:
                     vs = val_score(u)
                     if vs > best_val + 1e-12:
                         best_u, best_val = u.copy(), vs
+                # Hooke-Jeeves pattern move: probe the extrapolation u + (u_new - u_old)
+                # (Kochenderfer §10.2 Alg. 10.2); uses the same minibatch as the exploratory step.
+                if a.step_schedule == "hooke_jeeves":
+                    hj_failed_gens = 0
+                    u_pat = np.clip(u + (u - u_save), 0, 1)
+                    if not np.allclose(sd.effective(sd.from_unit(u_pat)), sd.effective(sd.from_unit(u))):
+                        F_pat = fit_matrix(eng.play([sd.from_unit(u_pat)], mb, f"{name}:g{gen}p")).mean(axis=1)
+                        if F_pat[0] > F[1 + j]:
+                            u = u_pat
+            else:
+                # Hooke-Jeeves: shrink step after hj_patience consecutive rejected generations
+                if a.step_schedule == "hooke_jeeves":
+                    hj_failed_gens += 1
+                    if hj_failed_gens >= a.hj_patience:
+                        step = max(a.step_min, step * a.hj_shrink)
+                        hj_failed_gens = 0
             sel.feedback(C, ok)
+            step_history.append(step)
+            # Step-size schedule update (issue #113)
+            if a.step_schedule == "exp":
+                step = max(a.step_min, step * a.step_decay)
+            elif a.step_schedule == "rechenberg":
+                # Rechenberg 1/5th success rule: grow step when acceptance rate > 0.2, shrink otherwise
+                rec_window_data.append(1 if ok else 0)
+                if len(rec_window_data) > a.rec_window:
+                    rec_window_data.pop(0)
+                if len(rec_window_data) >= a.rec_window:
+                    p_acc = sum(rec_window_data) / len(rec_window_data)
+                    if p_acc > 0.2:
+                        step = min(a.step_max, step * a.rec_grow)
+                    elif p_acc < 0.2:
+                        step = max(a.step_min, step * a.rec_shrink)
         elif a.cmd == "random":
             cands = []
             for _ in range(a.lam):
@@ -455,7 +501,9 @@ def run_search(a):
            "random_start": a.random_start, "budget_train_games": a.budget, "curve": curve, "final_vector": sd.from_unit(deployed()).tolist(),
            "cpu_s": eng.cpu, "generations": gen, "accepted": accepted, "accept_margin": a.accept_margin,
            "val_games": [(t["map"], t["seed"]) for t in val_games], "reward": a.reward, "train_games": eng.train_games,
-           "train_cost_fge": eng.train_cost, "train_sim_s": eng.train_sim, "train_cpu_s": eng.train_cpu}
+           "train_cost_fge": eng.train_cost, "train_sim_s": eng.train_sim, "train_cpu_s": eng.train_cpu,
+           "step_schedule": getattr(a, "step_schedule", "fixed"),
+           "step_history": step_history, "noop_candidates_skipped": noop_skipped_total}
     if a.select == "thompson":
         out["thompson_posterior_mean"] = (sel.succ / (sel.succ + sel.fail)).tolist()
     json.dump(out, open(os.path.join(OUT, "search", name + ".json"), "w"), indent=1)
@@ -539,6 +587,26 @@ def main():
     p.add_argument("--lam", type=int, default=4)
     p.add_argument("--minibatch", type=int, default=6)
     p.add_argument("--step", type=float, default=0.08)
+    p.add_argument("--step-schedule", dest="step_schedule", default="fixed",
+                   choices=["fixed", "exp", "hooke_jeeves", "rechenberg"],
+                   help="hill: step-size adaptation (fixed=constant, exp=exponential decay, "
+                        "hooke_jeeves=shrink-on-failure + pattern move, rechenberg=1/5th success rule)")
+    p.add_argument("--step-decay", dest="step_decay", type=float, default=0.92,
+                   help="hill --step-schedule exp: multiplicative decay per generation")
+    p.add_argument("--step-min", dest="step_min", type=float, default=0.005,
+                   help="hill --step-schedule exp/hooke_jeeves/rechenberg: floor on step size")
+    p.add_argument("--step-max", dest="step_max", type=float, default=0.35,
+                   help="hill --step-schedule rechenberg: ceiling on step size")
+    p.add_argument("--hj-shrink", dest="hj_shrink", type=float, default=0.5,
+                   help="hill --step-schedule hooke_jeeves: factor to shrink step on failure")
+    p.add_argument("--hj-patience", dest="hj_patience", type=int, default=1,
+                   help="hill --step-schedule hooke_jeeves: rejected generations before shrinking")
+    p.add_argument("--rec-window", dest="rec_window", type=int, default=5,
+                   help="hill --step-schedule rechenberg: rolling window length for acceptance rate")
+    p.add_argument("--rec-grow", dest="rec_grow", type=float, default=1.2,
+                   help="hill --step-schedule rechenberg: grow factor when acceptance rate > 0.2")
+    p.add_argument("--rec-shrink", dest="rec_shrink", type=float, default=0.82,
+                   help="hill --step-schedule rechenberg: shrink factor when acceptance rate < 0.2")
     p.add_argument("--lr", type=float, default=0.08)
     p.add_argument("--budget", type=int, default=360, help="training games")
     p.add_argument("--random-start", dest="random_start", type=int, default=None)
