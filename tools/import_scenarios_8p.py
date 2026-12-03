@@ -137,6 +137,9 @@ def main() -> int:
     files = sorted(SCEN_DIR.glob("*8p ffa seed *.aoe2scenario"))
     added = 0
     for fp in files:
+        # Skip any garbled/concatenated filenames from earlier UI retries
+        if fp.name.lower().count("8p") > 1 or fp.name.lower().count("seed") > 1:
+            continue
         m = re.fullmatch(r"(.+) 8p ffa seed (\d+)\.aoe2scenario", fp.name, re.I)
         if not m:
             continue

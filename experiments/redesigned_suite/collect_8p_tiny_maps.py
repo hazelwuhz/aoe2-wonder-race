@@ -52,7 +52,39 @@ def collect_seed(seed: int, c: dict, gen_wait: float) -> None:
             exp.pyautogui.keyUp(k)
         time.sleep(wait)
 
+    def clear_text_box(n_chars: int = 75):
+        """Clear an AoE2:DE DirectX text box reliably.
+
+        Note: pydirectinput maps 'end' to Numpad-1 when NumLock is on, so we use
+        pyautogui's VK_END (extended key) + 22ms held Backspaces (1 frame+ at 60fps).
+        """
+        exp.pyautogui.keyDown("end")
+        time.sleep(0.04)
+        exp.pyautogui.keyUp("end")
+        time.sleep(0.04)
+        for _ in range(n_chars):
+            if exp.pdi is not None:
+                exp.pdi.keyDown("backspace")
+                time.sleep(0.022)
+                exp.pdi.keyUp("backspace")
+            else:
+                exp.pyautogui.keyDown("backspace")
+                time.sleep(0.022)
+                exp.pyautogui.keyUp("backspace")
+        time.sleep(0.06)
+
     header_region = (700, 100, 500, 100)
+    # Set explicit integer seed in the bottom-left 'Seed' box (click right side 95, 1033)
+    click("map_tab", 0.45)
+    exp.held_click(95, 1033, dry_run=False, hold_s=0.08, wait_s=0.25)
+    clear_text_box(18)
+    subprocess.run(["clip"], input=str(seed).encode("utf-8"), check=False)
+    time.sleep(0.06)
+    exp.pyautogui.hotkey("ctrl", "v")
+    time.sleep(0.15)
+    press_key("enter", 0.25)
+    print(f"  Set UI Seed box = {seed}")
+
     for idx, m in enumerate(missing, 1):
         disp = m.replace("_", " ")
         fname = f"{disp} 8p ffa seed {seed}"
@@ -97,10 +129,10 @@ def collect_seed(seed: int, c: dict, gen_wait: float) -> None:
         click("save_as_btn", 0.4)
         exp.wait_for_region_change(header_region, before_save, fallback_wait=2.5, max_wait=35.0, label="Save dialog open")
 
-        click("filename_box", 0.35)
-        exp.pyautogui.hotkey("ctrl", "a")
-        time.sleep(0.08)
-        press_key("backspace", 0.08)
+        # Click far-right of File Name box and clear up to 75 chars
+        fx, fy = int(c["filename_box"][0]), int(c["filename_box"][1])
+        exp.held_click(min(595, fx + 15), fy, dry_run=False, hold_s=0.08, wait_s=0.25)
+        clear_text_box(75)
         subprocess.run(["clip"], input=fname.encode("utf-8"), check=False)
         time.sleep(0.06)
         exp.pyautogui.hotkey("ctrl", "v")
@@ -110,6 +142,9 @@ def collect_seed(seed: int, c: dict, gen_wait: float) -> None:
         click("save_confirm_btn", 0.5)
         press_key("enter", 0.4)
         exp.wait_for_file_saved(target, save_snap, header_region, max_wait=35.0)
+        if not target.is_file():
+            # Click the red 'Back' button (405, 925) to reliably exit the Save Scenario screen
+            exp.held_click(405, 925, dry_run=False, hold_s=0.08, wait_s=0.8)
         print(f"    Saved -> {target.name}")
 
 
