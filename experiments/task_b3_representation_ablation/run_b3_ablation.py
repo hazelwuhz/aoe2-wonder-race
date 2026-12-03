@@ -32,7 +32,7 @@ import tempfile
 import time
 from pathlib import Path
 
-os.environ["AOE_REAL_MAP_CACHE"] = r"C:\Users\hongz\.gemini\antigravity\scratch\aoe2_revised\data\named_map_cache_b3b4.json"
+ARCHIVED_MAP_CACHE = r"C:\Users\hongz\.gemini\antigravity\scratch\aoe2_revised\data\named_map_cache_b3b4.json"
 
 import matplotlib
 matplotlib.use("Agg")
@@ -162,7 +162,13 @@ def _rollout_macro_episode(args: tuple) -> dict:
     L = _W_LIB
     rng = np.random.default_rng(seed)
 
-    h = L.aoe_macro_create(int(task["seed"]), task["map"].encode(), task["civ"].encode(), HORIZON_S, 1, _W_ALL_FIXES, 1)
+    vector = _W_ALL_FIXES
+    if "build_vector" in policy_spec:
+        values = policy_spec["build_vector"]
+        vector = (ctypes.c_double * len(values))(*values)
+    micro_only = int(not policy_spec.get("shared_base", False))
+    h = L.aoe_macro_create(int(task["seed"]), task["map"].encode(), task["civ"].encode(),
+                           task.get("horizon_s", HORIZON_S), 1, vector, micro_only)
     if not h:
         raise RuntimeError(L.aoe_live_last_error().decode())
 
@@ -287,14 +293,14 @@ def _rollout_macro_episode(args: tuple) -> dict:
     }
 
 
-def objective_loss_minutes(game: dict) -> float:
+def objective_loss_minutes(game: dict, horizon: float = 7200) -> float:
     """Strictly time-and-completion objective (lower is better; completed always beats DNF)."""
     if game["completed"]:
         return float(game["wonder_s"]) / 60.0
     age_r = float(game["age_rank"])
     prog = float(game["wonder_progress"])
     # Unfinished penalty strictly > 120.0 min so any completion strictly dominates any DNF
-    return 120.0 + 30.0 * (4.0 - age_r - 0.5 * prog)
+    return horizon / 60.0 + 30.0 * (4.0 - age_r - 0.5 * prog)
 
 
 def load_bounds_and_all_fixes() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -951,6 +957,7 @@ def summarize_and_plot(all_runs: list[dict]) -> dict:
 
 
 def main() -> int:
+    os.environ.setdefault("AOE_REAL_MAP_CACHE", ARCHIVED_MAP_CACHE)
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=6)
     args = ap.parse_args()
