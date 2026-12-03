@@ -1,9 +1,6 @@
 name: Full 32-Algorithm Cloud Experimental Suite
 
 on:
-  push:
-    branches:
-      - results/factorial-30x10-new8-algos
   workflow_dispatch:
     inputs:
       run_factorial:

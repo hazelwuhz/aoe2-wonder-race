@@ -1,24 +1,122 @@
-{"algo": "ps_spsa", "trial_idx": 0, "hp": {}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_spsa", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_spsa", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_spsa", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_hooke_jeeves", "trial_idx": 0, "hp": {}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.1}
-{"algo": "ps_hooke_jeeves", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_hooke_jeeves", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_hooke_jeeves", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_cem", "trial_idx": 0, "hp": {"m_cands": 8, "m_elite": 3, "sigma0": 0.16}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.1}
-{"algo": "ps_cem", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_cem", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_cem", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_hill_thompson", "trial_idx": 0, "hp": {}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_hill_thompson", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_hill_thompson", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_hill_thompson", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_genetic", "trial_idx": 0, "hp": {"m_cands": 8, "mut_std": 0.1}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.1}
-{"algo": "ps_genetic", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_genetic", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_genetic", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_block_sgd", "trial_idx": 0, "hp": {}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_block_sgd", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_block_sgd", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
-{"algo": "ps_block_sgd", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 0, "w2h_rate": 0.0, "med_min": null, "wall_s": 0.0}
+{"algo": "il_bc", "trial_idx": 0, "hp": {}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 75.99, "wall_s": 144.5}
+{"algo": "il_bc", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 75.99, "wall_s": 143.7}
+{"algo": "il_bc", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 75.99, "wall_s": 143.9}
+{"algo": "il_bc", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 75.99, "wall_s": 144.0}
+{"algo": "il_dagger", "trial_idx": 0, "hp": {}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 66.45, "wall_s": 524.1}
+{"algo": "il_dagger", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 66.45, "wall_s": 525.1}
+{"algo": "il_dagger", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 66.45, "wall_s": 528.8}
+{"algo": "il_dagger", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 66.45, "wall_s": 527.8}
+{"algo": "plan_acmcts", "trial_idx": 0, "hp": {"sims": 4, "depth": 2, "particles": 4}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 384.0}
+{"algo": "plan_acmcts", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 290.3}
+{"algo": "plan_acmcts", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 480.9}
+{"algo": "plan_acmcts", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 616.5}
+{"algo": "plan_despot", "trial_idx": 0, "hp": {"sims": 4, "depth": 2, "particles": 4}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.71, "wall_s": 1806.0}
+{"algo": "plan_despot", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 553.9}
+{"algo": "plan_despot", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 5054.3}
+{"algo": "plan_mcts", "trial_idx": 0, "hp": {"sims": 4, "depth": 2, "particles": 4}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 157.8}
+{"algo": "plan_mcts", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 100.9}
+{"algo": "plan_mcts", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 215.0}
+{"algo": "plan_mcts", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 273.3}
+{"algo": "plan_mcts_dpw", "trial_idx": 0, "hp": {"sims": 4, "depth": 2, "particles": 4}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 237.1}
+{"algo": "plan_mcts_dpw", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 150.4}
+{"algo": "plan_mcts_dpw", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 324.4}
+{"algo": "plan_mcts_dpw", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 411.2}
+{"algo": "plan_pomcp", "trial_idx": 0, "hp": {"sims": 4, "depth": 2, "particles": 4}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 145.0}
+{"algo": "plan_pomcp", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 96.7}
+{"algo": "plan_pomcp", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 237.5}
+{"algo": "plan_pomcp", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.72, "wall_s": 309.1}
+{"algo": "plan_sampled_successors", "trial_idx": 0, "hp": {"sims": 4, "depth": 2, "particles": 4}, "n_eval": 12, "w2h_rate": 0.0, "med_min": null, "wall_s": 2597.0}
+{"algo": "plan_sampled_successors", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.0, "med_min": null, "wall_s": 2605.2}
+{"algo": "plan_sampled_successors", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.0, "med_min": null, "wall_s": 2610.3}
+{"algo": "ps_block_sgd", "trial_idx": 0, "hp": {}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.98, "wall_s": 222.6}
+{"algo": "ps_block_sgd", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.03, "wall_s": 225.5}
+{"algo": "ps_block_sgd", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.82, "wall_s": 248.2}
+{"algo": "ps_block_sgd", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 59.84, "wall_s": 232.8}
+{"algo": "ps_cem", "trial_idx": 0, "hp": {"m_cands": 8, "m_elite": 3, "sigma0": 0.16}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.82, "wall_s": 582.4}
+{"algo": "ps_cem", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.82, "wall_s": 546.9}
+{"algo": "ps_cem", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.82, "wall_s": 510.8}
+{"algo": "ps_cem", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 52.79, "wall_s": 490.8}
+{"algo": "ps_cma_es", "trial_idx": 0, "hp": {"pop": 8, "gens": 8, "sigma": 0.16}, "n_eval": 12, "w2h_rate": 0.75, "med_min": 43.48, "wall_s": 1475.2}
+{"algo": "ps_cma_es", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 48.09, "wall_s": 1137.9}
+{"algo": "ps_cma_es", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.23, "wall_s": 1893.0}
+{"algo": "ps_cma_es", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 41.04, "wall_s": 1103.8}
+{"algo": "ps_diag_nes", "trial_idx": 0, "hp": {"step": 0.08, "budget": 64}, "n_eval": 12, "w2h_rate": 0.75, "med_min": 64.04, "wall_s": 1668.0}
+{"algo": "ps_diag_nes", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.88, "wall_s": 1852.7}
+{"algo": "ps_diag_nes", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 48.4, "wall_s": 1725.8}
+{"algo": "ps_diag_nes", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.75, "med_min": 50.21, "wall_s": 1826.6}
+{"algo": "ps_genetic", "trial_idx": 0, "hp": {"m_cands": 8, "mut_std": 0.1}, "n_eval": 12, "w2h_rate": 0.75, "med_min": 63.13, "wall_s": 667.6}
+{"algo": "ps_genetic", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.82, "wall_s": 557.0}
+{"algo": "ps_genetic", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 48.33, "wall_s": 561.1}
+{"algo": "ps_genetic", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.82, "wall_s": 475.9}
+{"algo": "ps_hill_thompson", "trial_idx": 0, "hp": {}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 56.18, "wall_s": 187.2}
+{"algo": "ps_hill_thompson", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.83, "wall_s": 191.1}
+{"algo": "ps_hill_thompson", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 55.75, "wall_s": 189.1}
+{"algo": "ps_hill_thompson", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.54, "wall_s": 179.2}
+{"algo": "ps_hooke_jeeves", "trial_idx": 0, "hp": {}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 54.08, "wall_s": 247.3}
+{"algo": "ps_hooke_jeeves", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 54.12, "wall_s": 246.3}
+{"algo": "ps_hooke_jeeves", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 56.06, "wall_s": 258.7}
+{"algo": "ps_hooke_jeeves", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.82, "wall_s": 248.2}
+{"algo": "ps_iso_es", "trial_idx": 0, "hp": {"pop": 8, "gens": 8, "sigma": 0.16}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 53.82, "wall_s": 2081.9}
+{"algo": "ps_iso_es", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 50.35, "wall_s": 1523.6}
+{"algo": "ps_iso_es", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 45.25, "wall_s": 1260.6}
+{"algo": "ps_iso_es", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 44.0, "wall_s": 1991.0}
+{"algo": "ps_spsa", "trial_idx": 0, "hp": {}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 57.21, "wall_s": 198.5}
+{"algo": "ps_spsa", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.04, "wall_s": 232.4}
+{"algo": "ps_spsa", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.9, "wall_s": 147.0}
+{"algo": "ps_spsa", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 66.88, "wall_s": 230.4}
+{"algo": "rl_ac_gae", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 153.5}
+{"algo": "rl_ac_gae", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 161.5}
+{"algo": "rl_ac_gae", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 152.1}
+{"algo": "rl_ac_gae", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 183.5}
+{"algo": "rl_dyna_q", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.1667, "med_min": 59.17, "wall_s": 531.0}
+{"algo": "rl_dyna_q", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.1667, "med_min": 59.17, "wall_s": 532.4}
+{"algo": "rl_dyna_q", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.1667, "med_min": 59.17, "wall_s": 531.3}
+{"algo": "rl_dyna_q", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.1667, "med_min": 59.17, "wall_s": 530.6}
+{"algo": "rl_fqi_trees", "trial_idx": 0, "hp": {}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 64.01, "wall_s": 122.7}
+{"algo": "rl_fqi_trees", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 64.01, "wall_s": 122.7}
+{"algo": "rl_fqi_trees", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 64.01, "wall_s": 122.6}
+{"algo": "rl_fqi_trees", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 64.01, "wall_s": 122.5}
+{"algo": "rl_lspi", "trial_idx": 0, "hp": {}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 114.8}
+{"algo": "rl_lspi", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 115.4}
+{"algo": "rl_lspi", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 114.6}
+{"algo": "rl_lspi", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 113.2}
+{"algo": "rl_mc_lin", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 182.2}
+{"algo": "rl_mc_lin", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 139.7}
+{"algo": "rl_mc_lin", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 206.2}
+{"algo": "rl_mc_lin", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 186.6}
+{"algo": "rl_natural_pg", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 174.6}
+{"algo": "rl_natural_pg", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 182.8}
+{"algo": "rl_natural_pg", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 171.0}
+{"algo": "rl_natural_pg", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 196.3}
+{"algo": "rl_per_q", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.0, "med_min": null, "wall_s": 867.6}
+{"algo": "rl_per_q", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.0, "med_min": null, "wall_s": 863.6}
+{"algo": "rl_per_q", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.0, "med_min": null, "wall_s": 867.2}
+{"algo": "rl_per_q", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.0, "med_min": null, "wall_s": 866.9}
+{"algo": "rl_ppo", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.4167, "med_min": 61.71, "wall_s": 183.3}
+{"algo": "rl_ppo", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 54.52, "wall_s": 159.3}
+{"algo": "rl_ppo", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.1667, "med_min": 65.22, "wall_s": 183.1}
+{"algo": "rl_ppo", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.0, "med_min": null, "wall_s": 218.7}
+{"algo": "rl_q_lin", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 150.6}
+{"algo": "rl_q_lin", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 128.5}
+{"algo": "rl_q_lin", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 150.8}
+{"algo": "rl_q_lin", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 141.3}
+{"algo": "rl_q_tab", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 161.1}
+{"algo": "rl_q_tab", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 147.0}
+{"algo": "rl_q_tab", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 184.6}
+{"algo": "rl_q_tab", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 158.6}
+{"algo": "rl_reinforce", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 111.1}
+{"algo": "rl_reinforce", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 113.6}
+{"algo": "rl_reinforce", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 110.8}
+{"algo": "rl_reinforce", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 110.9}
+{"algo": "rl_replay_q", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 121.1}
+{"algo": "rl_replay_q", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 90.6}
+{"algo": "rl_replay_q", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 116.5}
+{"algo": "rl_replay_q", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 113.7}
+{"algo": "rl_sarsa_lin", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 96.1}
+{"algo": "rl_sarsa_lin", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 99.0}
+{"algo": "rl_sarsa_lin", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 104.7}
+{"algo": "rl_sarsa_lin", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 117.6}
+{"algo": "rl_trpo", "trial_idx": 0, "hp": {"lr": 0.03, "eps": 0.15, "gamma": 0.99, "lam": 0.95}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 175.5}
+{"algo": "rl_trpo", "trial_idx": 1, "hp": {"lr": 0.01, "eps": 0.05, "step": 0.06, "sigma": 0.1, "sims": 2, "depth": 2, "particles": 2}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 175.9}
+{"algo": "rl_trpo", "trial_idx": 2, "hp": {"lr": 0.05, "eps": 0.25, "step": 0.12, "sigma": 0.2, "sims": 6, "depth": 2, "particles": 6}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 175.9}
+{"algo": "rl_trpo", "trial_idx": 3, "hp": {"lr": 0.1, "eps": 0.35, "step": 0.16, "sigma": 0.25, "sims": 8, "depth": 3, "particles": 8}, "n_eval": 12, "w2h_rate": 0.8333, "med_min": 51.02, "wall_s": 176.0}

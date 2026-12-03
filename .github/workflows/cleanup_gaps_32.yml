@@ -1,0 +1,78 @@
+name: Gap Cleanup for Full 32-Algorithm Suite
+
+on:
+  push:
+    branches:
+      - results/factorial-30x10-new8-algos
+    paths:
+      - '.github/workflows/cleanup_gaps_32.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run_gap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: fact_despot
+            suite: factorial
+            algos: plan_despot
+            seed: 8800
+          - name: fact_mcts_dpw
+            suite: factorial
+            algos: plan_mcts_dpw
+            seed: 8800
+          - name: fact_sampled_succ
+            suite: factorial
+            algos: plan_sampled_successors
+            seed: 8800
+          - name: hp_missing
+            suite: hp_sweep
+            algos: plan_despot,plan_mcts_pw,plan_sampled_successors
+            seed: 4400
+          - name: tourney_ss_1
+            suite: tournament
+            algos: plan_sampled_successors
+            seed: 2026001
+          - name: tourney_ss_2
+            suite: tournament
+            algos: plan_sampled_successors
+            seed: 2026002
+    steps:
+      - name: Checkout branches & install deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq cmake ninja-build python3-numpy liblapack-dev
+          git clone --depth 1 -b "${{ github.ref_name }}" "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_main
+          git clone --depth 1 -b wip/transfer-1v1-duel-and-handoff "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_wip
+          git clone --depth 1 -b codex/batch-prioritized-replay "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_perq
+          git clone --depth 1 -b codex/batch-dyna-q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo_dynaq
+      - name: Build Release aoe2sim binaries
+        run: |
+          mkdir -p aoe2_revised/data
+          cp repo_main/experiments/full_32_cloud/data/*.json aoe2_revised/data/
+          sed -i '/wall_denial_eval/d' repo_wip/CMakeLists.txt
+          for d in repo_main repo_wip; do
+            cmake -S "$d" -B "$d/build-rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
+            cmake --build "$d/build-rel" --target aoe2sim -j "$(nproc)"
+          done
+      - name: Run ${{ matrix.name }}
+        env:
+          AOE_ROOT: ${{ github.workspace }}/repo_main
+          BIN_MAIN: ${{ github.workspace }}/repo_main/build-rel/aoe2sim
+          BIN_WIP: ${{ github.workspace }}/repo_wip/build-rel/aoe2sim
+          BIN_PERQ: ${{ github.workspace }}/repo_main/build-rel/aoe2sim
+          BIN_DYNAQ: ${{ github.workspace }}/repo_main/build-rel/aoe2sim
+        run: |
+          python3 repo_main/experiments/full_32_cloud/run_cloud_32.py \
+            --suite "${{ matrix.suite }}" --algos "${{ matrix.algos }}" \
+            --seed "${{ matrix.seed }}" --workers "$(nproc)" --out-dir out_gap
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gap-${{ matrix.name }}
+          path: out_gap/*.jsonl
