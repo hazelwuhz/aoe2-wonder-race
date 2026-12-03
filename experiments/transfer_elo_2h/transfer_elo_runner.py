@@ -528,7 +528,8 @@ def progress_log(stderr: str | bytes | None) -> list[dict]:
     if isinstance(stderr, bytes):
         stderr = stderr.decode(errors="replace")
     return [json.loads(line.removeprefix("match_progress "))
-            for line in (stderr or "").splitlines() if line.startswith("match_progress ")]
+            for line in (stderr or "").splitlines(keepends=True)
+            if line.startswith("match_progress ") and line.endswith("\n")]
 
 
 def run_duel_match(
@@ -654,7 +655,12 @@ def run_single_elim_elo(
         for line in out_jsonl.read_text().splitlines():
             if line.strip():
                 history.append(json.loads(line))
-    cached = {(h["round"], h["a"], h["b"]): h for h in history}
+    engine = artifact_sha256(BIN_TRANSFER)
+    cached = {
+        (row["round"], row["a"], row["b"]): row for row in history
+        if not row.get("g1_failed", True) and not row.get("g2_failed", True)
+        and row.get("engine_sha256") == engine
+    }
 
     round_num = 1
     active_pairs_list = [(play_in[i], play_in[i + 1]) for i in range(0, len(play_in), 2)]
@@ -699,7 +705,8 @@ def run_single_elim_elo(
             return {
                 "round": round_num, "map": mp, "civ": cv, "a": ea_name, "b": eb_name,
                 "score_a_g1": sa1, "score_a_g2": sa2, "score_a_total": tot_a,
-                "g1_failed": g1_fail, "g2_failed": g2_fail,
+                "g1_failed": g1_fail, "g2_failed": g2_fail, "engine_sha256": engine,
+                "match_1": g1, "match_2": g2,
                 "wonder_a_mean_s": round(float(np.mean(wa)), 1) if wa else None,
                 "wonder_b_mean_s": round(float(np.mean(wb)), 1) if wb else None,
                 "winner": adv,
@@ -720,13 +727,13 @@ def run_single_elim_elo(
             rec = cached[(round_num, ea_name, eb_name)]
             # Update Elo ONLY on cleanly played games (never count computer timeouts as draws!)
             ra, rb = elo.get(ea_name, 1500.0), elo.get(eb_name, 1500.0)
+            if rec.get("g1_failed", True) or rec.get("g2_failed", True):
+                raise RuntimeError(f"unfinished pairing {ea_name} vs {eb_name}; replay before advancing")
             if rec.get("score_a_g1") is not None and not rec.get("g1_failed"):
                 ra, rb = elo_update(ra, rb, rec["score_a_g1"])
             if rec.get("score_a_g2") is not None and not rec.get("g2_failed"):
                 ra, rb = elo_update(ra, rb, rec["score_a_g2"])
             elo[ea_name], elo[eb_name] = round(ra, 2), round(rb, 2)
-            if rec.get("g1_failed", True) or rec.get("g2_failed", True):
-                raise RuntimeError(f"unfinished pairing {ea_name} vs {eb_name}; replay before advancing")
             winners.append(rec["winner"])
             round_records.append(rec)
 
@@ -826,7 +833,8 @@ def run_one_block(
         for line in eval_file.read_text().splitlines():
             if line.strip():
                 r = json.loads(line)
-                done_eval[(r["agent"], r["eval_mode"], r["map"])] = r
+                if r.get("match", {}).get("engine_sha256") == artifact_sha256(BIN_TRANSFER) and not r.get("failed"):
+                    done_eval[(r["agent"], r["eval_mode"], r["map"])] = r
 
     opp_spec = {"type": "vec", "path": str(heldout_opp_path)}
     eval_jobs = []

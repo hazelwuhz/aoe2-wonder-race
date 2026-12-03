@@ -28,8 +28,7 @@ import numpy as np
 BASE = Path("/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms")
 UP_DIR = BASE / "upgraded_ablations"
 T24_DIR = BASE / "tournament_24"
-TE_DIR = BASE / "transfer_elo"
-OUT_ROOT = BASE / "redesigned_suite"
+OUT_ROOT = Path(os.environ.get("WONDER_REDESIGNED_OUT", str(BASE / "redesigned_suite_verified")))
 OUT_ROOT.mkdir(parents=True, exist_ok=True)
 STATUS_JSON = OUT_ROOT / "REDESIGNED_SUITE_STATUS.json"
 
@@ -184,7 +183,7 @@ def run_suite1_factorial(cores_cap: int, shard_idx: int = 0, shard_total: int = 
             "algo": a, "map": mp, "cluster_id": cid, "civ": cv,
             "wonder": p1.get("wonder"), "age": p1.get("age"), "villagers": p1.get("villagers"),
             "failed": bool(res.get("failed") or res.get("timeout")),
-            "wall_s": res.get("wall_s", 0.0),
+            "wall_s": res.get("wall_s", 0.0), "match": res,
         }
 
     done_c = 0
