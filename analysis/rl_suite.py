@@ -171,7 +171,8 @@ def choose(kind, params, phi, legal, prior, rng, eps):
         return prior if prior in q and q[prior] >= best - 1e-12 else max(q, key=q.get)
     if kind == "q_trees":
         model = params["model"]
-        X = np.array([np.concatenate([phi, np.eye(A)[a]]) for a in legal])
+        n_actions = params.get("n_actions", A)  # A is None in spawned workers; must be in params
+        X = np.array([np.concatenate([phi, np.eye(n_actions)[a]]) for a in legal])
         q = model.predict(X)
         best = q.max()
         i_prior = legal.index(prior) if prior in legal else -1
@@ -417,7 +418,7 @@ def main():
                         y[[i for i, _ in have]] += np.maximum.reduceat(q, starts)
                     model = ExtraTreesRegressor(n_estimators=60, min_samples_leaf=5, n_jobs=a.workers, random_state=it).fit(X, y)
                     print(f"fqi iteration {it} fitted ({time.time() - t0:.0f}s)", flush=True)
-                params = {"model": model}
+                params = {"model": model, "n_actions": A}
                 kind = "q_trees"
             else:
                 # LSPI with the same block features; policy improvement is greedy with prior tie-break

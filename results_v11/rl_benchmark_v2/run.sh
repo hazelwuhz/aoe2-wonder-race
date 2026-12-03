@@ -5,7 +5,7 @@ BIN=build_v20/aoe2sim
 TASKS=results_v11/rl_benchmark/tasks_v2.json
 OUT=results_v11/rl_benchmark_v2
 LOG=$OUT/benchmark_v2.log
-ALGOS=(q_tab sarsa_lin q_lin mc_lin fqi_trees lspi ac ac_gae ac_shaped ac_dirichlet reinforce random_legal)
+ALGOS=(q_tab sarsa_lin q_lin mc_lin fqi_trees lspi ac ac_gae ac_shaped ac_dirichlet reinforce random_legal dyna_q prioritized_replay_lin behavioral_cloning dagger)
 
 echo "=== RL Benchmark v2: 128 eps, 4 workers, 65 eval maps, combined reward ===" >> "$LOG"
 echo "Resume: $(date)" | tee -a "$LOG"
