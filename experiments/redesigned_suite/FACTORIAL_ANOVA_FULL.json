@@ -1,0 +1,700 @@
+{
+  "verified_loader_fix": true,
+  "n_total": 7200,
+  "n_failed": 10,
+  "n_clean": 7190,
+  "n_completed_wonder": 6589,
+  "overall_w2h_pct": 91.64,
+  "anova_binary_all_30maps": {
+    "n_obs": 7190,
+    "n_maps": 30,
+    "ss_total": 550.7634,
+    "terms": {
+      "Map (30)": {
+        "ss": 434.8322,
+        "df": 29,
+        "eta2_pct": 78.95
+      },
+      "Algorithm (24)": {
+        "ss": 15.9062,
+        "df": 23,
+        "eta2_pct": 2.89
+      },
+      "Civilization (10)": {
+        "ss": 0.3745,
+        "df": 9,
+        "eta2_pct": 0.07
+      },
+      "Map \u00d7 Algorithm": {
+        "ss": 49.9839,
+        "df": 667,
+        "eta2_pct": 9.08
+      },
+      "Map \u00d7 Civilization": {
+        "ss": 5.7191,
+        "df": 261,
+        "eta2_pct": 1.04
+      },
+      "Civilization \u00d7 Algorithm": {
+        "ss": 3.4505,
+        "df": 207,
+        "eta2_pct": 0.63
+      },
+      "3-Way Residual": {
+        "ss": 40.7844,
+        "df": 7128,
+        "eta2_pct": 7.41
+      }
+    }
+  },
+  "anova_wonder_time_all_30maps": {
+    "n_obs": 6589,
+    "n_maps": 30,
+    "ss_total": 1442939.2323,
+    "terms": {
+      "Map (30)": {
+        "ss": 365309.1056,
+        "df": 29,
+        "eta2_pct": 25.32
+      },
+      "Algorithm (24)": {
+        "ss": 506299.3744,
+        "df": 23,
+        "eta2_pct": 35.09
+      },
+      "Civilization (10)": {
+        "ss": 6416.7882,
+        "df": 9,
+        "eta2_pct": 0.44
+      },
+      "Map \u00d7 Algorithm": {
+        "ss": 326056.9601,
+        "df": 667,
+        "eta2_pct": 22.6
+      },
+      "Map \u00d7 Civilization": {
+        "ss": 39301.5127,
+        "df": 261,
+        "eta2_pct": 2.72
+      },
+      "Civilization \u00d7 Algorithm": {
+        "ss": 39701.6158,
+        "df": 207,
+        "eta2_pct": 2.75
+      },
+      "3-Way Residual": {
+        "ss": 177449.0502,
+        "df": 6527,
+        "eta2_pct": 12.3
+      }
+    }
+  },
+  "anova_binary_27maps_no_r1_train": {
+    "n_obs": 6470,
+    "n_maps": 27,
+    "ss_total": 340.8577,
+    "terms": {
+      "Map (27)": {
+        "ss": 225.4806,
+        "df": 26,
+        "eta2_pct": 66.15
+      },
+      "Algorithm (24)": {
+        "ss": 17.4964,
+        "df": 23,
+        "eta2_pct": 5.13
+      },
+      "Civilization (10)": {
+        "ss": 0.3253,
+        "df": 9,
+        "eta2_pct": 0.1
+      },
+      "Map \u00d7 Algorithm": {
+        "ss": 47.6217,
+        "df": 598,
+        "eta2_pct": 13.97
+      },
+      "Map \u00d7 Civilization": {
+        "ss": 4.9964,
+        "df": 234,
+        "eta2_pct": 1.47
+      },
+      "Civilization \u00d7 Algorithm": {
+        "ss": 3.8307,
+        "df": 207,
+        "eta2_pct": 1.12
+      },
+      "3-Way Residual": {
+        "ss": 41.1761,
+        "df": 6411,
+        "eta2_pct": 12.08
+      }
+    }
+  },
+  "anova_wonder_time_27maps_no_r1_train": {
+    "n_obs": 6109,
+    "n_maps": 27,
+    "ss_total": 1325795.5752,
+    "terms": {
+      "Map (27)": {
+        "ss": 357999.7464,
+        "df": 26,
+        "eta2_pct": 27.0
+      },
+      "Algorithm (24)": {
+        "ss": 450319.4012,
+        "df": 23,
+        "eta2_pct": 33.97
+      },
+      "Civilization (10)": {
+        "ss": 5534.1984,
+        "df": 9,
+        "eta2_pct": 0.42
+      },
+      "Map \u00d7 Algorithm": {
+        "ss": 294761.7889,
+        "df": 598,
+        "eta2_pct": 22.23
+      },
+      "Map \u00d7 Civilization": {
+        "ss": 37219.7259,
+        "df": 234,
+        "eta2_pct": 2.81
+      },
+      "Civilization \u00d7 Algorithm": {
+        "ss": 33472.6024,
+        "df": 207,
+        "eta2_pct": 2.52
+      },
+      "3-Way Residual": {
+        "ss": 163522.5842,
+        "df": 6050,
+        "eta2_pct": 12.33
+      }
+    }
+  },
+  "anova_binary_24maps_no_r1_train_or_eval": {
+    "n_obs": 5750,
+    "n_maps": 24,
+    "ss_total": 288.8217,
+    "terms": {
+      "Map (24)": {
+        "ss": 225.1321,
+        "df": 23,
+        "eta2_pct": 77.95
+      },
+      "Algorithm (24)": {
+        "ss": 5.9273,
+        "df": 23,
+        "eta2_pct": 2.05
+      },
+      "Civilization (10)": {
+        "ss": 0.2737,
+        "df": 9,
+        "eta2_pct": 0.09
+      },
+      "Map \u00d7 Algorithm": {
+        "ss": 20.3571,
+        "df": 529,
+        "eta2_pct": 7.05
+      },
+      "Map \u00d7 Civilization": {
+        "ss": 4.4142,
+        "df": 207,
+        "eta2_pct": 1.53
+      },
+      "Civilization \u00d7 Algorithm": {
+        "ss": 2.7603,
+        "df": 207,
+        "eta2_pct": 0.96
+      },
+      "3-Way Residual": {
+        "ss": 30.0803,
+        "df": 5694,
+        "eta2_pct": 10.41
+      }
+    }
+  },
+  "anova_wonder_time_24maps_no_r1_train_or_eval": {
+    "n_obs": 5445,
+    "n_maps": 24,
+    "ss_total": 1054156.9494,
+    "terms": {
+      "Map (24)": {
+        "ss": 201321.9225,
+        "df": 23,
+        "eta2_pct": 19.1
+      },
+      "Algorithm (24)": {
+        "ss": 402975.22,
+        "df": 23,
+        "eta2_pct": 38.23
+      },
+      "Civilization (10)": {
+        "ss": 5389.5256,
+        "df": 9,
+        "eta2_pct": 0.51
+      },
+      "Map \u00d7 Algorithm": {
+        "ss": 241770.3297,
+        "df": 529,
+        "eta2_pct": 22.93
+      },
+      "Map \u00d7 Civilization": {
+        "ss": 32453.4062,
+        "df": 207,
+        "eta2_pct": 3.08
+      },
+      "Civilization \u00d7 Algorithm": {
+        "ss": 34802.0296,
+        "df": 207,
+        "eta2_pct": 3.3
+      },
+      "3-Way Residual": {
+        "ss": 139140.6339,
+        "df": 5389,
+        "eta2_pct": 13.2
+      }
+    }
+  },
+  "by_cluster": {
+    "0": {
+      "n_maps": 3,
+      "n_games": 720,
+      "w2h_pct": 96.7,
+      "med_min": 56.6
+    },
+    "1": {
+      "n_maps": 8,
+      "n_games": 1920,
+      "w2h_pct": 98.5,
+      "med_min": 55.3
+    },
+    "2": {
+      "n_maps": 2,
+      "n_games": 480,
+      "w2h_pct": 0.0,
+      "med_min": null
+    },
+    "3": {
+      "n_maps": 8,
+      "n_games": 1915,
+      "w2h_pct": 99.5,
+      "med_min": 56.5
+    },
+    "4": {
+      "n_maps": 5,
+      "n_games": 1200,
+      "w2h_pct": 97.7,
+      "med_min": 54.4
+    },
+    "5": {
+      "n_maps": 4,
+      "n_games": 955,
+      "w2h_pct": 96.8,
+      "med_min": 59.9
+    }
+  },
+  "by_algorithm": [
+    {
+      "algo": "ps_cem",
+      "name": "Cross-Entropy Method",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.3,
+      "med_min": 46.7,
+      "iqr_min": 4.3,
+      "std_min": 5.6
+    },
+    {
+      "algo": "ps_spsa",
+      "name": "Simultaneous Perturbation Stochastic Approximation",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.3,
+      "med_min": 55.5,
+      "iqr_min": 7.3,
+      "std_min": 5.6
+    },
+    {
+      "algo": "ps_genetic",
+      "name": "Genetic Algorithm (Fixed Mutation)",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.3,
+      "med_min": 54.6,
+      "iqr_min": 5.8,
+      "std_min": 4.7
+    },
+    {
+      "algo": "ps_hooke_jeeves",
+      "name": "Hooke-Jeeves Pattern Search",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.3,
+      "med_min": 58.3,
+      "iqr_min": 8.1,
+      "std_min": 6.4
+    },
+    {
+      "algo": "ps_hill_thompson",
+      "name": "Hill Climbing (Thompson Bandit)",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.3,
+      "med_min": 55.7,
+      "iqr_min": 7.3,
+      "std_min": 5.2
+    },
+    {
+      "algo": "ps_block_sgd",
+      "name": "Block Finite-Difference Gradient",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.3,
+      "med_min": 58.0,
+      "iqr_min": 8.3,
+      "std_min": 6.3
+    },
+    {
+      "algo": "rl_q_tab",
+      "name": "Tabular Q-Learning (672 Discrete States)",
+      "family": "Tabular Reinforcement Learning",
+      "color": "#e7298a",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.0,
+      "med_min": 53.8,
+      "iqr_min": 14.4,
+      "std_min": 14.5
+    },
+    {
+      "algo": "rl_q_lin",
+      "name": "Linear Q-Learning",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 86.7,
+      "med_min": 85.8,
+      "iqr_min": 30.0,
+      "std_min": 20.4
+    },
+    {
+      "algo": "rl_sarsa_lin",
+      "name": "Linear SARSA(\u03bb)",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_valid": 297,
+      "n_failed": 3,
+      "w2h_pct": 70.4,
+      "med_min": 66.2,
+      "iqr_min": 26.5,
+      "std_min": 18.9
+    },
+    {
+      "algo": "rl_mc_lin",
+      "name": "Linear Monte Carlo Control",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_valid": 299,
+      "n_failed": 1,
+      "w2h_pct": 91.6,
+      "med_min": 72.4,
+      "iqr_min": 22.9,
+      "std_min": 16.2
+    },
+    {
+      "algo": "rl_replay_q",
+      "name": "Experience-Replay Linear Q-Learning",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 92.7,
+      "med_min": 81.3,
+      "iqr_min": 27.4,
+      "std_min": 19.0
+    },
+    {
+      "algo": "rl_ac_gae",
+      "name": "Actor-Critic (Generalized Advantage)",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.0,
+      "med_min": 53.8,
+      "iqr_min": 14.4,
+      "std_min": 12.3
+    },
+    {
+      "algo": "rl_reinforce",
+      "name": "REINFORCE Policy Gradient",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.0,
+      "med_min": 53.8,
+      "iqr_min": 14.4,
+      "std_min": 12.3
+    },
+    {
+      "algo": "rl_natural_pg",
+      "name": "Natural Policy Gradient",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.0,
+      "med_min": 53.8,
+      "iqr_min": 14.4,
+      "std_min": 12.3
+    },
+    {
+      "algo": "rl_trpo",
+      "name": "Trust-Region Policy Optimization",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.0,
+      "med_min": 53.8,
+      "iqr_min": 14.4,
+      "std_min": 12.3
+    },
+    {
+      "algo": "rl_ppo",
+      "name": "Proximal Policy Optimization",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 92.7,
+      "med_min": 54.5,
+      "iqr_min": 15.8,
+      "std_min": 13.4
+    },
+    {
+      "algo": "rl_fqi_trees",
+      "name": "Fitted Q-Iteration (Extra-Trees)",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 91.7,
+      "med_min": 66.3,
+      "iqr_min": 15.8,
+      "std_min": 13.2
+    },
+    {
+      "algo": "rl_lspi",
+      "name": "Least-Squares Policy Iteration",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_valid": 299,
+      "n_failed": 1,
+      "w2h_pct": 88.6,
+      "med_min": 75.5,
+      "iqr_min": 22.7,
+      "std_min": 15.1
+    },
+    {
+      "algo": "plan_mcts",
+      "name": "Monte Carlo Tree Search (UCT)",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.3,
+      "med_min": 55.0,
+      "iqr_min": 11.2,
+      "std_min": 9.5
+    },
+    {
+      "algo": "plan_acmcts",
+      "name": "Actor-Critic Guided Monte Carlo Tree Search",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.3,
+      "med_min": 55.0,
+      "iqr_min": 11.2,
+      "std_min": 9.5
+    },
+    {
+      "algo": "plan_mcts_pw",
+      "name": "Monte Carlo Tree Search (Progressive Widening)",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.3,
+      "med_min": 55.0,
+      "iqr_min": 11.2,
+      "std_min": 9.5
+    },
+    {
+      "algo": "plan_mcts_dpw",
+      "name": "Monte Carlo Tree Search (Double Progressive Widening)",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.3,
+      "med_min": 55.0,
+      "iqr_min": 11.2,
+      "std_min": 9.5
+    },
+    {
+      "algo": "plan_pomcp",
+      "name": "POMCP",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_valid": 300,
+      "n_failed": 0,
+      "w2h_pct": 93.3,
+      "med_min": 55.0,
+      "iqr_min": 11.2,
+      "std_min": 9.5
+    },
+    {
+      "algo": "plan_despot",
+      "name": "DESPOT",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_valid": 295,
+      "n_failed": 5,
+      "w2h_pct": 93.2,
+      "med_min": 54.9,
+      "iqr_min": 11.2,
+      "std_min": 9.6
+    }
+  ],
+  "by_civilization": [
+    {
+      "civ": "chinese",
+      "label": "Chinese",
+      "n_valid": 719,
+      "w2h_pct": 91.4,
+      "med_min": 55.5,
+      "mean_min": 60.1,
+      "std_min": 15.1,
+      "q25": 49.9,
+      "q75": 65.2
+    },
+    {
+      "civ": "huns",
+      "label": "Huns",
+      "n_valid": 720,
+      "w2h_pct": 91.7,
+      "med_min": 55.6,
+      "mean_min": 58.9,
+      "std_min": 14.4,
+      "q25": 50.1,
+      "q75": 63.7
+    },
+    {
+      "civ": "aztecs",
+      "label": "Aztecs",
+      "n_valid": 719,
+      "w2h_pct": 92.5,
+      "med_min": 55.7,
+      "mean_min": 59.4,
+      "std_min": 14.6,
+      "q25": 49.7,
+      "q75": 64.7
+    },
+    {
+      "civ": "celts",
+      "label": "Celts",
+      "n_valid": 719,
+      "w2h_pct": 91.5,
+      "med_min": 55.8,
+      "mean_min": 59.7,
+      "std_min": 13.7,
+      "q25": 51.5,
+      "q75": 64.5
+    },
+    {
+      "civ": "khmer",
+      "label": "Khmer",
+      "n_valid": 719,
+      "w2h_pct": 90.3,
+      "med_min": 55.9,
+      "mean_min": 60.0,
+      "std_min": 16.2,
+      "q25": 47.4,
+      "q75": 68.1
+    },
+    {
+      "civ": "goths",
+      "label": "Goths",
+      "n_valid": 719,
+      "w2h_pct": 91.9,
+      "med_min": 57.0,
+      "mean_min": 61.1,
+      "std_min": 14.9,
+      "q25": 51.3,
+      "q75": 65.7
+    },
+    {
+      "civ": "generic",
+      "label": "Generic",
+      "n_valid": 719,
+      "w2h_pct": 91.4,
+      "med_min": 57.2,
+      "mean_min": 60.9,
+      "std_min": 14.6,
+      "q25": 51.5,
+      "q75": 65.5
+    },
+    {
+      "civ": "franks",
+      "label": "Franks",
+      "n_valid": 719,
+      "w2h_pct": 91.9,
+      "med_min": 57.4,
+      "mean_min": 60.7,
+      "std_min": 14.7,
+      "q25": 51.4,
+      "q75": 65.5
+    },
+    {
+      "civ": "britons",
+      "label": "Britons",
+      "n_valid": 719,
+      "w2h_pct": 92.1,
+      "med_min": 57.5,
+      "mean_min": 61.3,
+      "std_min": 15.1,
+      "q25": 51.2,
+      "q75": 66.8
+    },
+    {
+      "civ": "mongols",
+      "label": "Mongols",
+      "n_valid": 718,
+      "w2h_pct": 91.8,
+      "med_min": 58.0,
+      "mean_min": 61.1,
+      "std_min": 14.4,
+      "q25": 51.8,
+      "q75": 66.0
+    }
+  ]
+}

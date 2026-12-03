@@ -301,9 +301,9 @@ def run_suite2_uniform_hp(cores_cap: int):
                 with ThreadPoolExecutor(max_workers=live_cores(cores_cap)) as ex:
                     futs = [ex.submit(te.run_duel_match, mp, sd, cv, 1, spec, None, 7200, 9400 + ti) for mp, sd, cv in eval_12]
                     results = [f.result() for f in as_completed(futs)]
-                gs = [r["p1"] for r in results if not r.get("failed")]
+                gs = [r.get("p1", {}) for r in results if not (r.get("failed") or r.get("timeout"))]
                 ws = [g["wonder"] for g in gs if g.get("wonder") is not None and g["wonder"] > 0]
-                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "failed_matches": len(results) - len(gs), "w_2h_rate": round(len(ws) / len(gs), 4) if gs else None, "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
+                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "failed_matches": len(results) - len(gs), "w_2h_rate": round(len(ws) / max(1, len(gs)), 4), "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
             else:
                 if algo == "plan_acmcts":
                     spec = {"type": "acmcts", "path": str(ac_ckpt_default), "micro": str(init_vp), "sims": hp["sims"], "depth": hp["depth"], "lookahead": 60, "interval": 60}
@@ -312,9 +312,9 @@ def run_suite2_uniform_hp(cores_cap: int):
                 with ThreadPoolExecutor(max_workers=live_cores(cores_cap)) as ex:
                     futs = [ex.submit(te.run_duel_match, mp, sd, cv, 1, spec, None, 7200, 9500 + ti) for mp, sd, cv in eval_12]
                     results = [f.result() for f in as_completed(futs)]
-                gs = [r["p1"] for r in results if not r.get("failed")]
+                gs = [r.get("p1", {}) for r in results if not (r.get("failed") or r.get("timeout"))]
                 ws = [g["wonder"] for g in gs if g.get("wonder") is not None and g["wonder"] > 0]
-                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "failed_matches": len(results) - len(gs), "w_2h_rate": round(len(ws) / len(gs), 4) if gs else None, "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
+                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "failed_matches": len(results) - len(gs), "w_2h_rate": round(len(ws) / max(1, len(gs)), 4), "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
             done[(algo, ti)] = rec
             with jl.open("a") as f:
                 f.write(json.dumps(rec) + "\n")
