@@ -937,7 +937,7 @@ static void score_and_log(const Task& task, const double* x, Simulation& sim, do
 }
 
 // v12 (17 Nov 2026), HRL-lite options: a vector line may carry 3 x 31 extra numbers, the micro (villager-behaviour)
-// parameters for Feudal, Castle and Imperial. The base 119 hold Dark Age micro; at each age-up the policy's micro
+// parameters for Feudal, Castle and Imperial. The base vector holds Dark Age micro; at each age-up the policy's micro
 // parameters switch to that age's set (macro parameters stay). Keyed by the candidate's data pointer.
 static const int PHASE_MICRO_IDX[31] = {6, 7, 19, 20, 35, 36, 37, 38, 39, 40, 41, 42, 44, 54, 55, 56, 81, 82, 83, 84, 85, 86, 87, 88, 89, 92, 93, 94, 95, 96, 97};
 static std::unordered_map<const double*, std::vector<double>> g_phase_micro;
@@ -1461,6 +1461,8 @@ static void apply_micro(Policy& dst, const double* x) {
     }
     Policy t = dst;
     apply_search_vector(t, x);
+    dst.landing_min_gold = t.landing_min_gold;
+    dst.landing_min_stone = t.landing_min_stone;
     dst.boar_retreat_distance = t.boar_retreat_distance;
     dst.boar_lure_at = t.boar_lure_at;
     dst.sheep_at_tc_count = t.sheep_at_tc_count;
@@ -2014,21 +2016,15 @@ int main(int argc, char** argv) {
             std::string line;
             while (std::getline(in, line)) {
                 if (line.find_first_not_of(" \t\r\n") == std::string::npos) continue;
-                for (char& ch : line)
-                    if (ch == ',') ch = ' ';
-                std::istringstream ls(line);
+                std::vector<double> values;
+                if (!append_vector_line(line, values)) throw std::runtime_error("invalid vector in " + vectors_path);
+                int base = base_vector_size(values.size());
+                if (!base) throw std::runtime_error("invalid vector length in " + vectors_path);
                 Vec x;
                 start_vector(x.data());
-                for (int i = 0; i < NCOORD; ++i) {
-                    double v;
-                    if (!(ls >> v)) throw std::runtime_error("short vector line in " + vectors_path);
-                    x[i] = clip_coord(i, v);
-                }
-                std::vector<double> extra;
-                double v;
-                while (ls >> v) extra.push_back(v);
+                for (int i = 0; i < base; ++i) x[i] = clip_coord(i, values[i]);
                 cands.push_back(x);
-                phase_lines.push_back(extra.size() >= 93 ? extra : std::vector<double>());
+                phase_lines.emplace_back(values.begin() + base, values.end());
             }
         }
         for (size_t c = 0; c < cands.size(); ++c)  // v12: per-age micro sets (pointers are stable now)
@@ -2322,14 +2318,8 @@ int main(int argc, char** argv) {
         // playtasks: play one vector (start vector, or --vector FILE with 101 numbers) on train+test tasks.
         Vec x;
         start_vector(x.data());
-        if (!vector_path.empty()) {
-            std::ifstream in(vector_path);
-            for (int i = 0; i < NCOORD; ++i) {
-                in >> x[i];
-                if (in.peek() == ',') in.get();
-                x[i] = clip_coord(i, x[i]);
-            }
-        }
+        if (!vector_path.empty() && !read_vector_file(vector_path, x.data()))
+            throw std::runtime_error("cannot read " + vector_path);
         std::vector<Task> all = train;
         all.insert(all.end(), test.begin(), test.end());
         std::vector<Vec> one{x};

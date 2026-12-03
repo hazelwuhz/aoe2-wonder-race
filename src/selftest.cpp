@@ -1970,6 +1970,45 @@ static int test_imported_town_centers(const std::string& mechanics_path) {
     return 0;
 }
 
+static int test_landing_resource_vector(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    auto add_pile = [&](const std::string& kind, int x, int y) {
+        ResourceNode node;
+        node.id = sim.next_entity_id++;
+        node.kind = kind;
+        node.position = {double(x), double(y)};
+        node.amount = 100;
+        sim.world.resources.set(node.id, node);
+    };
+    for (int i = 0; i < 5; ++i) add_pile("wood", 30 + i, 30);
+    for (int i = 0; i < 3; ++i) add_pile("gold", 30 + i, 35);
+    for (int i = 0; i < 2; ++i) add_pile("stone", 30 + i, 40);
+    sim.world.invalidate();
+    double vector[NCOORD];
+    start_vector(vector);
+    Policy policy;
+    apply_search_vector(policy, vector);
+    if (policy.landing_min_gold != 4 || policy.landing_min_stone != 4) return 1;
+    vector[116] = 5;
+    auto accepts = [&](int gold, int stone) {
+        vector[119] = gold;
+        vector[120] = stone;
+        apply_search_vector(policy, vector);
+        Policy copied;
+        copy_micro(copied, policy);
+        return copied.land_passes(sim, {20, 20});
+    };
+    if (!accepts(3, 2) || accepts(4, 2) || accepts(3, 3)) {
+        std::cerr << "landing should pass only when both pile counts are sufficient\n";
+        return 1;
+    }
+    std::cout << "landing accepted with 3 gold and 2 stone piles; raising either minimum rejects it\n";
+    return 0;
+}
+
 static Simulation access_map(const std::string& mechanics, bool fog) {
     Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
     sim.world.resources = {};
@@ -5902,6 +5941,7 @@ int main(int argc, char** argv) {
     if (cmd == "paths") return test_paths(argv[2]) ? 1 : 0;
     if (cmd == "race-combat" && argc == 3) return test_race_combat(argv[2]);
     if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
+    if (cmd == "landing-resource-vector" && argc == 3) return test_landing_resource_vector(argv[2]);
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
     if (cmd == "ferry-origin-stranded" && argc == 3) return test_ferry_origin_on_stranded(argv[2]);
