@@ -3,6 +3,7 @@
 
 #include "rl_train.hpp"
 #include "action_trace.hpp"
+#include "checked_workers.hpp"
 #include "json.hpp"
 #include "policy.hpp"
 
@@ -222,6 +223,7 @@ struct EpResult {
     double map_explored = 0;   // fraction of map tiles explored [0,1]
     int    villager_deaths = 0;
     int    n_buildings = 0;    // player-owned buildings at game end
+    JV telemetry;
     // Villager mode time fractions (summed over all player-1 villagers, then normalized)
     double vtime_gather  = 0;
     double vtime_walk_res = 0;
@@ -463,6 +465,52 @@ static int age_to_int(const std::string& a) {
     return 0;
 }
 
+static JV evaluation_telemetry(const Simulation& sim, double horizon) {
+    const auto& player = sim.players[1];
+    const auto& stats = sim.gathering_stats[1];
+    JV out;
+    out["game_seconds"] = sim.time;
+    out["timeout"] = player.wonder_done_at < 0 && sim.time + 1e-9 >= horizon;
+    static constexpr const char* ages[] = {"feudal_seconds", "castle_seconds", "imperial_seconds"};
+    for (int i = 0; i < 3; ++i) {
+        const double time = player.age_completed_at[i];
+        out[ages[i]] = time >= 0 ? JV(time) : JV(nullptr);
+    }
+    out["villagers_trained"] = stats.villagers_trained;
+    out["water_scout_targets"] = stats.water_scout_targets;
+    out["water_scout_routes"] = stats.water_scout_routes;
+    out["scout_waypoints_checked"] = stats.scout_waypoints_checked;
+    out["scout_waypoints_with_path"] = stats.scout_waypoints_with_path;
+    out["transport_landings"] = stats.transport_landings;
+    out["passengers_unloaded"] = stats.passengers_unloaded;
+    const auto unload_orders = sim.commands.find("transport:unload");
+    out["unload_orders"] = unload_orders == sim.commands.end() ? 0.0 : double(unload_orders->second[0]);
+    out["unload_orders_accepted"] = unload_orders == sim.commands.end() ? 0.0 : double(unload_orders->second[1]);
+
+    const auto count_food = [&out](const std::string& kind, const auto& amounts) {
+        double total = 0;
+        for (const auto& item : amounts) total += item.second;
+        out[kind + "_harvested"] = static_cast<int>(amounts.size());
+        out[kind + "_food_taken"] = total;
+    };
+    count_food("deer", stats.deer_taken);
+    count_food("boar", stats.boar_taken);
+    count_food("sheep", stats.sheep_taken);
+    out["berry_food_taken"] = stats.berry_food_taken;
+    out["farm_food_taken"] = stats.farm_food_taken;
+    out["villager_shore_fish_food_taken"] = stats.villager_shore_fish_food_taken;
+    out["fishing_ship_food_taken"] = stats.fishing_ship_food_taken;
+    static constexpr const char* resources[] = {"food", "wood", "gold", "stone"};
+    for (int i = 0; i < 4; ++i) {
+        const std::string name = resources[i];
+        out[name + "_villager_deposits"] = stats.deposits[i];
+        out[name + "_loaded_return_tiles"] = stats.return_tiles[i];
+        out[name + "_mean_tiles_per_deposit"] = stats.deposits[i] > 0
+            ? JV(stats.delivered_return_tiles[i] / stats.deposits[i]) : JV(nullptr);
+    }
+    return out;
+}
+
 static EpResult extract_result(const MacroEnv& env, double wall) {
     EpResult r;
     const Player& p = env.sim.players[1];
@@ -528,6 +576,7 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
         r.vtime_idle       /= total_vt;
     }
 
+    if (env.sim.measure_gathering) r.telemetry = evaluation_telemetry(env.sim, env.horizon);
     r.wall_s     = wall;
     r.fitness_val = compute_fitness(r);
     return r;
@@ -659,6 +708,7 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
     std::string named = task.map == "gen" ? "" : task.map;
     auto env = std::make_unique<MacroEnv>(task.seed, H, 0.5, false, k_mech, named, 1);
     env->enable_wonder(H);
+    env->sim.measure_gathering = !checkpoint.empty();
 
     std::mt19937_64 rng64(seed);
     std::mt19937    rng(static_cast<uint32_t>(rng64()));
@@ -677,8 +727,7 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
         int  act   = choose_action(kind, params, phi, legal, prior, rng, eps,
                                    (record && with_scores) ? &scored : nullptr);
         if (act >= 0 && act < A) act_counts[act]++;
-        double r   = 0;
-        try { r = env->step(act); } catch (...) { env->done = true; }
+        double r = env->step(act);
         if (record) {
             double step_r = (reward_mode == "fitness") ? 0.0 : r;
             Step step{std::move(phi), std::move(legal), prior, act, step_r, time};
@@ -715,18 +764,27 @@ run_round(const std::vector<Task>& train, int done, int nb, PolicyType kind,
           const Params& params, double eps, bool record, const std::string& reward_mode,
           int seed_base, const std::string& checkpoint = {}, bool with_scores = false) {
     std::vector<RoundResult> results(nb);
-    std::vector<std::thread> threads(nb);
-    for (int i = 0; i < nb; i++) {
+    run_checked_workers(nb, [&](int i) {
         const Task& task = train[(done + i) % train.size()];
         uint64_t seed = static_cast<uint64_t>(seed_base + done + i);
-        threads[i] = std::thread([&, i, task, seed, checkpoint, with_scores]() {
+        try {
             auto [traj, res] = run_episode(task, kind, params, eps, seed, record, reward_mode,
                                            checkpoint, with_scores);
             results[i].traj = std::move(traj);
             results[i].res  = res;
-        });
-    }
-    for (auto& t : threads) t.join();
+        } catch (const std::exception& e) {
+            throw std::runtime_error(std::string("match failed: phase=") +
+                (checkpoint.empty() ? "training" : "evaluation") + " map=" + task.map +
+                " map_seed=" + std::to_string(task.seed) + " civ=" + task.civ +
+                " policy_seed=" + std::to_string(seed) + " checkpoint=" + checkpoint +
+                ": " + e.what());
+        } catch (...) {
+            throw std::runtime_error(std::string("match failed with non-standard exception: phase=") +
+                (checkpoint.empty() ? "training" : "evaluation") + " map=" + task.map +
+                " map_seed=" + std::to_string(task.seed) + " civ=" + task.civ +
+                " policy_seed=" + std::to_string(seed) + " checkpoint=" + checkpoint);
+        }
+    });
     return results;
 }
 
@@ -823,6 +881,8 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
         if (r.age >= 2) n_castle++;
         if (r.age >= 3) n_imperial++;
         JV g;
+        g["telemetry"]       = r.telemetry;
+        g["evaluation_wall_seconds"] = r.wall_s;
         g["map"]             = test[i].map;
         g["seed"]            = test[i].seed;
         g["civ"]             = test[i].civ;
@@ -919,6 +979,95 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
     return ev;
 }
 
+
+// Imitate the scripted policy, optionally querying it on learner-visited states.
+static JV run_imitation(const std::string& algo, const std::vector<Task>& train,
+                        const std::vector<Task>& test, int episodes, int workers,
+                        double learning_rate) {
+    const double lr = learning_rate > 0 ? learning_rate : 0.03;
+    std::vector<double> weights(A * feature_count, 0.0);
+    std::vector<Step> dataset;
+    JV curve = JV::array();
+    int done = 0;
+    auto start = std::chrono::steady_clock::now();
+    while (done < episodes) {
+        const int count = std::min(workers, episodes - done);
+        Params behavior;
+        behavior.W = weights;
+        behavior.beta = 0.0;
+        // Seed the learner with one batch of expert play. Subsequent DAgger
+        // batches are generated by the learner and labeled by the expert.
+        const bool learner_states = algo == "dagger" && done > 0;
+        auto demonstrations = run_round(train, done, count,
+                                        learner_states ? PolicyType::Softmax : PolicyType::Prior,
+                                        behavior, 0.0, true, "fitness", 7);
+        for (const auto& match : demonstrations) {
+            for (auto step : match.traj) {
+                if (learner_states) step.action = step.prior_action;
+                dataset.push_back(std::move(step));
+            }
+        }
+        std::vector<double> gradient(weights.size(), 0.0);
+        std::vector<int> expert_action_counts(A, 0);
+        int samples = 0, correct = 0;
+        double loss = 0;
+        {
+            for (const auto& step : dataset) {
+                const int expert_action = step.action;
+                const auto it = std::find(step.legal.begin(), step.legal.end(), expert_action);
+                if (it == step.legal.end() || expert_action < 0 || expert_action >= A)
+                    throw std::runtime_error("expert action is not legal");
+                ++expert_action_counts[expert_action];
+                const size_t label = static_cast<size_t>(it - step.legal.begin());
+                std::vector<double> logits, probabilities;
+                softmax_logits_and_probabilities(weights.data(), feature_count, step.phi.data(),
+                                                  step.legal, step.prior_action, 0.0, logits, probabilities);
+                loss -= std::log(std::max(probabilities[label], 1e-300));
+                correct += std::distance(logits.begin(), std::max_element(logits.begin(), logits.end())) ==
+                           static_cast<std::ptrdiff_t>(label);
+                for (size_t j = 0; j < step.legal.size(); ++j) {
+                    const double error = (j == label ? 1.0 : 0.0) - probabilities[j];
+                    for (int i = 0; i < feature_count; ++i)
+                        gradient[step.legal[j] * feature_count + i] += error * step.phi[i];
+                }
+                ++samples;
+            }
+        }
+        if (!samples) throw std::runtime_error("no expert decisions collected");
+        for (size_t i = 0; i < weights.size(); ++i) weights[i] += lr * gradient[i] / samples;
+        done += count;
+        JV point;
+        point["episodes"] = done;
+        point["states_from"] = learner_states ? "learner" : "expert";
+        point["decisions"] = samples;
+        point["cross_entropy"] = loss / samples;
+        point["action_agreement"] = static_cast<double>(correct) / samples;
+        point["expert_action_counts"] = JV::array();
+        for (int count : expert_action_counts) point["expert_action_counts"].push_back(JV(count));
+        curve.push_back(point);
+    }
+
+    Params learned;
+    learned.W = weights;
+    learned.beta = 0.0;
+    learned.greedy = true;
+    const double train_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    JV evaluation = evaluate(test, PolicyType::Softmax, learned, workers,
+                             algo + "@" + std::to_string(done), done);
+    evaluation["episodes"] = done;
+    evaluation["train_wall_s"] = train_wall;
+    JV evals = JV::array();
+    evals.push_back(evaluation);
+    JV result;
+    result["algo"] = algo;
+    result["expert"] = "scripted_prior";
+    result["episodes"] = done;
+    result["wall_s"] = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    result["train_curve"] = curve;
+    result["evals"] = evals;
+    return result;
+}
+
 // --------------------------------------------------------------------- Q-table
 static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& test,
                     int episodes, int workers, double lr, double eps,
@@ -986,13 +1135,109 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
     return out;
 }
 
+
+// Dyna-Q using the most recently observed successor for each discrete state-action pair.
+static JV run_dyna_q(const std::vector<Task>& train, const std::vector<Task>& test,
+                     int episodes, int workers, double learning_rate, double epsilon,
+                     double gamma, int planning_steps, int planning_seed, const std::string& reward_mode) {
+    struct Transition {
+        int next = 0;
+        std::vector<int> legal;
+        double reward = 0;
+        bool terminal = false, observed = false;
+    };
+    std::vector<double> q(S * A, 0.0);
+    std::vector<Transition> model(S * A);
+    std::vector<int> keys;
+    std::mt19937 rng(static_cast<unsigned>(planning_seed));
+    const double alpha = learning_rate > 0 ? learning_rate : 0.2;
+    int done = 0, planning_updates = 0;
+    JV curve = JV::array();
+    auto start = std::chrono::steady_clock::now();
+    auto update = [&](int key, const Transition& transition) {
+        double next = 0;
+        bool found = false;
+        if (!transition.terminal) {
+            for (int action : transition.legal) {
+                double value = q[transition.next * A + action];
+                if (!found || value > next) { next = value; found = true; }
+            }
+        }
+        const double target = transition.reward + gamma * next;
+        q[key] += alpha * (target - q[key]);
+    };
+    while (done < episodes) {
+        int batch = std::min(workers, episodes - done);
+        Params behavior;
+        behavior.Q = q;
+        auto rounds = run_round(train, done, batch, PolicyType::QTab, behavior,
+                                epsilon, true, reward_mode, 7);
+        double mean_return = 0, mean_fitness = 0;
+        for (const auto& match : rounds) {
+            mean_fitness += match.res.fitness_val;
+            for (size_t t = 0; t < match.traj.size(); ++t) {
+                const auto& step = match.traj[t];
+                const int state = agg_state(step.phi);
+                const int key = state * A + step.action;
+                const bool terminal = t + 1 == match.traj.size();
+                Transition transition;
+                transition.reward = step.reward;
+                transition.terminal = terminal;
+                transition.observed = true;
+                if (!terminal) {
+                    transition.next = agg_state(match.traj[t + 1].phi);
+                    transition.legal = match.traj[t + 1].legal;
+                }
+                if (!model[key].observed) keys.push_back(key);
+                model[key] = transition;
+                update(key, transition);
+                for (int i = 0; i < planning_steps; ++i) {
+                    std::uniform_int_distribution<size_t> sample(0, keys.size() - 1);
+                    const int simulated = keys[sample(rng)];
+                    update(simulated, model[simulated]);
+                    ++planning_updates;
+                }
+                mean_return += step.reward;
+            }
+        }
+        done += batch;
+        JV point;
+        point["episodes"] = done;
+        point["mean_return"] = mean_return / batch;
+        point["mean_fitness"] = mean_fitness / batch;
+        point["model_pairs"] = static_cast<int>(keys.size());
+        point["planning_updates"] = planning_updates;
+        curve.push_back(point);
+    }
+    const double train_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    Params frozen;
+    frozen.Q = q;
+    JV evaluation = evaluate(test, PolicyType::QTab, frozen, workers,
+                             "dyna_q@" + std::to_string(done), done);
+    evaluation["episodes"] = done;
+    evaluation["train_wall_s"] = train_wall;
+    JV evals = JV::array();
+    evals.push_back(evaluation);
+    JV result;
+    result["algo"] = "dyna_q";
+    result["episodes"] = done;
+    result["wall_s"] = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    result["train_curve"] = curve;
+    result["evals"] = evals;
+    result["planning_steps"] = planning_steps;
+    result["planning_seed"] = planning_seed;
+    result["gamma"] = gamma;
+    return result;
+}
+
 // --------------------------------------------------------------------- linear Q-family
 static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                   const std::vector<Task>& test, int episodes, int workers,
-                  double lr, double eps, const std::string& reward_mode) {
+                  double lr, double eps, const std::string& reward_mode,
+                  double sarsa_gamma, double sarsa_lambda) {
     std::vector<double> W(A * feature_count, 0.0);
     double alpha = lr > 0 ? lr : 0.02;
-    double lam   = 0.8;
+    const bool sarsa = algo == "sarsa_lin";
     int done = 0;
     auto t0 = std::chrono::steady_clock::now();
     JV log = JV::array(), curve = JV::array();
@@ -1026,18 +1271,15 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                         const auto& phi2  = traj[t+1].phi;
                         const auto& leg2  = traj[t+1].legal;
                         int a2 = traj[t+1].action;
-                        if (algo == "sarsa_lin") {
+                        if (sarsa) {
                             for (int i = 0; i < feature_count; i++) nxt += W[a2*feature_count+i] * phi2[i];
                         } else {
-                            for (int b : leg2) {
-                                double qb = 0; for (int i = 0; i < feature_count; i++) qb += W[b*feature_count+i] * phi2[i];
-                                nxt = std::max(nxt, qb);
-                            }
+                            nxt = max_linear_q(W, phi2, leg2);
                         }
                     }
-                    double delta = traj[t].reward + nxt - q;
-                    if (algo == "sarsa_lin") {
-                        for (int i = 0; i < feature_count; i++) z[a*feature_count+i] = z[a*feature_count+i] * lam + phi[i];
+                    const double delta = traj[t].reward + (sarsa ? sarsa_gamma * nxt : nxt) - q;
+                    if (sarsa) {
+                        accumulate_sarsa_trace(z, a, phi, sarsa_gamma * sarsa_lambda);
                         for (int ai = 0; ai < A*feature_count; ai++) W[ai] += alpha * delta * z[ai];
                     } else {
                         for (int i = 0; i < feature_count; i++) W[a*feature_count+i] += alpha * delta * phi[i];
@@ -1072,6 +1314,125 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
     double total_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     JV out; out["algo"] = algo; out["episodes"] = episodes; out["wall_s"] = total_wall;
     out["evals"] = log; out["train_curve"] = curve;
+    return out;
+}
+
+
+// Multi-match linear Q-learning with proportional prioritized replay.
+static JV run_prioritized_replay(const std::vector<Task>& train, const std::vector<Task>& test,
+                                 int episodes, int workers, double learning_rate, double epsilon,
+                                 double gamma, const std::string& reward_mode, int replay_seed,
+                                 int replay_capacity, int replay_warmup, int updates_per_step,
+                                 double priority_alpha, double importance_beta) {
+    struct Experience {
+        std::vector<double> phi, next_phi;
+        std::vector<int> next_legal;
+        int action;
+        double reward, priority;
+        bool terminal;
+    };
+    const size_t capacity = static_cast<size_t>(replay_capacity);
+    const size_t warmup = static_cast<size_t>(replay_warmup);
+    constexpr double priority_floor = 1e-6;
+    const double rate = learning_rate > 0 ? learning_rate : 0.02;
+    std::vector<double> weights(A * feature_count, 0.0);
+    std::vector<Experience> replay;
+    size_t replace_at = 0;
+    std::mt19937 rng(static_cast<unsigned>(replay_seed));
+    int done = 0, updates = 0;
+    JV curve = JV::array();
+    auto start = std::chrono::steady_clock::now();
+
+    auto td_error = [&](const Experience& sample) {
+        double q = 0;
+        for (int i = 0; i < feature_count; ++i)
+            q += weights[sample.action * feature_count + i] * sample.phi[i];
+        double next = 0;
+        bool found = false;
+        if (!sample.terminal) {
+            for (int action : sample.next_legal) {
+                double value = 0;
+                for (int i = 0; i < feature_count; ++i)
+                    value += weights[action * feature_count + i] * sample.next_phi[i];
+                if (!found || value > next) { next = value; found = true; }
+            }
+        }
+        return sample.reward + gamma * next - q;
+    };
+
+    while (done < episodes) {
+        const int batch = std::min(workers, episodes - done);
+        Params behavior;
+        behavior.W = weights;
+        const auto trajectories = run_round(train, done, batch, PolicyType::QLin,
+                                            behavior, epsilon, true, reward_mode, 7);
+        double mean_return = 0, mean_fitness = 0;
+        for (const auto& match : trajectories) {
+            mean_fitness += match.res.fitness_val;
+            for (size_t t = 0; t < match.traj.size(); ++t) {
+                const auto& step = match.traj[t];
+                mean_return += step.reward;
+                bool terminal = t + 1 == match.traj.size();
+                Experience sample{step.phi, terminal ? std::vector<double>{} : match.traj[t + 1].phi,
+                                  terminal ? std::vector<int>{} : match.traj[t + 1].legal,
+                                  step.action, step.reward, 0.0, terminal};
+                sample.priority = std::fabs(td_error(sample)) + priority_floor;
+                if (replay.size() < capacity) replay.push_back(std::move(sample));
+                else {
+                    replay[replace_at] = std::move(sample);
+                    replace_at = (replace_at + 1) % capacity;
+                }
+                if (replay.size() < warmup) continue;
+                for (int update = 0; update < updates_per_step; ++update) {
+                    std::vector<double> probabilities;
+                    probabilities.reserve(replay.size());
+                    for (const auto& item : replay)
+                        probabilities.push_back(std::pow(item.priority, priority_alpha));
+                    std::discrete_distribution<size_t> choose(probabilities.begin(), probabilities.end());
+                    const size_t chosen = choose(rng);
+                    const double min_weight = *std::min_element(probabilities.begin(), probabilities.end());
+                    const double correction = std::pow(min_weight / probabilities[chosen], importance_beta);
+                    Experience& item = replay[chosen];
+                    const double delta = td_error(item);
+                    for (int i = 0; i < feature_count; ++i)
+                        weights[item.action * feature_count + i] += rate * correction * delta * item.phi[i];
+                    item.priority = std::fabs(td_error(item)) + priority_floor;
+                    ++updates;
+                }
+            }
+        }
+        done += batch;
+        JV point;
+        point["episodes"] = done;
+        point["mean_return"] = mean_return / batch;
+        point["mean_fitness"] = mean_fitness / batch;
+        point["replay_size"] = static_cast<int>(replay.size());
+        point["replay_updates"] = updates;
+        curve.push_back(point);
+    }
+    const double train_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    Params frozen;
+    frozen.W = weights;
+    JV evaluation = evaluate(test, PolicyType::QLin, frozen, workers,
+                             "prioritized_replay_lin@" + std::to_string(done), done);
+    evaluation["episodes"] = done;
+    evaluation["train_wall_s"] = train_wall;
+    JV evals = JV::array();
+    evals.push_back(evaluation);
+    JV out;
+    out["algo"] = "prioritized_replay_lin";
+    out["episodes"] = done;
+    out["wall_s"] = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    out["train_curve"] = curve;
+    out["evals"] = evals;
+    out["gamma"] = gamma;
+    out["priority_alpha"] = priority_alpha;
+    out["importance_beta"] = importance_beta;
+    out["priority_floor"] = priority_floor;
+    out["replay_capacity"] = static_cast<int>(capacity);
+    out["replay_warmup"] = static_cast<int>(warmup);
+    out["updates_per_step"] = updates_per_step;
+    out["replay_seed"] = replay_seed;
     return out;
 }
 
@@ -1296,11 +1657,9 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
     }
 
     PotentialModel pot_model;
-    bool use_potential = (algo == "ac_shaped");
-    if (use_potential && !pot_model.load(potential_path)) {
-        std::cerr << "WARNING: potential file not found at " << potential_path << "\n";
-        use_potential = false;
-    }
+    const bool use_potential = algo == "ac_shaped";
+    if (use_potential && !pot_model.load(potential_path))
+        throw std::runtime_error("Missing or incompatible shaping potential: " + potential_path);
     bool use_gae = (algo == "ac_gae");
 
     int done = 0;
@@ -1484,10 +1843,15 @@ int run_rl_train(int argc, char** argv) {
     std::string potential   = AOE2_REVISED_DIR "/../aoe2_cpp/results_v6/potential_coef.json";
     int    episodes  = 128;
     int    workers   = 8;
+    int planning_steps = 5, planning_seed = 7100;
+    int replay_seed = 7100, replay_capacity = 512, replay_warmup = 32, replay_updates = 4;
     double lr        = -1;
     double eps       = 0.1;
     double gae_gamma = 0.99;
     double gae_lam   = 0.95;
+    double priority_alpha = 0.6, importance_beta = 0.4;
+    double sarsa_lambda = 0.8;
+    bool gamma_set = false;
 
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
@@ -1502,24 +1866,48 @@ int run_rl_train(int argc, char** argv) {
         else if (a == "--potential")     potential   = next();
         else if (a == "--episodes")      episodes    = std::stoi(next());
         else if (a == "--workers")       workers     = std::stoi(next());
+        else if (a == "--planning-steps") planning_steps = std::stoi(next());
+        else if (a == "--planning-seed") planning_seed = std::stoi(next());
+        else if (a == "--replay-seed") replay_seed = std::stoi(next());
+        else if (a == "--replay-capacity") replay_capacity = std::stoi(next());
+        else if (a == "--replay-warmup") replay_warmup = std::stoi(next());
+        else if (a == "--replay-updates") replay_updates = std::stoi(next());
+        else if (a == "--priority-alpha") priority_alpha = std::stod(next());
+        else if (a == "--importance-beta") importance_beta = std::stod(next());
         else if (a == "--lr")            lr          = std::stod(next());
         else if (a == "--eps")           eps         = std::stod(next());
-        else if (a == "--gamma")         gae_gamma   = std::stod(next());
+        else if (a == "--gamma") {
+            gae_gamma = std::stod(next());
+            gamma_set = true;
+        }
         else if (a == "--gae-lambda")    gae_lam     = std::stod(next());
+        else if (a == "--sarsa-lambda")  sarsa_lambda = std::stod(next());
         else if (a == "--horizon")       H           = std::stod(next());
     }
 
     if (algo.empty()) {
         std::cerr << "usage: aoe2sim rl_train --algo ALGO [options]\n"
-                  << "  ALGO: prior|random_legal|q_tab|sarsa_lin|q_lin|mc_lin|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet|reinforce\n"
+                  << "  ALGO: prior|random_legal|q_tab|dyna_q|sarsa_lin|q_lin|mc_lin|prioritized_replay_lin|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet|reinforce|behavioral_cloning|dagger\n"
                   << "  --episodes N    (default 128)\n"
                   << "  --workers N     (default 8)\n"
+                  << "  --planning-steps N  Dyna-Q model updates per transition (default 5)\n"
+                  << "  --planning-seed N   Dyna-Q model sampling seed (default 7100)\n"
+                  << "  --replay-seed N --replay-capacity N --replay-warmup N --replay-updates N\n"
+                  << "  --priority-alpha X --importance-beta X   prioritized replay settings\n"
                   << "  --reward-mode   cpp|fitness|combined (default combined)\n"
                   << "  --tasks FILE    task JSON\n"
                   << "  --observations v1|v2|v2_priority|v3|v3_priority (default v1)\n"
                   << "  --trace-inputs   record legal actions, the choice, and model scores at each eval decision\n"
                   << "  --horizon S     episode horizon in game seconds (default 3600)\n"
+                  << "  --sarsa-lambda L  accumulating trace decay in [0,1] for sarsa_lin (default 0.8)\n"
+                  << "  --gamma G       SARSA discount (default 1) or actor–critic GAE discount (default 0.99)\n"
                   << "  --out FILE      output JSON\n";
+        return 1;
+    }
+
+    const double sarsa_gamma = gamma_set ? gae_gamma : 1.0;
+    if (algo == "sarsa_lin" && (!(sarsa_lambda >= 0 && sarsa_lambda <= 1) || !(sarsa_gamma >= 0 && sarsa_gamma <= 1))) {
+        std::cerr << "sarsa_lin requires --sarsa-lambda and --gamma in [0,1]\n";
         return 1;
     }
 
@@ -1546,6 +1934,12 @@ int run_rl_train(int argc, char** argv) {
         return 1;
     }
 
+    if (workers < 1 || episodes < 1 || train_tasks.empty() || test_tasks.empty()
+        || macro_action_names().empty()) {
+        std::cerr << "Invalid benchmark budget, task list, or action schema\n";
+        return 1;
+    }
+    A = static_cast<int>(macro_action_names().size());
     MacroEnv::gen_map_size = 120;  // set once; default_civ() is thread_local so no mutex needed
 
     std::cout << "rl_train algo=" << algo << " episodes=" << episodes
@@ -1558,10 +1952,38 @@ int run_rl_train(int argc, char** argv) {
     static const std::set<std::string> lin_algos = {"sarsa_lin", "q_lin", "mc_lin"};
     static const std::set<std::string> ac_algos  = {"ac", "ac_gae", "ac_shaped", "ac_dirichlet", "reinforce"};
 
-    if (algo == "q_tab")
+    if (algo == "dyna_q") {
+        if (episodes < 1 || workers < 1 || train_tasks.empty() || test_tasks.empty() || observations != "v1" ||
+            !std::isfinite(lr) || !std::isfinite(eps) || eps < 0 || eps > 1 ||
+            !std::isfinite(gae_gamma) || gae_gamma < 0 || gae_gamma > 1 || planning_steps < 0) {
+            std::cerr << "Invalid Dyna-Q settings\n";
+            return 1;
+        }
+        result = run_dyna_q(train_tasks, test_tasks, episodes, workers, lr, eps, gae_gamma,
+                            planning_steps, planning_seed, reward_mode);
+    } else if (algo == "prioritized_replay_lin") {
+        if (episodes < 1 || workers < 1 || train_tasks.empty() || test_tasks.empty() ||
+            !std::isfinite(lr) || !std::isfinite(eps) || eps < 0 || eps > 1 ||
+            !std::isfinite(gae_gamma) || gae_gamma < 0 || gae_gamma > 1 ||
+            replay_capacity < 1 || replay_warmup < 1 || replay_warmup > replay_capacity || replay_updates < 1 ||
+            !std::isfinite(priority_alpha) || priority_alpha < 0 ||
+            !std::isfinite(importance_beta) || importance_beta < 0 || importance_beta > 1) {
+            std::cerr << "Invalid prioritized replay settings\n";
+            return 1;
+        }
+        result = run_prioritized_replay(train_tasks, test_tasks, episodes, workers, lr, eps, gae_gamma, reward_mode,
+                                        replay_seed, replay_capacity, replay_warmup, replay_updates,
+                                        priority_alpha, importance_beta);
+    } else if (algo == "behavioral_cloning" || algo == "dagger") {
+        if (episodes < 1 || workers < 1) {
+            std::cerr << algo << " requires positive episodes and workers\n";
+            return 1;
+        }
+        result = run_imitation(algo, train_tasks, test_tasks, episodes, workers, lr);
+    } else if (algo == "q_tab")
         result = run_q_tab(train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode);
     else if (lin_algos.count(algo))
-        result = run_lin(algo, train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode);
+        result = run_lin(algo, train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode, sarsa_gamma, sarsa_lambda);
     else if (algo == "fqi_trees")
         result = run_fqi_trees(train_tasks, test_tasks, episodes, workers, reward_mode);
     else if (algo == "lspi")
@@ -1579,25 +2001,32 @@ int run_rl_train(int argc, char** argv) {
     }
 
     result["observation_version"] = observation_version;
+    result["A"] = A;
+    result["horizon_game_seconds"] = H;
+    result["reward_mode"] = reward_mode;
     result["feature_names"] = JV::array();
     for (const char* name : feature_names) result["feature_names"].push_back(JV(name));
     result["feature_scales"] = JV::array();
     for (double scale : feature_scales) result["feature_scales"].push_back(JV(scale));
     result["worker_semantics"] = "owned villagers in WalkResource, Gather, or Return mode targeting the resource kind, or holding resume_resource_id of that kind; active_fishing_ships counts living owned fishing_ship units in fish mode";
-    if (algo == "q_tab") result["agg_state_version"] = "v1_672";
+    if (algo == "q_tab" || algo == "dyna_q") result["agg_state_version"] = "v1_672";
     if (ac_algos.count(algo) && algo != "reinforce") result["critic_version"] = observation_version;
     JV behavior;
     behavior["algo"] = algo;
     behavior["reward_mode"] = reward_mode;
     behavior["horizon_s"] = H;
-    behavior["train_epsilon"] = ac_algos.count(algo) ? 0.0 : ((algo == "fqi_trees" || algo == "lspi") ? 0.3 : ((algo == "prior") ? 0.0 : ((algo == "random_legal" || algo == "random") ? 1.0 : eps)));
-    behavior["train_temperature"] = ac_algos.count(algo) ? 1.0 : 0.0;
+    behavior["train_epsilon"] = (algo == "behavioral_cloning" || algo == "dagger" || ac_algos.count(algo)) ? 0.0 : ((algo == "fqi_trees" || algo == "lspi") ? 0.3 : ((algo == "prior") ? 0.0 : ((algo == "random_legal" || algo == "random") ? 1.0 : eps)));
+    behavior["train_temperature"] = (algo == "dagger" || ac_algos.count(algo)) ? 1.0 : 0.0;
     behavior["eval_epsilon"] = 0.0;
     behavior["eval_temperature"] = 0.0;
     behavior["eval_greedy"] = (algo != "random_legal" && algo != "random");
-    behavior["lr"] = lr > 0 ? lr : (algo == "q_tab" ? 0.2 : (lin_algos.count(algo) ? 0.02 : (ac_algos.count(algo) ? 0.03 : 0.0)));
-    behavior["gamma"] = gae_gamma;
+    behavior["lr"] = lr > 0 ? lr : ((algo == "q_tab" || algo == "dyna_q") ? 0.2 : ((lin_algos.count(algo) || algo == "prioritized_replay_lin") ? 0.02 : ((algo == "behavioral_cloning" || algo == "dagger" || ac_algos.count(algo)) ? 0.03 : 0.0)));
+    behavior["gamma"] = algo == "sarsa_lin" ? sarsa_gamma : gae_gamma;
     behavior["gae_lambda"] = gae_lam;
+    if (algo == "sarsa_lin") {
+        behavior["sarsa_lambda"] = sarsa_lambda;
+        behavior["sarsa_traces"] = "accumulating_all_actions";
+    }
     behavior["prior_bonus_init"] = (ac_algos.count(algo) && algo != "ac_dirichlet") ? 2.0 : 0.0;
     result["behavior_policy"] = std::move(behavior);
     if (trace_inputs) {
