@@ -13,6 +13,8 @@ baseline online planner controls so both 48-entrant and 43-entrant rankings are 
 from __future__ import annotations
 
 import argparse
+import hashlib
+from functools import lru_cache
 import json
 import math
 import os
@@ -27,7 +29,7 @@ from scipy.stats import spearmanr
 BASE = Path("/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms")
 UP_DIR = BASE / "upgraded_ablations"
 T24_DIR = BASE / "tournament_24"
-OUT_DIR = BASE / "transfer_elo"
+OUT_DIR = Path(os.environ.get("WONDER_TRANSFER_OUT", str(BASE / "transfer_elo_verified")))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 CORES_FILE = OUT_DIR / "cores.txt"
 
@@ -39,7 +41,7 @@ if str(UP_DIR) not in sys.path:
 import common_upgraded as cu  # noqa: E402
 import tournament_24_algos as t24  # noqa: E402
 
-BIN_TRANSFER = "/home/w/aoe2-wonder-race-clone/build-transfer/aoe2sim"
+BIN_TRANSFER = os.environ.get("WONDER_TRANSFER_BIN", "/home/w/aoe2-wonder-race-clone/build-transfer/aoe2sim")
 DUEL_TIMEOUT_S = 480
 TRAIN_HORIZON = 7200
 EVAL_HORIZON = 7200
@@ -443,6 +445,8 @@ def train_rl_mode(
     player_side: int,
     opp_vec_path: Path | None,
     ckpt_path: Path,
+    episodes: int | None = None,
+    threads: int | None = None,
 ) -> dict:
     """Train one RL algorithm (or plan_acmcts actor) in solo or 1v1 mode and persist its checkpoint."""
     rl_name = "ac_gae" if algo == "plan_acmcts" else algo[3:]
@@ -453,8 +457,10 @@ def train_rl_mode(
         "train": [{"map": m, "seed": s, "civ": c} for m, s, c in train_tasks],
         "test":  [{"map": train_tasks[0][0], "seed": train_tasks[0][1], "civ": train_tasks[0][2]}],
     }))
-    episodes = max(8, len(train_tasks) * 2) if algo != "plan_acmcts" else max(6, len(train_tasks))
-    threads = get_live_cores(14)
+    if episodes is None:
+        episodes = max(8, len(train_tasks) * 2) if algo != "plan_acmcts" else max(6, len(train_tasks))
+    if threads is None:
+        threads = get_live_cores(14)
     cmd = [
         BIN_TRANSFER, "rl_train",
         "--algo", rl_name,
@@ -503,6 +509,28 @@ def train_rl_mode(
     return {"train_score": round(tr_s, 4), "wall_s": round(wall, 1), "cpu_s": round(wall * threads, 1)}
 
 
+@lru_cache(maxsize=512)
+def _sha256(path: Path, size: int, modified_ns: int) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def artifact_sha256(filename: str | Path) -> str:
+    path = Path(filename).resolve(strict=True)
+    status = path.stat()
+    return _sha256(path, status.st_size, status.st_mtime_ns)
+
+
+def progress_log(stderr: str | bytes | None) -> list[dict]:
+    if isinstance(stderr, bytes):
+        stderr = stderr.decode(errors="replace")
+    return [json.loads(line.removeprefix("match_progress "))
+            for line in (stderr or "").splitlines() if line.startswith("match_progress ")]
+
+
 def run_duel_match(
     map_name: str,
     seed: int,
@@ -522,6 +550,7 @@ def run_duel_match(
         "--players", str(int(players)),
         "--seconds", str(int(horizon)),
         "--rng", str(int(rng_seed)),
+        "--diagnostic-interval", "15",
     ]
 
     def _add(prefix: str, spec: dict):
@@ -540,15 +569,36 @@ def run_duel_match(
     if players >= 2 and p2_spec is not None:
         _add("p2", p2_spec)
 
-    t0 = time.time()
+    t0 = time.monotonic()
+    evidence = {"map": map_name, "seed": seed, "rng_seed": rng_seed, "civ": civ,
+                "horizon": horizon, "players": players}
     try:
+        evidence["engine_sha256"] = artifact_sha256(BIN_TRANSFER)
+        for seat, spec in (("p1", p1_spec), ("p2", p2_spec)):
+            if spec is not None:
+                evidence[seat + "_inputs"] = {
+                    **spec, **{field + "_sha256": artifact_sha256(spec[field])
+                               for field in ("path", "micro") if spec.get(field)},
+                }
         r = subprocess.run(cmd, env=t24.ENV, capture_output=True, text=True, timeout=DUEL_TIMEOUT_S)
-        wall = time.time() - t0
-        if r.returncode == 0 and r.stdout.strip():
-            return json.loads(r.stdout)
-        return {"failed": True, "rc": r.returncode, "stderr": r.stderr[-160:], "wall_s": round(wall, 1), "winner": 0, "p1": {"wonder": None, "age": "error"}, "p2": {"wonder": None, "age": "error"}}
-    except subprocess.TimeoutExpired:
-        return {"failed": True, "timeout": True, "wall_s": round(time.time() - t0, 1), "winner": 0, "p1": {"wonder": None, "age": "timeout"}, "p2": {"wonder": None, "age": "timeout"}}
+        wall = time.monotonic() - t0
+        if r.returncode != 0:
+            return {**evidence, "failed": True, "rc": r.returncode, "stderr": r.stderr[-2000:],
+                    "progress": progress_log(r.stderr), "wall_s": wall, "winner": None}
+        res = json.loads(r.stdout)
+        for key in ("map", "seed", "civ", "players", "horizon"):
+            if res[key] != evidence[key]:
+                raise ValueError(f"engine returned a different {key}")
+        for seat, spec in (("p1", p1_spec), ("p2", p2_spec)):
+            if spec is not None and res[seat]["controller"]["type"] != spec["type"]:
+                raise ValueError(f"engine returned a different controller for {seat}")
+        return {**res, **evidence, "progress": progress_log(r.stderr)}
+    except subprocess.TimeoutExpired as exc:
+        return {**evidence, "failed": True, "timeout": True, "winner": None,
+                "wall_s": time.monotonic() - t0, "progress": progress_log(exc.stderr)}
+    except (OSError, ValueError, KeyError) as exc:
+        return {**evidence, "failed": True, "winner": None, "stderr": str(exc),
+                "wall_s": time.monotonic() - t0}
 
 
 def make_agent_spec(algo: str, hp: dict, ckpt_path: Path | None, micro_path: Path | None = None) -> dict:
@@ -675,6 +725,8 @@ def run_single_elim_elo(
             if rec.get("score_a_g2") is not None and not rec.get("g2_failed"):
                 ra, rb = elo_update(ra, rb, rec["score_a_g2"])
             elo[ea_name], elo[eb_name] = round(ra, 2), round(rb, 2)
+            if rec.get("g1_failed", True) or rec.get("g2_failed", True):
+                raise RuntimeError(f"unfinished pairing {ea_name} vs {eb_name}; replay before advancing")
             winners.append(rec["winner"])
             round_records.append(rec)
 
@@ -818,6 +870,7 @@ def run_one_block(
             "wonder": None if is_failed else pinfo.get("wonder"), "age": pinfo.get("age"), "villagers": pinfo.get("villagers"),
             "win_score": win_flag, "wall_s": res.get("wall_s", 0.0),
             "failed": is_failed, "timeout": bool(res.get("timeout")),
+            "match": res,
         }
 
     if eval_jobs:
@@ -860,7 +913,7 @@ def run_one_block(
                 if rows:
                     played = [r for r in rows if not r.get("failed") and not r.get("timeout") and r.get("win_score") is not None]
                     comp = float(np.mean([1.0 if (r["wonder"] is not None and r["wonder"] > 0) else 0.0 for r in played])) if played else 0.0
-                    winr = float(np.mean([r["win_score"] for r in played])) if played else 0.0
+                    points = float(np.mean([r["win_score"] for r in played])) if played else 0.0
                     wins = sum(1 for r in played if r["win_score"] == 1.0)
                     draws = sum(1 for r in played if r["win_score"] == 0.5)
                     losses = sum(1 for r in played if r["win_score"] == 0.0)
@@ -868,7 +921,8 @@ def run_one_block(
                     ws = [r["wonder"] / 60.0 for r in played if r["wonder"] is not None and r["wonder"] > 0]
                     transfer_matrix[key].append({
                         "algo": algo, "played": len(played), "total": len(rows),
-                        "comp_rate": comp, "win_rate": winr,
+                        "comp_rate": comp, "win_rate": wins / len(played) if played else 0.0,
+                        "mean_match_points": points,
                         "wins": wins, "draws": draws, "losses": losses, "timeouts": timeouts,
                         "med_min": float(np.median(ws)) if ws else None,
                     })

@@ -1,3 +1,6 @@
+#if defined(__linux__) || defined(__APPLE__)
+#include <sys/resource.h>
+#endif
 // C++ port of Python analysis/rl_suite.py
 // Algorithms: q_tab, sarsa_lin, q_lin, mc_lin, fqi_trees, lspi, ac, ac_gae, ac_shaped, ac_dirichlet
 
@@ -2089,6 +2092,7 @@ struct DuelAgent {
     // Loaded state
     std::array<double, NCOORD> vec{};
     bool has_vec = false;
+    std::string checkpoint_kind;
     rl::PolicyType rl_kind = rl::PolicyType::Prior;
     rl::Params rl_params;
     std::unique_ptr<rl::ExtraTreesModel> rl_trees;
@@ -2097,6 +2101,10 @@ struct DuelAgent {
     double next_decision = 0.0;
 
     void load(int rng_seed) {
+        if (type != "prior" && type != "vec" && type != "rl" && type != "mcts" && type != "acmcts")
+            throw std::runtime_error("unknown duel controller: " + type);
+        if ((type == "rl" || type == "acmcts") && path.empty())
+            throw std::runtime_error(type + " requires a checkpoint path");
         if (!micro_path.empty()) {
             if (!rl::load_vec_file(micro_path, vec))
                 throw std::runtime_error("cannot read micro vector: " + micro_path);
@@ -2115,28 +2123,34 @@ struct DuelAgent {
                     ck = last_ev.find("checkpoint_params");
                 }
                 if (!ck) ck = &doc;
-                std::string k = ck->str("kind", "prior_checklist");
+                std::string k = ck->str("kind");
+                if (k == "q_table") k = "q_tab";
+                if (k == "linear_q") k = "q_lin";
+                checkpoint_kind = k;
                 obs_ver = ck->str("observation_version", doc.str("observation_version", "v1"));
                 rl_params.greedy = true;
-                if (k == "q_table") {
+                const size_t features = macro_observation_names(obs_ver).size();
+                auto read_weights = [&](const char* key, size_t expected, std::vector<double>& weights) {
+                    const Json* values = ck->find(key);
+                    if (!values || values->type != Json::Arr || values->a.size() != expected)
+                        throw std::runtime_error("invalid " + k + " checkpoint shape for " + key + ": " + path);
+                    weights.reserve(expected);
+                    for (const auto& value : values->a) {
+                        if (value.type != Json::Num || !std::isfinite(value.n))
+                            throw std::runtime_error("invalid weight in checkpoint: " + path);
+                        weights.push_back(value.n);
+                    }
+                };
+                if (k == "q_tab") {
                     rl_kind = rl::PolicyType::QTab;
-                    if (const Json* q = ck->find("Q")) {
-                        rl_params.Q.reserve(q->a.size());
-                        for (const auto& v : q->a) rl_params.Q.push_back(v.n);
-                    }
-                } else if (k == "linear_q") {
+                    read_weights("Q", rl::S * rl::A, rl_params.Q);
+                } else if (k == "q_lin") {
                     rl_kind = rl::PolicyType::QLin;
-                    if (const Json* w = ck->find("W")) {
-                        rl_params.W.reserve(w->a.size());
-                        for (const auto& v : w->a) rl_params.W.push_back(v.n);
-                    }
+                    read_weights("W", rl::A * features, rl_params.W);
                 } else if (k == "softmax") {
                     rl_kind = rl::PolicyType::Softmax;
                     rl_params.beta = ck->num("beta", 0.0);
-                    if (const Json* w = ck->find("W")) {
-                        rl_params.W.reserve(w->a.size());
-                        for (const auto& v : w->a) rl_params.W.push_back(v.n);
-                    }
+                    read_weights("W", rl::A * features, rl_params.W);
                 } else if (k == "extra_trees") {
                     rl_kind = rl::PolicyType::QTrees;
                     rl_trees = std::make_unique<rl::ExtraTreesModel>();
@@ -2157,11 +2171,17 @@ struct DuelAgent {
                             rl_trees->trees.push_back(std::move(tr));
                         }
                     }
+                    if (rl_trees->trees.empty() ||
+                        std::any_of(rl_trees->trees.begin(), rl_trees->trees.end(),
+                                    [](const auto& tree) { return tree.nodes.empty(); }))
+                        throw std::runtime_error("empty tree ensemble in checkpoint: " + path);
                     rl_params.trees = rl_trees.get();
                 } else if (k == "random_legal") {
                     rl_kind = rl::PolicyType::Random;
-                } else {
+                } else if (k == "prior_checklist") {
                     rl_kind = rl::PolicyType::Prior;
+                } else {
+                    throw std::runtime_error("unsupported checkpoint kind '" + k + "': " + path);
                 }
             }
             if (type == "acmcts") {
@@ -2182,6 +2202,17 @@ struct DuelAgent {
             mcts->n_particles = particles;
             mcts->despot_lambda = despot_lambda;
         }
+    }
+
+    JV controller_summary() const {
+        JV result;
+        result["type"] = type;
+        if (!checkpoint_kind.empty()) {
+            result["checkpoint_kind"] = checkpoint_kind;
+            result["observation_version"] = obs_ver;
+        }
+        if (mcts) result["variant"] = mcts->variant;
+        return result;
     }
 
     Policy make_policy(int pid) const {
@@ -2307,6 +2338,54 @@ static JV player_summary_json(const Simulation& sim, int pid, double horizon) {
     return j;
 }
 
+class MatchDiagnostics {
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point start = Clock::now();
+    Clock::time_point next = start;
+    double interval;
+
+public:
+    explicit MatchDiagnostics(double seconds) : interval(seconds) {}
+
+    void report(const Simulation& sim, int players, const char* phase, int planner = 0) {
+        if (interval <= 0) return;
+        const auto now = Clock::now();
+        if (now < next) return;
+        next = now + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(interval));
+        JV item;
+        item["wall_s"] = std::chrono::duration<double>(now - start).count();
+        item["game_s"] = sim.time;
+        item["phase"] = phase;
+        if (planner) item["planning_player"] = planner;
+#if defined(__linux__) || defined(__APPLE__)
+        rusage usage{};
+        if (getrusage(RUSAGE_SELF, &usage) == 0) {
+#if defined(__APPLE__)
+            item["peak_rss_kib"] = static_cast<double>(usage.ru_maxrss) / 1024.0;
+#else
+            item["peak_rss_kib"] = static_cast<double>(usage.ru_maxrss);
+#endif
+            item["cpu_s"] = usage.ru_utime.tv_sec + usage.ru_stime.tv_sec
+                         + (usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6;
+        }
+#endif
+        JV stocks = JV::array();
+        for (int pid = 1; pid <= players; ++pid) {
+            JV row = JV::array();
+            for (double amount : sim.players[pid].stock) row.push_back(amount);
+            stocks.push_back(std::move(row));
+        }
+        item["player_stock_food_wood_gold_stone"] = std::move(stocks);
+        std::map<std::string, double> amounts;
+        for (const auto& entry : sim.world.resources.data)
+            if (entry.second.amount > 0) amounts[entry.second.kind] += entry.second.amount;
+        JV remaining;
+        for (const auto& entry : amounts) remaining[entry.first] = entry.second;
+        item["remaining_map_resources_by_kind"] = std::move(remaining);
+        std::cerr << "match_progress " << item.dump(-1) << '\n';
+    }
+};
+
 }  // namespace
 
 int run_duel(int argc, char** argv) {
@@ -2314,7 +2393,7 @@ int run_duel(int argc, char** argv) {
     std::string civ = "generic";
     std::string out_path = "";
     int seed = 0, players = 2, rng_seed = 7000;
-    double seconds = 7200.0;
+    double seconds = 7200.0, diagnostic_interval = 0.0;
     DuelAgent a1, a2;
 
     for (int i = 2; i < argc; ++i) {
@@ -2327,6 +2406,7 @@ int run_duel(int argc, char** argv) {
         else if (a == "--seconds")       seconds = std::stod(next());
         else if (a == "--rng")           rng_seed = std::stoi(next());
         else if (a == "--out")           out_path = next();
+        else if (a == "--diagnostic-interval") diagnostic_interval = std::stod(next());
         else if (a == "--p1-type")       a1.type = next();
         else if (a == "--p1-path")       a1.path = next();
         else if (a == "--p1-micro")      a1.micro_path = next();
@@ -2370,10 +2450,13 @@ int run_duel(int argc, char** argv) {
         a1.next_decision = 0.0;
         a2.next_decision = 0.0;
 
+        MatchDiagnostics diagnostics(diagnostic_interval);
         while (env.sim.time + 1e-9 < seconds && env.sim.winner < 0) {
             // Compute both players' macro choices from the exact same pre-action state
             bool due1 = (a1.type != "vec" && env.sim.time + 1e-9 >= a1.next_decision);
             bool due2 = (players >= 2 && a2.type != "vec" && env.sim.time + 1e-9 >= a2.next_decision);
+            diagnostics.report(env.sim, players, due1 || due2 ? "select_action" : "tick",
+                               due1 ? 1 : (due2 ? 2 : 0));
             int act1 = -1, act2 = -1;
             if (due1) {
                 env.interval = a1.decision_interval();
@@ -2418,6 +2501,7 @@ int run_duel(int argc, char** argv) {
         }
 
         JV res;
+        res["engine_source_revision"] = AOE_ENGINE_REVISION;
         res["map"] = map_name;
         res["seed"] = seed;
         res["civ"] = civ;
@@ -2428,7 +2512,11 @@ int run_duel(int argc, char** argv) {
         res["winner"] = winner;
         res["failed"] = false;
         res["p1"] = player_summary_json(env.sim, 1, seconds);
-        if (players >= 2) res["p2"] = player_summary_json(env.sim, 2, seconds);
+        res["p1"]["controller"] = a1.controller_summary();
+        if (players >= 2) {
+            res["p2"] = player_summary_json(env.sim, 2, seconds);
+            res["p2"]["controller"] = a2.controller_summary();
+        }
 
         std::string dumped = res.dump(2) + "\n";
         if (!out_path.empty()) {

@@ -33,7 +33,7 @@ OUT_ROOT = BASE / "redesigned_suite"
 OUT_ROOT.mkdir(parents=True, exist_ok=True)
 STATUS_JSON = OUT_ROOT / "REDESIGNED_SUITE_STATUS.json"
 
-for p in (BASE, UP_DIR, TE_DIR):
+for p in (BASE, UP_DIR, Path(__file__).resolve().parents[1] / "transfer_elo_2h"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
@@ -297,13 +297,14 @@ def run_suite2_uniform_hp(cores_cap: int):
                 rec = {"algo": algo, "trial_idx": ti, "hp": hp, "w_2h_rate": sm["w_2h_rate"], "wonder_median_s": sm["wonder_median_s"], "wall_s": round(time.time() - t0, 1)}
             elif algo.startswith("rl_"):
                 ckpt_p = out_dir / f"ckpts/{algo}_t{ti}.json"
-                te.train_rl_mode(algo, hp, train_6, ckpt_p, players=1, player_side=1, opp_vec_path=None, episodes=12, threads=live_cores(cores_cap))
+                te.train_rl_mode(algo, hp, train_6, ckpt_path=ckpt_p, players=1, player_side=1, opp_vec_path=None, episodes=12, threads=live_cores(cores_cap))
                 spec = {"type": "rl", "path": str(ckpt_p)}
                 with ThreadPoolExecutor(max_workers=live_cores(cores_cap)) as ex:
                     futs = [ex.submit(te.run_duel_match, mp, sd, cv, 1, spec, None, 7200, 9400 + ti) for mp, sd, cv in eval_12]
-                    gs = [f.result().get("p1", {}) for f in as_completed(futs)]
+                    results = [f.result() for f in as_completed(futs)]
+                gs = [r["p1"] for r in results if not r.get("failed")]
                 ws = [g["wonder"] for g in gs if g.get("wonder") is not None and g["wonder"] > 0]
-                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "w_2h_rate": round(len(ws) / len(gs), 4), "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
+                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "failed_matches": len(results) - len(gs), "w_2h_rate": round(len(ws) / len(gs), 4) if gs else None, "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
             else:
                 if algo == "plan_acmcts":
                     spec = {"type": "acmcts", "path": str(ac_ckpt_default), "micro": str(init_vp), "sims": hp["sims"], "depth": hp["depth"], "lookahead": 60, "interval": 60}
@@ -311,18 +312,19 @@ def run_suite2_uniform_hp(cores_cap: int):
                     spec = {"type": "mcts", "variant": te.VARIANT_MAP[algo], "micro": str(init_vp), "sims": hp["sims"], "depth": hp["depth"], "lookahead": 60, "interval": 60, "particles": hp["particles"]}
                 with ThreadPoolExecutor(max_workers=live_cores(cores_cap)) as ex:
                     futs = [ex.submit(te.run_duel_match, mp, sd, cv, 1, spec, None, 7200, 9500 + ti) for mp, sd, cv in eval_12]
-                    gs = [f.result().get("p1", {}) for f in as_completed(futs)]
+                    results = [f.result() for f in as_completed(futs)]
+                gs = [r["p1"] for r in results if not r.get("failed")]
                 ws = [g["wonder"] for g in gs if g.get("wonder") is not None and g["wonder"] > 0]
-                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "w_2h_rate": round(len(ws) / len(gs), 4), "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
+                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "failed_matches": len(results) - len(gs), "w_2h_rate": round(len(ws) / len(gs), 4) if gs else None, "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
             done[(algo, ti)] = rec
             with jl.open("a") as f:
                 f.write(json.dumps(rec) + "\n")
-            print(f"  [Suite 2 HP] {algo:18s} trial {ti+1}/4: w2h={rec['w_2h_rate']*100:5.1f}% med={rec['wonder_median_s']/60.0 if rec['wonder_median_s'] else None}m wall={rec['wall_s']}s", flush=True)
+            print(f"  [Suite 2 HP] {algo:18s} trial {ti+1}/4: w2h={100 * (rec['w_2h_rate'] or 0):5.1f}% med={rec['wonder_median_s']/60.0 if rec['wonder_median_s'] else None}m wall={rec['wall_s']}s", flush=True)
 
     by_algo = {}
     for a in cu.ALL_24_ALGOS:
         rs = [done[(a, i)] for i in range(4) if (a, i) in done]
-        rates = [r["w_2h_rate"] for r in rs]
+        rates = [r["w_2h_rate"] for r in rs if r["w_2h_rate"] is not None]
         meds = [r["wonder_median_s"] / 60.0 for r in rs if r["wonder_median_s"]]
         by_algo[a] = {
             "n_trials": len(rs),
@@ -379,7 +381,7 @@ def run_suite3_redesigned_transfer(cores_cap: int):
             else:
                 cp = ckpts_dir / f"{key}.json"
                 if not cp.exists():
-                    te.train_rl_mode(algo, hp, train_6, cp, players=pl, player_side=1, opp_vec_path=opp_vp if pl == 2 else None, episodes=12, threads=live_cores(cores_cap))
+                    te.train_rl_mode(algo, hp, train_6, ckpt_path=cp, players=pl, player_side=1, opp_vec_path=opp_vp if pl == 2 else None, episodes=12, threads=live_cores(cores_cap))
                 trained_specs[key] = {"type": "rl", "path": str(cp)}
 
     # Evaluate all 36 trained policies on 12 disjoint saved 2-player Scenario Editor maps in BOTH:

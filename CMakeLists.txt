@@ -18,6 +18,16 @@ add_executable(aoe2sim
   src/snapshot.cpp
   src/rl_train.cpp
 )
+find_package(Git QUIET)
+if(GIT_FOUND)
+  execute_process(COMMAND ${GIT_EXECUTABLE} rev-parse HEAD
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    OUTPUT_VARIABLE AOE_ENGINE_REVISION OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+endif()
+if(NOT AOE_ENGINE_REVISION)
+  set(AOE_ENGINE_REVISION "unknown")
+endif()
+set_source_files_properties(src/rl_train.cpp PROPERTIES COMPILE_DEFINITIONS AOE_ENGINE_REVISION="${AOE_ENGINE_REVISION}")
 target_include_directories(aoe2sim PRIVATE src)
 target_compile_options(aoe2sim PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function -Wno-unused-variable)
 find_package(LAPACK QUIET)
@@ -66,9 +76,11 @@ add_executable(scouting_eval EXCLUDE_FROM_ALL tools/scouting_eval.cpp)
 target_link_libraries(scouting_eval PRIVATE aoe2live)
 target_compile_options(scouting_eval PRIVATE -O2 -ffp-contract=off)
 
-add_executable(wall_denial_eval EXCLUDE_FROM_ALL tools/wall_denial_eval.cpp)
-target_link_libraries(wall_denial_eval PRIVATE aoe2live)
-target_compile_options(wall_denial_eval PRIVATE -O2 -ffp-contract=off)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/wall_denial_eval.cpp")
+  add_executable(wall_denial_eval EXCLUDE_FROM_ALL tools/wall_denial_eval.cpp)
+  target_link_libraries(wall_denial_eval PRIVATE aoe2live)
+  target_compile_options(wall_denial_eval PRIVATE -O2 -ffp-contract=off)
+endif()
 
 add_executable(aoe2selftest EXCLUDE_FROM_ALL src/selftest.cpp)
 target_link_libraries(aoe2selftest PRIVATE aoe2live)
