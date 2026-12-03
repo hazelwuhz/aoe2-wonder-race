@@ -16,6 +16,7 @@
 #include <stdexcept>
 #include <iomanip>
 #include <iostream>
+#include <numeric>
 #include <string>
 #include <unordered_set>
 #include <atomic>
@@ -171,11 +172,11 @@ static void usage() {
     std::cerr << "         score the start sheet once on --map. They do not run the search iterations\n";
     std::cerr << "       ac --episodes N plays that many games (default 4)\n";
     std::cerr << "       mapcheck --map name prints the named-map fingerprint\n";
-    std::cerr << "       transfer --method random|hill|cem|spsa|reinforce --split A|B|all [--train m@s,..] [--test m@s,..]\n";
+    std::cerr << "       transfer --method random|hill|cem|spsa|reinforce|es --split A|B|all [--train m@s,..] [--test m@s,..]\n";
     std::cerr << "                --coords all|micro|macro --budget N --threads T --out FILE.json  (fit on train, play test)\n";
     std::cerr << "       playtasks --split A|B|all [--vector FILE] [--civ NAME] --out FILE.json  (one vector on tasks)\n";
-    std::cerr << "       macroeval --method prior,rollout_one,mcts,ac,acmcts [--tasks MAP@SEED:CIV,...] [--seconds S] --out FILE.json\n";
-    std::cerr << "       rl --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q\n";
+    std::cerr << "       macroeval --method prior,rollout_one,forward_two,open_loop_three,branch_bound_two,sampled_successors,mcts,ac,acmcts [--tasks MAP@SEED:CIV,...] [--seconds S] --out FILE.json\n";
+    std::cerr << "       rl --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q|prioritized_replay_q|dyna_q\n";
     std::cerr << "       pg --method full_return|reward_to_go|baseline|natural|trpo|ppo|restricted_actor\n";
     std::cerr << "         plays one wonder_race macro game and applies that update. TRPO is a KL trust region; PPO is a clipped ratio.\n";
 }
@@ -583,6 +584,7 @@ struct Task {
     std::string map;  // "gen" or a named-map key
     int seed;
     std::string civ = "generic";
+    bool explicit_civ = false;
 };
 
 struct GameOut {
@@ -835,7 +837,8 @@ static std::vector<Task> parse_tasks(const std::string& spec) {
             item = item.substr(0, colon);
         }
         auto at = item.find('@');
-        Task t{item.substr(0, at), at == std::string::npos ? 7000 : std::stoi(item.substr(at + 1)), civ};
+        Task t{item.substr(0, at), at == std::string::npos ? 7000 : std::stoi(item.substr(at + 1)),
+               civ, colon != std::string::npos && !civ.empty()};
         if (t.map != "gen" && !named_map_key(t.map)) throw std::runtime_error("unknown map " + t.map);
         out.push_back(t);
     }
@@ -934,7 +937,7 @@ static void score_and_log(const Task& task, const double* x, Simulation& sim, do
 }
 
 // v12 (17 Nov 2026), HRL-lite options: a vector line may carry 3 x 31 extra numbers, the micro (villager-behaviour)
-// parameters for Feudal, Castle and Imperial. The base 119 hold Dark Age micro; at each age-up the policy's micro
+// parameters for Feudal, Castle and Imperial. The base vector holds Dark Age micro; at each age-up the policy's micro
 // parameters switch to that age's set (macro parameters stay). Keyed by the candidate's data pointer.
 static const int PHASE_MICRO_IDX[31] = {6, 7, 19, 20, 35, 36, 37, 38, 39, 40, 41, 42, 44, 54, 55, 56, 81, 82, 83, 84, 85, 86, 87, 88, 89, 92, 93, 94, 95, 96, 97};
 static std::unordered_map<const double*, std::vector<double>> g_phase_micro;
@@ -1072,7 +1075,21 @@ struct SearchLog {
     std::vector<double> curve;  // best-so-far train fitness after each batch
 };
 
+struct TrainingMatchFailure : std::runtime_error {
+    size_t candidate;
+    std::vector<GameOut> games;
+
+    TrainingMatchFailure(size_t index, const std::vector<GameOut>& results)
+        : std::runtime_error("training batch contains failed matches"), candidate(index), games(results) {}
+};
+
+static bool has_failed_matches(const std::vector<GameOut>& games) {
+    return std::any_of(games.begin(), games.end(), [](const GameOut& game) { return game.failed; });
+}
+
 static void consider(SearchLog& log, const std::vector<Vec>& cands, const std::vector<std::vector<GameOut>>& res, std::vector<double>* fits = nullptr) {
+    for (size_t c = 0; c < res.size(); ++c)
+        if (has_failed_matches(res[c])) throw TrainingMatchFailure(c, res[c]);
     for (size_t c = 0; c < cands.size(); ++c) {
         double f = mean_fit(res[c]);
         if (fits) fits->push_back(f);
@@ -1085,6 +1102,34 @@ static void consider(SearchLog& log, const std::vector<Vec>& cands, const std::v
     log.curve.push_back(log.best_fit);
 }
 
+// Logarithmic rank utilities from Algorithms for Decision Making, Eq. (10.13).
+// Give tied candidates the same average utility to avoid a gradient from input order.
+static std::vector<double> es_rank_weights(const std::vector<double>& fitness) {
+    const size_t population = fitness.size();
+    std::vector<size_t> order(population);
+    std::iota(order.begin(), order.end(), 0);
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) { return fitness[a] > fitness[b]; });
+    const double cutoff = std::log(population / 2.0 + 1.0);
+    std::vector<double> by_rank(population), weights(population);
+    for (size_t i = 0; i < population; ++i) by_rank[i] = std::max(0.0, cutoff - std::log(i + 1.0));
+    const double total = std::accumulate(by_rank.begin(), by_rank.end(), 0.0);
+    for (size_t i = 0; i < population;) {
+        size_t end = i + 1;
+        while (end < population && fitness[order[end]] == fitness[order[i]]) ++end;
+        const double sum = std::accumulate(by_rank.begin() + i, by_rank.begin() + end, 0.0);
+        const double weight = sum / (total * (end - i)) - 1.0 / population;
+        for (; i < end; ++i) weights[order[i]] = weight;
+    }
+    return weights;
+}
+
+static Vec search_start_vector() {
+    Vec start;
+    start_vector(start.data());
+    if (!g_init_path.empty() && !read_vector_file(g_init_path, start.data())) throw std::runtime_error("cannot read " + g_init_path);
+    return start;
+}
+
 // Methods (budget = number of candidate vectors; each is played on every train task):
 //   random     uniform samples in the box
 //   hill       (1+8) evolution: 8 Gaussian moves around the incumbent, keep the best
@@ -1093,12 +1138,13 @@ static void consider(SearchLog& log, const std::vector<Vec>& cands, const std::v
 //   reinforce  Gaussian search distribution over parameters, REINFORCE (score-function)
 //              gradient on its mean and log-sd with a mean baseline; this is the
 //              policy-gradient method in parameter space (PGPE/NES family)
+//   es         rank-shaped diagonal Gaussian evolution strategies with separate
+//              learned scales per coordinate, starting from CEM's distribution
 static SearchLog run_multimap(const std::string& method, const std::vector<int>& active, const std::vector<Task>& train,
-                              double horizon, int budget, unsigned rng_seed) {
+                              double horizon, int budget, unsigned rng_seed, const Vec& start) {
+    if (method == "es" && (!std::isfinite(2.0 * g_step) || g_step <= 0.0))
+        throw std::runtime_error("es requires a finite positive --step");
     SearchLog log;
-    Vec start;
-    start_vector(start.data());
-    if (!g_init_path.empty() && !read_vector_file(g_init_path, start.data())) throw std::runtime_error("cannot read " + g_init_path);
     {
         std::vector<Vec> c{start};
         consider(log, c, eval_batch(c, train, horizon));
@@ -1195,42 +1241,55 @@ static SearchLog run_multimap(const std::string& method, const std::vector<int>&
                 th[k] = std::min(1.0, std::max(0.0, th[k] + a_k * g));
             }
         }
-    } else if (method == "reinforce") {
-        std::vector<double> mu = u0, logsd(n, std::log(1.25 * g_step));
+    } else if (method == "reinforce" || method == "es") {
+        const bool rank_shaped = method == "es";
+        const double initial_sd = (rank_shaped ? 2.0 : 1.25) * g_step;
+        std::vector<double> mu = u0, logsd(n, std::log(initial_sd));
         const double lr_mu = 0.2, lr_sd = 0.1;
         while (log.candidates < budget) {
+            std::vector<double> sd(n);
+            for (int k = 0; k < n; ++k)
+                sd[k] = rank_shaped && log.candidates == 0 ? initial_sd : std::exp(logsd[k]);
             std::vector<std::vector<double>> eps;
             std::vector<Vec> cands;
             for (int c = 0; c < B; ++c) {
                 std::vector<double> e(n), u(n);
                 for (int k = 0; k < n; ++k) {
                     e[k] = rng.gauss(0.0, 1.0);
-                    u[k] = mu[k] + std::exp(logsd[k]) * e[k];
+                    u[k] = mu[k] + sd[k] * e[k];
                 }
                 eps.push_back(e);
                 cands.push_back(make(u));
             }
             std::vector<double> fits;
             consider(log, cands, eval_batch(cands, train, horizon), &fits);
-            double mean = 0, var = 0;
-            for (double f : fits) mean += f;
-            mean /= B;
-            for (double f : fits) var += (f - mean) * (f - mean);
-            double sdv = std::sqrt(var / B);
-            if (sdv < 1e-12) continue;
+            std::vector<double> weights;
+            if (rank_shaped) {
+                weights = es_rank_weights(fits);
+            } else {
+                double mean = 0, var = 0;
+                for (double f : fits) mean += f;
+                mean /= B;
+                for (double f : fits) var += (f - mean) * (f - mean);
+                double sdv = std::sqrt(var / B);
+                if (sdv < 1e-12) continue;
+                for (double f : fits) weights.push_back((f - mean) / sdv);
+            }
             for (int k = 0; k < n; ++k) {
                 double gm = 0, gs = 0;
                 for (int c = 0; c < B; ++c) {
-                    double adv = (fits[c] - mean) / sdv;
-                    gm += adv * eps[c][k];                      // d log N / d mu, times sd
-                    gs += adv * (eps[c][k] * eps[c][k] - 1.0);  // d log N / d log sd
+                    gm += weights[c] * eps[c][k];
+                    gs += weights[c] * (eps[c][k] * eps[c][k] - 1.0);
                 }
-                mu[k] = std::min(1.0, std::max(0.0, mu[k] + lr_mu * std::exp(logsd[k]) * gm / B));
-                logsd[k] = std::min(std::log(0.5), std::max(std::log(0.01), logsd[k] + lr_sd * gs / B));
+                // Gaussian natural-gradient terms in mean and log standard deviation.
+                const double divisor = rank_shaped ? 1.0 : B;
+                const double scale_step = rank_shaped ? lr_sd / 2.0 : lr_sd;
+                mu[k] = std::clamp(mu[k] + lr_mu * std::exp(logsd[k]) * gm / divisor, 0.0, 1.0);
+                logsd[k] = std::clamp(logsd[k] + scale_step * gs / divisor, std::log(0.01), std::log(0.5));
             }
         }
     } else {
-        throw std::runtime_error("method must be random, hill, cem, spsa or reinforce");
+        throw std::runtime_error("method must be random, hill, cem, spsa, reinforce or es");
     }
     return log;
 }
@@ -1269,7 +1328,10 @@ static bool json_game(std::ostream& o, const Task& t, const GameOut& g) {
 
 static void assign_civs(std::vector<Task>& tasks, const std::string& civs, unsigned seed) {
     std::mt19937 rng(seed * 40503u + 11u);
-    for (auto& t : tasks) t.civ = civs == "random" ? CIVS[rng() % 8] : civs;
+    for (auto& t : tasks) {
+        std::string fallback = civs == "random" ? CIVS[rng() % 8] : civs;
+        if (!t.explicit_civ) t.civ = fallback;
+    }
 }
 
 static bool g_civ_eval = false;
@@ -1277,13 +1339,31 @@ static bool g_skip_start_test = false;
 static bool g_fast_test = false;
 
 // transfer: fit on the train tasks, then play start and best vectors on the test tasks.
-static void run_transfer(const std::string& method, const std::string& coords, const std::vector<Task>& train,
+static int run_transfer(const std::string& method, const std::string& coords, const std::vector<Task>& train,
                          const std::vector<Task>& test, double horizon, int budget, unsigned rng_seed, const std::string& out_path) {
     auto t0 = std::chrono::steady_clock::now();
     std::vector<int> active = coord_set(coords);
-    SearchLog log = run_multimap(method, active, train, horizon, budget, rng_seed);
-    Vec start;
-    start_vector(start.data());
+    Vec start = search_start_vector();
+    SearchLog log;
+    try {
+        log = run_multimap(method, active, train, horizon, budget, rng_seed, start);
+    } catch (const TrainingMatchFailure& error) {
+        std::cerr << "transfer: " << error.what() << '\n';
+        if (!out_path.empty()) {
+            std::ofstream out(out_path);
+            out << std::setprecision(10)
+                << "{\"engine\":\"aoe2_cpp\",\"status\":\"failed\",\"phase\":\"train\",\"candidate_in_batch\":"
+                << error.candidate << ",\"games\":[";
+            for (size_t t = 0; t < train.size(); ++t) {
+                if (t) out << ',';
+                json_game(out, train[t], error.games[t]);
+            }
+            out << "]}\n";
+            out.close();
+            if (!out) std::cerr << "transfer: cannot write " << out_path << '\n';
+        }
+        return 1;
+    }
     std::vector<Vec> pair{start, log.best};
     auto tr = eval_batch(pair, train, horizon);
     std::vector<std::vector<GameOut>> te(2);
@@ -1307,15 +1387,36 @@ static void run_transfer(const std::string& method, const std::string& coords, c
     std::cout << std::setprecision(6);
     std::cout << "transfer method " << method << " coords " << coords << " budget " << log.candidates << " train_tasks " << train.size()
               << " test_tasks " << test.size() << " wall_s " << wall << "\n";
-    std::cout << "train start " << mean_fit(tr[0]) << " best " << mean_fit(tr[1]) << "\n";
-    if (!test.empty()) std::cout << "test start " << mean_fit(te[0]) << " best " << mean_fit(te[1]) << "\n";
-    for (size_t t = 0; t < test.size(); ++t)
-        std::cout << "test_task " << test[t].map << "@" << test[t].seed << " " << map_class(test[t].map) << " start " << te[0][t].fitness
-                  << " best " << te[1][t].fitness << " wonder " << te[0][t].wonder << " -> " << te[1][t].wonder << "\n";
-    if (out_path.empty()) return;
+    bool failed = false;
+    for (const auto* batch : {&tr, &te, &ce})
+        for (const auto& row : *batch) failed |= has_failed_matches(row);
+    const auto print_fitness = [](const std::vector<GameOut>& games) {
+        if (has_failed_matches(games)) std::cout << "unavailable";
+        else std::cout << mean_fit(games);
+    };
+    std::cout << "train start ";
+    print_fitness(tr[0]);
+    std::cout << " best ";
+    print_fitness(tr[1]);
+    std::cout << '\n';
+    if (!test.empty()) {
+        std::cout << "test start ";
+        print_fitness(te[0]);
+        std::cout << " best ";
+        print_fitness(te[1]);
+        std::cout << '\n';
+    }
+    for (size_t t = 0; t < test.size(); ++t) {
+        std::cout << "test_task " << test[t].map << "@" << test[t].seed << " " << map_class(test[t].map);
+        if (te[0][t].failed || te[1][t].failed) std::cout << " failed\n";
+        else std::cout << " start " << te[0][t].fitness << " best " << te[1][t].fitness
+                       << " wonder " << te[0][t].wonder << " -> " << te[1][t].wonder << '\n';
+    }
+    if (out_path.empty()) return failed ? 1 : 0;
     std::ofstream o(out_path);
     o << std::setprecision(10);
-    o << "{\"engine\":\"aoe2_cpp\",\"method\":\"" << method << "\",\"coords\":\"" << coords << "\",\"horizon\":" << horizon
+    o << "{\"engine\":\"aoe2_cpp\",\"status\":\"" << (failed ? "failed" : "played")
+      << "\",\"method\":\"" << method << "\",\"coords\":\"" << coords << "\",\"horizon\":" << horizon
       << ",\"budget_candidates\":" << log.candidates << ",\"rng\":" << rng_seed << ",\"wall_s\":" << wall << ",\"curve\":[";
     for (size_t i = 0; i < log.curve.size(); ++i) o << (i ? "," : "") << log.curve[i];
     o << "],\"best_vector\":[";
@@ -1335,6 +1436,8 @@ static void run_transfer(const std::string& method, const std::string& coords, c
     o << "]},\"agg\":\"" << g_agg << "\",\"train_tasks\":[";
     for (size_t t = 0; t < train.size(); ++t) o << (t ? "," : "") << "\"" << train[t].map << "@" << train[t].seed << ":" << train[t].civ << "\"";
     o << "]}\n";
+    o.close();
+    return failed || !o ? 1 : 0;
 }
 
 
@@ -1358,6 +1461,8 @@ static void apply_micro(Policy& dst, const double* x) {
     }
     Policy t = dst;
     apply_search_vector(t, x);
+    dst.landing_min_gold = t.landing_min_gold;
+    dst.landing_min_stone = t.landing_min_stone;
     dst.boar_retreat_distance = t.boar_retreat_distance;
     dst.boar_lure_at = t.boar_lure_at;
     dst.sheep_at_tc_count = t.sheep_at_tc_count;
@@ -1510,6 +1615,8 @@ static void save_ac(const AcModel& m, const std::string& path) {
 }
 
 static int g_mcts_sims = 4;
+static int g_successor_samples = 1;
+static int g_sample_depth = 2;
 
 // One test match of a macro algorithm.
 static GameOut play_macro_task(const Task& task, const std::string& algo, const double* micro, const AcModel* ac, double horizon) {
@@ -1545,6 +1652,19 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             } else if (algo == "rollout_time") {
                 prior = env.prior_index();
                 action = scored_time_rollout(env, 1).action;
+            } else if (algo == "forward_two") {
+                prior = env.prior_index();
+                action = scored_forward_search(env).action;
+            } else if (algo == "open_loop_three") {
+                prior = env.prior_index();
+                action = plan_online_action("open_loop", env);
+            } else if (algo == "branch_bound_two") {
+                prior = env.prior_index();
+                action = plan_online_action("branch_and_bound", env);
+            } else if (algo == "sampled_successors") {
+                prior = env.prior_index();
+                unsigned sample_seed = static_cast<unsigned>(task.seed) ^ static_cast<unsigned>(env.sim.tick * 7919u);
+                action = scored_sampled_successors(env, g_successor_samples, g_sample_depth, sample_seed).action;
             } else if (algo == "ac") {
                 action = static_cast<int>(ac->logits_pick(env, true, nullptr, nullptr, nullptr, &prior));
             } else {
@@ -1701,7 +1821,13 @@ int main(int argc, char** argv) {
     }
     std::string cmd = argv[1];
     // rl_train has its own arg parser; dispatch before the main parser touches argv
-    if (cmd == "rl_train") return run_rl_train(argc, argv);
+    if (cmd == "rl_train") {
+        try { return run_rl_train(argc, argv); }
+        catch (const std::exception& e) {
+            std::cerr << "rl_train failed: " << e.what() << "\n";
+            return 1;
+        }
+    }
     int seed = 7000;
     double seconds = (cmd == "wonder" || cmd == "pg" || cmd == "rl") ? 3600 : 300, tick = 0.5;
     int legacy = (cmd == "prior" || cmd == "wonder") ? 1 : 0;
@@ -1723,6 +1849,8 @@ int main(int argc, char** argv) {
         };
         if (a == "--time-model") time_model_path = need("--time-model");
         else if (a == "--leaf-model") leaf_model_path = need("--leaf-model");
+        else if (a == "--successor-samples") g_successor_samples = std::stoi(need("--successor-samples"));
+        else if (a == "--sample-depth") g_sample_depth = std::stoi(need("--sample-depth"));
         else if (a == "--seed") seed = std::stoi(need("--seed"));
         else if (a == "--seconds") {
             seconds = std::stod(need("--seconds"));
@@ -1819,6 +1947,16 @@ int main(int argc, char** argv) {
     }
     if (g_tag.empty()) g_tag = cmd + ":" + search_method;
     auto t0 = std::chrono::steady_clock::now();
+    if (cmd == "policy_bounds") {
+        std::cout << std::setprecision(17) << "{\"n\":" << NCOORD << ",\"lo\":[";
+        for (int i = 0; i < NCOORD; ++i) std::cout << (i ? "," : "") << BOX_LO[i];
+        std::cout << "],\"hi\":[";
+        for (int i = 0; i < NCOORD; ++i) std::cout << (i ? "," : "") << BOX_HI[i];
+        std::cout << "],\"integer\":[";
+        for (int i = 0; i < NCOORD; ++i) std::cout << (i ? "," : "") << BOX_INT[i];
+        std::cout << "]}\n";
+        return 0;
+    }
     if (cmd == "startvec") {
         Vec x;
         start_vector(x.data());
@@ -1886,21 +2024,15 @@ int main(int argc, char** argv) {
             std::string line;
             while (std::getline(in, line)) {
                 if (line.find_first_not_of(" \t\r\n") == std::string::npos) continue;
-                for (char& ch : line)
-                    if (ch == ',') ch = ' ';
-                std::istringstream ls(line);
+                std::vector<double> values;
+                if (!append_vector_line(line, values)) throw std::runtime_error("invalid vector in " + vectors_path);
+                int base = base_vector_size(values.size());
+                if (!base) throw std::runtime_error("invalid vector length in " + vectors_path);
                 Vec x;
                 start_vector(x.data());
-                for (int i = 0; i < NCOORD; ++i) {
-                    double v;
-                    if (!(ls >> v)) throw std::runtime_error("short vector line in " + vectors_path);
-                    x[i] = clip_coord(i, v);
-                }
-                std::vector<double> extra;
-                double v;
-                while (ls >> v) extra.push_back(v);
+                for (int i = 0; i < base; ++i) x[i] = clip_coord(i, values[i]);
                 cands.push_back(x);
-                phase_lines.push_back(extra.size() >= 93 ? extra : std::vector<double>());
+                phase_lines.emplace_back(values.begin() + base, values.end());
             }
         }
         for (size_t c = 0; c < cands.size(); ++c)  // v12: per-age micro sets (pointers are stable now)
@@ -2142,6 +2274,10 @@ int main(int argc, char** argv) {
         if (!tasks_spec.empty()) test = parse_tasks(tasks_spec);  // v5: explicit test tasks (map@seed:civ)
         double horizon = seconds_set ? seconds : 3600;
         g_mcts_sims = sims;
+        if (g_successor_samples < 1 || g_sample_depth < 1) {
+            std::cerr << "--successor-samples and --sample-depth must be positive\n";
+            return 1;
+        }
         std::vector<double> micro;
         if (!vector_path.empty()) {
             micro.resize(NCOORD);
@@ -2200,6 +2336,7 @@ int main(int argc, char** argv) {
         }
         std::ofstream o(events_path.empty() ? "/dev/stdout" : events_path);
         o << std::setprecision(10) << "{\"engine\":\"aoe2_cpp\",\"split\":\"" << split << "\",\"micro\":\"" << vector_path << "\",\"sims\":" << sims
+          << ",\"successor_samples\":" << g_successor_samples << ",\"sample_depth\":" << g_sample_depth
           << ",\"ac_episodes\":" << (need_ac && ac_in_path.empty() ? episodes : 0) << ",\"ac_train_wall_s\":" << ac_wall << ",\"ac_curve\":[";
         for (size_t i = 0; i < curve.size(); ++i) o << (i ? "," : "") << curve[i];
         o << "],\"train_tasks\":[";
@@ -2229,21 +2366,14 @@ int main(int argc, char** argv) {
         assign_civs(train, cm, split_seed);
         assign_civs(test, cm, split_seed + 1000);
         if (cmd == "transfer") {
-            run_transfer(search_method == "all" ? "hill" : search_method, coords, train, test, horizon, budget,
-                         static_cast<unsigned>(rng_seed ? rng_seed : 7100), events_path);
-            return 0;
+            return run_transfer(search_method == "all" ? "hill" : search_method, coords, train, test, horizon,
+                                budget, static_cast<unsigned>(rng_seed ? rng_seed : 7100), events_path);
         }
         // playtasks: play one vector (start vector, or --vector FILE with 101 numbers) on train+test tasks.
         Vec x;
         start_vector(x.data());
-        if (!vector_path.empty()) {
-            std::ifstream in(vector_path);
-            for (int i = 0; i < NCOORD; ++i) {
-                in >> x[i];
-                if (in.peek() == ',') in.get();
-                x[i] = clip_coord(i, x[i]);
-            }
-        }
+        if (!vector_path.empty() && !read_vector_file(vector_path, x.data()))
+            throw std::runtime_error("cannot read " + vector_path);
         std::vector<Task> all = train;
         all.insert(all.end(), test.begin(), test.end());
         std::vector<Vec> one{x};
@@ -2252,9 +2382,15 @@ int main(int argc, char** argv) {
         std::ofstream f;
         if (!events_path.empty()) { f.open(events_path); o = &f; }
         *o << std::setprecision(10) << "{\"engine\":\"aoe2_cpp\",\"civ\":\"" << civ << "\",\"horizon\":" << horizon << ",\"games\":[";
-        for (size_t t = 0; t < all.size(); ++t) { if (t) *o << ","; json_game(*o, all[t], res[0][t]); }
+        bool failed = false;
+        for (size_t t = 0; t < all.size(); ++t) {
+            if (t) *o << ',';
+            failed |= !json_game(*o, all[t], res[0][t]);
+        }
         *o << "]}\n";
-        return 0;
+        if (f.is_open()) f.close();
+        else if (o == &std::cout) o->flush();
+        return failed || !*o ? 1 : 0;
     }
     if (cmd == "prior") {
         MacroEnv env(seed, seconds, tick, legacy != 0, MECH, map_name, players);
@@ -2485,12 +2621,12 @@ int main(int argc, char** argv) {
         static const char* kOk[] = {"ml_full",           "ml_randomized", "prioritized_sweeping", "rmax",
                                     "bayesian_mdp",      "bayes_adaptive", "posterior_sampling",   "q_learning",
                                     "sarsa",             "sarsa_lambda",   "reward_shaping",       "gradient_q",
-                                    "replay_q"};
+                                    "replay_q", "prioritized_replay_q", "dyna_q"};
         bool known = false;
         for (const char* name : kOk)
             if (search_method == name) known = true;
         if (!known) {
-            std::cerr << "rl needs --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q\n";
+            std::cerr << "rl needs --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q|prioritized_replay_q|dyna_q\n";
             return 2;
         }
         run_chapter_method(search_method, seed, seconds, tick, legacy != 0, map_name, MECH, players);

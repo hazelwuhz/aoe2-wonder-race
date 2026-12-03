@@ -270,6 +270,48 @@ ActionScore forward_scored(MacroEnv& env) {
 
 int forward_search(MacroEnv& env) { return forward_scored(env).action; }
 
+// Average independently randomized simulator continuations for each legal
+// action. The score is the Chapter 9 heuristic at the search cutoff.
+double sampled_value(MacroEnv& env, int samples, int depth, std::mt19937& rng) {
+    if (depth <= 0 || env.done) return score_state(env);
+    const auto legal = env.legal_indices();
+    if (legal.empty()) return score_state(env);
+    double best = -1e300;
+    for (int action : legal) {
+        double total = 0;
+        for (int i = 0; i < samples; ++i) {
+            MacroEnv copy = env;
+            copy.sim.rng = PyRandom(static_cast<long long>(rng()));
+            copy.sim.ts_rng.seed(rng());
+            copy.step(action);
+            total += sampled_value(copy, samples, depth - 1, rng);
+        }
+        best = std::max(best, total / samples);
+    }
+    return best;
+}
+
+ActionScore sampled_scored(MacroEnv& env, int samples, int depth, unsigned seed) {
+    ActionScore best;
+    const auto legal = env.legal_indices();
+    if (legal.empty()) { best.action = env.prior_index(); return best; }
+    std::mt19937 rng(seed);
+    for (int action : legal) {
+        double total = 0;
+        for (int i = 0; i < samples; ++i) {
+            MacroEnv copy = env;
+            copy.sim.rng = PyRandom(static_cast<long long>(rng()));
+            copy.sim.ts_rng.seed(rng());
+            copy.step(action);
+            total += sampled_value(copy, samples, depth - 1, rng);
+        }
+        double value = total / samples;
+        if (value > best.value) { best.action = action; best.value = value; }
+    }
+    return best;
+}
+
+
 int branch_and_bound(MacroEnv& env) {
     auto legal = env.legal_indices();
     if (legal.empty()) return env.prior_index();
@@ -523,6 +565,10 @@ int plan_online_action(const std::string& method, MacroEnv& env) { return choose
 ActionScore scored_rollout_lookahead(MacroEnv& env, int depth) { return rollout_scored(env, depth); }
 
 ActionScore scored_forward_search(MacroEnv& env) { return forward_scored(env); }
+ActionScore scored_sampled_successors(MacroEnv& env, int samples, int depth, unsigned seed) {
+    if (samples < 1 || depth < 1) throw std::invalid_argument("samples and depth must be positive");
+    return sampled_scored(env, samples, depth, seed);
+}
 
 void run_online_method(const std::string& method, int seed, double seconds, double tick, bool legacy,
                        const std::string& map, int n_players) {

@@ -56,3 +56,8 @@ These do not change simulation outcomes and are not ported:
 ## Checks
 
 See `VALIDATION.md` and `BENCH.md`. Reference dumps live in `tools/dump_ref.py` and only import `aoe2_revised`.
+# Ferry landing parameters
+
+In the current C++ policy vector, indices 119 and 120 are the minimum reachable gold and stone piles for a landing. Each is an integer from 1 to 12 and defaults to 4. This provisional search range matches the existing upper bound for minimum nearby mining-camp piles. A positive lower limit keeps an empty deposit from satisfying the ferry's test for any useful resource. A first Town Center landing checks the tree, gold, and stone counts and space for construction. A ferry from an established economy may qualify a shore through any one of those resource counts. The resource-based landing selector uses full-map information.
+
+Existing 119-value policies retain their original thresholds of four each. Batch evaluation also accepts the optional 93 values for per-age settings after either base vector. The original C interface keeps its 119-value input. Call `aoe_macro_create_sized` to supply a 121-value vector explicitly.

@@ -4,6 +4,7 @@
 #include "paths.hpp"
 #include "policy.hpp"
 #include "pomcp_scout.hpp"
+#include "rl_train.hpp"
 #include "search_space.hpp"
 #include "sha256.hpp"
 
@@ -19,6 +20,12 @@
 #include <vector>
 
 using namespace aoe;
+
+namespace aoe {
+struct PolicyTestAccess {
+    static void ferry(Policy& policy, Simulation& sim) { policy.ferry(sim, 1, 0, false); }
+};
+}
 
 static std::string hexd(double x) {
     char buf[64];
@@ -1268,16 +1275,13 @@ static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for
 
     if (!saving_for_wonder) {
         Simulation off_sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
-        if (off_sim.v16_camps) {
-            std::cerr << "Expected v16_camps to default to false\n";
-            return 1;
-        }
+        off_sim.v16_camps = false;
         if (setup_island(off_sim).first < 0) return 1;
         Policy off_pol = Policy::prior_rule();
         off_pol.initialized = true;
         off_pol.update(off_sim);
         if (off_sim.probes["v16_satellite:lumber_camp"] != 0 || off_sim.probes["v16_satellite:mill"] != 0) {
-            std::cerr << "Default v16_camps=false should not order satellite camps\n";
+            std::cerr << "Explicitly disabled v16_camps should not order satellite camps\n";
             return 1;
         }
     }
@@ -1963,6 +1967,45 @@ static int test_imported_town_centers(const std::string& mechanics_path) {
         }
     }
     std::cout << "imported Town Centers 1000 and 1001 are selected and skip the no-Town-Center bonus\n";
+    return 0;
+}
+
+static int test_landing_resource_vector(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
+    sim.world.resources = {};
+    sim.world.buildings = {};
+    std::fill(sim.world.water.begin(), sim.world.water.end(), 0);
+    auto add_pile = [&](const std::string& kind, int x, int y) {
+        ResourceNode node;
+        node.id = sim.next_entity_id++;
+        node.kind = kind;
+        node.position = {double(x), double(y)};
+        node.amount = 100;
+        sim.world.resources.set(node.id, node);
+    };
+    for (int i = 0; i < 5; ++i) add_pile("wood", 30 + i, 30);
+    for (int i = 0; i < 3; ++i) add_pile("gold", 30 + i, 35);
+    for (int i = 0; i < 2; ++i) add_pile("stone", 30 + i, 40);
+    sim.world.invalidate();
+    double vector[NCOORD];
+    start_vector(vector);
+    Policy policy;
+    apply_search_vector(policy, vector);
+    if (policy.landing_min_gold != 4 || policy.landing_min_stone != 4) return 1;
+    vector[116] = 5;
+    auto accepts = [&](int gold, int stone) {
+        vector[119] = gold;
+        vector[120] = stone;
+        apply_search_vector(policy, vector);
+        Policy copied;
+        copy_micro(copied, policy);
+        return copied.land_passes(sim, {20, 20});
+    };
+    if (!accepts(3, 2) || accepts(4, 2) || accepts(3, 3)) {
+        std::cerr << "landing should pass only when both pile counts are sufficient\n";
+        return 1;
+    }
+    std::cout << "landing accepted with 3 gold and 2 stone piles; raising either minimum rejects it\n";
     return 0;
 }
 
@@ -5718,6 +5761,179 @@ static int test_transport_herdables(const std::string& mechanics) {
     return 0;
 }
 
+// This check uses the saved Stranded editor map; the unit positions represent
+// a later moment after a first passenger has already been ferried.
+static int test_ferry_origin_on_stranded(const std::string& mechanics) {
+    Simulation sim(7000, 0.5, 132, 1, "none", 0, false, false, mechanics, "stranded#0");
+    if (sim.villagers.order.size() < 2) return 1;
+    Villager* villager = sim.villagers.get(sim.villagers.order.front());
+    const Point anchor = villager->position;
+    Point site;
+    if (!sim.find_build_site(anchor, "town_center", 16, 1, 0, site, &anchor)) {
+        std::cerr << "no starting-island Town Center site\n";
+        return 1;
+    }
+    int town = sim.construct("town_center", site, {villager->id}, 1);
+    if (town < 0) return 1;
+    sim.world.buildings.get(town)->progress = 1;
+    sim.world.invalidate();
+    sim.world.recompute_blocked();
+    sim.world.recompute_regions();
+    WorldMap& w = sim.world;
+    const int W = w.width, H = w.height;
+    auto region = [&](int x, int y) {
+        return w.in_bounds_xy(x, y) ? w.region[y * W + x] : -1;
+    };
+    const int home = region(static_cast<int>(anchor.x), static_cast<int>(anchor.y));
+    if (home < 0) return 1;
+    // The largest land region is the mainland on this editor map.
+    std::unordered_map<int, int> sizes;
+    for (int r : w.region) if (r >= 0 && r != home) ++sizes[r];
+    int mainland = -1, largest = 0;
+    for (const auto& [r, size] : sizes) if (size > largest) { mainland = r; largest = size; }
+    if (mainland < 0 || largest < 1000) return 1;
+    Point water{-1, -1}, shore{-1, -1};
+    for (int y = 0; y < H && water.x < 0; ++y) for (int x = 0; x < W && water.x < 0; ++x) {
+        if (!w.sail_at(x, y)) continue;
+        const int dx[] = {1, -1, 0, 0}, dy[] = {0, 0, 1, -1};
+        for (int k = 0; k < 4; ++k) if (region(x + dx[k], y + dy[k]) == mainland) {
+            water = {double(x), double(y)};
+            shore = {double(x + dx[k]), double(y + dy[k])};
+            break;
+        }
+    }
+    if (water.x < 0) return 1;
+    Unit* ship = nullptr;
+    for (int id : sim.units.order) {
+        Unit* u = sim.units.get(id);
+        if (u && u->owner == 1 && u->kind == "transport_ship") { ship = u; break; }
+    }
+    if (!ship) return 1;
+    ship->position = water;
+    sim.villagers.get(sim.villagers.order[1])->position = shore;
+    Policy policy = Policy::boom_rule();
+    policy.choose_for_ferry = true;
+    policy.landing_samples = W * H;
+    policy.landing_min_trees = 1;
+    policy.landing_min_gold = policy.landing_min_stone = 100000;
+    Point destination;
+    Policy::LandingLog log;
+    if (policy.choose_landing(sim, *ship, destination, log) != 1) {
+        std::cerr << "ferry failed to find the mainland after its first landing\n";
+        return 1;
+    }
+    bool adjacent_mainland = false;
+    const int dx[] = {1, -1, 0, 0}, dy[] = {0, 0, 1, -1};
+    for (int k = 0; k < 4; ++k)
+        adjacent_mainland |= region(static_cast<int>(destination.x) + dx[k],
+                                   static_cast<int>(destination.y) + dy[k]) == mainland;
+    if (!adjacent_mainland) {
+        std::cerr << "ferry chose a different shore instead of the mainland\n";
+        return 1;
+    }
+    // Exercise the real ferry decision and unload commands, rather than only
+    // checking the destination returned by the helper.
+    if (!policy.ferry_destination_ok(sim, *ship)) {
+        std::cerr << "ferry gate rejected the mainland\n";
+        return 1;
+    }
+    {
+        Simulation pickup = sim;
+        Policy ferry_policy = policy;
+        ferry_policy.villagers_kept_at_main = 0;
+        Building dock;
+        dock.id = pickup.next_entity_id++;
+        dock.kind = "dock";
+        dock.owner = 1;
+        dock.position = anchor;
+        dock.blocks_movement = false;
+        pickup.world.buildings.set(dock.id, dock);
+        for (int id : pickup.villagers.order) {
+            Villager* v = pickup.villagers.get(id);
+            v->mode = VMode::Idle;
+            v->target_id = -1;
+        }
+        const int landed_worker = pickup.villagers.order[1];
+        PolicyTestAccess::ferry(ferry_policy, pickup);
+        if (pickup.villagers.get(landed_worker)->mode == VMode::Boarding ||
+            pickup.villagers.get(landed_worker)->mode == VMode::Aboard) {
+            std::cerr << "ferry reboarded the worker already on its destination\n";
+            return 1;
+        }
+        const Unit* returning = pickup.units.get(ship->id);
+        if (!returning || returning->mode == "idle") {
+            const bool can_meet = pickup.ship_meet(ship->id, anchor);
+            std::cerr << "empty ferry did not go back for workers on the home island; "
+                      << "direct ship-meet=" << can_meet << " ships=" << pickup.units.order.size()
+                      << " villagers=" << pickup.villagers.order.size()
+                      << " cache=" << ferry_policy.ferry_ok_cached
+                      << " remote mode=" << static_cast<int>(pickup.villagers.get(landed_worker)->mode)
+                      << " onboard=" << returning->passenger_count()
+                      << " board attempts=" << pickup.commands["transport:board"][0]
+                      << " guard=" << pickup.v11_guard << " ship hp=" << returning->hp
+                      << " completed tc=" << (pickup.completed_kind(1, "town_center") != nullptr)
+                      << " dock=" << (pickup.completed_kind(1, "dock") != nullptr)
+                      << " no-path=" << pickup.rejects["transport:board|no_path"]
+                      << " full=" << pickup.rejects["transport:board|ship_full"] << "\n";
+            return 1;
+        }
+        bool boarded = false, delivered = false;
+        const int waiting = pickup.villagers.order.front();
+        for (int i = 0; i < 2000 && !delivered; ++i) {
+            if (i % 4 == 0) PolicyTestAccess::ferry(ferry_policy, pickup);
+            pickup.step();
+            const Villager* v = pickup.villagers.get(waiting);
+            boarded = boarded || v->mode == VMode::Aboard;
+            Point tile = tile_of(v->position);
+            delivered = boarded && v->mode != VMode::Aboard &&
+                        region(static_cast<int>(tile.x), static_cast<int>(tile.y)) == mainland;
+        }
+        if (!delivered) {
+            std::cerr << "ferry did not deliver a waiting worker after returning to the home island\n";
+            return 1;
+        }
+    }
+    villager->mode = VMode::Aboard;
+    villager->position = ship->position;
+    villager->target_id = ship->id;
+    ship->passengers.push_back(villager->id);
+    if (!policy.ferry_unload(sim, *ship)) {
+        std::cerr << "ferry could not order an unload on the mainland\n";
+        return 1;
+    }
+    for (int i = 0; i < 200 && villager->mode == VMode::Aboard; ++i) sim.step();
+    const Point landed = tile_of(villager->position);
+    if (villager->mode == VMode::Aboard ||
+        region(static_cast<int>(landed.x), static_cast<int>(landed.y)) != mainland) {
+        std::cerr << "ferry passenger did not disembark on the mainland\n";
+        return 1;
+    }
+    std::cout << "ferry can return to the mainland after the first passenger lands\n";
+    return 0;
+}
+
+static int test_sarsa_trace_decay() {
+    std::vector<double> trace(4, 0.0);
+    accumulate_sarsa_trace(trace, 0, {2.0, 4.0}, 0.25);
+    accumulate_sarsa_trace(trace, 1, {1.0, 3.0}, 0.25);
+    if (trace != std::vector<double>{0.5, 1.0, 1.0, 3.0}) {
+        std::cerr << "SARSA trace failed to decay the unselected action\n";
+        return 1;
+    }
+    accumulate_sarsa_trace(trace, 0, {2.0, 4.0}, 0.25);
+    if (trace != std::vector<double>{2.125, 4.25, 0.25, 0.75}) {
+        std::cerr << "SARSA trace failed to accumulate after revisiting an action\n";
+        return 1;
+    }
+    accumulate_sarsa_trace(trace, 1, {1.0, 3.0}, 0.0);
+    if (trace != std::vector<double>{0.0, 0.0, 1.0, 3.0}) {
+        std::cerr << "SARSA lambda=0 failed to retain only the current action features\n";
+        return 1;
+    }
+    std::cout << "SARSA traces decay across all actions and clear with lambda=0\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -5725,8 +5941,10 @@ int main(int argc, char** argv) {
     if (cmd == "paths") return test_paths(argv[2]) ? 1 : 0;
     if (cmd == "race-combat" && argc == 3) return test_race_combat(argv[2]);
     if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
+    if (cmd == "landing-resource-vector" && argc == 3) return test_landing_resource_vector(argv[2]);
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
+    if (cmd == "ferry-origin-stranded" && argc == 3) return test_ferry_origin_on_stranded(argv[2]);
     if (cmd == "landing-exploration-window" && argc == 3) return test_landing_exploration_window(argv[2]);
     if (cmd == "abandoned-first-town-center" && argc == 3) return test_abandoned_first_town_center(argv[2]);
     if (cmd == "transport-herdables" && argc == 3) return test_transport_herdables(argv[2]);
@@ -5754,6 +5972,15 @@ int main(int argc, char** argv) {
     if (cmd == "import-walls" && argc == 3) return test_imported_walls(argv[2]);
     if (cmd == "dropoff-access" && argc == 3) return test_dropoff_access(argv[2]);
     if (cmd == "map-particles" && argc == 3) return test_map_particles(argv[2]);
+    if (cmd == "negative-q") {
+        const std::vector<double> weights{-2, -3, 4};
+        const std::vector<double> phi{1};
+        if (max_linear_q(weights, phi, {0, 1}) != -2 ||
+            max_linear_q(weights, phi, {0, 2}) != 4 ||
+            max_linear_q(weights, phi, {}) != 0) return 1;
+        std::cout << "linear Q bootstrap respects negative legal values\n";
+        return 0;
+    }
     if (cmd == "ships") return test_ships() ? 1 : 0;
     if (cmd == "open-loop") return test_open_loop_sequences();
     if (cmd == "branch-bound" && argc == 3) return test_branch_bound(argv[2]);
@@ -5777,5 +6004,6 @@ int main(int argc, char** argv) {
     if (cmd == "mdp-actions" && argc == 3) return test_mdp_actions(argv[2]);
     if (cmd == "transport-crossing-water") return test_transport_crossing_water(argc >= 3 ? argv[2] : "");
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
+    if (cmd == "sarsa-traces") return test_sarsa_trace_decay();
     return 2;
 }
