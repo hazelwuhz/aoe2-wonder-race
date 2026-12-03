@@ -223,6 +223,7 @@ struct EpResult {
     double map_explored = 0;   // fraction of map tiles explored [0,1]
     int    villager_deaths = 0;
     int    n_buildings = 0;    // player-owned buildings at game end
+    JV telemetry;
     // Villager mode time fractions (summed over all player-1 villagers, then normalized)
     double vtime_gather  = 0;
     double vtime_walk_res = 0;
@@ -464,6 +465,52 @@ static int age_to_int(const std::string& a) {
     return 0;
 }
 
+static JV evaluation_telemetry(const Simulation& sim, double horizon) {
+    const auto& player = sim.players[1];
+    const auto& stats = sim.gathering_stats[1];
+    JV out;
+    out["game_seconds"] = sim.time;
+    out["timeout"] = player.wonder_done_at < 0 && sim.time + 1e-9 >= horizon;
+    static constexpr const char* ages[] = {"feudal_seconds", "castle_seconds", "imperial_seconds"};
+    for (int i = 0; i < 3; ++i) {
+        const double time = player.age_completed_at[i];
+        out[ages[i]] = time >= 0 ? JV(time) : JV(nullptr);
+    }
+    out["villagers_trained"] = stats.villagers_trained;
+    out["water_scout_targets"] = stats.water_scout_targets;
+    out["water_scout_routes"] = stats.water_scout_routes;
+    out["scout_waypoints_checked"] = stats.scout_waypoints_checked;
+    out["scout_waypoints_with_path"] = stats.scout_waypoints_with_path;
+    out["transport_landings"] = stats.transport_landings;
+    out["passengers_unloaded"] = stats.passengers_unloaded;
+    const auto unload_orders = sim.commands.find("transport:unload");
+    out["unload_orders"] = unload_orders == sim.commands.end() ? 0.0 : double(unload_orders->second[0]);
+    out["unload_orders_accepted"] = unload_orders == sim.commands.end() ? 0.0 : double(unload_orders->second[1]);
+
+    const auto count_food = [&out](const std::string& kind, const auto& amounts) {
+        double total = 0;
+        for (const auto& item : amounts) total += item.second;
+        out[kind + "_harvested"] = static_cast<int>(amounts.size());
+        out[kind + "_food_taken"] = total;
+    };
+    count_food("deer", stats.deer_taken);
+    count_food("boar", stats.boar_taken);
+    count_food("sheep", stats.sheep_taken);
+    out["berry_food_taken"] = stats.berry_food_taken;
+    out["farm_food_taken"] = stats.farm_food_taken;
+    out["villager_shore_fish_food_taken"] = stats.villager_shore_fish_food_taken;
+    out["fishing_ship_food_taken"] = stats.fishing_ship_food_taken;
+    static constexpr const char* resources[] = {"food", "wood", "gold", "stone"};
+    for (int i = 0; i < 4; ++i) {
+        const std::string name = resources[i];
+        out[name + "_villager_deposits"] = stats.deposits[i];
+        out[name + "_loaded_return_tiles"] = stats.return_tiles[i];
+        out[name + "_mean_tiles_per_deposit"] = stats.deposits[i] > 0
+            ? JV(stats.delivered_return_tiles[i] / stats.deposits[i]) : JV(nullptr);
+    }
+    return out;
+}
+
 static EpResult extract_result(const MacroEnv& env, double wall) {
     EpResult r;
     const Player& p = env.sim.players[1];
@@ -529,6 +576,7 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
         r.vtime_idle       /= total_vt;
     }
 
+    if (env.sim.measure_gathering) r.telemetry = evaluation_telemetry(env.sim, env.horizon);
     r.wall_s     = wall;
     r.fitness_val = compute_fitness(r);
     return r;
@@ -660,6 +708,7 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
     std::string named = task.map == "gen" ? "" : task.map;
     auto env = std::make_unique<MacroEnv>(task.seed, H, 0.5, false, k_mech, named, 1);
     env->enable_wonder(H);
+    env->sim.measure_gathering = !checkpoint.empty();
 
     std::mt19937_64 rng64(seed);
     std::mt19937    rng(static_cast<uint32_t>(rng64()));
@@ -832,6 +881,8 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
         if (r.age >= 2) n_castle++;
         if (r.age >= 3) n_imperial++;
         JV g;
+        g["telemetry"]       = r.telemetry;
+        g["evaluation_wall_seconds"] = r.wall_s;
         g["map"]             = test[i].map;
         g["seed"]            = test[i].seed;
         g["civ"]             = test[i].civ;
@@ -1392,11 +1443,9 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
     }
 
     PotentialModel pot_model;
-    bool use_potential = (algo == "ac_shaped");
-    if (use_potential && !pot_model.load(potential_path)) {
-        std::cerr << "WARNING: potential file not found at " << potential_path << "\n";
-        use_potential = false;
-    }
+    const bool use_potential = algo == "ac_shaped";
+    if (use_potential && !pot_model.load(potential_path))
+        throw std::runtime_error("Missing or incompatible shaping potential: " + potential_path);
     bool use_gae = (algo == "ac_gae");
 
     int done = 0;
@@ -1656,6 +1705,12 @@ int run_rl_train(int argc, char** argv) {
         return 1;
     }
 
+    if (workers < 1 || episodes < 1 || train_tasks.empty() || test_tasks.empty()
+        || macro_action_names().empty()) {
+        std::cerr << "Invalid benchmark budget, task list, or action schema\n";
+        return 1;
+    }
+    A = static_cast<int>(macro_action_names().size());
     MacroEnv::gen_map_size = 120;  // set once; default_civ() is thread_local so no mutex needed
 
     std::cout << "rl_train algo=" << algo << " episodes=" << episodes
@@ -1695,6 +1750,9 @@ int run_rl_train(int argc, char** argv) {
     }
 
     result["observation_version"] = observation_version;
+    result["A"] = A;
+    result["horizon_game_seconds"] = H;
+    result["reward_mode"] = reward_mode;
     result["feature_names"] = JV::array();
     for (const char* name : feature_names) result["feature_names"].push_back(JV(name));
     result["feature_scales"] = JV::array();

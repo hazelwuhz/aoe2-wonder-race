@@ -84,6 +84,13 @@ public:
         double return_tiles[4] = {};
         double delivered_return_tiles[4] = {};
         int deposits[4] = {};
+        int villagers_trained = 0;
+        int scout_waypoints_checked = 0;
+        int scout_waypoints_with_path = 0;
+        int water_scout_targets = 0;
+        int water_scout_routes = 0;
+        int transport_landings = 0;
+        int passengers_unloaded = 0;
     };
     bool measure_gathering = false;
     GatheringStats gathering_stats[3];
