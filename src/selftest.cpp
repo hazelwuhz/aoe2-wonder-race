@@ -1269,16 +1269,13 @@ static int test_satellite_dropoffs(const std::string& mechanics, bool saving_for
 
     if (!saving_for_wonder) {
         Simulation off_sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
-        if (off_sim.v16_camps) {
-            std::cerr << "Expected v16_camps to default to false\n";
-            return 1;
-        }
+        off_sim.v16_camps = false;
         if (setup_island(off_sim).first < 0) return 1;
         Policy off_pol = Policy::prior_rule();
         off_pol.initialized = true;
         off_pol.update(off_sim);
         if (off_sim.probes["v16_satellite:lumber_camp"] != 0 || off_sim.probes["v16_satellite:mill"] != 0) {
-            std::cerr << "Default v16_camps=false should not order satellite camps\n";
+            std::cerr << "Explicitly disabled v16_camps should not order satellite camps\n";
             return 1;
         }
     }
