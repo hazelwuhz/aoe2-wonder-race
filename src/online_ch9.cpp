@@ -444,12 +444,12 @@ struct CompletionLeaf {
     std::array<double, 15> weights{};
     double intercept = 0;
 };
-CompletionLeaf completion_model;
+CompletionLeaf completion_model, time_model;
 }
 
-void load_completion_leaf(const std::string& path, double expected_deadline) {
+static CompletionLeaf load_leaf(const std::string& path, double expected_deadline, const std::string& type) {
     const Json model = load_json_file(path);
-    if (model["type"].s != "logistic_completion" || model["schema"].s != "snapshot_15_v1" ||
+    if (model["type"].s != type || model["schema"].s != "snapshot_15_v1" ||
         model["deadline"].n != expected_deadline)
         throw std::runtime_error("completion model schema or deadline does not match");
     const std::array<std::string, 15> names = {
@@ -469,7 +469,15 @@ void load_completion_leaf(const std::string& path, double expected_deadline) {
             throw std::runtime_error("invalid completion model feature or coefficient");
         loaded.weights[i] = coeffs[i].n;
     }
-    completion_model = loaded;
+    return loaded;
+}
+
+void load_completion_leaf(const std::string& path, double expected_deadline) {
+    completion_model = load_leaf(path, expected_deadline, "logistic_completion");
+}
+
+void load_time_leaf(const std::string& path, double expected_deadline) {
+    time_model = load_leaf(path, expected_deadline, "linear_completion_time");
 }
 
 std::array<double, 15> completion_leaf_features(const MacroEnv& env) {
@@ -506,6 +514,31 @@ static double completion_leaf_value(const MacroEnv& env) {
     double z = completion_model.intercept;
     for (size_t i = 0; i < f.size(); ++i) z += f[i] * completion_model.weights[i];
     return z >= 0 ? 1.0 / (1.0 + std::exp(-z)) : std::exp(z) / (1.0 + std::exp(z));
+}
+
+
+static double time_leaf_value(const MacroEnv& env) {
+    if (env.sim.players[1].wonder_done_at >= 0) return -env.sim.players[1].wonder_done_at;
+    if (env.done) return -env.horizon;
+    const auto features = completion_leaf_features(env);
+    double prediction = time_model.intercept;
+    for (size_t i = 0; i < features.size(); ++i) prediction += features[i] * time_model.weights[i];
+    return -std::clamp(prediction, env.sim.time, env.horizon);
+}
+
+ActionScore scored_time_rollout(MacroEnv& env, int depth) {
+    ActionScore best;
+    const auto legal = env.legal_indices();
+    if (legal.empty()) { best.action = env.prior_index(); return best; }
+    best.action = legal.front();
+    for (int action : legal) {
+        MacroEnv copy = env;
+        copy.step(action);
+        for (int i = 0; i < depth && !copy.done; ++i) copy.step(copy.prior_index());
+        double value = time_leaf_value(copy);
+        if (value > best.value) { best.action = action; best.value = value; }
+    }
+    return best;
 }
 
 ActionScore scored_completion_rollout(MacroEnv& env, int depth) {

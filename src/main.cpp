@@ -1649,6 +1649,9 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             } else if (algo == "rollout_completion") {
                 prior = env.prior_index();
                 action = scored_completion_rollout(env, 1).action;
+            } else if (algo == "rollout_time") {
+                prior = env.prior_index();
+                action = scored_time_rollout(env, 1).action;
             } else if (algo == "forward_two") {
                 prior = env.prior_index();
                 action = scored_forward_search(env).action;
@@ -1836,7 +1839,7 @@ int main(int argc, char** argv) {
     std::string map_name;
     std::string split = "A", train_spec, test_spec, coords = "all", vector_path, civ = "generic", civs_mode, dataset_path, ac_out_path;
     std::string vectors_path, tasks_spec, ac_ckpt_spec;  // v5: evalvecs and AC checkpoints
-    std::string ac_in_path, leaf_model_path;
+    std::string ac_in_path, leaf_model_path, time_model_path;
     int budget = 48;
     for (int i = 2; i < argc; ++i) {
         std::string a = argv[i];
@@ -1844,7 +1847,8 @@ int main(int argc, char** argv) {
             if (i + 1 >= argc) throw std::runtime_error(name);
             return std::string(argv[++i]);
         };
-        if (a == "--leaf-model") leaf_model_path = need("--leaf-model");
+        if (a == "--time-model") time_model_path = need("--time-model");
+        else if (a == "--leaf-model") leaf_model_path = need("--leaf-model");
         else if (a == "--successor-samples") g_successor_samples = std::stoi(need("--successor-samples"));
         else if (a == "--sample-depth") g_sample_depth = std::stoi(need("--sample-depth"));
         else if (a == "--seed") seed = std::stoi(need("--seed"));
@@ -2295,6 +2299,18 @@ int main(int argc, char** argv) {
                 load_completion_leaf(leaf_model_path, horizon);
             } catch (const std::exception& error) {
                 std::cerr << "Invalid completion model: " << error.what() << '\n';
+                return 1;
+            }
+        }
+        if (std::find(algos.begin(), algos.end(), "rollout_time") != algos.end()) {
+            if (time_model_path.empty()) {
+                std::cerr << "rollout_time requires --time-model\n";
+                return 1;
+            }
+            try {
+                load_time_leaf(time_model_path, horizon);
+            } catch (const std::exception& error) {
+                std::cerr << "Invalid completion time model: " << error.what() << '\n';
                 return 1;
             }
         }

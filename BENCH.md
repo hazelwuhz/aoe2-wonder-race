@@ -207,6 +207,23 @@ snapshot identically, use `python3 analysis/check_leaf_features.py --binary
 /path/to/aoe2sim --task 'arabia#0@7000:aztecs'`. The checker compares all 15
 inputs from one C++ state against its emitted snapshot.
 
+## Conditional completion-time rollout
+
+`analysis/fit_leaf_time.py` fits ridge regression using snapshots from matches
+that finished by the deadline. Its target is absolute Wonder completion time in
+game seconds. It exports the same 15-feature schema as the classifier, training
+and test map names, input hashes, and held-out errors. Match failures and
+unfinished matches do not appear in the regression fit.
+
+Use `macroeval --method rollout_one,rollout_completion,rollout_time
+--leaf-model probability.json --time-model time.json --seconds 7200` to
+compare the three leaf scores on the same actions and checklist continuation.
+The time model's output is clipped between the current game time and deadline.
+A completed terminal state uses the actual finish time, and an unfinished
+terminal state receives the deadline. The model is conditional on finishing
+and does not estimate the probability of completion. This is an explicit
+limitation when comparing it with a completion classifier.
+
 ## Approximate iterated best response
 
 `analysis/iterated_best_response.py` performs Gaussian policy-vector search
