@@ -358,6 +358,16 @@ struct CivInfo {
     int imperial_pop_add = 0;         // population ceiling in Imperial Age
     double tc_wood_mul_castle = 1;    // Town Center wood cost from Castle Age on
     bool nomad_scout = false;         // Huns: the first Town Center on a nomad start spawns a scouting unit
+    // v11 Tier-1 scalar civs (25 Nov 2026). Effects decoded from civilizations.json wiki data.
+    double build_speed_mul = 1;       // Spanish: 1.3 for all buildings except wonder
+    double wonder_build_speed_mul = 1;// Spanish: 1.2 for wonder
+    double on_research_gold = 0;      // Spanish: +20g on each completed research
+    double age_up_cost_mul[4] = {1, 1, 1, 1}; // per age-rank of *current* age when queuing the age-up tech
+                                               // Italians: {0.85,0.85,0.85,1}; Byzantines: {1,1,0.67,1}
+    double age_up_time_mul[4] = {1, 1, 1, 1}; // per age-rank: Malay {0.6,0.6,0.6,1} (40% faster age-ups)
+    double market_fee = -1;           // Saracens: 0.05; -1 = use mechanics value
+    double market_wood_cost = -1;     // Saracens: 75 wood for market; -1 = use mechanics value
+    double tc_work_mul[4] = {1, 1, 1, 1}; // Persians: 1.05/1.10/1.15/1.20 TC production rate per age
 };
 
 // Civ given to every player at Simulation construction. Set once before games start.
@@ -444,6 +454,49 @@ inline const std::unordered_map<std::string, CivInfo>& civ_table() {
         m["khmer"].rate["farm"] = 0.95;
         m["britons"].tc_wood_mul_castle = 0.5;
         m["huns"].nomad_scout = true;
+        // v11: Tier-1 scalar civs. Effects from civilizations.json wiki data.
+        {
+            CivInfo sp;
+            sp.build_speed_mul = 1.3;
+            sp.wonder_build_speed_mul = 1.2;
+            sp.on_research_gold = 20;
+            m["spanish"] = sp;
+        }
+        {
+            CivInfo sa;
+            sa.market_fee = 0.05;
+            sa.market_wood_cost = 75;
+            m["saracens"] = sa;
+        }
+        {
+            CivInfo ma;
+            ma.age_up_time_mul[0] = 0.6;
+            ma.age_up_time_mul[1] = 0.6;
+            ma.age_up_time_mul[2] = 0.6;
+            m["malay"] = ma;
+        }
+        {
+            CivInfo it;
+            it.age_up_cost_mul[0] = 0.85;
+            it.age_up_cost_mul[1] = 0.85;
+            it.age_up_cost_mul[2] = 0.85;
+            m["italians"] = it;
+        }
+        {
+            CivInfo by;
+            by.age_up_cost_mul[2] = 0.67;
+            m["byzantines"] = by;
+        }
+        {
+            CivInfo pe;
+            pe.start_food = 50;
+            pe.start_wood = 50;
+            pe.tc_work_mul[0] = 1.05;
+            pe.tc_work_mul[1] = 1.10;
+            pe.tc_work_mul[2] = 1.15;
+            pe.tc_work_mul[3] = 1.20;
+            m["persians"] = pe;
+        }
         return m;
     }();
     return t;

@@ -5912,6 +5912,115 @@ static int test_ferry_origin_on_stranded(const std::string& mechanics) {
     return 0;
 }
 
+static int test_tier1_civs(const std::string& mechanics) {
+    auto mk = [&](const std::string& civ) {
+        default_civ() = civ;
+        Simulation sim(7000, 0.5, 96, 1, "none", 0, false, false, mechanics);
+        default_civ() = "generic";
+        return sim;
+    };
+    // Persians: +50 food, +50 wood at start
+    {
+        Simulation gen = mk("generic");
+        Simulation per = mk("persians");
+        double diff_food = per.players[1].stock[(int)Resource::Food] - gen.players[1].stock[(int)Resource::Food];
+        double diff_wood = per.players[1].stock[(int)Resource::Wood] - gen.players[1].stock[(int)Resource::Wood];
+        if (std::abs(diff_food - 50) > 0.5 || std::abs(diff_wood - 50) > 0.5) {
+            std::cerr << "Persians start bonus wrong: food+" << diff_food << " wood+" << diff_wood << "\n";
+            return 1;
+        }
+    }
+    // Italians: feudal_age costs 85% of generic
+    {
+        Simulation sim = mk("generic");
+        sim.players[1].civ = "italians";
+        Json base_cost = sim.research_cost("feudal_age", 0);  // player 0 = no civ modifier
+        Json ital_cost = sim.research_cost("feudal_age", 1);
+        double base_food = base_cost["food"].n;
+        double ital_food = ital_cost["food"].n;
+        double expected = std::round(base_food * 0.85);
+        if (std::abs(ital_food - expected) > 0.5) {
+            std::cerr << "Italians age-up cost wrong: " << ital_food << " vs expected " << expected << "\n";
+            return 1;
+        }
+    }
+    // Byzantines: imperial_age costs 67% of generic (from castle age)
+    {
+        Simulation sim = mk("generic");
+        sim.players[1].civ = "byzantines";
+        sim.players[1].age = "castle";
+        Json base_cost = sim.research_cost("imperial_age", 0);
+        Json byz_cost = sim.research_cost("imperial_age", 1);
+        double expected = std::round(base_cost["food"].n * 0.67);
+        if (std::abs(byz_cost["food"].n - expected) > 0.5) {
+            std::cerr << "Byzantines imperial cost wrong: " << byz_cost["food"].n << " vs " << expected << "\n";
+            return 1;
+        }
+    }
+    // Malay: feudal_age research time is 60% of generic
+    {
+        Simulation sim = mk("generic");
+        sim.players[1].civ = "malay";
+        double base_time = sim.mechanics["research"]["feudal_age"]["time"].n;
+        double expected = base_time * 0.6;
+        sim.players[1].stock[(int)Resource::Food] = 999999;
+        sim.players[1].stock[(int)Resource::Wood] = 999999;
+        // Place two completed buildings (barracks + mill) so age_requirements_met passes
+        for (const auto& kv : std::vector<std::pair<std::string, int>>{{"barracks", 3}, {"mill", 2}}) {
+            Building b;
+            b.id = sim.next_entity_id++;
+            b.kind = kv.first;
+            b.position = {30.0 + (b.id % 10) * 5.0, 30.0};
+            b.width = kv.second; b.height = kv.second;
+            b.owner = 1; b.progress = 1.0; b.hp = 1;
+            sim.world.buildings.set(b.id, std::move(b));
+        }
+        sim.world.invalidate();
+        if (!sim.queue_research_impl("feudal_age", 1, 0) || sim.players[1].queue.empty()) {
+            std::cerr << "Malay: queue_research_impl failed\n"; return 1;
+        }
+        double got = sim.players[1].queue[0].remaining;
+        if (std::abs(got - expected) > 0.5) {
+            std::cerr << "Malay feudal time wrong: " << got << " vs " << expected << "\n";
+            return 1;
+        }
+    }
+    // Saracens: market building costs 75 wood
+    {
+        Simulation sim = mk("generic");
+        sim.players[1].civ = "saracens";
+        Json mc = sim.building_cost("market", 1);
+        double wood = mc["wood"].n;
+        if (std::abs(wood - 75) > 0.5) {
+            std::cerr << "Saracens market wood cost wrong: " << wood << "\n";
+            return 1;
+        }
+    }
+    // Spanish: on_research_gold = +20 per research
+    {
+        Simulation sim = mk("spanish");
+        double gold_before = sim.players[1].stock[(int)Resource::Gold];
+        sim.players[1].stock[(int)Resource::Food] = 999999;
+        sim.players[1].stock[(int)Resource::Wood] = 999999;
+        sim.queue_research_impl("loom", 1, 0);
+        // Run steps until loom is done (loom takes ~25s; tick_seconds=0.5 → ≤60 steps)
+        for (int i = 0; i < 120 && sim.players[1].techs.find("loom") == sim.players[1].techs.end(); ++i)
+            sim.step();
+        bool loom_done = sim.players[1].techs.count("loom") > 0;
+        double gold_after = sim.players[1].stock[(int)Resource::Gold];
+        const Json& loom_spec = sim.mechanics["research"]["loom"];
+        double loom_gold_cost = loom_spec["cost"].has("gold") ? loom_spec["cost"]["gold"].n : 0;
+        double expected_gold = gold_before - loom_gold_cost + 20;
+        if (!loom_done || std::abs(gold_after - expected_gold) > 0.5) {
+            std::cerr << "Spanish on_research_gold: loom_done=" << loom_done
+                      << " gold=" << gold_after << " expected=" << expected_gold << "\n";
+            return 1;
+        }
+    }
+    std::cout << "Tier-1 civs: Persians start stock, Italians/Byzantines age cost, Malay time, Saracens market, Spanish research gold\n";
+    return 0;
+}
+
 static int test_sarsa_trace_decay() {
     std::vector<double> trace(4, 0.0);
     accumulate_sarsa_trace(trace, 0, {2.0, 4.0}, 0.25);
@@ -6005,5 +6114,6 @@ int main(int argc, char** argv) {
     if (cmd == "transport-crossing-water") return test_transport_crossing_water(argc >= 3 ? argv[2] : "");
     if (cmd == "mcts-visits") return test_mcts_edge_visits();
     if (cmd == "sarsa-traces") return test_sarsa_trace_decay();
+    if (cmd == "tier1-civs" && argc == 3) return test_tier1_civs(argv[2]);
     return 2;
 }
