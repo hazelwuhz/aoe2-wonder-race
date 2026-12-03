@@ -357,7 +357,8 @@ int aoe_live_copy_frame(void* match, uint8_t* dst, int cap) {
 // ---------------------------------------------------------------------------------------------
 // v6 (16 Nov 2026): the macro-action environment for Python learners (classical RL trials,
 // actor-critic with shaping). One MacroEnv per handle; the same environment macroeval uses
-// (Wonder race, decision every 20 s, 120-tile generator maps). vector: NCOORD numbers or null;
+// (Wonder race, decision every 20 s, 120-tile generator maps). The original ABI reads 119 values.
+// The sized entry point also accepts the current vector.
 // micro_only applies only the micro coordinates (as macroeval --micro does).
 // ---------------------------------------------------------------------------------------------
 namespace {
@@ -367,7 +368,14 @@ const char* k_mech_default = AOE2_REVISED_DIR "/data/mechanics.json";
 extern "C" {
 
 void* aoe_macro_create(int seed, const char* map_key, const char* civ, double horizon, int landing_rule, const double* vector, int micro_only) {
+    return aoe_macro_create_sized(seed, map_key, civ, horizon, landing_rule, vector, vector ? aoe::LEGACY_NCOORD : 0, micro_only);
+}
+
+void* aoe_macro_create_sized(int seed, const char* map_key, const char* civ, double horizon, int landing_rule,
+                             const double* vector, int vector_size, int micro_only) {
     try {
+        if (vector ? (vector_size != aoe::LEGACY_NCOORD && vector_size != aoe::NCOORD) : vector_size != 0)
+            throw std::invalid_argument("invalid policy vector length");
         aoe::MacroEnv::gen_map_size = 120;
         aoe::default_civ() = civ && *civ ? civ : "generic";
         std::string key = map_key ? map_key : "";
@@ -377,12 +385,15 @@ void* aoe_macro_create(int seed, const char* map_key, const char* civ, double ho
         env->interval = 20;
         env->pol.landing_rule = landing_rule;
         if (vector) {
+            double full[aoe::NCOORD];
+            aoe::start_vector(full);
+            std::copy_n(vector, vector_size, full);
             if (micro_only) {
                 aoe::Policy t = env->pol;
-                aoe::apply_search_vector(t, vector);
+                aoe::apply_search_vector(t, full);
                 aoe::copy_micro(env->pol, t);
             } else {
-                aoe::apply_search_vector(env->pol, vector);
+                aoe::apply_search_vector(env->pol, full);
             }
         }
         return env;

@@ -1,6 +1,8 @@
 #include "paths.hpp"
 #include "online_ch9.hpp"
 #include "policy.hpp"
+#include "json.hpp"
+#include <array>
 
 #include <algorithm>
 #include <cmath>
@@ -268,6 +270,48 @@ ActionScore forward_scored(MacroEnv& env) {
 
 int forward_search(MacroEnv& env) { return forward_scored(env).action; }
 
+// Average independently randomized simulator continuations for each legal
+// action. The score is the Chapter 9 heuristic at the search cutoff.
+double sampled_value(MacroEnv& env, int samples, int depth, std::mt19937& rng) {
+    if (depth <= 0 || env.done) return score_state(env);
+    const auto legal = env.legal_indices();
+    if (legal.empty()) return score_state(env);
+    double best = -1e300;
+    for (int action : legal) {
+        double total = 0;
+        for (int i = 0; i < samples; ++i) {
+            MacroEnv copy = env;
+            copy.sim.rng = PyRandom(static_cast<long long>(rng()));
+            copy.sim.ts_rng.seed(rng());
+            copy.step(action);
+            total += sampled_value(copy, samples, depth - 1, rng);
+        }
+        best = std::max(best, total / samples);
+    }
+    return best;
+}
+
+ActionScore sampled_scored(MacroEnv& env, int samples, int depth, unsigned seed) {
+    ActionScore best;
+    const auto legal = env.legal_indices();
+    if (legal.empty()) { best.action = env.prior_index(); return best; }
+    std::mt19937 rng(seed);
+    for (int action : legal) {
+        double total = 0;
+        for (int i = 0; i < samples; ++i) {
+            MacroEnv copy = env;
+            copy.sim.rng = PyRandom(static_cast<long long>(rng()));
+            copy.sim.ts_rng.seed(rng());
+            copy.step(action);
+            total += sampled_value(copy, samples, depth - 1, rng);
+        }
+        double value = total / samples;
+        if (value > best.value) { best.action = action; best.value = value; }
+    }
+    return best;
+}
+
+
 int branch_and_bound(MacroEnv& env) {
     auto legal = env.legal_indices();
     if (legal.empty()) return env.prior_index();
@@ -394,6 +438,91 @@ void print_end(const Simulation& sim) {
 
 }  // namespace
 
+
+namespace {
+struct CompletionLeaf {
+    std::array<double, 15> weights{};
+    double intercept = 0;
+};
+CompletionLeaf completion_model;
+}
+
+void load_completion_leaf(const std::string& path, double expected_deadline) {
+    const Json model = load_json_file(path);
+    if (model["type"].s != "logistic_completion" || model["schema"].s != "snapshot_15_v1" ||
+        model["deadline"].n != expected_deadline)
+        throw std::runtime_error("completion model schema or deadline does not match");
+    const std::array<std::string, 15> names = {
+        "t", "age", "villagers", "log_food_gath", "log_wood_gath", "log_gold_gath",
+        "log_stone_gath", "log_stock_total", "explored", "tc_idle", "walked_per_vill",
+        "idle_per_vill", "n_techs", "n_farms", "n_tcs"
+    };
+    const Json& features = model["feature_names"];
+    const Json& coeffs = model["coefficients"];
+    if (features.a.size() != names.size() || coeffs.a.size() != names.size() ||
+        model["intercept"].type != Json::Num || !std::isfinite(model["intercept"].n))
+        throw std::runtime_error("invalid completion model dimensions");
+    CompletionLeaf loaded;
+    loaded.intercept = model["intercept"].n;
+    for (size_t i = 0; i < names.size(); ++i) {
+        if (features[i].s != names[i] || coeffs[i].type != Json::Num || !std::isfinite(coeffs[i].n))
+            throw std::runtime_error("invalid completion model feature or coefficient");
+        loaded.weights[i] = coeffs[i].n;
+    }
+    completion_model = loaded;
+}
+
+std::array<double, 15> completion_leaf_features(const MacroEnv& env) {
+    const Simulation& s = env.sim;
+    const Player& p = s.players[1];
+    int villagers = 0, farms = 0, town_centers = 0;
+    double walked = 0, idle = 0;
+    for (int id : s.villagers.order) {
+        const Villager* v = s.villagers.get(id);
+        if (v && v->owner == 1) { ++villagers; walked += v->walked; idle += v->idle_seconds; }
+    }
+    for (int id : s.world.buildings.order) {
+        const Building* b = s.world.buildings.get(id);
+        if (!b || b->owner != 1 || !b->complete()) continue;
+        farms += b->kind == "farm";
+        town_centers += b->kind == "town_center";
+    }
+    int age = p.age == "dark" ? 0 : p.age == "feudal" ? 1 : p.age == "castle" ? 2 : 3;
+    return {
+        s.time, static_cast<double>(age), static_cast<double>(villagers),
+        std::log1p(std::max(0.0, p.gathered[0])), std::log1p(std::max(0.0, p.gathered[1])),
+        std::log1p(std::max(0.0, p.gathered[2])), std::log1p(std::max(0.0, p.gathered[3])),
+        std::log1p(std::max(0.0, p.stock[0] + p.stock[1] + p.stock[2] + p.stock[3])),
+        p.fog.explored_fraction(), p.tc_idle_seconds, villagers ? walked / villagers : 0.0,
+        villagers ? idle / villagers : 0.0, static_cast<double>(p.techs.size()),
+        static_cast<double>(farms), static_cast<double>(town_centers)
+    };
+}
+
+static double completion_leaf_value(const MacroEnv& env) {
+    if (env.sim.players[1].wonder_done_at >= 0) return 1.0;
+    if (env.done) return 0.0;
+    const auto f = completion_leaf_features(env);
+    double z = completion_model.intercept;
+    for (size_t i = 0; i < f.size(); ++i) z += f[i] * completion_model.weights[i];
+    return z >= 0 ? 1.0 / (1.0 + std::exp(-z)) : std::exp(z) / (1.0 + std::exp(z));
+}
+
+ActionScore scored_completion_rollout(MacroEnv& env, int depth) {
+    ActionScore best;
+    const auto legal = env.legal_indices();
+    if (legal.empty()) { best.action = env.prior_index(); return best; }
+    best.action = legal.front();
+    for (int action : legal) {
+        MacroEnv copy = env;
+        copy.step(action);
+        for (int i = 0; i < depth && !copy.done; ++i) copy.step(copy.prior_index());
+        double value = completion_leaf_value(copy);
+        if (value > best.value) { best.action = action; best.value = value; }
+    }
+    return best;
+}
+
 double macro_score_state(const MacroEnv& env) { return score_state(env); }
 
 double macro_score_ceiling(const MacroEnv& env) { return score_ceiling(env); }
@@ -403,6 +532,10 @@ int plan_online_action(const std::string& method, MacroEnv& env) { return choose
 ActionScore scored_rollout_lookahead(MacroEnv& env, int depth) { return rollout_scored(env, depth); }
 
 ActionScore scored_forward_search(MacroEnv& env) { return forward_scored(env); }
+ActionScore scored_sampled_successors(MacroEnv& env, int samples, int depth, unsigned seed) {
+    if (samples < 1 || depth < 1) throw std::invalid_argument("samples and depth must be positive");
+    return sampled_scored(env, samples, depth, seed);
+}
 
 void run_online_method(const std::string& method, int seed, double seconds, double tick, bool legacy,
                        const std::string& map, int n_players) {
