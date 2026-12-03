@@ -357,6 +357,17 @@ The output counts simulated updates and stored state-action pairs. The model
 is reset for each invocation. This is a tabular last-observation model, so its
 ability to represent stochastic or partially observed transitions is limited.
 
+`aoe2sim rl_train --algo dyna_q --tasks TASKS --test-key test --episodes N`
+retains the Q table and transition model across training matches, then evaluates
+the frozen table on the test tasks. `--planning-steps` sets the number of
+model updates per observed transition (zero is the no-planning control), and
+`--planning-seed` sets the sampling seed. `--gamma`, `--lr`, and `--eps` set
+the discount, learning rate, and training exploration rate. The JSON includes
+these settings, model size, update counts, and the frozen Q table. Parallel
+workers in a training batch use the same Q table at the start of that batch;
+updates occur after the batch finishes. Only the v1 observation schema is
+supported by its 672-state aggregation.
+
 The multi-match `rl_train` runner stops with a nonzero exit if any worker
 throws, reports the phase and task, and does not write a new result file for
 the interrupted run. All workers in the batch are joined first, and no partial

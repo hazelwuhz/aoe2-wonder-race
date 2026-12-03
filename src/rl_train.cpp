@@ -1135,6 +1135,101 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
     return out;
 }
 
+
+// Dyna-Q using the most recently observed successor for each discrete state-action pair.
+static JV run_dyna_q(const std::vector<Task>& train, const std::vector<Task>& test,
+                     int episodes, int workers, double learning_rate, double epsilon,
+                     double gamma, int planning_steps, int planning_seed, const std::string& reward_mode) {
+    struct Transition {
+        int next = 0;
+        std::vector<int> legal;
+        double reward = 0;
+        bool terminal = false, observed = false;
+    };
+    std::vector<double> q(S * A, 0.0);
+    std::vector<Transition> model(S * A);
+    std::vector<int> keys;
+    std::mt19937 rng(static_cast<unsigned>(planning_seed));
+    const double alpha = learning_rate > 0 ? learning_rate : 0.2;
+    int done = 0, planning_updates = 0;
+    JV curve = JV::array();
+    auto start = std::chrono::steady_clock::now();
+    auto update = [&](int key, const Transition& transition) {
+        double next = 0;
+        bool found = false;
+        if (!transition.terminal) {
+            for (int action : transition.legal) {
+                double value = q[transition.next * A + action];
+                if (!found || value > next) { next = value; found = true; }
+            }
+        }
+        const double target = transition.reward + gamma * next;
+        q[key] += alpha * (target - q[key]);
+    };
+    while (done < episodes) {
+        int batch = std::min(workers, episodes - done);
+        Params behavior;
+        behavior.Q = q;
+        auto rounds = run_round(train, done, batch, PolicyType::QTab, behavior,
+                                epsilon, true, reward_mode, 7);
+        double mean_return = 0, mean_fitness = 0;
+        for (const auto& match : rounds) {
+            mean_fitness += match.res.fitness_val;
+            for (size_t t = 0; t < match.traj.size(); ++t) {
+                const auto& step = match.traj[t];
+                const int state = agg_state(step.phi);
+                const int key = state * A + step.action;
+                const bool terminal = t + 1 == match.traj.size();
+                Transition transition;
+                transition.reward = step.reward;
+                transition.terminal = terminal;
+                transition.observed = true;
+                if (!terminal) {
+                    transition.next = agg_state(match.traj[t + 1].phi);
+                    transition.legal = match.traj[t + 1].legal;
+                }
+                if (!model[key].observed) keys.push_back(key);
+                model[key] = transition;
+                update(key, transition);
+                for (int i = 0; i < planning_steps; ++i) {
+                    std::uniform_int_distribution<size_t> sample(0, keys.size() - 1);
+                    const int simulated = keys[sample(rng)];
+                    update(simulated, model[simulated]);
+                    ++planning_updates;
+                }
+                mean_return += step.reward;
+            }
+        }
+        done += batch;
+        JV point;
+        point["episodes"] = done;
+        point["mean_return"] = mean_return / batch;
+        point["mean_fitness"] = mean_fitness / batch;
+        point["model_pairs"] = static_cast<int>(keys.size());
+        point["planning_updates"] = planning_updates;
+        curve.push_back(point);
+    }
+    const double train_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    Params frozen;
+    frozen.Q = q;
+    JV evaluation = evaluate(test, PolicyType::QTab, frozen, workers,
+                             "dyna_q@" + std::to_string(done), done);
+    evaluation["episodes"] = done;
+    evaluation["train_wall_s"] = train_wall;
+    JV evals = JV::array();
+    evals.push_back(evaluation);
+    JV result;
+    result["algo"] = "dyna_q";
+    result["episodes"] = done;
+    result["wall_s"] = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    result["train_curve"] = curve;
+    result["evals"] = evals;
+    result["planning_steps"] = planning_steps;
+    result["planning_seed"] = planning_seed;
+    result["gamma"] = gamma;
+    return result;
+}
+
 // --------------------------------------------------------------------- linear Q-family
 static JV run_lin(const std::string& algo, const std::vector<Task>& train,
                   const std::vector<Task>& test, int episodes, int workers,
@@ -1748,6 +1843,7 @@ int run_rl_train(int argc, char** argv) {
     std::string potential   = AOE2_REVISED_DIR "/../aoe2_cpp/results_v6/potential_coef.json";
     int    episodes  = 128;
     int    workers   = 8;
+    int planning_steps = 5, planning_seed = 7100;
     int replay_seed = 7100, replay_capacity = 512, replay_warmup = 32, replay_updates = 4;
     double lr        = -1;
     double eps       = 0.1;
@@ -1770,6 +1866,8 @@ int run_rl_train(int argc, char** argv) {
         else if (a == "--potential")     potential   = next();
         else if (a == "--episodes")      episodes    = std::stoi(next());
         else if (a == "--workers")       workers     = std::stoi(next());
+        else if (a == "--planning-steps") planning_steps = std::stoi(next());
+        else if (a == "--planning-seed") planning_seed = std::stoi(next());
         else if (a == "--replay-seed") replay_seed = std::stoi(next());
         else if (a == "--replay-capacity") replay_capacity = std::stoi(next());
         else if (a == "--replay-warmup") replay_warmup = std::stoi(next());
@@ -1789,9 +1887,11 @@ int run_rl_train(int argc, char** argv) {
 
     if (algo.empty()) {
         std::cerr << "usage: aoe2sim rl_train --algo ALGO [options]\n"
-                  << "  ALGO: prior|random_legal|q_tab|sarsa_lin|q_lin|mc_lin|prioritized_replay_lin|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet|reinforce|behavioral_cloning|dagger\n"
+                  << "  ALGO: prior|random_legal|q_tab|dyna_q|sarsa_lin|q_lin|mc_lin|prioritized_replay_lin|fqi_trees|lspi|ac|ac_gae|ac_shaped|ac_dirichlet|reinforce|behavioral_cloning|dagger\n"
                   << "  --episodes N    (default 128)\n"
                   << "  --workers N     (default 8)\n"
+                  << "  --planning-steps N  Dyna-Q model updates per transition (default 5)\n"
+                  << "  --planning-seed N   Dyna-Q model sampling seed (default 7100)\n"
                   << "  --replay-seed N --replay-capacity N --replay-warmup N --replay-updates N\n"
                   << "  --priority-alpha X --importance-beta X   prioritized replay settings\n"
                   << "  --reward-mode   cpp|fitness|combined (default combined)\n"
@@ -1852,7 +1952,16 @@ int run_rl_train(int argc, char** argv) {
     static const std::set<std::string> lin_algos = {"sarsa_lin", "q_lin", "mc_lin"};
     static const std::set<std::string> ac_algos  = {"ac", "ac_gae", "ac_shaped", "ac_dirichlet", "reinforce"};
 
-    if (algo == "prioritized_replay_lin") {
+    if (algo == "dyna_q") {
+        if (episodes < 1 || workers < 1 || train_tasks.empty() || test_tasks.empty() || observations != "v1" ||
+            !std::isfinite(lr) || !std::isfinite(eps) || eps < 0 || eps > 1 ||
+            !std::isfinite(gae_gamma) || gae_gamma < 0 || gae_gamma > 1 || planning_steps < 0) {
+            std::cerr << "Invalid Dyna-Q settings\n";
+            return 1;
+        }
+        result = run_dyna_q(train_tasks, test_tasks, episodes, workers, lr, eps, gae_gamma,
+                            planning_steps, planning_seed, reward_mode);
+    } else if (algo == "prioritized_replay_lin") {
         if (episodes < 1 || workers < 1 || train_tasks.empty() || test_tasks.empty() ||
             !std::isfinite(lr) || !std::isfinite(eps) || eps < 0 || eps > 1 ||
             !std::isfinite(gae_gamma) || gae_gamma < 0 || gae_gamma > 1 ||
@@ -1900,7 +2009,7 @@ int run_rl_train(int argc, char** argv) {
     result["feature_scales"] = JV::array();
     for (double scale : feature_scales) result["feature_scales"].push_back(JV(scale));
     result["worker_semantics"] = "owned villagers in WalkResource, Gather, or Return mode targeting the resource kind, or holding resume_resource_id of that kind; active_fishing_ships counts living owned fishing_ship units in fish mode";
-    if (algo == "q_tab") result["agg_state_version"] = "v1_672";
+    if (algo == "q_tab" || algo == "dyna_q") result["agg_state_version"] = "v1_672";
     if (ac_algos.count(algo) && algo != "reinforce") result["critic_version"] = observation_version;
     JV behavior;
     behavior["algo"] = algo;
@@ -1911,7 +2020,7 @@ int run_rl_train(int argc, char** argv) {
     behavior["eval_epsilon"] = 0.0;
     behavior["eval_temperature"] = 0.0;
     behavior["eval_greedy"] = (algo != "random_legal" && algo != "random");
-    behavior["lr"] = lr > 0 ? lr : (algo == "q_tab" ? 0.2 : ((lin_algos.count(algo) || algo == "prioritized_replay_lin") ? 0.02 : ((algo == "behavioral_cloning" || algo == "dagger" || ac_algos.count(algo)) ? 0.03 : 0.0)));
+    behavior["lr"] = lr > 0 ? lr : ((algo == "q_tab" || algo == "dyna_q") ? 0.2 : ((lin_algos.count(algo) || algo == "prioritized_replay_lin") ? 0.02 : ((algo == "behavioral_cloning" || algo == "dagger" || ac_algos.count(algo)) ? 0.03 : 0.0)));
     behavior["gamma"] = algo == "sarsa_lin" ? sarsa_gamma : gae_gamma;
     behavior["gae_lambda"] = gae_lam;
     if (algo == "sarsa_lin") {
