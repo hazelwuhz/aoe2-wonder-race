@@ -2118,13 +2118,13 @@ struct DuelAgent {
                 std::string k = ck->str("kind", "prior_checklist");
                 obs_ver = ck->str("observation_version", doc.str("observation_version", "v1"));
                 rl_params.greedy = true;
-                if (k == "q_table") {
+                if (k == "q_table" || k == "q_tab") {
                     rl_kind = rl::PolicyType::QTab;
                     if (const Json* q = ck->find("Q")) {
                         rl_params.Q.reserve(q->a.size());
                         for (const auto& v : q->a) rl_params.Q.push_back(v.n);
                     }
-                } else if (k == "linear_q") {
+                } else if (k == "linear_q" || k == "q_lin") {
                     rl_kind = rl::PolicyType::QLin;
                     if (const Json* w = ck->find("W")) {
                         rl_params.W.reserve(w->a.size());
