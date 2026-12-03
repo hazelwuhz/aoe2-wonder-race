@@ -1,0 +1,14 @@
+method full_return
+age imperial
+villagers 70
+population 75
+pop_cap 75
+wonder_done 3517.5
+town_center 1
+wonder_buildings 1
+update full_return
+grad_norm 3.91466
+step_norm 3.91466
+update_note likelihood-ratio ascent step_size 1
+steps 118
+wall_s 92.608

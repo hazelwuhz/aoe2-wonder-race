@@ -1,0 +1,11 @@
+method bayesian_mdp
+age dark
+villagers 10
+population 11
+pop_cap 5
+town_center 1
+wonder_done none
+steps 120
+states 12
+update bayesian_mdp
+wall_s 330.589

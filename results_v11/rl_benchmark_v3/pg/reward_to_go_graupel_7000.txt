@@ -1,0 +1,14 @@
+method reward_to_go
+age dark
+villagers 32
+population 33
+pop_cap 35
+wonder_done none
+town_center 1
+wonder_buildings 0
+update reward_to_go
+grad_norm 0.400288
+step_norm 0.400288
+update_note likelihood-ratio ascent step_size 1
+steps 120
+wall_s 22.7954

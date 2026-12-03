@@ -1,0 +1,11 @@
+method prioritized_sweeping
+age feudal
+villagers 52
+population 53
+pop_cap 55
+town_center 1
+wonder_done none
+steps 120
+states 29
+update prioritized_sweeping
+wall_s 26.1533

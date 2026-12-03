@@ -20,6 +20,18 @@ inline double score_resource_cost(const Json* record) {
     return cost ? cost->num("food") + cost->num("wood") + cost->num("gold") + cost->num("stone") : 0;
 }
 
+// Editor imports name fortified walls and gates even though mechanics.json only lists the
+// base wall. Those pieces share the base wall's cost, HP, LOS, and population.
+inline const Json& building_mechanics(const Json& mechanics, const std::string& kind) {
+    const Json& buildings = mechanics["buildings"];
+    if (const Json* found = buildings.find(kind)) return *found;
+    const char* alias = nullptr;
+    if (kind == "fortified_wall" || kind == "stone_gate") alias = "stone_wall";
+    else if (kind == "fortified_palisade_wall" || kind == "palisade_gate") alias = "palisade_wall";
+    if (alias) return buildings[alias];
+    return buildings[kind];
+}
+
 std::vector<Point> building_tiles(const Building& b);
 std::vector<Point> adjacent_tiles(const std::vector<Point>& pts);
 
@@ -82,6 +94,18 @@ public:
     };
     bool measure_gathering = false;
     GatheringStats gathering_stats[3];
+    struct LandingTrace {
+        double time;
+        int ship, passenger, player;
+        const char* kind;
+        Point from, to;
+        double first_deposit = -1;
+    };
+    bool trace_landings = false;
+    std::unordered_map<int, Point> boarding_origins;
+    std::vector<LandingTrace> landing_trace;
+    std::unordered_map<int, size_t> pending_landing_deposits;
+    double first_wood_delivery[3] = {-1, -1, -1};
 
     int seed = 0;
     double tick_seconds = 0.5;
@@ -226,11 +250,14 @@ public:
     // tiles, garrisons and leaves on that side. Found on Shipwreck: the first Town Center cut a 2-tile strip of shore off
     // the island with 3 of the 7 villagers on it, idle until the Feudal Age.
     bool v16_unstick = true;
-    // v16 camps (17 Nov 2026, AOE_V16_CAMPS=1, OFF by default; S5 satellite camps): when 2+ villagers stand in a walkable
+    // v16 camps (17 Nov 2026, AOE_V16_CAMPS=1; S5 satellite camps): when 2+ villagers stand in a walkable
     // region with a known resource that has no local drop-off, one of them builds one by that resource.
     // Prioritize stone and gold needed for the Wonder in Castle and Imperial, then wood, other minerals, or food.
     // Found on Shipwreck: ferried villagers idle on a 5,142-tile island ("no drop-off path", 16,048 refused orders a game).
-    bool v16_camps = false;
+    // Issue #110 Defect 3: ON by default so ferried villagers on the mainland can establish drop-offs.
+    // The original "no gain" benchmark result predates the ferry fix (Defects 1 & 2); on standard land starts
+    // the feature still rarely triggers (all resources already have a local drop-off), so it cannot regress.
+    bool v16_camps = true;
     // v16 stay (18 Nov 2026, AOE_V16_STAY; ON by default from build_v16b, adopted after its A/B: never a Wonder lost, +1/+2 on the
     // benchmark, +2/+3 on test for the best v15 vectors): see island_should_sail in policy.cpp.
     bool v16_stay = true;
@@ -286,8 +313,14 @@ public:
     bool can_afford(const Json& cost, int player) const;
     bool queue_villager(int player);
     bool queue_villager_impl(int player);
+    bool queue_villager_at(int player, int building_id);
+    bool queue_villager_at_impl(int player, int building_id);
     bool queue_research(const std::string& name, int player);
-    bool queue_research_impl(const std::string& name, int player);
+    bool queue_research_at(const std::string& name, int player, int building_id);
+    bool queue_research_impl(const std::string& name, int player, int building_id = 0);
+    // Completed owned Town Centers, and how many of those have production or research in their own queue.
+    int completed_town_centers(int player) const;
+    int busy_town_centers(int player) const;
     bool queue_monk(int player);
     bool queue_monk_impl(int player);
     bool queue_feudal_age(int player) { return queue_research("feudal_age", player); }
@@ -317,10 +350,13 @@ public:
     int transport_capacity() const;
     bool embark(int ship_id, int villager_id);
     bool embark_unit(int ship_id, int unit_id);
+    bool embark_sheep(int ship_id, int sheep_id);
     bool approach_transport(int ship_id, int villager_id);
     bool approach_transport_impl(int ship_id, int villager_id);
     bool approach_transport_unit(int ship_id, int unit_id);
     bool approach_transport_unit_impl(int ship_id, int unit_id);
+    bool approach_transport_sheep(int ship_id, int sheep_id);
+    bool approach_transport_sheep_impl(int ship_id, int sheep_id);
     bool order_unload(int ship_id);
     bool order_unload_impl(int ship_id);
     // v5: sail to a chosen sailable tile next to land and unload there (the policy picks it).
@@ -398,6 +434,9 @@ private:
     void kill_animal(ResourceNode& node, int killer);
     void hit_animal(ResourceNode& node, double base, int attacker_id, bool has_pos, Point attacker_pos);
     void advance_queue(int pid, double dt);
+    void advance_owned_town_queue(int pid, int building_id, std::vector<ProdItem>& q, double dt);
+    void adopt_primary_town(int owner, int building_id);
+    bool enqueue_villager(int player, int building_id);
     void advance_dock_queue(int pid, double dt);
     void ship_toward(Unit& unit, Point goal, double speed, double dt);
     void advance_ship(Unit& unit, double dt);
@@ -408,7 +447,7 @@ private:
     Building* closest_market(int owner, Point point);
     bool cart_arrived(const Unit& unit, Point goal) const;
     void follow_trade_path(Unit& unit, Point goal, double speed, double dt);
-    void finish_research(const std::string& name, int pid);
+    void finish_research(const std::string& name, int pid, int building_id = -1);
     void advance_animals(double dt);
     void boar_ai(ResourceNode& node, double dt);
     void boar_deaggro(ResourceNode& node);
@@ -441,7 +480,8 @@ private:
     std::vector<std::tuple<double, double, double>> los_sources(int pid) const;
     double hunt_range() const;
     bool footprint_blocked_by_enemy(Point origin, int w, int h, int owner) const;
-    std::vector<Point> free_tiles_near_tc(int pid) ;
+    std::vector<Point> free_tiles_near(const Building& building);
+    std::vector<Point> free_tiles_near_tc(int pid);
 };
 
 }  // namespace aoe

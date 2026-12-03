@@ -1,0 +1,11 @@
+method rmax
+age feudal
+villagers 64
+population 65
+pop_cap 65
+town_center 1
+wonder_done none
+steps 120
+states 32
+update rmax
+wall_s 10.1782

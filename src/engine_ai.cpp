@@ -17,7 +17,7 @@ Resource kind_resource(const std::string& k) {
     return Resource::Food;
 }
 bool drops(const Json& mech, const std::string& bkind, const std::string& nkind) {
-    for (auto& x : mech["buildings"][bkind]["dropoff"].a)
+    for (auto& x : building_mechanics(mech, bkind)["dropoff"].a)
         if (x.s == nkind) return true;
     return false;
 }
@@ -103,6 +103,11 @@ void Simulation::gather(Villager& villager, double dt) {
         return;
     }
     if (node->alive) {
+        if (node->kind == "sheep" && node->mode == "aboard") {
+            villager.mode = VMode::Idle;
+            villager.target_id = -1;
+            return;
+        }
         if (node->kind == "sheep" && node->owner != 0 && node->owner != villager.owner) {
             villager.mode = VMode::Idle;
             villager.target_id = -1;
@@ -264,6 +269,15 @@ void Simulation::send_to_dropoff(Villager& villager, const std::string& node_kin
 void Simulation::deposit(Villager& villager) {
     if (villager.has_carried) {
         double amount = villager.carried_amount;
+        if (trace_landings && amount > 0) {
+            if (villager.carried_kind == Resource::Wood && first_wood_delivery[villager.owner] < 0)
+                first_wood_delivery[villager.owner] = time;
+            const auto landing = pending_landing_deposits.find(villager.id);
+            if (landing != pending_landing_deposits.end()) {
+                landing_trace[landing->second].first_deposit = time;
+                pending_landing_deposits.erase(landing);
+            }
+        }
         if (measure_gathering && amount > 0) {
             auto& stats = gathering_stats[villager.owner];
             const int resource = static_cast<int>(villager.carried_kind);
@@ -309,7 +323,7 @@ void Simulation::scout_ai(Unit& unit, double dt) {
             return;
         }
         if (embark_unit(ship->id, unit.id)) return;
-        bool full = static_cast<int>(ship->passengers.size()) >= transport_capacity();
+        bool full = ship->passenger_count() >= transport_capacity();
         if (v11_ship && (ship->mode == "sail_unload" || full)) {
             // v11: the ship left or filled up; stop waiting. A scout stuck in "boarding" made the policy
             // wait forever, so 20 villagers sat aboard an idle ship on Migration from 1,750 s on.
@@ -468,7 +482,8 @@ void Simulation::advance_tc_arrows(double dt) {
             ResourceNode* node = world.resources.get(nid);
             if (!node || !node->alive) continue;
             bool hostile = (node->kind == "boar" && node->mode == "chase") ||
-                           (node->kind == "sheep" && node->owner != 0 && node->owner != building->owner);
+                           (node->kind == "sheep" && node->owner != 0 && node->owner != building->owner &&
+                            node->mode != "aboard");
             if (!hostile || race_protects_target(building->owner, nid)) continue;
             double d = dist(node->position, center);
             if (d <= reach && d < best_d) {
@@ -608,7 +623,7 @@ void Simulation::clear_footprint(Building& building) {
     }
     for (int id : world.resources.order) {
         ResourceNode* n = world.resources.get(id);
-        if (n && n->alive && on_tiles(n->position)) movers.push_back({2, id});
+        if (n && n->alive && n->mode != "aboard" && on_tiles(n->position)) movers.push_back({2, id});
     }
     for (auto m : movers) {
         Point pos = m.kind == 0 ? villagers.get(m.id)->position
@@ -642,13 +657,13 @@ void Simulation::advance_construction(double dt) {
         }
         if (active.empty()) continue;
         if (building->progress <= 0) clear_footprint(*building);
-        double build_time = mechanics["buildings"][building->kind]["build_time"].n;
+        double build_time = building_mechanics(mechanics, building->kind)["build_time"].n;
         double n_build = static_cast<double>(active.size());
         if (v17_walk) n_build = std::min(n_build, static_cast<double>(build_spots(*building)));  // v17: one ring of builders
         double work_rate = (n_build + 2) / (3 * build_time);
         building->progress = std::min(1.0, building->progress + work_rate * dt);
         if (!building->complete()) continue;
-        building->hp = mechanics["buildings"][building->kind]["hp"].n;
+        building->hp = building_mechanics(mechanics, building->kind)["hp"].n;
         for (Villager* v : active) {
             v->mode = VMode::Idle;
             v->target_id = -1;
@@ -731,7 +746,7 @@ std::vector<std::tuple<double, double, double>> Simulation::los_sources(int pid)
         const Building* b = world.buildings.get(id);
         if (b && b->owner == pid && b->complete()) {
             Point c = b->center();
-            double los = mechanics["buildings"][b->kind]["los"].n;
+            double los = building_mechanics(mechanics, b->kind)["los"].n;
             if (b->kind == "town_center") los += civ_info(pid).tc_los_add;  // v10 Chinese +7
             src.emplace_back(c.x, c.y, los);
         }
@@ -739,7 +754,8 @@ std::vector<std::tuple<double, double, double>> Simulation::los_sources(int pid)
     double slos = mechanics["resources"]["sheep"]["los_owned"].n;
     for (int id : world.resources.order) {
         const ResourceNode* n = world.resources.get(id);
-        if (n && n->kind == "sheep" && n->alive && n->owner == pid) src.emplace_back(n->position.x, n->position.y, slos);
+        if (n && n->kind == "sheep" && n->alive && n->owner == pid && n->mode != "aboard")
+            src.emplace_back(n->position.x, n->position.y, slos);
     }
     return src;
 }

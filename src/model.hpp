@@ -103,6 +103,8 @@ struct Building {
     ISet builders;
     int owner = 1;
     double hp = 0;
+    // Closed walls and gates block walking. An open gate stays on the map and does not.
+    bool blocks_movement = true;
     ISet garrison;
     std::unordered_map<std::string, double> cost_paid;
     double arrow_cd = 0;
@@ -173,6 +175,11 @@ struct Unit {
     double last_hit_time = -1e9;
     int last_attacker = -1;
     std::vector<int> passengers;
+    std::vector<int> sheep_passengers;
+    int passenger_count() const {
+        return static_cast<int>(passengers.size() + sheep_passengers.size());
+    }
+    bool has_passengers() const { return !passengers.empty() || !sheep_passengers.empty(); }
     int home_id = -1;
     double carried_amount = 0;
     Point sail_to;
@@ -269,6 +276,9 @@ struct WorldMap {
     std::vector<int> region;
     bool region_valid = false;
     void recompute_regions();
+    // Four-connected non-water terrain, ignoring resources and buildings.
+    std::vector<int> terrain_land_components() const;
+    std::vector<uint8_t> transport_crossing_water(Point start);
     Point start1, start2;
     bool has_start2 = false;
 
@@ -294,7 +304,9 @@ struct Player {
     double gathered[4] = {0, 0, 0, 0};
     std::string age = "dark";
     std::unordered_set<std::string> techs;
+    // `queue` is the primary Town Center (tc_id). Every other Town Center keeps its own queue.
     std::vector<ProdItem> queue, side_queue, dock_queue;
+    std::unordered_map<int, std::vector<ProdItem>> town_queues;
     int tc_id = 0;
     FogMap fog;
     OMap<KnownNode> known;

@@ -1,0 +1,12 @@
+method gradient_q
+age dark
+villagers 10
+population 11
+pop_cap 5
+town_center 1
+wonder_done none
+steps 120
+states 12
+update gradient_q
+grad_norm 2.96703
+wall_s 330.357

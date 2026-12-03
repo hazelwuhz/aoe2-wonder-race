@@ -1,0 +1,11 @@
+method reward_shaping
+age feudal
+villagers 70
+population 73
+pop_cap 75
+town_center 1
+wonder_done none
+steps 120
+states 32
+update reward_shaping
+wall_s 32.7796

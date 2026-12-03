@@ -1,0 +1,11 @@
+method ml_randomized
+age imperial
+villagers 70
+population 72
+pop_cap 75
+town_center 1
+wonder_done 3528
+steps 118
+states 70
+update ml_randomized
+wall_s 129.242
