@@ -1,0 +1,4009 @@
+{
+  "rounds": [
+    {
+      "round": 1,
+      "n_in": 32,
+      "n_out": 16,
+      "train_tasks": [
+        [
+          "golden_pit#0",
+          0,
+          "mongols"
+        ],
+        [
+          "arena#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "fortified_clearing#0",
+          0,
+          "huns"
+        ],
+        [
+          "amazon_tunnel#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "archipelago#0",
+          0,
+          "britons"
+        ],
+        [
+          "sacred_springs#0",
+          0,
+          "huns"
+        ],
+        [
+          "mangrove_jungle#0",
+          0,
+          "britons"
+        ],
+        [
+          "canals#0",
+          0,
+          "huns"
+        ],
+        [
+          "enclosed#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "bog_islands#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "stonefront#0",
+          0,
+          "huns"
+        ],
+        [
+          "metropolis#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "pilgrims#0",
+          0,
+          "mongols"
+        ],
+        [
+          "hollow_woodlands#0",
+          0,
+          "franks"
+        ],
+        [
+          "mountain_dunes#0",
+          0,
+          "franks"
+        ],
+        [
+          "nile_delta#0",
+          0,
+          "franks"
+        ]
+      ],
+      "eval_tasks": [
+        [
+          "shoals#0",
+          0,
+          "generic"
+        ],
+        [
+          "fortress#0",
+          0,
+          "huns"
+        ],
+        [
+          "coastal#0",
+          0,
+          "huns"
+        ],
+        [
+          "ravines#0",
+          0,
+          "khmer"
+        ],
+        [
+          "capricious#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "haboob#0",
+          0,
+          "britons"
+        ],
+        [
+          "graupel#0",
+          0,
+          "franks"
+        ],
+        [
+          "highland#0",
+          0,
+          "khmer"
+        ]
+      ],
+      "ranking": [
+        {
+          "algo": "plan_acmcts",
+          "w_1h_rate": 0.75,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 2991.5,
+          "wonder_mean_s": 3403.1,
+          "cpu_s": 9591.7,
+          "trials": 1
+        },
+        {
+          "algo": "rl_q_tab",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3254.0,
+          "wonder_mean_s": 3934.2,
+          "cpu_s": 2655.9,
+          "trials": 3
+        },
+        {
+          "algo": "rl_per_q",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3537.5,
+          "wonder_mean_s": 3907.8,
+          "cpu_s": 2526.8,
+          "trials": 2
+        },
+        {
+          "algo": "rl_reinforce",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3768.2,
+          "wonder_mean_s": 3905.6,
+          "cpu_s": 3893.4,
+          "trials": 2
+        },
+        {
+          "algo": "rl_fqi_trees",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3782.8,
+          "wonder_mean_s": 3959.3,
+          "cpu_s": 3458.0,
+          "trials": 2
+        },
+        {
+          "algo": "ps_hill_thompson",
+          "w_1h_rate": 0.25,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3815.5,
+          "wonder_mean_s": 4189.3,
+          "cpu_s": 3958.2,
+          "trials": 2
+        },
+        {
+          "algo": "ps_cem",
+          "w_1h_rate": 0.375,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3883.0,
+          "wonder_mean_s": 4341.2,
+          "cpu_s": 8000.2,
+          "trials": 1
+        },
+        {
+          "algo": "ps_hooke_jeeves",
+          "w_1h_rate": 0.25,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3967.0,
+          "wonder_mean_s": 4177.9,
+          "cpu_s": 5245.6,
+          "trials": 1
+        },
+        {
+          "algo": "ps_block_sgd",
+          "w_1h_rate": 0.25,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3987.5,
+          "wonder_mean_s": 4197.3,
+          "cpu_s": 4627.8,
+          "trials": 1
+        },
+        {
+          "algo": "ps_diag_nes",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 4106.2,
+          "wonder_mean_s": 4284.1,
+          "cpu_s": 5271.0,
+          "trials": 1
+        },
+        {
+          "algo": "ps_spsa",
+          "w_1h_rate": 0.25,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 4113.5,
+          "wonder_mean_s": 4261.2,
+          "cpu_s": 3477.5,
+          "trials": 1
+        },
+        {
+          "algo": "ps_iso_es",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 4141.0,
+          "wonder_mean_s": 4310.4,
+          "cpu_s": 5381.4,
+          "trials": 1
+        },
+        {
+          "algo": "ps_genetic",
+          "w_1h_rate": 0.375,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 4375.8,
+          "wonder_mean_s": 4248.4,
+          "cpu_s": 4189.8,
+          "trials": 1
+        },
+        {
+          "algo": "rl_q_lin",
+          "w_1h_rate": 0.0,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 4881.0,
+          "wonder_mean_s": 4828.8,
+          "cpu_s": 2080.1,
+          "trials": 2
+        },
+        {
+          "algo": "rl_mc_lin",
+          "w_1h_rate": 0.0,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 5311.8,
+          "wonder_mean_s": 5232.8,
+          "cpu_s": 2272.8,
+          "trials": 2
+        },
+        {
+          "algo": "rl_sarsa_lin",
+          "w_1h_rate": 0.125,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 5355.0,
+          "wonder_mean_s": 5282.8,
+          "cpu_s": 2089.6,
+          "trials": 2
+        },
+        {
+          "algo": "rl_replay_q",
+          "w_1h_rate": 0.125,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 5400.0,
+          "wonder_mean_s": 5146.9,
+          "cpu_s": 2555.5,
+          "trials": 2
+        },
+        {
+          "algo": "il_dagger",
+          "w_1h_rate": 0.125,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 5400.0,
+          "wonder_mean_s": 5146.9,
+          "cpu_s": 3021.3,
+          "trials": 2
+        },
+        {
+          "algo": "il_bc",
+          "w_1h_rate": 0.125,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 5400.0,
+          "wonder_mean_s": 5146.9,
+          "cpu_s": 1552.5,
+          "trials": 2
+        },
+        {
+          "algo": "plan_despot",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 3379.5,
+          "wonder_mean_s": 3644.4,
+          "cpu_s": 4709.9,
+          "trials": 1
+        },
+        {
+          "algo": "plan_mcts_pw",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 3379.5,
+          "wonder_mean_s": 3644.5,
+          "cpu_s": 2422.9,
+          "trials": 2
+        },
+        {
+          "algo": "plan_pomcp",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 3379.5,
+          "wonder_mean_s": 3644.5,
+          "cpu_s": 821.0,
+          "trials": 1
+        },
+        {
+          "algo": "plan_mcts_dpw",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 3379.5,
+          "wonder_mean_s": 3644.5,
+          "cpu_s": 1587.8,
+          "trials": 2
+        },
+        {
+          "algo": "plan_mcts",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 3379.5,
+          "wonder_mean_s": 3644.5,
+          "cpu_s": 1353.3,
+          "trials": 2
+        },
+        {
+          "algo": "rl_trpo",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 3381.0,
+          "wonder_mean_s": 3578.6,
+          "cpu_s": 3916.7,
+          "trials": 2
+        },
+        {
+          "algo": "rl_natural_pg",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 3381.0,
+          "wonder_mean_s": 3578.6,
+          "cpu_s": 3987.0,
+          "trials": 2
+        },
+        {
+          "algo": "rl_ppo",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 3501.5,
+          "wonder_mean_s": 4117.9,
+          "cpu_s": 2156.1,
+          "trials": 1
+        },
+        {
+          "algo": "rl_ac_gae",
+          "w_1h_rate": 0.0,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 5360.5,
+          "wonder_mean_s": 5422.5,
+          "cpu_s": 3148.4,
+          "trials": 2
+        },
+        {
+          "algo": "plan_sampled_successors",
+          "w_1h_rate": 0.0,
+          "w_2h_rate": 0.75,
+          "wonder_median_s": 5402.5,
+          "wonder_mean_s": 5307.1,
+          "cpu_s": 2494.5,
+          "trials": 2
+        },
+        {
+          "algo": "rl_dyna_q",
+          "w_1h_rate": 0.0,
+          "w_2h_rate": 0.625,
+          "wonder_median_s": 5012.0,
+          "wonder_mean_s": 5058.6,
+          "cpu_s": 3864.7,
+          "trials": 2
+        },
+        {
+          "algo": "rl_lspi",
+          "w_1h_rate": 0.0,
+          "w_2h_rate": 0.5,
+          "wonder_median_s": 5795.5,
+          "wonder_mean_s": 5694.4,
+          "cpu_s": 2258.6,
+          "trials": 1
+        },
+        {
+          "algo": "ps_cma_es",
+          "w_1h_rate": 0.0,
+          "w_2h_rate": 0.375,
+          "wonder_median_s": 3792.5,
+          "wonder_mean_s": 3973.8,
+          "cpu_s": 6129.0,
+          "trials": 1
+        }
+      ],
+      "survivors": [
+        "plan_acmcts",
+        "rl_q_tab",
+        "rl_per_q",
+        "rl_reinforce",
+        "rl_fqi_trees",
+        "ps_hill_thompson",
+        "ps_cem",
+        "ps_hooke_jeeves",
+        "ps_block_sgd",
+        "ps_diag_nes",
+        "ps_spsa",
+        "ps_iso_es",
+        "ps_genetic",
+        "rl_q_lin",
+        "rl_mc_lin",
+        "rl_sarsa_lin"
+      ]
+    },
+    {
+      "round": 2,
+      "n_in": 16,
+      "n_out": 8,
+      "train_tasks": [
+        [
+          "steppe#0",
+          0,
+          "generic"
+        ],
+        [
+          "border_dispute#0",
+          0,
+          "chinese"
+        ],
+        [
+          "the_passage#0",
+          0,
+          "chinese"
+        ],
+        [
+          "migration#0",
+          0,
+          "mongols"
+        ],
+        [
+          "frigid_lake#0",
+          0,
+          "mongols"
+        ],
+        [
+          "scandinavia#0",
+          0,
+          "goths"
+        ],
+        [
+          "arabia#0",
+          0,
+          "mongols"
+        ],
+        [
+          "megarandom#0",
+          0,
+          "khmer"
+        ],
+        [
+          "nomad#0",
+          0,
+          "chinese"
+        ],
+        [
+          "pacific_islands#0",
+          0,
+          "generic"
+        ],
+        [
+          "shipwreck#0",
+          0,
+          "goths"
+        ],
+        [
+          "lowland#0",
+          0,
+          "goths"
+        ],
+        [
+          "aquarena#0",
+          0,
+          "celts"
+        ],
+        [
+          "kilimanjaro#0",
+          0,
+          "generic"
+        ],
+        [
+          "crater#0",
+          0,
+          "celts"
+        ],
+        [
+          "bogland#0",
+          0,
+          "franks"
+        ]
+      ],
+      "eval_tasks": [
+        [
+          "crownwood#0",
+          0,
+          "generic"
+        ],
+        [
+          "meadow#0",
+          0,
+          "generic"
+        ],
+        [
+          "cliffbound#0",
+          0,
+          "generic"
+        ],
+        [
+          "qs_runestones#0",
+          0,
+          "franks"
+        ],
+        [
+          "acclivity#0",
+          0,
+          "chinese"
+        ],
+        [
+          "qs_fortified_clearing#0",
+          0,
+          "generic"
+        ],
+        [
+          "gold_rush#0",
+          0,
+          "huns"
+        ],
+        [
+          "isthmus#0",
+          0,
+          "khmer"
+        ]
+      ],
+      "ranking": [
+        {
+          "algo": "ps_cem",
+          "w_1h_rate": 0.875,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3010.8,
+          "wonder_mean_s": 3117.8,
+          "cpu_s": 3451.2,
+          "trials": 1
+        },
+        {
+          "algo": "ps_iso_es",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3115.8,
+          "wonder_mean_s": 3373.3,
+          "cpu_s": 4033.7,
+          "trials": 1
+        },
+        {
+          "algo": "ps_spsa",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3135.5,
+          "wonder_mean_s": 3485.8,
+          "cpu_s": 2188.3,
+          "trials": 3
+        },
+        {
+          "algo": "rl_reinforce",
+          "w_1h_rate": 0.75,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3303.5,
+          "wonder_mean_s": 3378.3,
+          "cpu_s": 2092.1,
+          "trials": 2
+        },
+        {
+          "algo": "ps_hill_thompson",
+          "w_1h_rate": 0.875,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3368.8,
+          "wonder_mean_s": 3354.7,
+          "cpu_s": 2032.6,
+          "trials": 4
+        },
+        {
+          "algo": "ps_hooke_jeeves",
+          "w_1h_rate": 0.75,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3414.5,
+          "wonder_mean_s": 3341.7,
+          "cpu_s": 3144.7,
+          "trials": 2
+        },
+        {
+          "algo": "ps_diag_nes",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3496.5,
+          "wonder_mean_s": 3436.7,
+          "cpu_s": 4070.7,
+          "trials": 1
+        },
+        {
+          "algo": "ps_genetic",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3576.8,
+          "wonder_mean_s": 3560.0,
+          "cpu_s": 2499.4,
+          "trials": 1
+        },
+        {
+          "algo": "ps_block_sgd",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3587.8,
+          "wonder_mean_s": 3457.0,
+          "cpu_s": 3298.4,
+          "trials": 3
+        },
+        {
+          "algo": "rl_q_lin",
+          "w_1h_rate": 0.375,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3923.5,
+          "wonder_mean_s": 4140.1,
+          "cpu_s": 2216.8,
+          "trials": 3
+        },
+        {
+          "algo": "rl_per_q",
+          "w_1h_rate": 0.0,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3939.8,
+          "wonder_mean_s": 4141.5,
+          "cpu_s": 1275.0,
+          "trials": 2
+        },
+        {
+          "algo": "rl_q_tab",
+          "w_1h_rate": 0.125,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 4435.8,
+          "wonder_mean_s": 4425.4,
+          "cpu_s": 1996.1,
+          "trials": 3
+        },
+        {
+          "algo": "rl_mc_lin",
+          "w_1h_rate": 0.125,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 4772.2,
+          "wonder_mean_s": 4682.9,
+          "cpu_s": 2038.7,
+          "trials": 3
+        },
+        {
+          "algo": "plan_acmcts",
+          "w_1h_rate": 0.75,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 3220.5,
+          "wonder_mean_s": 3207.8,
+          "cpu_s": 6811.6,
+          "trials": 1
+        },
+        {
+          "algo": "rl_fqi_trees",
+          "w_1h_rate": 0.125,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 4381.5,
+          "wonder_mean_s": 4633.6,
+          "cpu_s": 2401.4,
+          "trials": 3
+        },
+        {
+          "algo": "rl_sarsa_lin",
+          "w_1h_rate": 0.0,
+          "w_2h_rate": 0.0,
+          "wonder_median_s": null,
+          "wonder_mean_s": null,
+          "cpu_s": 2299.2,
+          "trials": 2
+        }
+      ],
+      "survivors": [
+        "ps_cem",
+        "ps_iso_es",
+        "ps_spsa",
+        "rl_reinforce",
+        "ps_hill_thompson",
+        "ps_hooke_jeeves",
+        "ps_diag_nes",
+        "ps_genetic"
+      ]
+    },
+    {
+      "round": 3,
+      "n_in": 8,
+      "n_out": 4,
+      "train_tasks": [
+        [
+          "seize_the_mountain#0",
+          0,
+          "celts"
+        ],
+        [
+          "paradise_island#0",
+          0,
+          "britons"
+        ],
+        [
+          "golden_swamp#0",
+          0,
+          "franks"
+        ],
+        [
+          "runestones#0",
+          0,
+          "mongols"
+        ],
+        [
+          "ctr_random#0",
+          0,
+          "goths"
+        ],
+        [
+          "sandrift#0",
+          0,
+          "khmer"
+        ],
+        [
+          "michi#0",
+          0,
+          "generic"
+        ],
+        [
+          "budapest#0",
+          0,
+          "chinese"
+        ],
+        [
+          "coastal_forest#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "glacis#0",
+          0,
+          "celts"
+        ],
+        [
+          "qs_arena#0",
+          0,
+          "chinese"
+        ],
+        [
+          "dingos#0",
+          0,
+          "celts"
+        ],
+        [
+          "ghost_lake#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "northern_isles#0",
+          0,
+          "celts"
+        ],
+        [
+          "islands#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "stranded#0",
+          0,
+          "huns"
+        ]
+      ],
+      "eval_tasks": [
+        [
+          "black_forest#0",
+          0,
+          "generic"
+        ],
+        [
+          "sardis#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "sherwood_forest#0",
+          0,
+          "mongols"
+        ],
+        [
+          "dorothea_quarry#0",
+          0,
+          "generic"
+        ],
+        [
+          "volcanic_island#0",
+          0,
+          "mongols"
+        ],
+        [
+          "shrubland#0",
+          0,
+          "chinese"
+        ],
+        [
+          "cenotes#0",
+          0,
+          "mongols"
+        ],
+        [
+          "mountain_pass#0",
+          0,
+          "franks"
+        ]
+      ],
+      "ranking": [
+        {
+          "algo": "ps_cem",
+          "w_1h_rate": 0.875,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 2883.0,
+          "wonder_mean_s": 3036.2,
+          "cpu_s": 4915.9,
+          "trials": 2
+        },
+        {
+          "algo": "ps_iso_es",
+          "w_1h_rate": 0.75,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3360.2,
+          "wonder_mean_s": 3431.6,
+          "cpu_s": 2340.3,
+          "trials": 1
+        },
+        {
+          "algo": "ps_hooke_jeeves",
+          "w_1h_rate": 0.75,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3382.8,
+          "wonder_mean_s": 3400.4,
+          "cpu_s": 2715.0,
+          "trials": 3
+        },
+        {
+          "algo": "ps_hill_thompson",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3390.5,
+          "wonder_mean_s": 3607.4,
+          "cpu_s": 790.4,
+          "trials": 4
+        },
+        {
+          "algo": "ps_diag_nes",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3438.2,
+          "wonder_mean_s": 3748.1,
+          "cpu_s": 2265.6,
+          "trials": 1
+        },
+        {
+          "algo": "ps_spsa",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3502.2,
+          "wonder_mean_s": 3614.7,
+          "cpu_s": 2098.0,
+          "trials": 4
+        },
+        {
+          "algo": "ps_genetic",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3567.0,
+          "wonder_mean_s": 3494.1,
+          "cpu_s": 2991.1,
+          "trials": 2
+        },
+        {
+          "algo": "rl_reinforce",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 0.875,
+          "wonder_median_s": 3245.5,
+          "wonder_mean_s": 3761.1,
+          "cpu_s": 2777.6,
+          "trials": 3
+        }
+      ],
+      "survivors": [
+        "ps_cem",
+        "ps_iso_es",
+        "ps_hooke_jeeves",
+        "ps_hill_thompson"
+      ]
+    },
+    {
+      "round": 4,
+      "n_in": 4,
+      "n_out": 2,
+      "train_tasks": [
+        [
+          "marketplace#0",
+          0,
+          "khmer"
+        ],
+        [
+          "qs_arabia#0",
+          0,
+          "khmer"
+        ],
+        [
+          "land_nomad#0",
+          0,
+          "franks"
+        ],
+        [
+          "greenland#0",
+          0,
+          "khmer"
+        ],
+        [
+          "land_madness#0",
+          0,
+          "britons"
+        ],
+        [
+          "crossroads#0",
+          0,
+          "britons"
+        ],
+        [
+          "moats#0",
+          0,
+          "huns"
+        ],
+        [
+          "sandbank#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "kawasan#0",
+          0,
+          "goths"
+        ],
+        [
+          "continental#0",
+          0,
+          "khmer"
+        ],
+        [
+          "rampart#0",
+          0,
+          "britons"
+        ],
+        [
+          "serengeti#0",
+          0,
+          "khmer"
+        ],
+        [
+          "hengehold#0",
+          0,
+          "goths"
+        ],
+        [
+          "valley#0",
+          0,
+          "generic"
+        ],
+        [
+          "acropolis#0",
+          0,
+          "franks"
+        ],
+        [
+          "ctr_monsoon#0",
+          0,
+          "mongols"
+        ]
+      ],
+      "eval_tasks": [
+        [
+          "mired#0",
+          0,
+          "chinese"
+        ],
+        [
+          "murkwood#0",
+          0,
+          "goths"
+        ],
+        [
+          "atacama#0",
+          0,
+          "huns"
+        ],
+        [
+          "rivers#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "crater_lake#0",
+          0,
+          "huns"
+        ],
+        [
+          "river_divide#0",
+          0,
+          "generic"
+        ],
+        [
+          "team_moats#0",
+          0,
+          "britons"
+        ],
+        [
+          "ring_fortress#0",
+          0,
+          "celts"
+        ]
+      ],
+      "ranking": [
+        {
+          "algo": "ps_iso_es",
+          "w_1h_rate": 0.75,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3292.0,
+          "wonder_mean_s": 3395.4,
+          "cpu_s": 2317.7,
+          "trials": 1
+        },
+        {
+          "algo": "ps_hill_thompson",
+          "w_1h_rate": 0.75,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3361.2,
+          "wonder_mean_s": 3378.1,
+          "cpu_s": 1384.3,
+          "trials": 4
+        },
+        {
+          "algo": "ps_cem",
+          "w_1h_rate": 0.625,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3463.0,
+          "wonder_mean_s": 3481.4,
+          "cpu_s": 3178.5,
+          "trials": 1
+        },
+        {
+          "algo": "ps_hooke_jeeves",
+          "w_1h_rate": 0.5,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 3582.5,
+          "wonder_mean_s": 3767.2,
+          "cpu_s": 2369.5,
+          "trials": 1
+        }
+      ],
+      "survivors": [
+        "ps_iso_es",
+        "ps_hill_thompson"
+      ]
+    },
+    {
+      "round": 5,
+      "n_in": 2,
+      "n_out": 1,
+      "train_tasks": [
+        [
+          "qs_nomad#0",
+          0,
+          "celts"
+        ],
+        [
+          "salt_marsh#0",
+          0,
+          "celts"
+        ],
+        [
+          "four_lakes#0",
+          0,
+          "franks"
+        ],
+        [
+          "oasis#0",
+          0,
+          "celts"
+        ],
+        [
+          "hideout#0",
+          0,
+          "khmer"
+        ],
+        [
+          "socotra#0",
+          0,
+          "huns"
+        ],
+        [
+          "qs_black_forest#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "mountain_ridge#0",
+          0,
+          "britons"
+        ],
+        [
+          "ctr_spiral#0",
+          0,
+          "britons"
+        ],
+        [
+          "karsts#0",
+          0,
+          "mongols"
+        ],
+        [
+          "glade#0",
+          0,
+          "chinese"
+        ],
+        [
+          "hill_fort#0",
+          0,
+          "celts"
+        ],
+        [
+          "hamburger#0",
+          0,
+          "celts"
+        ],
+        [
+          "team_glaciers#0",
+          0,
+          "huns"
+        ],
+        [
+          "wolf_hill#0",
+          0,
+          "goths"
+        ],
+        [
+          "qs_glade#0",
+          0,
+          "goths"
+        ]
+      ],
+      "eval_tasks": [
+        [
+          "alpine_lakes#0",
+          0,
+          "britons"
+        ],
+        [
+          "golden_stream#0",
+          0,
+          "chinese"
+        ],
+        [
+          "chaos_pit#0",
+          0,
+          "goths"
+        ],
+        [
+          "wade#0",
+          0,
+          "chinese"
+        ],
+        [
+          "thames#0",
+          0,
+          "britons"
+        ],
+        [
+          "mongolia#0",
+          0,
+          "chinese"
+        ],
+        [
+          "mediterranean#0",
+          0,
+          "goths"
+        ],
+        [
+          "baltic#0",
+          0,
+          "franks"
+        ]
+      ],
+      "ranking": [
+        {
+          "algo": "ps_hill_thompson",
+          "w_1h_rate": 0.0,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 4037.5,
+          "wonder_mean_s": 4329.4,
+          "cpu_s": 1390.8,
+          "trials": 4
+        },
+        {
+          "algo": "ps_iso_es",
+          "w_1h_rate": 0.25,
+          "w_2h_rate": 1.0,
+          "wonder_median_s": 4091.8,
+          "wonder_mean_s": 4390.3,
+          "cpu_s": 4301.1,
+          "trials": 1
+        }
+      ],
+      "survivors": [
+        "ps_hill_thompson"
+      ]
+    }
+  ],
+  "civs": [
+    "generic",
+    "aztecs",
+    "britons",
+    "celts",
+    "chinese",
+    "franks",
+    "goths",
+    "huns",
+    "khmer",
+    "mongols"
+  ],
+  "anchor_cpu_s": 2400.0,
+  "disjoint_split_file": "/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms/redesigned_suite/suite4_t32_2h_seed0/disjoint_seed0_split.json",
+  "winner": "ps_hill_thompson",
+  "final_global_selection": {
+    "winner": "ps_hill_thompson",
+    "selected_from_round": 4,
+    "val_12_by_round": [
+      {
+        "round": 1,
+        "n": 10,
+        "w_1h": 4,
+        "w_1h_rate": 0.4,
+        "w_2h": 10,
+        "w_2h_rate": 1.0,
+        "wonder_mean_s": 4131.4,
+        "wonder_median_s": 3884.5,
+        "censored_mean_s": 4131.4,
+        "censored_median_s": 3884.5,
+        "feudal_median_s": 969.0,
+        "castle_median_s": 3052.5,
+        "imperial_median_s": 3517.0,
+        "villagers_median": 85.0,
+        "fitness_mean": 1.4262,
+        "per_map": [
+          {
+            "map": "eruption#0",
+            "civ": "franks",
+            "age": "imperial",
+            "feudal": 786,
+            "castle": 2743,
+            "imperial": 3200,
+            "wonder": 3588.5,
+            "villagers": 85,
+            "gathered": [
+              7044.3363,
+              5395.71,
+              4206.46,
+              1361.44
+            ],
+            "stock": [
+              612.143,
+              275.71,
+              104.41,
+              761.44
+            ],
+            "explored": 1,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 24,
+              "house": 17,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 7,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "arabian_desert#0",
+            "civ": "khmer",
+            "age": "imperial",
+            "feudal": 3174,
+            "castle": 3626,
+            "imperial": 4506,
+            "wonder": 5010,
+            "villagers": 85,
+            "gathered": [
+              7234.806,
+              5039.475,
+              4162.14,
+              1333.94
+            ],
+            "stock": [
+              1034.806,
+              4.475,
+              2212.14,
+              533.94
+            ],
+            "explored": 0.98833333,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "dock": 1,
+              "farm": 18,
+              "house": 19,
+              "lumber_camp": 2,
+              "mill": 1,
+              "mining_camp": 2,
+              "town_center": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "mountain_range#0",
+            "civ": "mongols",
+            "age": "imperial",
+            "feudal": 682,
+            "castle": 3656,
+            "imperial": 3916,
+            "wonder": 4198,
+            "villagers": 85,
+            "gathered": [
+              9074.302,
+              6968.305,
+              3097.2,
+              1372.86
+            ],
+            "stock": [
+              1025.45,
+              209.155,
+              58,
+              472.86
+            ],
+            "explored": 1,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 46,
+              "house": 18,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 7,
+              "monastery": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "seasons#0",
+            "civ": "generic",
+            "age": "imperial",
+            "feudal": 970,
+            "castle": 2319,
+            "imperial": 2684,
+            "wonder": 3141.5,
+            "villagers": 77,
+            "gathered": [
+              5259.605,
+              5152.23,
+              4013.93,
+              920
+            ],
+            "stock": [
+              499.255,
+              202.23,
+              38.48,
+              720
+            ],
+            "explored": 0.99986111,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 15,
+              "house": 16,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 7,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "african_clearing#0",
+            "civ": "franks",
+            "age": "imperial",
+            "feudal": 4846,
+            "castle": 5392,
+            "imperial": 5822,
+            "wonder": 6116.5,
+            "villagers": 85,
+            "gathered": [
+              8308.935,
+              7532.23,
+              2261.77,
+              847.44
+            ],
+            "stock": [
+              1060.855,
+              232.23,
+              161.92,
+              547.44
+            ],
+            "explored": 0.28701389,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 33,
+              "house": 18,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 7,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "loch_ness#0",
+            "civ": "mongols",
+            "age": "imperial",
+            "feudal": 951,
+            "castle": 3362,
+            "imperial": 3834,
+            "wonder": 4146.5,
+            "villagers": 85,
+            "gathered": [
+              7232.11,
+              7022.19,
+              2833.53,
+              764.78
+            ],
+            "stock": [
+              1117.11,
+              212.19,
+              26.98,
+              564.78
+            ],
+            "explored": 0.94152778,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 38,
+              "house": 20,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 7,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "team_islands#0",
+            "civ": "britons",
+            "age": "imperial",
+            "feudal": 3498,
+            "castle": 4022,
+            "imperial": 4464,
+            "wonder": 4792,
+            "villagers": 85,
+            "gathered": [
+              8212.62,
+              8511.12,
+              2109.71,
+              831.36
+            ],
+            "stock": [
+              1112.62,
+              136.12,
+              83.71,
+              531.36
+            ],
+            "explored": 0.34928834,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 44,
+              "house": 21,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 7,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "prairie#0",
+            "civ": "aztecs",
+            "age": "imperial",
+            "feudal": 968,
+            "castle": 2178,
+            "imperial": 2816,
+            "wonder": 3166,
+            "villagers": 81,
+            "gathered": [
+              5788.845,
+              5141.515,
+              4117.45,
+              494
+            ],
+            "stock": [
+              338.845,
+              236.515,
+              120.1,
+              594
+            ],
+            "explored": 1,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 13,
+              "house": 16,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 7,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "yucatan#0",
+            "civ": "khmer",
+            "age": "imperial",
+            "feudal": 1808,
+            "castle": 2660,
+            "imperial": 3032,
+            "wonder": 3533,
+            "villagers": 85,
+            "gathered": [
+              7127.312,
+              3253.985,
+              2720,
+              1470
+            ],
+            "stock": [
+              1107.312,
+              33.985,
+              770,
+              670
+            ],
+            "explored": 0.98048611,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "dock": 1,
+              "farm": 13,
+              "house": 20,
+              "lumber_camp": 2,
+              "mill": 1,
+              "mining_camp": 1,
+              "town_center": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "city_of_lakes#0",
+            "civ": "britons",
+            "age": "imperial",
+            "feudal": 914,
+            "castle": 2420,
+            "imperial": 3072,
+            "wonder": 3622.5,
+            "villagers": 85,
+            "gathered": [
+              6042.8638,
+              5335.6,
+              3273.42,
+              1830
+            ],
+            "stock": [
+              447.86375,
+              185.6,
+              27.47,
+              430
+            ],
+            "explored": 0.89868056,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 16,
+              "house": 18,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 7,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "n": 10,
+        "w_1h": 4,
+        "w_1h_rate": 0.4,
+        "w_2h": 10,
+        "w_2h_rate": 1.0,
+        "wonder_mean_s": 3962.3,
+        "wonder_median_s": 3676.5,
+        "censored_mean_s": 3962.3,
+        "censored_median_s": 3676.5,
+        "feudal_median_s": 1269.0,
+        "castle_median_s": 2101.0,
+        "imperial_median_s": 3211.0,
+        "villagers_median": 62.0,
+        "fitness_mean": 1.4497,
+        "per_map": [
+          {
+            "map": "eruption#0",
+            "civ": "franks",
+            "age": "imperial",
+            "feudal": 1711,
+            "castle": 2296,
+            "imperial": 3116,
+            "wonder": 3625,
+            "villagers": 84,
+            "gathered": [
+              5827.09,
+              4497.548,
+              11913.96,
+              200
+            ],
+            "stock": [
+              202.09,
+              342.548,
+              74.46,
+              0
+            ],
+            "explored": 0.96944444,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "archery_range": 1,
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 14,
+              "house": 18,
+              "lumber_camp": 2,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "arabian_desert#0",
+            "civ": "khmer",
+            "age": "imperial",
+            "feudal": 1306,
+            "castle": 1624,
+            "imperial": 2040,
+            "wonder": 2786.5,
+            "villagers": 50,
+            "gathered": [
+              5379.948,
+              4129.64,
+              4413.66,
+              1235
+            ],
+            "stock": [
+              604.948,
+              4.64,
+              2463.66,
+              435
+            ],
+            "explored": 0.99972222,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "dock": 1,
+              "farm": 14,
+              "house": 10,
+              "lumber_camp": 2,
+              "mill": 1,
+              "mining_camp": 1,
+              "town_center": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "mountain_range#0",
+            "civ": "mongols",
+            "age": "imperial",
+            "feudal": 1124,
+            "castle": 2996,
+            "imperial": 4454,
+            "wonder": 5222,
+            "villagers": 58,
+            "gathered": [
+              3800.875,
+              1509.835,
+              9533.22,
+              120
+            ],
+            "stock": [
+              575.875,
+              84.835,
+              40.92,
+              20
+            ],
+            "explored": 1,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 14,
+              "house": 9,
+              "lumber_camp": 2,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "town_center": 3,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "seasons#0",
+            "civ": "generic",
+            "age": "imperial",
+            "feudal": 972,
+            "castle": 2136,
+            "imperial": 3054,
+            "wonder": 3555,
+            "villagers": 61,
+            "gathered": [
+              2660.52,
+              3663.091,
+              6227.85,
+              500
+            ],
+            "stock": [
+              360.52,
+              398.091,
+              30.9,
+              0
+            ],
+            "explored": 0.99986111,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 14,
+              "house": 15,
+              "lumber_camp": 2,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "african_clearing#0",
+            "civ": "franks",
+            "age": "imperial",
+            "feudal": 2773,
+            "castle": 3112,
+            "imperial": 3652,
+            "wonder": 4151,
+            "villagers": 86,
+            "gathered": [
+              5973.175,
+              6016.702,
+              8727.27,
+              462.5
+            ],
+            "stock": [
+              248.79,
+              117.162,
+              5.52,
+              62.5
+            ],
+            "explored": 0.24125,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "archery_range": 1,
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 14,
+              "house": 17,
+              "lumber_camp": 2,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "loch_ness#0",
+            "civ": "mongols",
+            "age": "imperial",
+            "feudal": 1349,
+            "castle": 1662,
+            "imperial": 2096,
+            "wonder": 2552,
+            "villagers": 69,
+            "gathered": [
+              3543.87,
+              3840.939,
+              6326.9,
+              647.26
+            ],
+            "stock": [
+              483.87,
+              170.939,
+              129.6,
+              47.26
+            ],
+            "explored": 0.97201389,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "archery_range": 1,
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 14,
+              "house": 17,
+              "lumber_camp": 2,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "team_islands#0",
+            "civ": "britons",
+            "age": "imperial",
+            "feudal": 2487,
+            "castle": 2840,
+            "imperial": 3366,
+            "wonder": 3728,
+            "villagers": 89,
+            "gathered": [
+              5471.18,
+              8753.374,
+              10607.39,
+              432.56
+            ],
+            "stock": [
+              316.18,
+              272.374,
+              25.59,
+              32.56
+            ],
+            "explored": 0.35657713,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "archery_range": 1,
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 14,
+              "house": 20,
+              "lumber_camp": 2,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 3,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "prairie#0",
+            "civ": "aztecs",
+            "age": "imperial",
+            "feudal": 1016,
+            "castle": 1776,
+            "imperial": 2606,
+            "wonder": 3400.5,
+            "villagers": 63,
+            "gathered": [
+              5246.355,
+              3243.882,
+              4093.93,
+              666.25
+            ],
+            "stock": [
+              371.355,
+              328.882,
+              71.03,
+              66.25
+            ],
+            "explored": 0.99986111,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "archery_range": 1,
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 14,
+              "house": 13,
+              "lumber_camp": 2,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "yucatan#0",
+            "civ": "khmer",
+            "age": "imperial",
+            "feudal": 1232,
+            "castle": 2066,
+            "imperial": 4068,
+            "wonder": 6567,
+            "villagers": 24,
+            "gathered": [
+              3693.085,
+              1160,
+              3472.62,
+              1650
+            ],
+            "stock": [
+              543.085,
+              10,
+              1522.62,
+              850
+            ],
+            "explored": 0.98381944,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "dock": 1,
+              "house": 4,
+              "mill": 1,
+              "town_center": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "city_of_lakes#0",
+            "civ": "britons",
+            "age": "imperial",
+            "feudal": 879,
+            "castle": 1982,
+            "imperial": 3306,
+            "wonder": 4036,
+            "villagers": 50,
+            "gathered": [
+              3756.8425,
+              3431.395,
+              9426.44,
+              300
+            ],
+            "stock": [
+              515.08875,
+              366.395,
+              51.24,
+              0
+            ],
+            "explored": 0.93048611,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 14,
+              "house": 11,
+              "lumber_camp": 2,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "n": 10,
+        "w_1h": 7,
+        "w_1h_rate": 0.7,
+        "w_2h": 10,
+        "w_2h_rate": 1.0,
+        "wonder_mean_s": 3578.0,
+        "wonder_median_s": 3504.5,
+        "censored_mean_s": 3578.0,
+        "censored_median_s": 3504.5,
+        "feudal_median_s": 1062.0,
+        "castle_median_s": 2096.0,
+        "imperial_median_s": 2914.0,
+        "villagers_median": 54.0,
+        "fitness_mean": 1.5031,
+        "per_map": [
+          {
+            "map": "eruption#0",
+            "civ": "franks",
+            "age": "imperial",
+            "feudal": 844,
+            "castle": 1732,
+            "imperial": 3016,
+            "wonder": 3537.5,
+            "villagers": 54,
+            "gathered": [
+              3851.29,
+              2847.11,
+              7000.9,
+              507.38
+            ],
+            "stock": [
+              576.29,
+              407.11,
+              34,
+              207.38
+            ],
+            "explored": 0.99916667,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 19,
+              "house": 11,
+              "lumber_camp": 8,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 2,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "arabian_desert#0",
+            "civ": "khmer",
+            "age": "imperial",
+            "feudal": 1032,
+            "castle": 1390,
+            "imperial": 2232,
+            "wonder": 2814,
+            "villagers": 52,
+            "gathered": [
+              5048.391,
+              2976.56,
+              5572.5,
+              1614.86
+            ],
+            "stock": [
+              273.391,
+              21.56,
+              3622.5,
+              814.86
+            ],
+            "explored": 0.99993056,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "dock": 1,
+              "farm": 19,
+              "house": 10,
+              "mill": 1,
+              "town_center": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "mountain_range#0",
+            "civ": "mongols",
+            "age": "imperial",
+            "feudal": 1012,
+            "castle": 2492,
+            "imperial": 3862,
+            "wonder": 4460,
+            "villagers": 54,
+            "gathered": [
+              3954.015,
+              2613.703,
+              6214.52,
+              600
+            ],
+            "stock": [
+              429.015,
+              248.703,
+              144.92,
+              200
+            ],
+            "explored": 0.99986111,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 19,
+              "house": 11,
+              "lumber_camp": 8,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "town_center": 2,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "seasons#0",
+            "civ": "generic",
+            "age": "imperial",
+            "feudal": 1092,
+            "castle": 2374,
+            "imperial": 2900,
+            "wonder": 3555.5,
+            "villagers": 54,
+            "gathered": [
+              4830.475,
+              4702.739,
+              3676.6,
+              1100
+            ],
+            "stock": [
+              710.475,
+              2.739,
+              74.75,
+              300
+            ],
+            "explored": 0.99770833,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 20,
+              "house": 13,
+              "lumber_camp": 8,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "african_clearing#0",
+            "civ": "franks",
+            "age": "imperial",
+            "feudal": 1975,
+            "castle": 2452,
+            "imperial": 2928,
+            "wonder": 3471.5,
+            "villagers": 54,
+            "gathered": [
+              6236.08,
+              4156.197,
+              5522.8,
+              1162.5
+            ],
+            "stock": [
+              661.08,
+              1.197,
+              122.4,
+              262.5
+            ],
+            "explored": 0.25861111,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 20,
+              "house": 10,
+              "lumber_camp": 3,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 2,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "loch_ness#0",
+            "civ": "mongols",
+            "age": "imperial",
+            "feudal": 938,
+            "castle": 1818,
+            "imperial": 2294,
+            "wonder": 2788,
+            "villagers": 54,
+            "gathered": [
+              4702.585,
+              4699.792,
+              4153.77,
+              1141.16
+            ],
+            "stock": [
+              642.585,
+              9.792,
+              96.77,
+              248
+            ],
+            "explored": 0.99277778,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 19,
+              "house": 16,
+              "lumber_camp": 8,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 2,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "team_islands#0",
+            "civ": "britons",
+            "age": "imperial",
+            "feudal": 1412,
+            "castle": 1754,
+            "imperial": 2247,
+            "wonder": 2730.5,
+            "villagers": 54,
+            "gathered": [
+              5808.375,
+              5378.189,
+              4880.21,
+              1428.96
+            ],
+            "stock": [
+              633.375,
+              15.189,
+              110.11,
+              428.96
+            ],
+            "explored": 0.35732323,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "archery_range": 1,
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 20,
+              "house": 15,
+              "lumber_camp": 1,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 2,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "prairie#0",
+            "civ": "aztecs",
+            "age": "imperial",
+            "feudal": 814,
+            "castle": 1738,
+            "imperial": 2502,
+            "wonder": 3040,
+            "villagers": 54,
+            "gathered": [
+              3821.455,
+              3314.735,
+              6739.24,
+              907.23
+            ],
+            "stock": [
+              696.455,
+              449.735,
+              19.04,
+              7.23
+            ],
+            "explored": 0.99986111,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 19,
+              "house": 11,
+              "lumber_camp": 8,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "town_center": 2,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "yucatan#0",
+            "civ": "khmer",
+            "age": "imperial",
+            "feudal": 1116,
+            "castle": 2376,
+            "imperial": 3668,
+            "wonder": 5609.5,
+            "villagers": 24,
+            "gathered": [
+              3761.25,
+              1150,
+              7080,
+              1450
+            ],
+            "stock": [
+              611.25,
+              7.3896445e-12,
+              5130,
+              650
+            ],
+            "explored": 0.99256944,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "dock": 1,
+              "house": 4,
+              "mill": 1,
+              "town_center": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "city_of_lakes#0",
+            "civ": "britons",
+            "age": "imperial",
+            "feudal": 1454,
+            "castle": 2794,
+            "imperial": 3274,
+            "wonder": 3773.5,
+            "villagers": 54,
+            "gathered": [
+              6264.9188,
+              5098.922,
+              3439.44,
+              1581.02
+            ],
+            "stock": [
+              634.91875,
+              2.747,
+              125.29,
+              381.02
+            ],
+            "explored": 0.88930556,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 20,
+              "house": 14,
+              "lumber_camp": 8,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 2,
+              "university": 1,
+              "wonder": 1
+            }
+          }
+        ]
+      },
+      {
+        "round": 4,
+        "n": 10,
+        "w_1h": 8,
+        "w_1h_rate": 0.8,
+        "w_2h": 10,
+        "w_2h_rate": 1.0,
+        "wonder_mean_s": 3141.7,
+        "wonder_median_s": 3041.5,
+        "censored_mean_s": 3141.7,
+        "censored_median_s": 3041.5,
+        "feudal_median_s": 1142.5,
+        "castle_median_s": 1907.5,
+        "imperial_median_s": 2641.0,
+        "villagers_median": 70.5,
+        "fitness_mean": 1.5637,
+        "per_map": [
+          {
+            "map": "eruption#0",
+            "civ": "franks",
+            "age": "imperial",
+            "feudal": 1038,
+            "castle": 1698,
+            "imperial": 2616,
+            "wonder": 2994.5,
+            "villagers": 64,
+            "gathered": [
+              4912.9663,
+              13537.5,
+              3050,
+              2112.5
+            ],
+            "stock": [
+              40.64,
+              1322.5,
+              41.95,
+              12.5
+            ],
+            "explored": 0.99972222,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 19,
+              "house": 12,
+              "lumber_camp": 5,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 5,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 4,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "arabian_desert#0",
+            "civ": "khmer",
+            "age": "imperial",
+            "feudal": 1000,
+            "castle": 1468,
+            "imperial": 2742,
+            "wonder": 3088.5,
+            "villagers": 69,
+            "gathered": [
+              5219.873,
+              13218.682,
+              3058.68,
+              2514.5
+            ],
+            "stock": [
+              44.873,
+              1303.682,
+              59.08,
+              14.5
+            ],
+            "explored": 0.99986111,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 23,
+              "house": 15,
+              "lumber_camp": 5,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 4,
+              "monastery": 1,
+              "town_center": 4,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "mountain_range#0",
+            "civ": "mongols",
+            "age": "imperial",
+            "feudal": 1186,
+            "castle": 1852,
+            "imperial": 3416,
+            "wonder": 3757,
+            "villagers": 67,
+            "gathered": [
+              5196.34,
+              14626.01,
+              4062.5,
+              3300
+            ],
+            "stock": [
+              21.34,
+              1351.01,
+              3.8,
+              -8.628831e-11
+            ],
+            "explored": 1,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 19,
+              "house": 10,
+              "lumber_camp": 5,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 4,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 4,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "seasons#0",
+            "civ": "generic",
+            "age": "imperial",
+            "feudal": 1507,
+            "castle": 2192,
+            "imperial": 2666,
+            "wonder": 3111,
+            "villagers": 73,
+            "gathered": [
+              5711.185,
+              9718.194,
+              1663.64,
+              1112.5
+            ],
+            "stock": [
+              11.185,
+              1203.194,
+              9.09,
+              12.5
+            ],
+            "explored": 0.99993056,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 19,
+              "house": 16,
+              "lumber_camp": 5,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 3,
+              "monastery": 1,
+              "town_center": 3,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "african_clearing#0",
+            "civ": "franks",
+            "age": "imperial",
+            "feudal": 1736,
+            "castle": 2196,
+            "imperial": 3156,
+            "wonder": 3713,
+            "villagers": 78,
+            "gathered": [
+              5782.365,
+              11273.28,
+              3193.78,
+              2201.62
+            ],
+            "stock": [
+              7.365,
+              1228.28,
+              31.63,
+              1.62
+            ],
+            "explored": 0.24763889,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 23,
+              "house": 12,
+              "lumber_camp": 3,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 4,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "loch_ness#0",
+            "civ": "mongols",
+            "age": "imperial",
+            "feudal": 1185,
+            "castle": 2045,
+            "imperial": 2460,
+            "wonder": 2833,
+            "villagers": 77,
+            "gathered": [
+              6954.28,
+              7844.921,
+              2062.5,
+              1322.76
+            ],
+            "stock": [
+              29.28,
+              659.921,
+              47.65,
+              22.76
+            ],
+            "explored": 0.94506944,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 20,
+              "house": 17,
+              "lumber_camp": 5,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "town_center": 4,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "team_islands#0",
+            "civ": "britons",
+            "age": "imperial",
+            "feudal": 1408,
+            "castle": 2115,
+            "imperial": 2604,
+            "wonder": 2952,
+            "villagers": 69,
+            "gathered": [
+              5610.8288,
+              9150.975,
+              1926.14,
+              1816.46
+            ],
+            "stock": [
+              35.82875,
+              641.975,
+              51.09,
+              16.46
+            ],
+            "explored": 0.33367769,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 21,
+              "house": 16,
+              "lumber_camp": 2,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "town_center": 4,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "prairie#0",
+            "civ": "aztecs",
+            "age": "imperial",
+            "feudal": 998,
+            "castle": 1583,
+            "imperial": 2276,
+            "wonder": 2690,
+            "villagers": 72,
+            "gathered": [
+              5368.46,
+              9790,
+              2402.89,
+              1810.57
+            ],
+            "stock": [
+              43.46,
+              1270,
+              42.59,
+              10.57
+            ],
+            "explored": 0.99993056,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 19,
+              "house": 11,
+              "lumber_camp": 5,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 4,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 4,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "yucatan#0",
+            "civ": "khmer",
+            "age": "imperial",
+            "feudal": 926,
+            "castle": 1880,
+            "imperial": 3014,
+            "wonder": 3555,
+            "villagers": 78,
+            "gathered": [
+              5494.653,
+              15874.052,
+              5107.51,
+              1112.5
+            ],
+            "stock": [
+              19.653,
+              1234.052,
+              37.51,
+              12.5
+            ],
+            "explored": 0.99416667,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 19,
+              "house": 17,
+              "lumber_camp": 5,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 5,
+              "monastery": 1,
+              "town_center": 3,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "city_of_lakes#0",
+            "civ": "britons",
+            "age": "imperial",
+            "feudal": 1100,
+            "castle": 1935,
+            "imperial": 2362,
+            "wonder": 2722.5,
+            "villagers": 69,
+            "gathered": [
+              5573.5463,
+              8509.36,
+              2234.88,
+              1505.58
+            ],
+            "stock": [
+              43.54625,
+              740.36,
+              26.33,
+              5.58
+            ],
+            "explored": 0.74826389,
+            "techs": [
+              "castle_age",
+              "double_bit_axe",
+              "feudal_age",
+              "imperial_age",
+              "loom",
+              "wheelbarrow"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 19,
+              "house": 16,
+              "lumber_camp": 5,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 3,
+              "monastery": 1,
+              "town_center": 4,
+              "university": 1,
+              "wonder": 1
+            }
+          }
+        ]
+      },
+      {
+        "round": 5,
+        "n": 10,
+        "w_1h": 2,
+        "w_1h_rate": 0.2,
+        "w_2h": 10,
+        "w_2h_rate": 1.0,
+        "wonder_mean_s": 4069.8,
+        "wonder_median_s": 4141.5,
+        "censored_mean_s": 4069.8,
+        "censored_median_s": 4141.5,
+        "feudal_median_s": 949.0,
+        "castle_median_s": 2299.0,
+        "imperial_median_s": 3327.0,
+        "villagers_median": 58.0,
+        "fitness_mean": 1.4348,
+        "per_map": [
+          {
+            "map": "eruption#0",
+            "civ": "franks",
+            "age": "imperial",
+            "feudal": 862,
+            "castle": 2062,
+            "imperial": 3126,
+            "wonder": 3977,
+            "villagers": 58,
+            "gathered": [
+              5220.45,
+              3178.25,
+              6942,
+              806.48
+            ],
+            "stock": [
+              170.45,
+              14.88,
+              136.2,
+              6.48
+            ],
+            "explored": 0.99909722,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 16,
+              "house": 15,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 7,
+              "monastery": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "arabian_desert#0",
+            "civ": "khmer",
+            "age": "imperial",
+            "feudal": 1370,
+            "castle": 1605,
+            "imperial": 1974,
+            "wonder": 2596.5,
+            "villagers": 58,
+            "gathered": [
+              5451.638,
+              3116.185,
+              4994.12,
+              1089.54
+            ],
+            "stock": [
+              601.638,
+              11.185,
+              3044.12,
+              289.54
+            ],
+            "explored": 1,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "farm": 18,
+              "house": 13,
+              "lumber_camp": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "town_center": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "mountain_range#0",
+            "civ": "mongols",
+            "age": "imperial",
+            "feudal": 894,
+            "castle": 2288,
+            "imperial": 3476,
+            "wonder": 4257.5,
+            "villagers": 58,
+            "gathered": [
+              6436.988,
+              3930.78,
+              6864.08,
+              910
+            ],
+            "stock": [
+              136.988,
+              30.78,
+              120.08,
+              10
+            ],
+            "explored": 0.99986111,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 19,
+              "house": 14,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "town_center": 2,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "seasons#0",
+            "civ": "generic",
+            "age": "imperial",
+            "feudal": 904,
+            "castle": 2688,
+            "imperial": 3330,
+            "wonder": 4345,
+            "villagers": 58,
+            "gathered": [
+              7659.145,
+              5497.94,
+              7821.69,
+              808.46
+            ],
+            "stock": [
+              150.655,
+              392.94,
+              61.24,
+              8.46
+            ],
+            "explored": 0.99902778,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "archery_range": 1,
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 16,
+              "house": 15,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "african_clearing#0",
+            "civ": "franks",
+            "age": "imperial",
+            "feudal": 3145,
+            "castle": 3380,
+            "imperial": 3964,
+            "wonder": 4570.5,
+            "villagers": 58,
+            "gathered": [
+              7719.07,
+              5478.915,
+              5339.79,
+              981.12
+            ],
+            "stock": [
+              169.07,
+              13.915,
+              76.52,
+              81.12
+            ],
+            "explored": 0.25423611,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "archery_range": 1,
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 20,
+              "house": 13,
+              "lumber_camp": 6,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 2,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "loch_ness#0",
+            "civ": "mongols",
+            "age": "imperial",
+            "feudal": 712,
+            "castle": 2234,
+            "imperial": 3092,
+            "wonder": 4140.5,
+            "villagers": 58,
+            "gathered": [
+              7352.045,
+              4905.6,
+              8582.48,
+              1133.76
+            ],
+            "stock": [
+              137.045,
+              120.6,
+              76.13,
+              333.76
+            ],
+            "explored": 0.98993056,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 15,
+              "house": 18,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "team_islands#0",
+            "civ": "britons",
+            "age": "imperial",
+            "feudal": 2012,
+            "castle": 2248,
+            "imperial": 2696,
+            "wonder": 3490.5,
+            "villagers": 58,
+            "gathered": [
+              6956.5563,
+              5919.98,
+              7164.36,
+              1010
+            ],
+            "stock": [
+              106.55625,
+              528.98,
+              64.86,
+              10
+            ],
+            "explored": 0.34745179,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "archery_range": 1,
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 20,
+              "house": 14,
+              "lumber_camp": 3,
+              "market": 1,
+              "mill": 1,
+              "mining_camp": 1,
+              "monastery": 1,
+              "stable": 1,
+              "town_center": 3,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "prairie#0",
+            "civ": "aztecs",
+            "age": "imperial",
+            "feudal": 994,
+            "castle": 2568,
+            "imperial": 3520,
+            "wonder": 4142.5,
+            "villagers": 58,
+            "gathered": [
+              7375.82,
+              3194.85,
+              4606.25,
+              1425.46
+            ],
+            "stock": [
+              125.82,
+              134.85,
+              84.1,
+              425.46
+            ],
+            "explored": 0.99909722,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "farm": 6,
+              "house": 13,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "monastery": 1,
+              "town_center": 1,
+              "university": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "yucatan#0",
+            "civ": "khmer",
+            "age": "imperial",
+            "feudal": 1204,
+            "castle": 2364,
+            "imperial": 3324,
+            "wonder": 5047,
+            "villagers": 24,
+            "gathered": [
+              3540.015,
+              1000,
+              4135.41,
+              990
+            ],
+            "stock": [
+              390.015,
+              5.0022209e-12,
+              2185.41,
+              190
+            ],
+            "explored": 0.99104167,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "house": 4,
+              "mill": 1,
+              "town_center": 1,
+              "wonder": 1
+            }
+          },
+          {
+            "map": "city_of_lakes#0",
+            "civ": "britons",
+            "age": "imperial",
+            "feudal": 820,
+            "castle": 2310,
+            "imperial": 3406,
+            "wonder": 4131,
+            "villagers": 58,
+            "gathered": [
+              6713.1875,
+              6051.45,
+              6925.92,
+              1140
+            ],
+            "stock": [
+              136.9,
+              457.45,
+              87.62,
+              40
+            ],
+            "explored": 0.92423611,
+            "techs": [
+              "castle_age",
+              "feudal_age",
+              "imperial_age",
+              "loom"
+            ],
+            "buildings": {
+              "barracks": 1,
+              "blacksmith": 1,
+              "dock": 1,
+              "farm": 15,
+              "house": 16,
+              "lumber_camp": 7,
+              "market": 1,
+              "mill": 1,
+              "monastery": 1,
+              "town_center": 4,
+              "university": 1,
+              "wonder": 1
+            }
+          }
+        ]
+      }
+    ],
+    "test_6_summary": {
+      "n": 6,
+      "w_1h": 4,
+      "w_1h_rate": 0.6667,
+      "w_2h": 6,
+      "w_2h_rate": 1.0,
+      "wonder_mean_s": 3665.5,
+      "wonder_median_s": 2989.2,
+      "censored_mean_s": 3665.5,
+      "censored_median_s": 2989.2,
+      "feudal_median_s": 1043.5,
+      "castle_median_s": 2071.0,
+      "imperial_median_s": 2581.0,
+      "villagers_median": 78.0,
+      "fitness_mean": 1.4909,
+      "per_map": [
+        {
+          "map": "lombardia#0",
+          "civ": "celts",
+          "age": "imperial",
+          "feudal": 1006,
+          "castle": 1496,
+          "imperial": 2580,
+          "wonder": 2994.5,
+          "villagers": 66,
+          "gathered": [
+            4949.32,
+            12487.5,
+            3275,
+            1912.5
+          ],
+          "stock": [
+            24.32,
+            1277.5,
+            38.4,
+            12.5
+          ],
+          "explored": 0.9975,
+          "techs": [
+            "castle_age",
+            "double_bit_axe",
+            "feudal_age",
+            "imperial_age",
+            "loom",
+            "wheelbarrow"
+          ],
+          "buildings": {
+            "archery_range": 1,
+            "barracks": 1,
+            "blacksmith": 1,
+            "farm": 19,
+            "house": 12,
+            "lumber_camp": 5,
+            "market": 1,
+            "mill": 1,
+            "mining_camp": 3,
+            "monastery": 1,
+            "stable": 1,
+            "town_center": 4,
+            "university": 1,
+            "wonder": 1
+          }
+        },
+        {
+          "map": "graveyards#0",
+          "civ": "chinese",
+          "age": "imperial",
+          "feudal": 1072,
+          "castle": 2242,
+          "imperial": 2582,
+          "wonder": 2984,
+          "villagers": 89,
+          "gathered": [
+            8330.225,
+            8401.774,
+            2332.22,
+            1400
+          ],
+          "stock": [
+            59.225,
+            315.774,
+            69.02,
+            -1.080025e-11
+          ],
+          "explored": 0.99951389,
+          "techs": [
+            "castle_age",
+            "double_bit_axe",
+            "feudal_age",
+            "imperial_age",
+            "loom",
+            "wheelbarrow"
+          ],
+          "buildings": {
+            "barracks": 1,
+            "blacksmith": 1,
+            "dock": 1,
+            "farm": 21,
+            "house": 17,
+            "lumber_camp": 5,
+            "market": 1,
+            "mill": 1,
+            "mining_camp": 2,
+            "monastery": 1,
+            "stable": 1,
+            "town_center": 4,
+            "university": 1,
+            "wonder": 1
+          }
+        },
+        {
+          "map": "ctr_pyramid_descent#0",
+          "civ": "goths",
+          "age": "imperial",
+          "feudal": 1618,
+          "castle": 2244,
+          "imperial": 3486,
+          "wonder": 4622.5,
+          "villagers": 100,
+          "gathered": [
+            7434.77,
+            21938.672,
+            7000,
+            1900
+          ],
+          "stock": [
+            159.77,
+            1178.672,
+            2,
+            -4.3314685e-11
+          ],
+          "explored": 0.31347222,
+          "techs": [
+            "castle_age",
+            "double_bit_axe",
+            "feudal_age",
+            "imperial_age",
+            "loom",
+            "wheelbarrow"
+          ],
+          "buildings": {
+            "archery_range": 1,
+            "barracks": 1,
+            "blacksmith": 1,
+            "farm": 20,
+            "house": 18,
+            "lumber_camp": 5,
+            "market": 1,
+            "mill": 1,
+            "mining_camp": 1,
+            "monastery": 1,
+            "stable": 1,
+            "town_center": 4,
+            "university": 1,
+            "wonder": 1
+          }
+        },
+        {
+          "map": "water_nomad#0",
+          "civ": "goths",
+          "age": "imperial",
+          "feudal": 2574,
+          "castle": 3828,
+          "imperial": 5540,
+          "wonder": 6129.5,
+          "villagers": 78,
+          "gathered": [
+            5872.74,
+            18986.984,
+            4053.48,
+            2526.72
+          ],
+          "stock": [
+            47.74,
+            981.984,
+            46.63,
+            26.72
+          ],
+          "explored": 0.32131944,
+          "techs": [
+            "castle_age",
+            "double_bit_axe",
+            "feudal_age",
+            "imperial_age",
+            "loom",
+            "wheelbarrow"
+          ],
+          "buildings": {
+            "archery_range": 1,
+            "barracks": 1,
+            "blacksmith": 1,
+            "dock": 1,
+            "farm": 15,
+            "house": 17,
+            "lumber_camp": 5,
+            "market": 1,
+            "mill": 64,
+            "mining_camp": 1,
+            "monastery": 1,
+            "stable": 1,
+            "town_center": 4,
+            "university": 1,
+            "wonder": 1
+          }
+        },
+        {
+          "map": "vulpine#0",
+          "civ": "chinese",
+          "age": "imperial",
+          "feudal": 1015,
+          "castle": 1900,
+          "imperial": 2290,
+          "wonder": 2643,
+          "villagers": 78,
+          "gathered": [
+            7069.095,
+            7508.818,
+            1822.5,
+            1500
+          ],
+          "stock": [
+            48.095,
+            947.818,
+            90.35,
+            -1.114131e-11
+          ],
+          "explored": 0.97576389,
+          "techs": [
+            "castle_age",
+            "double_bit_axe",
+            "feudal_age",
+            "imperial_age",
+            "loom",
+            "wheelbarrow"
+          ],
+          "buildings": {
+            "barracks": 1,
+            "blacksmith": 1,
+            "farm": 19,
+            "house": 12,
+            "lumber_camp": 5,
+            "market": 1,
+            "mill": 1,
+            "mining_camp": 3,
+            "monastery": 1,
+            "stable": 1,
+            "town_center": 4,
+            "university": 1,
+            "wonder": 1
+          }
+        },
+        {
+          "map": "aftermath#0",
+          "civ": "celts",
+          "age": "imperial",
+          "feudal": 996,
+          "castle": 1806,
+          "imperial": 2221,
+          "wonder": 2619.5,
+          "villagers": 71,
+          "gathered": [
+            5382.575,
+            8966.9185,
+            2395,
+            1324.32
+          ],
+          "stock": [
+            7.575,
+            801.9185,
+            59.75,
+            24.32
+          ],
+          "explored": 0.99145833,
+          "techs": [
+            "castle_age",
+            "double_bit_axe",
+            "feudal_age",
+            "imperial_age",
+            "loom",
+            "wheelbarrow"
+          ],
+          "buildings": {
+            "barracks": 1,
+            "blacksmith": 1,
+            "farm": 19,
+            "house": 13,
+            "lumber_camp": 5,
+            "market": 1,
+            "mill": 1,
+            "mining_camp": 5,
+            "monastery": 1,
+            "town_center": 4,
+            "university": 1,
+            "wonder": 1
+          }
+        }
+      ]
+    },
+    "selected_global_vec": [
+      30.0,
+      11.0,
+      17.0,
+      27.0,
+      4.0,
+      7.0,
+      1.4575036228156806,
+      15.0,
+      7.0,
+      6.0,
+      24.0,
+      30.0,
+      1.0,
+      11.0,
+      11.0,
+      21.0,
+      19.0,
+      36.0,
+      57.0,
+      3.0,
+      3.0,
+      9.0,
+      1.0,
+      7.0,
+      3.0,
+      12.0,
+      1132.0,
+      1323.0,
+      184.0,
+      1461.0,
+      1540.0,
+      188.0,
+      11.0,
+      9.0,
+      3.0,
+      9.457444727013826,
+      3.047411733592784,
+      14.333958934767246,
+      0.0,
+      13.0,
+      0.0,
+      4.0,
+      0.0,
+      9.0,
+      7.0,
+      5.0,
+      0.0,
+      5.0,
+      0.0,
+      11.0,
+      0.0,
+      25.0,
+      0.0,
+      0.0,
+      15.0,
+      17.098557226340965,
+      11.250763549193397,
+      1.0,
+      1.0,
+      2.6242221391316782,
+      7.186835489607821,
+      8.881911575309633,
+      14.586499014830022,
+      13.0,
+      17.0,
+      21.90631479071886,
+      5.0,
+      1.0,
+      17.570218661185617,
+      4.0,
+      15.0,
+      53.0,
+      17.0,
+      7.0,
+      6.0,
+      3.0,
+      4.0,
+      7.0,
+      2.0,
+      5.0,
+      100.0,
+      5.0,
+      3.0,
+      7.640982396723196,
+      3.632942427876837,
+      10.832170784383925,
+      323.1820161759972,
+      1.0,
+      1.0,
+      4.0,
+      1.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.38134006771130746,
+      1.7968292412212525,
+      0.19490400166047217,
+      0.37100121139503073,
+      9.0,
+      17.0,
+      1.0,
+      15.0,
+      1.0,
+      3.0,
+      1.0,
+      1.0,
+      0.0,
+      1.0,
+      30.0,
+      37.95214375274539,
+      7.586548725320821,
+      5.184764149804781,
+      56.0,
+      45.0,
+      105.58203520179126,
+      5.0,
+      140.5135280892491,
+      1.414372876994423
+    ]
+  }
+}
