@@ -104,13 +104,13 @@ def collect_seed(seed: int, c: dict, gen_wait: float) -> None:
                 exp.pyautogui.scroll(1200)
                 time.sleep(0.04)
             time.sleep(0.20)
-            for _ in range(15):
+            for _ in range(26):
                 pt = bf.find_in_open_dropdown(m)
                 if pt is not None:
                     break
                 exp.pyautogui.moveTo(300, 580, duration=0.04)
-                exp.pyautogui.scroll(-600)
-                time.sleep(0.28)
+                exp.pyautogui.scroll(-450)
+                time.sleep(0.25)
 
         if pt is None:
             press_key("escape", 0.25)
