@@ -1,0 +1,49 @@
+name: Suite 4 cloud tournament
+run-name: Suite 4 cloud preflight
+
+on:
+  push:
+    branches: [codex/suite4-cloud]
+    paths: [.github/workflows/suite4_cloud.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get verified editor cache and simulator data
+        run: |
+          mkdir -p cache mechanics/data
+          gh release download scenarios-v3 -R "$GITHUB_REPOSITORY" -D cache
+          (cd cache && sha256sum -c SHA256SUMS && gzip -d -k named_map_cache_real_validated.json.gz)
+          for data in mechanics.json macro_actions.json; do
+            gh api "repos/$GITHUB_REPOSITORY/contents/experiments/full_32_cloud/data/$data?ref=422cf08e52eaf53fa31dc92fea05b4165836f9c7" --jq .content | base64 -d > "mechanics/data/$data"
+            jq -e type "mechanics/data/$data"
+          done
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq liblapack-dev
+      - name: Build C++ simulator
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DAOE2_REVISED_DIR="$PWD/mechanics"
+          cmake --build build --target aoe2sim -j 2
+      - name: Verify corrected map and record speed
+        run: |
+          export AOE_REAL_MAP_CACHE="$PWD/cache/named_map_cache_real_validated.json"
+          test "$(sha256sum "$AOE_REAL_MAP_CACHE" | cut -d' ' -f1)" = "$(jq -r .cache_sha256 cache/editor-cache-audit.json)"
+          build/aoe2sim startvec > start.vec
+          timeout 540 build/aoe2sim evalvecs --tasks 'land_madness#0@7000:aztecs,ctr_monsoon#0@7000:aztecs' --vectors start.vec --seconds 7200 --reach fixed --threads 2 --out smoke.jsonl
+          jq -e -s 'length == 2 and all(.[]; .game.status == "played" and .game.wonder != null)' smoke.jsonl
+          jq -r '[.game.map,.game.wonder,.game.wall]|@tsv' smoke.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite4-cloud-preflight
+          path: smoke.jsonl
