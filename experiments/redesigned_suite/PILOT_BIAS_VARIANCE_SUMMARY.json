@@ -1,0 +1,218 @@
+{
+  "horizon_s": 7200,
+  "n_trained": 12,
+  "n_eval_games": 156,
+  "complete": true,
+  "by_algo_condition": {
+    "ps_cma_es": {
+      "recommended_only": {
+        "recommended": {
+          "n_games": 18,
+          "n_seeds": 3,
+          "completion_rate_2h": 1.0,
+          "mean_min": 80.33,
+          "bias2_min2": 1195.78,
+          "var_pop_min2": 85.54,
+          "var_unbiased_min2": 128.31,
+          "sd_across_seeds_min": 11.33,
+          "mse_min2": 1281.32,
+          "policy_mean_sd_min": 3.3
+        },
+        "non_recommended": {
+          "n_games": 18,
+          "n_seeds": 3,
+          "completion_rate_2h": 1.0,
+          "mean_min": 76.4,
+          "bias2_min2": 642.69,
+          "var_pop_min2": 96.25,
+          "var_unbiased_min2": 144.37,
+          "sd_across_seeds_min": 12.02,
+          "mse_min2": 738.94,
+          "policy_mean_sd_min": 7.24
+        },
+        "combined": {
+          "n_games": 36,
+          "n_seeds": 3,
+          "completion_rate_2h": 1.0,
+          "mean_min": 78.36,
+          "bias2_min2": 919.24,
+          "var_pop_min2": 90.89,
+          "var_unbiased_min2": 136.34,
+          "sd_across_seeds_min": 11.68,
+          "mse_min2": 1010.13,
+          "policy_mean_sd_min": 5.22
+        }
+      },
+      "mixed_50_50": {
+        "recommended": {
+          "n_games": 18,
+          "n_seeds": 3,
+          "completion_rate_2h": 0.8333,
+          "mean_min": 74.08,
+          "bias2_min2": 923.58,
+          "var_pop_min2": 408.63,
+          "var_unbiased_min2": 612.94,
+          "sd_across_seeds_min": 24.76,
+          "mse_min2": 1332.21,
+          "policy_mean_sd_min": 4.7
+        },
+        "non_recommended": {
+          "n_games": 18,
+          "n_seeds": 3,
+          "completion_rate_2h": 0.9444,
+          "mean_min": 65.84,
+          "bias2_min2": 209.34,
+          "var_pop_min2": 308.52,
+          "var_unbiased_min2": 462.79,
+          "sd_across_seeds_min": 21.51,
+          "mse_min2": 517.87,
+          "policy_mean_sd_min": 8.78
+        },
+        "combined": {
+          "n_games": 36,
+          "n_seeds": 3,
+          "completion_rate_2h": 0.8889,
+          "mean_min": 69.96,
+          "bias2_min2": 566.46,
+          "var_pop_min2": 358.57,
+          "var_unbiased_min2": 537.86,
+          "sd_across_seeds_min": 23.19,
+          "mse_min2": 925.04,
+          "policy_mean_sd_min": 5.89
+        }
+      }
+    },
+    "rl_ac_gae": {
+      "recommended_only": {
+        "recommended": {
+          "n_games": 18,
+          "n_seeds": 3,
+          "completion_rate_2h": 1.0,
+          "mean_min": 54.56,
+          "bias2_min2": 53.35,
+          "var_pop_min2": 0.0,
+          "var_unbiased_min2": 0.0,
+          "sd_across_seeds_min": 0.01,
+          "mse_min2": 53.35,
+          "policy_mean_sd_min": 0.0
+        },
+        "non_recommended": {
+          "n_games": 18,
+          "n_seeds": 3,
+          "completion_rate_2h": 0.8333,
+          "mean_min": 67.93,
+          "bias2_min2": 793.47,
+          "var_pop_min2": 0.0,
+          "var_unbiased_min2": 0.0,
+          "sd_across_seeds_min": 0.03,
+          "mse_min2": 793.47,
+          "policy_mean_sd_min": 0.02
+        },
+        "combined": {
+          "n_games": 36,
+          "n_seeds": 3,
+          "completion_rate_2h": 0.9167,
+          "mean_min": 61.24,
+          "bias2_min2": 423.41,
+          "var_pop_min2": 0.0,
+          "var_unbiased_min2": 0.0,
+          "sd_across_seeds_min": 0.02,
+          "mse_min2": 423.41,
+          "policy_mean_sd_min": 0.01
+        }
+      },
+      "mixed_50_50": {
+        "recommended": {
+          "n_games": 18,
+          "n_seeds": 3,
+          "completion_rate_2h": 1.0,
+          "mean_min": 54.56,
+          "bias2_min2": 53.35,
+          "var_pop_min2": 0.0,
+          "var_unbiased_min2": 0.0,
+          "sd_across_seeds_min": 0.0,
+          "mse_min2": 53.35,
+          "policy_mean_sd_min": 0.0
+        },
+        "non_recommended": {
+          "n_games": 18,
+          "n_seeds": 3,
+          "completion_rate_2h": 0.8333,
+          "mean_min": 67.92,
+          "bias2_min2": 793.42,
+          "var_pop_min2": 0.0,
+          "var_unbiased_min2": 0.0,
+          "sd_across_seeds_min": 0.01,
+          "mse_min2": 793.42,
+          "policy_mean_sd_min": 0.0
+        },
+        "combined": {
+          "n_games": 36,
+          "n_seeds": 3,
+          "completion_rate_2h": 0.9167,
+          "mean_min": 61.24,
+          "bias2_min2": 423.38,
+          "var_pop_min2": 0.0,
+          "var_unbiased_min2": 0.0,
+          "sd_across_seeds_min": 0.01,
+          "mse_min2": 423.38,
+          "policy_mean_sd_min": 0.0
+        }
+      }
+    }
+  },
+  "tradeoff_mixed_minus_recommended": {
+    "ps_cma_es": {
+      "recommended": {
+        "delta_mean_min": -6.25,
+        "delta_completion_pp": -16.7,
+        "delta_bias2_min2": -272.2,
+        "delta_var_pop_min2": 323.09,
+        "delta_mse_min2": 50.89,
+        "variance_reduction_offsets_bias": false
+      },
+      "non_recommended": {
+        "delta_mean_min": -10.56,
+        "delta_completion_pp": -5.6,
+        "delta_bias2_min2": -433.35,
+        "delta_var_pop_min2": 212.27,
+        "delta_mse_min2": -221.07,
+        "variance_reduction_offsets_bias": true
+      },
+      "combined": {
+        "delta_mean_min": -8.4,
+        "delta_completion_pp": -11.1,
+        "delta_bias2_min2": -352.78,
+        "delta_var_pop_min2": 267.68,
+        "delta_mse_min2": -85.09,
+        "variance_reduction_offsets_bias": true
+      }
+    },
+    "rl_ac_gae": {
+      "recommended": {
+        "delta_mean_min": 0.0,
+        "delta_completion_pp": 0.0,
+        "delta_bias2_min2": 0.0,
+        "delta_var_pop_min2": 0.0,
+        "delta_mse_min2": 0.0,
+        "variance_reduction_offsets_bias": false
+      },
+      "non_recommended": {
+        "delta_mean_min": -0.01,
+        "delta_completion_pp": 0.0,
+        "delta_bias2_min2": -0.05,
+        "delta_var_pop_min2": 0.0,
+        "delta_mse_min2": -0.05,
+        "variance_reduction_offsets_bias": true
+      },
+      "combined": {
+        "delta_mean_min": 0.0,
+        "delta_completion_pp": 0.0,
+        "delta_bias2_min2": -0.03,
+        "delta_var_pop_min2": 0.0,
+        "delta_mse_min2": -0.03,
+        "variance_reduction_offsets_bias": true
+      }
+    }
+  }
+}
