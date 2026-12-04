@@ -1063,14 +1063,17 @@ static int test_keep_dock_builder(const std::string& mechanics) {
 static int test_transport_unload_location(const std::string& mechanics) {
     Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
     sim.trace_landings = true;
+    sim.measure_gathering = true;
     sim.world.resources = {};
     sim.world.buildings = {};
     sim.world.amphibious.clear();
     std::fill(sim.world.water.begin(), sim.world.water.end(), 1);
-    // Three one-tile islands allow two distinct trips with the same ship and rider.
+    // Two trips end at an island with a tree and a lumber camp.
     sim.world.water[40 * sim.world.width + 39] = 0;
     sim.world.water[40 * sim.world.width + 42] = 0;
-    sim.world.water[40 * sim.world.width + 45] = 0;
+    for (int y = 40; y <= 43; ++y)
+        for (int x = 45; x <= 47; ++x)
+            sim.world.water[y * sim.world.width + x] = 0;
     sim.world.invalidate();
 
     Unit transport;
@@ -1083,11 +1086,22 @@ static int test_transport_unload_location(const std::string& mechanics) {
     sim.units.set(ship, std::move(transport));
     const int passenger = sim.villagers.order.front();
     sim.villagers.get(passenger)->position = {39, 40};
-    if (!sim.embark(ship, passenger) || !sim.order_unload_at(ship, {41, 40})) return 1;
+    if (!sim.embark(ship, passenger)) return 1;
+    const int stale = sim.villagers.order.at(1);
+    sim.villagers.get(stale)->position = {23, 23};
+    sim.world.water[23 * sim.world.width + 23] = 0;
+    sim.world.invalidate();
+    sim.units.get(ship)->passengers.push_back(stale);
+    if (!sim.order_unload_at(ship, {41, 40})) return 1;
     if (sim.villagers.get(passenger)->mode != VMode::Aboard) return 1;
     for (int i = 0; i < 8 && sim.villagers.get(passenger)->mode == VMode::Aboard; ++i) sim.step();
     const auto& villager = *sim.villagers.get(passenger);
     if (villager.mode == VMode::Aboard || villager.position.x != 42 || villager.position.y != 40) return 1;
+    if (sim.units.get(ship)->has_passengers() || sim.units.get(ship)->mode != "idle" ||
+        sim.villagers.get(stale)->position.x != 23 || sim.villagers.get(stale)->position.y != 23) {
+        std::cerr << "Unloading must clear stale passenger entries without moving villagers ashore\n";
+        return 1;
+    }
     if (sim.landing_trace.size() != 1) return 1;
     const auto& landing = sim.landing_trace.front();
     if (landing.ship != ship || landing.passenger != passenger ||
@@ -1097,6 +1111,40 @@ static int test_transport_unload_location(const std::string& mechanics) {
     for (int i = 0; i < 16 && villager.mode == VMode::Aboard; ++i) sim.step();
     if (villager.mode == VMode::Aboard || villager.position.x != 45 || villager.position.y != 40) {
         std::cerr << "Expected the same ship and passenger to reach a new shore on the second trip\n";
+        return 1;
+    }
+
+    // The real passenger must be able to deliver wood after landing.
+    ResourceNode tree;
+    tree.id = sim.next_entity_id++;
+    tree.kind = "wood";
+    tree.position = {45, 43};
+    tree.amount = 100;
+    tree.passable = false;
+    tree.alive = true;
+    const int tree_id = tree.id;
+    sim.world.resources.set(tree_id, std::move(tree));
+    Building camp;
+    camp.id = sim.next_entity_id++;
+    camp.kind = "lumber_camp";
+    camp.position = {46, 41};
+    camp.width = camp.height = 2;
+    sim.world.buildings.set(camp.id, camp);
+    sim.world.invalidate();
+    if (!sim.assign_gather(passenger, tree_id)) return 1;
+    // A stale-only unload should free the ship and leave the gathering order alone.
+    auto& t = *sim.units.get(ship);
+    t.passengers.push_back(passenger);
+    t.mode = "sail_unload";
+    t.sail_to = t.position;
+    t.has_sail = true;
+    sim.step();
+    if (t.has_passengers() || t.mode != "idle" || t.has_sail ||
+        sim.gathering_stats[1].transport_landings != 2) return 1;
+    for (int i = 0; i < 240 && sim.landing_trace.back().first_deposit < 0; ++i) sim.step();
+    if (sim.landing_trace.size() != 2 || sim.landing_trace.back().first_deposit < 0 ||
+        sim.players[1].gathered[static_cast<int>(Resource::Wood)] <= 0) {
+        std::cerr << "The passenger should deliver wood after reaching the new island\n";
         return 1;
     }
 
