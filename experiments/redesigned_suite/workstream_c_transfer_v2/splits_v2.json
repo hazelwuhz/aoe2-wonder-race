@@ -1,0 +1,132 @@
+{
+  "train": [
+    {
+      "map": "acclivity#0",
+      "base": "acclivity",
+      "seed": 0,
+      "civ": "generic",
+      "layout_checksum": "87a14f12052aea07"
+    },
+    {
+      "map": "acropolis#0",
+      "base": "acropolis",
+      "seed": 0,
+      "civ": "generic",
+      "layout_checksum": "8f93c77b7512cfa6"
+    },
+    {
+      "map": "african_clearing#0",
+      "base": "african_clearing",
+      "seed": 0,
+      "civ": "generic",
+      "layout_checksum": "5e02d39f224539b8"
+    },
+    {
+      "map": "aftermath#0",
+      "base": "aftermath",
+      "seed": 0,
+      "civ": "generic",
+      "layout_checksum": "4c9c399e970ee6e8"
+    },
+    {
+      "map": "alpine_lakes#0",
+      "base": "alpine_lakes",
+      "seed": 0,
+      "civ": "generic",
+      "layout_checksum": "ef3beae406c2549d"
+    },
+    {
+      "map": "amazon_tunnel#0",
+      "base": "amazon_tunnel",
+      "seed": 0,
+      "civ": "generic",
+      "layout_checksum": "cdc6876eed6d0b0e"
+    }
+  ],
+  "eval": [
+    {
+      "map": "acclivity#2",
+      "base": "acclivity",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "87295aee732bc149"
+    },
+    {
+      "map": "acropolis#2",
+      "base": "acropolis",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "c1ed9255c223d913"
+    },
+    {
+      "map": "african_clearing#2",
+      "base": "african_clearing",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "1149e4332f852dff"
+    },
+    {
+      "map": "aftermath#2",
+      "base": "aftermath",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "58c7e89d2e287b9a"
+    },
+    {
+      "map": "alpine_lakes#2",
+      "base": "alpine_lakes",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "d7e3383ad002b8ae"
+    },
+    {
+      "map": "amazon_tunnel#2",
+      "base": "amazon_tunnel",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "cba8d7e94310bea1"
+    },
+    {
+      "map": "aquarena#2",
+      "base": "aquarena",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "584c4ab0e0f10285"
+    },
+    {
+      "map": "arabia#2",
+      "base": "arabia",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "8ffb3d72e767e890"
+    },
+    {
+      "map": "arabian_desert#2",
+      "base": "arabian_desert",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "a4328f2c393ba679"
+    },
+    {
+      "map": "archipelago#2",
+      "base": "archipelago",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "c5c39d94644eae90"
+    },
+    {
+      "map": "baltic#2",
+      "base": "baltic",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "80d2ebb1f8a0544f"
+    },
+    {
+      "map": "black_forest#2",
+      "base": "black_forest",
+      "seed": 2,
+      "civ": "generic",
+      "layout_checksum": "52d126338252684d"
+    }
+  ]
+}
