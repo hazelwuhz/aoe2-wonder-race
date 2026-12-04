@@ -3,6 +3,7 @@
 #include "pymath.hpp"
 
 #include <algorithm>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <tuple>
@@ -249,6 +250,10 @@ struct FogMap {
     double explored_fraction() const;
 };
 
+struct StartingUnits {
+    int villagers, scouts, transports, fishing_ships;
+};
+
 struct WorldMap {
     int width = 0, height = 0;
     OMap<ResourceNode> resources;
@@ -267,6 +272,11 @@ struct WorldMap {
     int start_scouts = -1;
     int start_fishing_ships = 0;
     int start_transports = 0;
+    std::optional<StartingUnits> player_two_starting_units;
+    StartingUnits starting_units(int player) const {
+        if (player == 2 && player_two_starting_units) return *player_two_starting_units;
+        return {start_villagers, start_scouts, start_transports, start_fishing_ships};
+    }
     std::vector<Point> wolf_spawns;
     std::string option = "none";
     int next_id = 1;

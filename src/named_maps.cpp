@@ -908,6 +908,12 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
     world.start_scouts = entry.inum("start_scouts", -1);
     world.start_transports = entry.inum("start_transports", 0);
     world.start_fishing_ships = entry.inum("start_fishing_ships", 0);
+    if (from_editor && n_players == 2 && entry.has("player_two_starting_units")) {
+        const Json& units = entry["player_two_starting_units"];
+        world.player_two_starting_units = StartingUnits{
+            units.inum("villagers", -1), units.inum("scouts", -1),
+            units.inum("transports", 0), units.inum("fishing_ships", 0)};
+    }
     int next_id = 1;
     for (const Json& item : entry["resources"].a) {
         int node_id = static_cast<int>(item[0].n);
@@ -930,9 +936,14 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
         b.progress = 1;
         world.buildings.set(b.id, b);
         next_id = std::max(next_id, b.id + 1);
-        if (b.owner == 1 && b.kind == "town_center") {
-            world.start1 = b.position;
-            any_start = true;
+        if (b.kind == "town_center") {
+            if (b.owner == 1) {
+                world.start1 = b.position;
+                any_start = true;
+            } else if (b.owner == 2) {
+                world.start2 = b.position;
+                world.has_start2 = true;
+            }
         }
     }
     for (const Json& item : entry["starts"].a) {
@@ -947,6 +958,8 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
         }
     }
     if (!any_start) throw std::runtime_error("named map has no start");
+    if (from_editor && n_players == 2 && !world.has_start2)
+        throw std::runtime_error("editor map has no Player 2 start: " + key);
     world.next_id = next_id;
     world.invalidate();
     return world;
