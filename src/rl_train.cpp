@@ -605,7 +605,7 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
                           DefinedScores* scored) {
     // The epsilon draw stays first so a recorded score does not consume randomness.
     int explored = -1;
-    if (kind != PolicyType::Prior && eps > 0 &&
+    if (eps > 0 &&
         std::uniform_real_distribution<>(0, 1)(rng) < eps)
         explored = legal[std::uniform_int_distribution<size_t>(0, legal.size()-1)(rng)];
 
@@ -1438,7 +1438,7 @@ static JV run_prioritized_replay(const std::vector<Task>& train, const std::vect
 
 // --------------------------------------------------------------------- batch collection
 static std::pair<std::vector<std::vector<Step>>, std::vector<EpResult>>
-collect_batch(const std::vector<Task>& train, int n_episodes, int workers,
+collect_batch(const std::vector<Task>& train, int n_episodes, int workers, double epsilon,
               const std::string& reward_mode) {
     Params p;
     std::vector<std::vector<Step>> trajs;
@@ -1446,7 +1446,7 @@ collect_batch(const std::vector<Task>& train, int n_episodes, int workers,
     int done = 0;
     while (done < n_episodes) {
         int nb = std::min(workers, n_episodes - done);
-        auto rounds = run_round(train, done, nb, PolicyType::Prior, p, 0.3, true, reward_mode, 500);
+        auto rounds = run_round(train, done, nb, PolicyType::Prior, p, epsilon, true, reward_mode, 500);
         for (auto& rr : rounds) {
             trajs.push_back(std::move(rr.traj));
             results.push_back(rr.res);
@@ -1457,11 +1457,20 @@ collect_batch(const std::vector<Task>& train, int n_episodes, int workers,
     return {trajs, results};
 }
 
+static int batch_prior_overrides(const std::vector<std::vector<Step>>& trajectories) {
+    int overrides = 0;
+    for (const auto& trajectory : trajectories)
+        overrides += std::count_if(trajectory.begin(), trajectory.end(), [](const Step& step) {
+            return step.action != step.prior_action;
+        });
+    return overrides;
+}
+
 // --------------------------------------------------------------------- FQI
 static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>& test,
-                         int episodes, int workers, const std::string& reward_mode) {
+                         int episodes, int workers, double epsilon, const std::string& reward_mode) {
     auto t0 = std::chrono::steady_clock::now();
-    auto [trajs, results] = collect_batch(train, episodes, workers, reward_mode);
+    auto [trajs, results] = collect_batch(train, episodes, workers, epsilon, reward_mode);
 
     struct Trans {
         std::vector<float> x;
@@ -1524,6 +1533,7 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
     ev["episodes"]          = episodes;
     ev["train_wall_s"]      = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ev["batch_transitions"] = N;
+    ev["batch_prior_overrides"] = batch_prior_overrides(trajs);
 
     double total_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     JV out; out["algo"] = "fqi_trees"; out["episodes"] = episodes; out["wall_s"] = total_wall;
@@ -1534,9 +1544,9 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
 
 // --------------------------------------------------------------------- LSPI
 static JV run_lspi(const std::vector<Task>& train, const std::vector<Task>& test,
-                    int episodes, int workers, const std::string& reward_mode) {
+                    int episodes, int workers, double epsilon, const std::string& reward_mode) {
     auto t0 = std::chrono::steady_clock::now();
-    auto [trajs, results] = collect_batch(train, episodes, workers, reward_mode);
+    auto [trajs, results] = collect_batch(train, episodes, workers, epsilon, reward_mode);
 
     struct Trans {
         std::vector<double> phi;
@@ -1620,6 +1630,7 @@ static JV run_lspi(const std::vector<Task>& train, const std::vector<Task>& test
     ev["episodes"]          = episodes;
     ev["train_wall_s"]      = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ev["batch_transitions"] = N;
+    ev["batch_prior_overrides"] = batch_prior_overrides(trajs);
 
     double total_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     JV out; out["algo"] = "lspi"; out["episodes"] = episodes; out["wall_s"] = total_wall;
@@ -1847,6 +1858,7 @@ int run_rl_train(int argc, char** argv) {
     int replay_seed = 7100, replay_capacity = 512, replay_warmup = 32, replay_updates = 4;
     double lr        = -1;
     double eps       = 0.1;
+    bool eps_supplied = false;
     double gae_gamma = 0.99;
     double gae_lam   = 0.95;
     double priority_alpha = 0.6, importance_beta = 0.4;
@@ -1875,7 +1887,7 @@ int run_rl_train(int argc, char** argv) {
         else if (a == "--priority-alpha") priority_alpha = std::stod(next());
         else if (a == "--importance-beta") importance_beta = std::stod(next());
         else if (a == "--lr")            lr          = std::stod(next());
-        else if (a == "--eps")           eps         = std::stod(next());
+        else if (a == "--eps") { eps = std::stod(next()); eps_supplied = true; }
         else if (a == "--gamma") {
             gae_gamma = std::stod(next());
             gamma_set = true;
@@ -1911,6 +1923,11 @@ int run_rl_train(int argc, char** argv) {
         return 1;
     }
 
+    if (!eps_supplied && (algo == "fqi_trees" || algo == "lspi")) eps = 0.3;
+    if (!(eps >= 0.0 && eps <= 1.0)) {
+        std::cerr << "--eps must be between 0 and 1\n";
+        return 1;
+    }
     if (!valid_macro_observation_version(observations)) {
         std::cerr << "Unknown observation version: " << observations << '\n';
         return 1;
@@ -1985,9 +2002,9 @@ int run_rl_train(int argc, char** argv) {
     else if (lin_algos.count(algo))
         result = run_lin(algo, train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode, sarsa_gamma, sarsa_lambda);
     else if (algo == "fqi_trees")
-        result = run_fqi_trees(train_tasks, test_tasks, episodes, workers, reward_mode);
+        result = run_fqi_trees(train_tasks, test_tasks, episodes, workers, eps, reward_mode);
     else if (algo == "lspi")
-        result = run_lspi(train_tasks, test_tasks, episodes, workers, reward_mode);
+        result = run_lspi(train_tasks, test_tasks, episodes, workers, eps, reward_mode);
     else if (ac_algos.count(algo))
         result = run_ac_family(algo, train_tasks, test_tasks, episodes, workers,
                                lr, gae_gamma, gae_lam, reward_mode, potential);
@@ -2015,7 +2032,7 @@ int run_rl_train(int argc, char** argv) {
     behavior["algo"] = algo;
     behavior["reward_mode"] = reward_mode;
     behavior["horizon_s"] = H;
-    behavior["train_epsilon"] = (algo == "behavioral_cloning" || algo == "dagger" || ac_algos.count(algo)) ? 0.0 : ((algo == "fqi_trees" || algo == "lspi") ? 0.3 : ((algo == "prior") ? 0.0 : ((algo == "random_legal" || algo == "random") ? 1.0 : eps)));
+    behavior["train_epsilon"] = (algo == "behavioral_cloning" || algo == "dagger" || ac_algos.count(algo)) ? 0.0 : ((algo == "prior") ? 0.0 : ((algo == "random_legal" || algo == "random") ? 1.0 : eps));
     behavior["train_temperature"] = (algo == "dagger" || ac_algos.count(algo)) ? 1.0 : 0.0;
     behavior["eval_epsilon"] = 0.0;
     behavior["eval_temperature"] = 0.0;
