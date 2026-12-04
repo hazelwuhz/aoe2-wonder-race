@@ -325,25 +325,26 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
                         spawn.end());
             if (spawn.empty()) spawn.push_back({1, 1});
         }
-        int count = world.start_villagers >= 0
-                        ? world.start_villagers
+        const StartingUnits units_at_start = world.starting_units(pid);
+        int count = units_at_start.villagers >= 0
+                        ? units_at_start.villagers
                         : (civ.start_villagers >= 0 ? civ.start_villagers : static_cast<int>(start["villagers"].n));
         count += civ.start_villagers_add;  // v10: Chinese +3 on any map (v9: 6 only where the map sets none)
-        int scouts = world.start_scouts >= 0 ? world.start_scouts : static_cast<int>(start["scouts"].n);
+        int scouts = units_at_start.scouts >= 0 ? units_at_start.scouts : static_cast<int>(start["scouts"].n);
         for (int i = 0; i < count; ++i) spawn_villager(spawn[i % spawn.size()], pid);
         for (int i = 0; i < scouts; ++i)
             spawn_unit("scout", spawn[(count + i) % spawn.size()], pid);
         Point origin = pid == 2 && world.has_start2 ? world.start2 : world.start1;
-        if (world.start_transports > 0) {
+        if (units_at_start.transports > 0) {
             const auto eligible = world.transport_crossing_water(spawn.front());
-            const auto preferred = take_start_water(world, used_water, origin, world.start_transports, eligible);
+            const auto preferred = take_start_water(world, used_water, origin, units_at_start.transports, eligible);
             for (Point tile : preferred) spawn_unit("transport_ship", tile, pid);
-            const int remaining = world.start_transports - static_cast<int>(preferred.size());
+            const int remaining = units_at_start.transports - static_cast<int>(preferred.size());
             for (Point tile : take_start_water(world, used_water, origin, remaining))
                 spawn_unit("transport_ship", tile, pid);
         }
-        if (world.start_fishing_ships > 0) {
-            for (Point tile : take_start_water(world, used_water, origin, world.start_fishing_ships)) {
+        if (units_at_start.fishing_ships > 0) {
+            for (Point tile : take_start_water(world, used_water, origin, units_at_start.fishing_ships)) {
                 Unit* ship = spawn_unit("fishing_ship", tile, pid);
                 if (ship) task_fishing_ship(ship->id);
             }

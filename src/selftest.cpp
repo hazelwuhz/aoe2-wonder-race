@@ -5299,7 +5299,12 @@ static int test_imported_walls(const std::string& mechanics) {
     {
         std::ofstream out(cache_path);
         out << "{\"1\":{\"arena#0\":" << table(false, false) << "},\"2\":{\"arena#0\":" << table(true, false)
-            << ",\"arena_open#0\":" << table(true, true) << "}}";
+            << ",\"arena_open#0\":" << table(true, true);
+        auto asymmetric = table(true, true);
+        asymmetric.pop_back();
+        out << ",\"arena_asymmetric#0\":" << asymmetric
+            << ",\"player_two_starting_units\":{\"villagers\":4,\"scouts\":1,\"transports\":0,\"fishing_ships\":0}}"
+            << ",\"arena_missing#0\":" << table(false, false) << "}}";
     }
     if (setenv("AOE_REAL_MAP_CACHE", cache_path.c_str(), 1) != 0) return 1;
 
@@ -5349,6 +5354,28 @@ static int test_imported_walls(const std::string& mechanics) {
         std::cerr << "open imported gate should be the only way through the enclosure\n";
         return 1;
     }
+
+    Simulation asymmetric(7000, 0.5, n, 2, "none", 0, false, false, mechanics, "arena_asymmetric#0");
+    const auto villagers = [&](int player) {
+        return std::count_if(asymmetric.villagers.order.begin(), asymmetric.villagers.order.end(),
+            [&](int id) { return asymmetric.villagers.get(id)->owner == player; });
+    };
+    const bool second_scout = std::any_of(asymmetric.units.order.begin(), asymmetric.units.order.end(),
+        [&](int id) {
+            const auto* unit = asymmetric.units.get(id);
+            return unit->kind == "scout" && unit->owner == 2;
+        });
+    if (villagers(2) - villagers(1) != 3 || !second_scout) {
+        std::cerr << "editor counts must come from the corresponding player\n";
+        return 1;
+    }
+    bool missing_start_rejected = false;
+    try {
+        Simulation missing(7000, 0.5, n, 2, "none", 0, false, false, mechanics, "arena_missing#0");
+    } catch (const std::runtime_error& error) {
+        missing_start_rejected = std::string(error.what()).find("no Player 2 start") != std::string::npos;
+    }
+    if (!missing_start_rejected) return 1;
 
     Simulation solo(7000, 0.5, n, 1, "none", 0, false, false, mechanics, "arena#0");
     for (int id : solo.world.buildings.order) {

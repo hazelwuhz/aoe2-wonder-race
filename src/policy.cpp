@@ -4383,7 +4383,7 @@ bool Policy::legal(Simulation& sim, const std::string& action) {
     Player& p = pl(sim);
     // Let the settlement controller land and finish the first Town Center
     // before macro orders can spend its wood or divert builders.
-    if (!sim.legacy_gather_reach && sim.world.start_transports > 0 && !have(sim, "town_center", true))
+    if (!sim.legacy_gather_reach && sim.world.starting_units(player).transports > 0 && !have(sim, "town_center", true))
         return action == "noop";
     double wood = p.stock[(int)Resource::Wood];
     if (action == "noop" || action == "priority_balanced" || action.rfind("priority_", 0) == 0) return true;

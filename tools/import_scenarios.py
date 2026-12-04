@@ -193,8 +193,12 @@ def load(job):
             elif "fishing" in nm: start_units[p]["fish"] += 1
         k = kind_of(nm)
         if k:
-            item = [k, int(math.floor(u.x)), int(math.floor(u.y))]
-            res[2 if p == 2 else 1].append(item)
+            x, y = math.floor(u.x), math.floor(u.y)
+            # Water is distinct from navigable shallows. A submerged wood
+            # object is excluded from the economy without moving it to land.
+            if k == "wood" and 0 <= x < size and 0 <= y < size and water[y * size + x] == "1":
+                continue
+            res[2 if p == 2 else 1].append([k, x, y])
     add_bamboo_wood(ter, res, blds)
     for p in (1, 2):
         if p not in starts and vpos[p]:
@@ -212,14 +216,18 @@ def cache_building(index, row):
 def entry(d, players):
     res = d["res1"] + (d["res2"] if players == 2 else [])
     resources = [[i + 2, k, x, y] for i, (k, x, y) in enumerate(res)]
-    kept = [b for b in d["blds"] if players == 2 or b[0] == 1]
+    kept = [b for b in d["blds"] if players == 2 or b[0] in (0, 1)]
     blds = [cache_building(i, b) for i, b in enumerate(kept)]
-    st = [[p, *v[1:]] for p, v in sorted(d["starts"].items(), key=lambda kv: kv[0]) if players == 2 or p == 1]
-    su = d["su"][1]
-    ships = su["ship"]
-    return {"water": d["water"], "amphibious": d["amph"], "unbuildable": d["unbuildable"], "nofarm": d["nofarm"], "resources": resources,
-            "buildings": blds, "starts": st, "start_villagers": su["v"] if su["v"] else -1, "start_scouts": su["scout"], "start_transports": ships,
-            "start_fishing_ships": su["fish"]}
+    st = [[p, *v[1:]] for p, v in sorted(d["starts"].items()) if players == 2 or p == 1]
+    first = d["su"][1]
+    result = {"water": d["water"], "amphibious": d["amph"], "unbuildable": d["unbuildable"], "nofarm": d["nofarm"],
+              "resources": resources, "buildings": blds, "starts": st, "start_villagers": first["v"],
+              "start_scouts": first["scout"], "start_transports": first["ship"], "start_fishing_ships": first["fish"]}
+    if players == 2:
+        second = d["su"][2]
+        result["player_two_starting_units"] = {"villagers": second["v"], "scouts": second["scout"],
+                                              "transports": second["ship"], "fishing_ships": second["fish"]}
+    return result
 
 
 def main():
