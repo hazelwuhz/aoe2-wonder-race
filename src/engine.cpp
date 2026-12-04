@@ -1725,8 +1725,8 @@ int Simulation::unload_passengers(int ship_id) {
         landing_trace.push_back({time, ship_id, passenger, ship->owner, kind, origin->second, spot});
         boarding_origins.erase(origin);
     };
+    const bool had_passengers = ship->has_passengers();
     int landed = 0;
-    std::vector<int> remaining;
     for (int vid : ship->passengers) {
         Villager* villager = villagers.get(vid);
         Unit* passenger = units.get(vid);
@@ -1752,10 +1752,10 @@ int Simulation::unload_passengers(int ship_id) {
             record("unloaded", sid("unit", vid));
             trace_landing(vid, "scout", spot);
         } else {
-            remaining.push_back(vid);
+            // The entity already left the ship or no longer exists.
+            boarding_origins.erase(vid);
         }
     }
-    std::vector<int> remaining_sheep;
     for (int sid_node : ship->sheep_passengers) {
         ResourceNode* sheep = world.resources.get(sid_node);
         Point spot = spots[landed % static_cast<int>(spots.size())];
@@ -1768,20 +1768,20 @@ int Simulation::unload_passengers(int ship_id) {
             ++landed;
             record("unloaded", sid("node", sid_node));
             trace_landing(sid_node, "sheep", spot);
+        } else {
+            boarding_origins.erase(sid_node);
         }
     }
-    if (landed || remaining.size() != ship->passengers.size() || remaining_sheep.size() != ship->sheep_passengers.size()) {
-        if (measure_gathering && ship->owner > 0) {
-            auto& stats = gathering_stats[ship->owner];
-            ++stats.transport_landings;
-            stats.passengers_unloaded += landed;
-        }
-        ship->passengers = std::move(remaining);
-        ship->sheep_passengers = std::move(remaining_sheep);
-        if (!ship->has_passengers()) {
-            ship->mode = "idle";
-            ship->has_sail = false;
-        }
+    if (landed && measure_gathering && ship->owner > 0) {
+        auto& stats = gathering_stats[ship->owner];
+        ++stats.transport_landings;
+        stats.passengers_unloaded += landed;
+    }
+    if (had_passengers) {
+        ship->passengers.clear();
+        ship->sheep_passengers.clear();
+        ship->mode = "idle";
+        ship->has_sail = false;
     }
     return landed;
 }
@@ -1990,7 +1990,7 @@ void Simulation::advance_transport(Unit& unit, double speed, double dt) {
                              current_tile.y == unit.sail_to.y &&
                              dist(unit.position, unit.sail_to) < 0.6;
         int landed = arrived ? unload_passengers(unit.id) : 0;
-        if (v11_ship) {
+        if (v11_ship && unit.mode == "sail_unload") {
             // v11: a transport that cannot land where it was sent (no walkable tile beside it) or makes no
             // progress for 20 s used to wait there for the rest of the game with everyone aboard
             // (Migration: 20 villagers from 1,750 s on). Now it lands at the nearest reachable shore.
