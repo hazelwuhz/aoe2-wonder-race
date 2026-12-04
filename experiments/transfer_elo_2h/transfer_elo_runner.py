@@ -13,8 +13,6 @@ baseline online planner controls so both 48-entrant and 43-entrant rankings are 
 from __future__ import annotations
 
 import argparse
-import hashlib
-from functools import lru_cache
 import json
 import math
 import os
@@ -29,7 +27,7 @@ from scipy.stats import spearmanr
 BASE = Path("/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms")
 UP_DIR = BASE / "upgraded_ablations"
 T24_DIR = BASE / "tournament_24"
-OUT_DIR = Path(os.environ.get("WONDER_TRANSFER_OUT", str(BASE / "transfer_elo_verified")))
+OUT_DIR = Path(os.environ.get("WONDER_TRANSFER_OUT", str(BASE / "transfer_elo_editor_verified")))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 CORES_FILE = OUT_DIR / "cores.txt"
 
@@ -40,6 +38,9 @@ if str(UP_DIR) not in sys.path:
 
 import common_upgraded as cu  # noqa: E402
 import tournament_24_algos as t24  # noqa: E402
+from editor_benchmark_inputs import (
+    UnavailableLayout, artifact_sha256, claim_run, controller_input, editor_input, map_seed, verify_split, with_map_seed,
+)
 
 BIN_TRANSFER = os.environ.get("WONDER_TRANSFER_BIN", "/home/w/aoe2-wonder-race-clone/build-transfer/aoe2sim")
 DUEL_TIMEOUT_S = 480
@@ -125,26 +126,48 @@ def build_transfer_pairs(seed: int = 20261201) -> tuple[dict, list[dict]]:
     rng = np.random.default_rng(seed)
     civs = list(t24.CIVS_10)
     pairs = []
-    chosen_maps = set()
-    for rank_i, cid in cluster_order:
-        cand_maps = by_cluster[cid]
-        chosen_mp = cand_maps[int(rng.integers(0, len(cand_maps)))]
-        chosen_maps.add(chosen_mp)
-        civ = civs[int(rng.integers(0, len(civs)))]  # simple random sampling of civ
-        pairs.append({
-            "pair_idx": rank_i,
-            "map": chosen_mp,
-            "civ": civ,
-            "cluster_id": cid,
-            "difficulty_rank": rank_i,
-        })
+    chosen_layouts = {1: set(), 2: set()}
 
-    # Separate dedicated Stage 1 pilot map (from easiest cluster, distinct from the 6 main pairs)
-    easy_cid = cluster_order[0][1]
-    pilot_cands = [m for m in by_cluster[easy_cid] if m not in chosen_maps]
-    if not pilot_cands:
-        pilot_cands = [m for m in by_cluster[cluster_order[1][1]] if m not in chosen_maps]
-    pilot_mp = pilot_cands[int(rng.integers(0, len(pilot_cands)))]
+    candidates_by_cluster = {}
+    for _, cid in cluster_order:
+        candidates = {}
+        for name in by_cluster[cid]:
+            try:
+                layouts = {n: {verified_map(with_map_seed(name, seed), n)["layout_sha256"]
+                               for seed in (0, 1, 2)} for n in (1, 2)}
+            except UnavailableLayout:
+                continue
+            if all(len(layouts[n]) == 3 for n in (1, 2)):
+                candidates[name] = layouts
+        candidates_by_cluster[cid] = candidates
+
+    def choose_from(cid: int) -> str:
+        candidates = candidates_by_cluster[cid]
+        for name in rng.permutation(list(candidates)):
+            layouts = candidates[name]
+            if any(layouts[n] & chosen_layouts[n] for n in (1, 2)):
+                continue
+            for n in (1, 2):
+                chosen_layouts[n].update(layouts[n])
+            return str(name)
+        raise UnavailableLayout(f"no independent, verified editor maps left in cluster {cid}")
+
+    # Reserve scarce clusters first so aliases in larger clusters cannot consume their only map.
+    for rank_i, cid in sorted(cluster_order, key=lambda item: len(candidates_by_cluster[item[1]])):
+        chosen_mp = choose_from(cid)
+        civ = civs[int(rng.integers(0, len(civs)))]
+        pairs.append({"pair_idx": rank_i, "map": chosen_mp, "civ": civ,
+                      "cluster_id": cid, "difficulty_rank": rank_i})
+    pairs.sort(key=lambda pair: pair["difficulty_rank"])
+
+    for _, easy_cid in cluster_order:
+        try:
+            pilot_mp = choose_from(easy_cid)
+            break
+        except UnavailableLayout:
+            continue
+    else:
+        raise ValueError("no verified maps remain for the pilot")
     pilot_pair = {
         "pair_idx": -1,
         "map": pilot_mp,
@@ -180,6 +203,8 @@ def eval_vectors_transfer(
     tag: str = "tr",
 ):
     """Evaluate Policy Search vectors in solo (players=1) or 1v1 (players=2) mode."""
+    for key, _, _ in tasks:
+        verified_map(key, players)
     uid = next(t24._UID)
     vfile = OUT_DIR / f"_tmp_{tag}_{uid}.vec"
     ofile = OUT_DIR / f"_tmp_{tag}_{uid}.jsonl"
@@ -201,22 +226,30 @@ def eval_vectors_transfer(
     if players >= 2 and opp_vec_path is not None:
         cmd += ["--opponent-vector", str(opp_vec_path)]
     t0 = time.time()
-    r = subprocess.run(cmd, env=t24.ENV, capture_output=True, text=True, timeout=3600)
-    wall = time.time() - t0
-    vfile.unlink(missing_ok=True)
-    res: list[list[dict]] = [[] for _ in range(len(vecs))]
-    if r.returncode == 0 and ofile.exists():
+    try:
+        result = subprocess.run(cmd, env=benchmark_env(), capture_output=True, text=True, timeout=3600)
+        if result.returncode:
+            raise RuntimeError(f"vector evaluation failed: {result.stderr[-2000:]}")
+        expected = {(candidate, idx) for candidate in range(len(vecs)) for idx in range(len(tasks))}
+        seen = set()
+        games = [[] for _ in vecs]
         for line in ofile.read_text().splitlines():
-            if not line.strip():
-                continue
             row = json.loads(line)
-            ci = int(row["cand"])
-            if 0 <= ci < len(vecs):
-                g = row["game"]
-                g["fitness"] = float(g.get("fitness", 0.0))
-                res[ci].append(g)
-    ofile.unlink(missing_ok=True)
-    return res, wall, wall * max(1, threads)
+            match = row["cand"], row["task"]
+            if match not in expected or match in seen:
+                raise ValueError(f"unexpected or repeated vector result {match}")
+            seen.add(match)
+            game = row["game"]
+            if (game["map"], game["seed"], game["civ"]) != tasks[match[1]] or game["status"] != "played":
+                raise ValueError(f"vector result disagrees with requested match {match}")
+            games[match[0]].append(game)
+        if seen != expected:
+            raise ValueError("vector evaluation returned an incomplete batch")
+        wall = time.time() - t0
+        return games, wall, wall * max(1, threads)
+    finally:
+        vfile.unlink(missing_ok=True)
+        ofile.unlink(missing_ok=True)
 
 
 def run_init_mini_tournament(pairs: list[dict], out_path: Path, seed: int) -> np.ndarray:
@@ -226,7 +259,7 @@ def run_init_mini_tournament(pairs: list[dict], out_path: Path, seed: int) -> np
         return np.array(d["winner_vec"], dtype=float)
 
     vecs = t24.sample_prior_vectors(32, seed=seed)
-    all_tasks = [(p["map"], sd, p["civ"]) for sd in (0, 1) for p in pairs]
+    all_tasks = [(with_map_seed(p["map"], sd), 7100 + sd, p["civ"]) for sd in (0, 1) for p in pairs]
     rng = np.random.default_rng(seed + 17)
     idx_order = list(range(len(all_tasks)))
     rng.shuffle(idx_order)
@@ -449,6 +482,8 @@ def train_rl_mode(
     threads: int | None = None,
 ) -> dict:
     """Train one RL algorithm (or plan_acmcts actor) in solo or 1v1 mode and persist its checkpoint."""
+    for key, _, _ in train_tasks:
+        verified_map(key, players)
     rl_name = "ac_gae" if algo == "plan_acmcts" else algo[3:]
     uid = next(t24._UID)
     tfile = OUT_DIR / f"_tmp_rlt_{uid}.json"
@@ -487,7 +522,7 @@ def train_rl_mode(
         cmd += ["--gae-lambda", str(hp["lam"])]
 
     t0 = time.time()
-    r = subprocess.run(cmd, env=t24.ENV, capture_output=True, text=True, timeout=1800)
+    r = subprocess.run(cmd, env=benchmark_env(), capture_output=True, text=True, timeout=1800)
     wall = time.time() - t0
     tfile.unlink(missing_ok=True)
     if r.returncode != 0 or not ofile.exists():
@@ -496,6 +531,8 @@ def train_rl_mode(
     data = json.loads(ofile.read_text())
     ofile.unlink(missing_ok=True)
     ev = data.get("evals", [{}])[-1]
+    if not isinstance(ev.get("checkpoint_params"), dict) or not ev["checkpoint_params"].get("kind"):
+        return {"error": True, "stderr": "trainer produced no loadable checkpoint", "wall_s": round(wall, 1)}
     ckpt_path.parent.mkdir(parents=True, exist_ok=True)
     ckpt_path.write_text(json.dumps({
         "algo": algo,
@@ -509,19 +546,25 @@ def train_rl_mode(
     return {"train_score": round(tr_s, 4), "wall_s": round(wall, 1), "cpu_s": round(wall * threads, 1)}
 
 
-@lru_cache(maxsize=512)
-def _sha256(path: Path, size: int, modified_ns: int) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as source:
-        for block in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+def benchmark_env() -> dict:
+    env = t24.ENV.copy()
+    env["AOE_REAL_MAP_CACHE"] = os.environ.get("AOE_REAL_MAP_CACHE", env["AOE_REAL_MAP_CACHE"])
+    return env
 
 
-def artifact_sha256(filename: str | Path) -> str:
-    path = Path(filename).resolve(strict=True)
-    status = path.stat()
-    return _sha256(path, status.st_size, status.st_mtime_ns)
+def verified_map(key: str, players: int) -> dict:
+    cache = Path(benchmark_env()["AOE_REAL_MAP_CACHE"]).resolve()
+    manifest = Path(os.environ.get("WONDER_EDITOR_MANIFEST", str(cache.with_name("editor-cache-audit.json")))).resolve()
+    return editor_input(cache, manifest, key, players)
+
+
+def run_identity(groups: dict[str, list[str]]) -> dict:
+    return {"engine_sha256": artifact_sha256(BIN_TRANSFER),
+            "timeout_seconds": DUEL_TIMEOUT_S,
+            "training_horizon": TRAIN_HORIZON, "evaluation_horizon": EVAL_HORIZON,
+            "runner_sha256": artifact_sha256(__file__),
+            "maps": {split: {key: {str(n): verified_map(key, n) for n in (1, 2)} for key in keys}
+                     for split, keys in groups.items()}}
 
 
 def progress_log(stderr: str | bytes | None) -> list[dict]:
@@ -543,6 +586,9 @@ def run_duel_match(
     rng_seed: int = 7000,
 ) -> dict:
     """Invoke `aoe2sim duel` for either solo replay (players=1) or head-to-head 1v1 match (players=2)."""
+    if map_seed(map_name) != seed:
+        raise ValueError(f"editor key {map_name} disagrees with requested editor seed {seed}")
+    layout = verified_map(map_name, players)
     cmd = [
         BIN_TRANSFER, "duel",
         "--map", map_name,
@@ -572,16 +618,13 @@ def run_duel_match(
 
     t0 = time.monotonic()
     evidence = {"map": map_name, "seed": seed, "rng_seed": rng_seed, "civ": civ,
-                "horizon": horizon, "players": players}
+                "horizon": horizon, "players": players, **layout}
     try:
         evidence["engine_sha256"] = artifact_sha256(BIN_TRANSFER)
         for seat, spec in (("p1", p1_spec), ("p2", p2_spec)):
             if spec is not None:
-                evidence[seat + "_inputs"] = {
-                    **spec, **{field + "_sha256": artifact_sha256(spec[field])
-                               for field in ("path", "micro") if spec.get(field)},
-                }
-        r = subprocess.run(cmd, env=t24.ENV, capture_output=True, text=True, timeout=DUEL_TIMEOUT_S)
+                evidence[seat + "_inputs"] = controller_input(spec)
+        r = subprocess.run(cmd, env=benchmark_env(), capture_output=True, text=True, timeout=DUEL_TIMEOUT_S)
         wall = time.monotonic() - t0
         if r.returncode != 0:
             return {**evidence, "failed": True, "rc": r.returncode, "stderr": r.stderr[-2000:],
@@ -670,7 +713,7 @@ def run_single_elim_elo(
     while active_pairs_list:
         print(f"  [Elo Bracket Round {round_num}: {len(active_pairs_list)} pairings (carrying Elo)]", flush=True)
         pair_obj = pairs[(round_num - 1) % len(pairs)]
-        mp, cv = pair_obj["map"], pair_obj["civ"]
+        mp, cv = with_map_seed(pair_obj["map"], 2), pair_obj["civ"]
 
         # Run all side-swapped 2-game pairings in parallel across live cores
         to_run = []
@@ -683,7 +726,7 @@ def run_single_elim_elo(
             # Game 1: A as Player 1 (left) vs B as Player 2 (right)
             g1 = run_duel_match(mp, 2, cv, 2, entrants[ea_name], entrants[eb_name], rng_seed=rng_seed + round_num * 1000 + idx * 2)
             # Game 2: B as Player 1 (left) vs A as Player 2 (right)
-            g2 = run_duel_match(mp, 2, cv, 2, entrants[eb_name], entrants[ea_name], rng_seed=rng_seed + round_num * 1000 + idx * 2 + 1)
+            g2 = run_duel_match(mp, 2, cv, 2, entrants[eb_name], entrants[ea_name], rng_seed=rng_seed + round_num * 1000 + idx * 2)
             g1_fail = bool(g1.get("failed") or g1.get("timeout"))
             g2_fail = bool(g2.get("failed") or g2.get("timeout"))
             sa1 = None if g1_fail else (1.0 if g1.get("winner") == 1 else (0.0 if g1.get("winner") == 2 else 0.5))
@@ -758,7 +801,13 @@ def run_one_block(
 ) -> dict:
     """Execute one full Transfer + Cross-Algorithm Elo block on `pairs`."""
     bdir = OUT_DIR / block_name
-    bdir.mkdir(parents=True, exist_ok=True)
+    groups = {"train": [with_map_seed(p["map"], sd) for sd in (0, 1) for p in pairs],
+              "test": [with_map_seed(p["map"], 2) for p in pairs]}
+    verify_split(groups, verified_map)
+    claim_run(bdir, {**run_identity(groups), "pairs": pairs, "hyperparameters": hps,
+                    "seed_offset": seed_offset, "rounds": elo_repeats,
+                    "tournament_inputs": {name: artifact_sha256(T24_DIR / name) for name in
+                                          ("TOURNAMENT_24_SUMMARY.json", "round_1/init_vector.json")}})
     ckpt_dir = bdir / "checkpoints"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
 
@@ -767,7 +816,7 @@ def run_one_block(
     init_vec = run_init_mini_tournament(pairs, bdir / "init_mini_tournament.json", seed=2026500 + seed_offset)
     init_vec_path = save_vec(init_vec, ckpt_dir / "init_mini_winner.vec")
 
-    train_tasks = [(p["map"], sd, p["civ"]) for sd in (0, 1) for p in pairs]
+    train_tasks = [(with_map_seed(p["map"], sd), 7100 + sd, p["civ"]) for sd in (0, 1) for p in pairs]
     train_log_file = bdir / "training_results.jsonl"
     done_train = {}
     if train_log_file.exists():
@@ -782,6 +831,9 @@ def run_one_block(
         hp = hps.get(algo, {})
         for mode, pl, side in (("solo", 1, 1), ("1v1", 2, 2)):
             if (algo, mode) in done_train:
+                prior = done_train[(algo, mode)]
+                if prior["checkpoint_sha256"] != artifact_sha256(prior["ckpt"]):
+                    raise ValueError(f"checkpoint changed for {algo}/{mode}")
                 continue
             opp_p = init_vec_path if pl == 2 else None
             if algo.startswith("ps_"):
@@ -792,6 +844,9 @@ def run_one_block(
                 cpath = ckpt_dir / f"{algo}_{mode}_ckpt.json"
                 meta = train_rl_mode(algo, hp, train_tasks, players=pl, player_side=side, opp_vec_path=opp_p, ckpt_path=cpath)
                 rec = {"algo": algo, "mode": mode, "ckpt": str(cpath), **meta}
+            if rec.get("error"):
+                raise RuntimeError(f"training {algo} in {mode} failed: {rec}")
+            rec["checkpoint_sha256"] = artifact_sha256(cpath)
             done_train[(algo, mode)] = rec
             with train_log_file.open("a") as f:
                 f.write(json.dumps(rec) + "\n")
@@ -844,7 +899,7 @@ def run_one_block(
     for aname, aspec in all_eval_agents.items():
         for p in pairs:
             for emode in ("solo", "1v1_p1", "1v1_p2"):
-                if (aname, emode, p["map"]) not in done_eval:
+                if (aname, emode, with_map_seed(p["map"], 2)) not in done_eval:
                     eval_jobs.append((aname, aspec, emode, p))
 
     print(f"  [Seed 2 Transfer Eval: {len(eval_jobs)} games todo across {len(all_eval_agents)} agents x {len(pairs)} pairs x (solo + side-swapped 1v1)]", flush=True)
@@ -852,17 +907,15 @@ def run_one_block(
     def _run_ev(job):
         aname, aspec, emode, p = job
         if emode == "solo":
-            res = run_duel_match(p["map"], 2, p["civ"], 1, aspec, None, rng_seed=seed_offset + 901)
+            res = run_duel_match(with_map_seed(p["map"], 2), 2, p["civ"], 1, aspec, None, rng_seed=seed_offset + 901)
             pinfo = res.get("p1", {})
-            win_flag = 1.0 if (pinfo.get("wonder") is not None and pinfo.get("wonder") > 0) else 0.0
         elif emode == "1v1_p1":
             # Evaluate as Player 1 (left) vs distinct held-out opponent on Player 2 (right)
-            res = run_duel_match(p["map"], 2, p["civ"], 2, aspec, opp_spec, rng_seed=seed_offset + 902)
+            res = run_duel_match(with_map_seed(p["map"], 2), 2, p["civ"], 2, aspec, opp_spec, rng_seed=seed_offset + 902)
             pinfo = res.get("p1", {})
-            win_flag = 1.0 if res.get("winner") == 1 else (0.5 if res.get("winner") == 0 else 0.0)
         else:
             # Evaluate as Player 2 (right) vs distinct held-out opponent on Player 1 (left)
-            res = run_duel_match(p["map"], 2, p["civ"], 2, opp_spec, aspec, rng_seed=seed_offset + 903)
+            res = run_duel_match(with_map_seed(p["map"], 2), 2, p["civ"], 2, opp_spec, aspec, rng_seed=seed_offset + 902)
             pinfo = res.get("p2", {})
         is_failed = bool(res.get("failed") or res.get("timeout"))
         if is_failed:
@@ -874,7 +927,7 @@ def run_one_block(
         else:
             win_flag = 1.0 if res.get("winner") == 2 else (0.5 if res.get("winner") == 0 else 0.0)
         return {
-            "agent": aname, "eval_mode": emode, "map": p["map"], "civ": p["civ"],
+            "agent": aname, "eval_mode": emode, "map": res["map"], "civ": p["civ"],
             "wonder": None if is_failed else pinfo.get("wonder"), "age": pinfo.get("age"), "villagers": pinfo.get("villagers"),
             "win_score": win_flag, "wall_s": res.get("wall_s", 0.0),
             "failed": is_failed, "timeout": bool(res.get("timeout")),
@@ -914,9 +967,9 @@ def run_one_block(
                 key = f"{tr_m}_to_{ev_m}"
                 ev_modes = ("solo",) if ev_m == "solo" else ("1v1_p1", "1v1_p2")
                 rows = [
-                    done_eval[(f"{algo}__{tr_m}", em, p["map"])]
+                    done_eval[(f"{algo}__{tr_m}", em, with_map_seed(p["map"], 2))]
                     for p in pairs for em in ev_modes
-                    if (f"{algo}__{tr_m}", em, p["map"]) in done_eval
+                    if (f"{algo}__{tr_m}", em, with_map_seed(p["map"], 2)) in done_eval
                 ]
                 if rows:
                     played = [r for r in rows if not r.get("failed") and not r.get("timeout") and r.get("win_score") is not None]

@@ -579,7 +579,7 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
                           DefinedScores* scored) {
     // The epsilon draw stays first so a recorded score does not consume randomness.
     int explored = -1;
-    if (kind != PolicyType::Prior && eps > 0 &&
+    if (eps > 0 &&
         std::uniform_real_distribution<>(0, 1)(rng) < eps)
         explored = legal[std::uniform_int_distribution<size_t>(0, legal.size()-1)(rng)];
 
@@ -1112,7 +1112,7 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
 
 // --------------------------------------------------------------------- batch collection
 static std::pair<std::vector<std::vector<Step>>, std::vector<EpResult>>
-collect_batch(const std::vector<Task>& train, int n_episodes, int workers,
+collect_batch(const std::vector<Task>& train, int n_episodes, int workers, double epsilon,
               const std::string& reward_mode) {
     Params p;
     std::vector<std::vector<Step>> trajs;
@@ -1120,7 +1120,7 @@ collect_batch(const std::vector<Task>& train, int n_episodes, int workers,
     int done = 0;
     while (done < n_episodes) {
         int nb = std::min(workers, n_episodes - done);
-        auto rounds = run_round(train, done, nb, PolicyType::Prior, p, 0.3, true, reward_mode, 500);
+        auto rounds = run_round(train, done, nb, PolicyType::Prior, p, epsilon, true, reward_mode, 500);
         for (auto& rr : rounds) {
             trajs.push_back(std::move(rr.traj));
             results.push_back(rr.res);
@@ -1131,11 +1131,20 @@ collect_batch(const std::vector<Task>& train, int n_episodes, int workers,
     return {trajs, results};
 }
 
+static int batch_prior_overrides(const std::vector<std::vector<Step>>& trajectories) {
+    int overrides = 0;
+    for (const auto& trajectory : trajectories)
+        overrides += std::count_if(trajectory.begin(), trajectory.end(), [](const Step& step) {
+            return step.action != step.prior_action;
+        });
+    return overrides;
+}
+
 // --------------------------------------------------------------------- FQI
 static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>& test,
-                         int episodes, int workers, const std::string& reward_mode) {
+                         int episodes, int workers, double epsilon, const std::string& reward_mode) {
     auto t0 = std::chrono::steady_clock::now();
-    auto [trajs, results] = collect_batch(train, episodes, workers, reward_mode);
+    auto [trajs, results] = collect_batch(train, episodes, workers, epsilon, reward_mode);
 
     struct Trans {
         std::vector<float> x;
@@ -1198,6 +1207,7 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
     ev["episodes"]          = episodes;
     ev["train_wall_s"]      = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ev["batch_transitions"] = N;
+    ev["batch_prior_overrides"] = batch_prior_overrides(trajs);
 
     double total_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     JV out; out["algo"] = "fqi_trees"; out["episodes"] = episodes; out["wall_s"] = total_wall;
@@ -1208,9 +1218,9 @@ static JV run_fqi_trees(const std::vector<Task>& train, const std::vector<Task>&
 
 // --------------------------------------------------------------------- LSPI
 static JV run_lspi(const std::vector<Task>& train, const std::vector<Task>& test,
-                    int episodes, int workers, const std::string& reward_mode) {
+                    int episodes, int workers, double epsilon, const std::string& reward_mode) {
     auto t0 = std::chrono::steady_clock::now();
-    auto [trajs, results] = collect_batch(train, episodes, workers, reward_mode);
+    auto [trajs, results] = collect_batch(train, episodes, workers, epsilon, reward_mode);
 
     struct Trans {
         std::vector<double> phi;
@@ -1294,6 +1304,7 @@ static JV run_lspi(const std::vector<Task>& train, const std::vector<Task>& test
     ev["episodes"]          = episodes;
     ev["train_wall_s"]      = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     ev["batch_transitions"] = N;
+    ev["batch_prior_overrides"] = batch_prior_overrides(trajs);
 
     double total_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     JV out; out["algo"] = "lspi"; out["episodes"] = episodes; out["wall_s"] = total_wall;
@@ -1911,6 +1922,7 @@ int run_rl_train(int argc, char** argv) {
     int    workers   = 8;
     double lr        = -1;
     double eps       = 0.1;
+    bool eps_supplied = false;
     double gae_gamma = 0.99;
     double gae_lam   = 0.95;
 
@@ -1933,7 +1945,7 @@ int run_rl_train(int argc, char** argv) {
         else if (a == "--episodes")      episodes    = std::stoi(next());
         else if (a == "--workers")       workers     = std::stoi(next());
         else if (a == "--lr")            lr          = std::stod(next());
-        else if (a == "--eps")           eps         = std::stod(next());
+        else if (a == "--eps") { eps = std::stod(next()); eps_supplied = true; }
         else if (a == "--gamma")         gae_gamma   = std::stod(next());
         else if (a == "--gae-lambda")    gae_lam     = std::stod(next());
         else if (a == "--horizon")       H           = std::stod(next());
@@ -1966,6 +1978,11 @@ int run_rl_train(int argc, char** argv) {
         return 1;
     }
 
+    if (!eps_supplied && (algo == "fqi_trees" || algo == "lspi")) eps = 0.3;
+    if (!(eps >= 0.0 && eps <= 1.0)) {
+        std::cerr << "--eps must be between 0 and 1\n";
+        return 1;
+    }
     if (!valid_macro_observation_version(observations)) {
         std::cerr << "Unknown observation version: " << observations << '\n';
         return 1;
@@ -2009,9 +2026,9 @@ int run_rl_train(int argc, char** argv) {
     else if (algo == "replay_q")
         result = run_replay_q(train_tasks, test_tasks, episodes, workers, lr, eps, reward_mode);
     else if (algo == "fqi_trees")
-        result = run_fqi_trees(train_tasks, test_tasks, episodes, workers, reward_mode);
+        result = run_fqi_trees(train_tasks, test_tasks, episodes, workers, eps, reward_mode);
     else if (algo == "lspi")
-        result = run_lspi(train_tasks, test_tasks, episodes, workers, reward_mode);
+        result = run_lspi(train_tasks, test_tasks, episodes, workers, eps, reward_mode);
     else if (ac_algos.count(algo))
         result = run_ac_family(algo, train_tasks, test_tasks, episodes, workers,
                                lr, gae_gamma, gae_lam, reward_mode, potential);
@@ -2041,7 +2058,7 @@ int run_rl_train(int argc, char** argv) {
     behavior["reward_mode"] = reward_mode;
     behavior["horizon_s"] = H;
     behavior["eval_horizon_s"] = eval_H;
-    behavior["train_epsilon"] = is_softmax_algo ? 0.0 : ((algo == "fqi_trees" || algo == "lspi") ? 0.3 : ((algo == "prior") ? 0.0 : ((algo == "random_legal" || algo == "random") ? 1.0 : eps)));
+    behavior["train_epsilon"] = is_softmax_algo ? 0.0 : ((algo == "prior") ? 0.0 : ((algo == "random_legal" || algo == "random") ? 1.0 : eps));
     behavior["train_temperature"] = is_softmax_algo ? 1.0 : 0.0;
     behavior["eval_epsilon"] = 0.0;
     behavior["eval_temperature"] = 0.0;
@@ -2394,13 +2411,14 @@ int run_duel(int argc, char** argv) {
     std::string out_path = "";
     int seed = 0, players = 2, rng_seed = 7000;
     double seconds = 7200.0, diagnostic_interval = 0.0;
+    bool seed_specified = false;
     DuelAgent a1, a2;
 
     for (int i = 2; i < argc; ++i) {
         std::string a = argv[i];
         auto next = [&]() -> std::string { return (i + 1 < argc) ? argv[++i] : ""; };
         if      (a == "--map")           map_name = next();
-        else if (a == "--seed")          seed = std::stoi(next());
+        else if (a == "--seed") { seed = std::stoi(next()); seed_specified = true; }
         else if (a == "--civ")           civ = next();
         else if (a == "--players")       players = std::stoi(next());
         else if (a == "--seconds")       seconds = std::stod(next());
@@ -2429,6 +2447,16 @@ int run_duel(int argc, char** argv) {
 
     auto t0 = std::chrono::steady_clock::now();
     try {
+        const auto hash = map_name.find('#');
+        if (hash != std::string::npos) {
+            const auto suffix = map_name.substr(hash + 1);
+            if (suffix.empty() || suffix.find_first_not_of("0123456789") != std::string::npos)
+                throw std::runtime_error("invalid Scenario Editor key " + map_name);
+            const int editor_seed = std::stoi(suffix);
+            if (seed_specified && seed != editor_seed)
+                throw std::runtime_error("editor map key and --seed disagree: " + map_name);
+            seed = editor_seed;
+        }
         rl::A = static_cast<int>(macro_action_names().size());
         MacroEnv::gen_map_size = 120;
         default_civ() = civ;

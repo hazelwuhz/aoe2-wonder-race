@@ -28,7 +28,7 @@ import numpy as np
 BASE = Path("/home/w/academics/CGOE/AA228/final project/experiment visuals/wonder-v3/mini-script-priors/followup/equal_budget_arms")
 UP_DIR = BASE / "upgraded_ablations"
 T24_DIR = BASE / "tournament_24"
-OUT_ROOT = Path(os.environ.get("WONDER_REDESIGNED_OUT", str(BASE / "redesigned_suite_verified")))
+OUT_ROOT = Path(os.environ.get("WONDER_REDESIGNED_OUT", str(BASE / "redesigned_suite_editor_verified")))
 OUT_ROOT.mkdir(parents=True, exist_ok=True)
 STATUS_JSON = OUT_ROOT / "REDESIGNED_SUITE_STATUS.json"
 
@@ -39,6 +39,7 @@ for p in (BASE, UP_DIR, Path(__file__).resolve().parents[1] / "transfer_elo_2h")
 import common_upgraded as cu  # noqa: E402
 import tournament_24_algos as t24  # noqa: E402
 import transfer_elo_runner as te  # noqa: E402
+from editor_benchmark_inputs import UnavailableLayout, claim_run, controller_input, map_seed, verify_split, with_map_seed
 
 # Raise duel wall-clock timeout from 480s to 1800s to eliminate computer-timeout artifacts!
 te.DUEL_TIMEOUT_S = 1800
@@ -121,6 +122,7 @@ def build_24_round1_agents(out_dir: Path) -> dict[str, dict]:
     r1_dir = T24_DIR / "round_1"
     # Fixed neutral baseline Policy::prior_rule() (startvec) for the 5 pure online tree planners
     r1_init = np.array(json.loads((r1_dir / "init_vector.json").read_text())["best_vec"], dtype=float)
+    out_dir.mkdir(parents=True, exist_ok=True)
     init_vp = out_dir / "r1_init.vec"
     init_vp.write_text(" ".join(f"{float(x):.6f}" for x in r1_init) + "\n")
 
@@ -150,6 +152,37 @@ def build_24_round1_agents(out_dir: Path) -> dict[str, dict]:
     return agents
 
 
+def suite_identity(groups: dict[str, list[str]]) -> dict:
+    return {**te.run_identity(groups), "suite_sha256": te.artifact_sha256(__file__)}
+
+
+def transfer_tasks(maps: list[dict]) -> list[tuple[str, int, str]]:
+    """Retain the chosen seed-2 family when eligible; otherwise keep its map cluster."""
+    profiles, sealed = cu.load_cluster_map_pools()
+    by_cluster = {int(row["cluster_id"]): sorted(row["maps"]) for row in profiles}
+    used = {n: {te.verified_map(row["map"], n)["layout_sha256"] for row in maps[:6]} for n in (1, 2)}
+    chosen = []
+    for i, row in enumerate(maps[18:30]):
+        candidates = [row["map"], *by_cluster[row["cluster_id"]]]
+        for family in candidates:
+            if family in sealed or family.split("#")[0] in te.EXCLUDED_SEED2_LAYOUTS:
+                continue
+            key = with_map_seed(family, 2)
+            try:
+                fingerprints = {n: te.verified_map(key, n)["layout_sha256"] for n in (1, 2)}
+            except UnavailableLayout:
+                continue
+            if any(value in used[n] for n, value in fingerprints.items()):
+                continue
+            for n, value in fingerprints.items():
+                used[n].add(value)
+            chosen.append((key, 2, cu.ALL_10_CIVS[(i + 4) % 10]))
+            break
+        else:
+            raise ValueError(f"no independent eligible editor map for {row['map']}")
+    return chosen
+
+
 # ----------------------------------------------------------------------
 # SUITE 1: Stratified 30-Map x 10-Civ x 24-Algo Factorial Design (7,200 games)
 # ----------------------------------------------------------------------
@@ -157,12 +190,19 @@ def run_suite1_factorial(cores_cap: int, shard_idx: int = 0, shard_total: int = 
     out_dir = OUT_ROOT / "suite1_factorial_30x10x24"
     out_dir.mkdir(parents=True, exist_ok=True)
     sum_p = out_dir / (f"FACTORIAL_SUMMARY_shard{shard_idx}of{shard_total}.json" if shard_total > 1 else "FACTORIAL_SUMMARY.json")
-    if sum_p.exists():
-        return
-
     maps_30 = sample_proportional_30_maps()
     shard_maps = [m for i, m in enumerate(maps_30) if i % shard_total == shard_idx]
-    agents = build_24_round1_agents(out_dir)
+    map_keys = [m["map"] for m in maps_30]
+    verify_split({"factorial": map_keys}, te.verified_map)
+    round1 = T24_DIR / "round_1"
+    manifest = {**suite_identity({"factorial": map_keys}), "civs": list(cu.ALL_10_CIVS), "shard_count": shard_total,
+                "round_1": {name: te.artifact_sha256(round1 / name) for name in
+                            ("init_vector.json", *(f"{a}.json" for a in cu.ALL_24_ALGOS))}}
+    agents = build_24_round1_agents(OUT_ROOT / "factorial_agents")
+    manifest["controllers"] = {name: controller_input(spec) for name, spec in agents.items()}
+    claim_run(out_dir, manifest)
+    if sum_p.exists():
+        return
 
     jl = out_dir / (f"factorial_games_shard{shard_idx}of{shard_total}.jsonl" if shard_total > 1 else "factorial_games.jsonl")
     done = {}
@@ -177,7 +217,7 @@ def run_suite1_factorial(cores_cap: int, shard_idx: int = 0, shard_total: int = 
 
     def _run_cell(it):
         a, mp, cid, cv = it
-        res = te.run_duel_match(mp, 0, cv, 1, agents[a], None, horizon=7200, rng_seed=8800)
+        res = te.run_duel_match(mp, map_seed(mp), cv, 1, agents[a], None, horizon=7200, rng_seed=8800)
         p1 = res.get("p1", {})
         return {
             "algo": a, "map": mp, "cluster_id": cid, "civ": cv,
@@ -221,12 +261,19 @@ def run_suite2_uniform_hp(cores_cap: int):
     out_dir = OUT_ROOT / "suite2_uniform_hp_24x4"
     out_dir.mkdir(parents=True, exist_ok=True)
     sum_p = out_dir / "UNIFORM_HP_24X4_SUMMARY.json"
-    if sum_p.exists():
-        return
-
     maps_30 = sample_proportional_30_maps()
     train_6 = [(m["map"], 7100 + i, cu.ALL_10_CIVS[i % 10]) for i, m in enumerate(maps_30[:6])]
     eval_12 = [(m["map"], 7200 + i, cu.ALL_10_CIVS[(i + 3) % 10]) for i, m in enumerate(maps_30[6:18])]
+
+    groups = {"train": [m[0] for m in train_6], "test": [m[0] for m in eval_12]}
+    verify_split(groups, te.verified_map)
+    manifest = {**suite_identity(groups), "training": train_6, "evaluation": eval_12,
+                "initial_policy_sha256": te.artifact_sha256(T24_DIR / "round_1/init_vector.json")}
+    ac_ckpt_default = json.loads((T24_DIR / "round_1/rl_ac_gae.json").read_text())["best_ckpt_path"]
+    manifest["ac_checkpoint_sha256"] = te.artifact_sha256(ac_ckpt_default)
+    claim_run(out_dir, manifest)
+    if sum_p.exists():
+        return
 
     r1_init = np.array(json.loads((T24_DIR / "round_1/init_vector.json").read_text())["best_vec"], dtype=float)
     init_vp = out_dir / "r1_init.vec"
@@ -283,38 +330,40 @@ def run_suite2_uniform_hp(cores_cap: int):
                 r = json.loads(line)
                 done[(r["algo"], r["trial_idx"])] = r
 
-    ac_ckpt_default = json.loads((T24_DIR / "round_1/rl_ac_gae.json").read_text())["best_ckpt_path"]
     for algo in cu.ALL_24_ALGOS:
         for ti, hp in enumerate(grids[algo]):
             if (algo, ti) in done:
                 continue
             t0 = time.time()
             if algo.startswith("ps_"):
-                vec, _ = te.train_ps_mode(algo, hp, r1_init, train_6, players=1, player_side=1, opp_vec_path=None, seed=4400 + ti * 19)
-                res_ev, _, _ = t24.eval_vectors_tasks([vec], eval_12, seconds=7200, threads=live_cores(cores_cap), tag=f"uhp_{algo}_{ti}")
+                vec, _ = te.train_ps_mode(algo, hp, r1_init, train_6, players=1, player_side=1, opp_vec_path=None, seed=4400)
+                res_ev, _, _ = te.eval_vectors_transfer([vec], eval_12, seconds=7200, threads=live_cores(cores_cap), tag=f"uhp_{algo}_{ti}")
                 sm = t24.summarize_games(res_ev[0], H=7200.0)
                 rec = {"algo": algo, "trial_idx": ti, "hp": hp, "w_2h_rate": sm["w_2h_rate"], "wonder_median_s": sm["wonder_median_s"], "wall_s": round(time.time() - t0, 1)}
             elif algo.startswith("rl_"):
                 ckpt_p = out_dir / f"ckpts/{algo}_t{ti}.json"
-                te.train_rl_mode(algo, hp, train_6, ckpt_path=ckpt_p, players=1, player_side=1, opp_vec_path=None, episodes=12, threads=live_cores(cores_cap))
+                training = te.train_rl_mode(algo, hp, train_6, ckpt_path=ckpt_p, players=1, player_side=1,
+                                            opp_vec_path=None, episodes=12, threads=live_cores(cores_cap))
+                if training.get("error"):
+                    raise RuntimeError(f"training {algo} failed: {training}")
                 spec = {"type": "rl", "path": str(ckpt_p)}
                 with ThreadPoolExecutor(max_workers=live_cores(cores_cap)) as ex:
-                    futs = [ex.submit(te.run_duel_match, mp, sd, cv, 1, spec, None, 7200, 9400 + ti) for mp, sd, cv in eval_12]
+                    futs = [ex.submit(te.run_duel_match, mp, map_seed(mp), cv, 1, spec, None, 7200, sd) for mp, sd, cv in eval_12]
                     results = [f.result() for f in as_completed(futs)]
                 gs = [r.get("p1", {}) for r in results if not (r.get("failed") or r.get("timeout"))]
                 ws = [g["wonder"] for g in gs if g.get("wonder") is not None and g["wonder"] > 0]
-                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "failed_matches": len(results) - len(gs), "w_2h_rate": round(len(ws) / max(1, len(gs)), 4), "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
+                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "failed_matches": len(results) - len(gs), "w_2h_rate": round(len(ws) / len(gs), 4) if gs else None, "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
             else:
                 if algo == "plan_acmcts":
                     spec = {"type": "acmcts", "path": str(ac_ckpt_default), "micro": str(init_vp), "sims": hp["sims"], "depth": hp["depth"], "lookahead": 60, "interval": 60}
                 else:
                     spec = {"type": "mcts", "variant": te.VARIANT_MAP[algo], "micro": str(init_vp), "sims": hp["sims"], "depth": hp["depth"], "lookahead": 60, "interval": 60, "particles": hp["particles"]}
                 with ThreadPoolExecutor(max_workers=live_cores(cores_cap)) as ex:
-                    futs = [ex.submit(te.run_duel_match, mp, sd, cv, 1, spec, None, 7200, 9500 + ti) for mp, sd, cv in eval_12]
+                    futs = [ex.submit(te.run_duel_match, mp, map_seed(mp), cv, 1, spec, None, 7200, sd) for mp, sd, cv in eval_12]
                     results = [f.result() for f in as_completed(futs)]
                 gs = [r.get("p1", {}) for r in results if not (r.get("failed") or r.get("timeout"))]
                 ws = [g["wonder"] for g in gs if g.get("wonder") is not None and g["wonder"] > 0]
-                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "failed_matches": len(results) - len(gs), "w_2h_rate": round(len(ws) / max(1, len(gs)), 4), "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
+                rec = {"algo": algo, "trial_idx": ti, "hp": hp, "failed_matches": len(results) - len(gs), "w_2h_rate": round(len(ws) / len(gs), 4) if gs else None, "wonder_median_s": round(float(np.median(ws)), 1) if ws else None, "wall_s": round(time.time() - t0, 1)}
             done[(algo, ti)] = rec
             with jl.open("a") as f:
                 f.write(json.dumps(rec) + "\n")
@@ -345,12 +394,15 @@ def run_suite3_redesigned_transfer(cores_cap: int):
     out_dir = OUT_ROOT / "suite3_redesigned_transfer_1v1"
     out_dir.mkdir(parents=True, exist_ok=True)
     sum_p = out_dir / "REDESIGNED_TRANSFER_SUMMARY.json"
-    if sum_p.exists():
-        return
-
     maps_30 = sample_proportional_30_maps()
     train_6 = [(m["map"], 0, cu.ALL_10_CIVS[i % 10]) for i, m in enumerate(maps_30[:6])]
-    eval_12 = [(m["map"], 2, cu.ALL_10_CIVS[(i + 4) % 10]) for i, m in enumerate(maps_30[18:30])]
+    eval_12 = transfer_tasks(maps_30)
+    groups = {"train": [m[0] for m in train_6], "test": [m[0] for m in eval_12]}
+    verify_split(groups, te.verified_map)
+    hps = te.load_round1_hps()
+    claim_run(out_dir, {**suite_identity(groups), "training": train_6, "evaluation": eval_12,
+                        "initial_policy_sha256": te.artifact_sha256(T24_DIR / "round_1/init_vector.json"),
+                        "hyperparameters": hps})
 
     # Matched-strength baseline opponent: all_fixes baseline vector (realistic, competitive, lets challengers finish Wonders!)
     start_vec = np.array(json.loads((T24_DIR / "round_1/init_vector.json").read_text())["best_vec"], dtype=float)
@@ -358,7 +410,6 @@ def run_suite3_redesigned_transfer(cores_cap: int):
     opp_vp.write_text(" ".join(f"{float(x):.6f}" for x in start_vec) + "\n")
     opp_spec = {"type": "vec", "path": str(opp_vp)}
 
-    hps = te.load_round1_hps()
     ckpts_dir = out_dir / "ckpts"
     ckpts_dir.mkdir(parents=True, exist_ok=True)
 
@@ -371,17 +422,27 @@ def run_suite3_redesigned_transfer(cores_cap: int):
         for mode in ("solo", "1v1"):
             key = f"{algo}__{mode}"
             pl = 1 if mode == "solo" else 2
+            saved = ckpts_dir / f"{key}.sha256"
             if algo.startswith("ps_"):
                 vp = ckpts_dir / f"{key}.vec"
-                if not vp.exists():
+                if not saved.exists():
                     vec, _ = te.train_ps_mode(algo, hp, start_vec, train_6, players=pl, player_side=1, opp_vec_path=opp_vp if pl == 2 else None, seed=6100 + (0 if pl == 1 else 50))
                     vp.write_text(" ".join(f"{float(x):.6f}" for x in vec[:119]) + "\n")
                 trained_specs[key] = {"type": "vec", "path": str(vp)}
             else:
                 cp = ckpts_dir / f"{key}.json"
-                if not cp.exists():
-                    te.train_rl_mode(algo, hp, train_6, ckpt_path=cp, players=pl, player_side=1, opp_vec_path=opp_vp if pl == 2 else None, episodes=12, threads=live_cores(cores_cap))
+                if not saved.exists():
+                    training = te.train_rl_mode(algo, hp, train_6, ckpt_path=cp, players=pl, player_side=1,
+                                                opp_vec_path=opp_vp if pl == 2 else None, episodes=12,
+                                                threads=live_cores(cores_cap))
+                    if training.get("error"):
+                        raise RuntimeError(f"training {algo} in {mode} failed: {training}")
                 trained_specs[key] = {"type": "rl", "path": str(cp)}
+            checkpoint = te.artifact_sha256(trained_specs[key]["path"])
+            if saved.exists() and saved.read_text().strip() != checkpoint:
+                raise ValueError(f"checkpoint hash mismatch for {key}")
+            if not saved.exists():
+                saved.write_text(checkpoint + "\n")
 
     # Evaluate all 36 trained policies on 12 disjoint saved 2-player Scenario Editor maps in BOTH:
     #   - solo counterfactual (players=1 on exact same map/seed/civ)
@@ -392,7 +453,19 @@ def run_suite3_redesigned_transfer(cores_cap: int):
         for line in jl.read_text().splitlines():
             if line.strip():
                 r = json.loads(line)
-                done[(r["agent"], r["eval_mode"], r["map"])] = r
+                key = r["agent"], r["eval_mode"], r["map"]
+                if r.get("failed"):
+                    continue
+                sp = trained_specs[key[0]]
+                controllers = (sp, None) if key[1] == "solo_counterfactual" else ((sp, opp_spec) if key[1] == "1v1_p1" else (opp_spec, sp))
+                match = r.get("match", {})
+                players = 1 if controllers[1] is None else 2
+                evidence = te.verified_map(key[2], players)
+                if (all(match.get(k) == v for k, v in evidence.items())
+                        and match.get("map") == key[2] and match.get("engine_sha256") == te.artifact_sha256(te.BIN_TRANSFER)
+                        and all(match.get(f"p{i}_inputs") == controller_input(spec)
+                                for i, spec in enumerate(controllers, 1) if spec is not None)):
+                    done[key] = r
 
     jobs = [(ag, em, mp, sd, cv) for ag in trained_specs for (mp, sd, cv) in eval_12 for em in ("solo_counterfactual", "1v1_p1", "1v1_p2") if (ag, em, mp) not in done]
     print(f"[Suite 3 Redesigned Transfer] {len(trained_specs)} policies x 12 maps x 3 modes = {len(trained_specs)*36} games ({len(done)} done, {len(jobs)} todo)", flush=True)
@@ -411,7 +484,7 @@ def run_suite3_redesigned_transfer(cores_cap: int):
             is_fail = bool(res.get("failed") or res.get("timeout"))
             win_flag = None if is_fail else (1.0 if res.get("winner") == 1 else (0.5 if res.get("winner") == 0 else 0.0))
         else:
-            res = te.run_duel_match(mp, sd, cv, 2, opp_spec, sp, horizon=7200, rng_seed=7703)
+            res = te.run_duel_match(mp, sd, cv, 2, opp_spec, sp, horizon=7200, rng_seed=7702)
             p_me, p_opp = res.get("p2", {}), res.get("p1", {})
             is_fail = bool(res.get("failed") or res.get("timeout"))
             win_flag = None if is_fail else (1.0 if res.get("winner") == 2 else (0.5 if res.get("winner") == 0 else 0.0))
@@ -422,7 +495,7 @@ def run_suite3_redesigned_transfer(cores_cap: int):
             "opp_wonder_s": None if is_fail else p_opp.get("wonder"),
             "age": p_me.get("age"), "villagers": p_me.get("villagers"),
             "gathered": p_me.get("gathered"), "opp_gathered": p_opp.get("gathered"),
-            "market": res.get("market"), "wall_s": res.get("wall_s", 0.0),
+            "market": res.get("market"), "wall_s": res.get("wall_s", 0.0), "match": res,
         }
 
     done_c = 0
@@ -448,8 +521,12 @@ def run_suite3_redesigned_transfer(cores_cap: int):
             wins = [r["win_score"] for r in sub if r.get("win_score") is not None]
             summary["modes"][f"{tr_m}_to_{ev_m}"] = {
                 "n_played": len(sub),
-                "w2h_rate": round(len(ws) / max(1, len(sub)), 4),
-                "win_rate": round(float(np.mean(wins)), 4) if wins else None,
+                "w2h_rate": round(len(ws) / len(sub), 4) if sub else None,
+                "win_rate": round(wins.count(1.0) / len(wins), 4) if wins and ev_m == "1v1" else None,
+                "wins": wins.count(1.0) if ev_m == "1v1" else None,
+                "draws": wins.count(0.5) if ev_m == "1v1" else None,
+                "losses": wins.count(0.0) if ev_m == "1v1" else None,
+                "mean_match_points": round(float(np.mean(wins)), 4) if wins and ev_m == "1v1" else None,
                 "med_wonder_min": round(float(np.median(ws)), 2) if ws else None,
             }
     sum_p.write_text(json.dumps(summary, indent=2))
@@ -461,6 +538,14 @@ def run_suite3_redesigned_transfer(cores_cap: int):
 def run_suite4_t24_seed0(cores_cap: int):
     out_dir = OUT_ROOT / "suite4_t24_2h_seed0"
     out_dir.mkdir(parents=True, exist_ok=True)
+    cache = Path(te.benchmark_env()["AOE_REAL_MAP_CACHE"]).resolve()
+    if Path(t24.CACHE_PATH).resolve() != cache:
+        raise ValueError("the external tournament script still points to another map cache")
+    evidence = te.verified_map("arabia#0", 1)
+    claim_run(out_dir, {"cache_sha256": evidence["cache_sha256"],
+                        "engine_sha256": te.artifact_sha256(t24.BIN_24),
+                        "script_sha256": te.artifact_sha256(BASE / "tournament_24_algos.py"),
+                        "training_horizon": 7200, "split_seed": 2026000})
     if (out_dir / "TOURNAMENT_24_SUMMARY.json").exists():
         return
     env = os.environ.copy()
@@ -485,11 +570,9 @@ def main():
         ("suite3_redesigned_transfer_1v1", lambda: run_suite3_redesigned_transfer(args.cores)),
         ("suite4_t24_2h_seed0",           lambda: run_suite4_t24_seed0(args.cores)),
     ]
+    had_failure = False
     for name, fn in suites:
         if args.only and args.only != name:
-            continue
-        if st["suites"].get(name, {}).get("status") == "done":
-            print(f"[{now_iso()}] SKIP {name} (already done)", flush=True)
             continue
         print(f"\n[{now_iso()}] >>> STARTING {name} (cores={live_cores(args.cores)}) <<<", flush=True)
         st["suites"][name] = {"status": "running", "started_at": now_iso()}
@@ -501,9 +584,12 @@ def main():
             save_status(st)
             print(f"[{now_iso()}] <<< FINISHED {name} in {time.time() - t0:.1f}s >>>", flush=True)
         except Exception as exc:
+            had_failure = True
             st["suites"][name] = {"status": "failed", "error": str(exc), "failed_at": now_iso(), "wall_s": round(time.time() - t0, 1)}
             save_status(st)
             print(f"[{now_iso()}] !!! FAILED {name}: {exc} !!!", flush=True)
+    if had_failure:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
