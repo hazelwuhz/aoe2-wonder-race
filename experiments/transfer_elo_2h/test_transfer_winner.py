@@ -1,12 +1,18 @@
 import json
 import os
+import sys
 import tempfile
+import types
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
 os.environ.setdefault("WONDER_TRANSFER_OUT", tempfile.mkdtemp(prefix="wonder-transfer-test-"))
-import transfer_elo_runner as runner
+with patch.dict(sys.modules, {
+    "common_upgraded": types.ModuleType("common_upgraded"),
+    "tournament_24_algos": types.ModuleType("tournament_24_algos"),
+}):
+    import transfer_elo_runner as runner
 
 
 class DuelWinnerValidationTest(unittest.TestCase):
@@ -23,6 +29,7 @@ class DuelWinnerValidationTest(unittest.TestCase):
         with patch.object(runner, "verified_map", return_value={}), \
              patch.object(runner, "artifact_sha256", return_value="hash"), \
              patch.object(runner, "controller_input", side_effect=lambda x: x), \
+             patch.object(runner, "benchmark_env", return_value={}), \
              patch.object(runner.subprocess, "run", return_value=result):
             return runner.run_duel_match("arabia#2", 2, "huns", 2,
                                          {"type": "vec"}, {"type": "vec"})
