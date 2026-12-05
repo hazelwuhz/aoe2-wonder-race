@@ -570,9 +570,15 @@ def run_identity(groups: dict[str, list[str]]) -> dict:
 def progress_log(stderr: str | bytes | None) -> list[dict]:
     if isinstance(stderr, bytes):
         stderr = stderr.decode(errors="replace")
-    return [json.loads(line.removeprefix("match_progress "))
-            for line in (stderr or "").splitlines(keepends=True)
-            if line.startswith("match_progress ") and line.endswith("\n")]
+    events = []
+    for line in (stderr or "").splitlines(keepends=True):
+        if not line.startswith("match_progress ") or not line.endswith("\n"):
+            continue
+        try:
+            events.append(json.loads(line.removeprefix("match_progress ")))
+        except json.JSONDecodeError:
+            events.append({"invalid_progress": line.rstrip("\n")})
+    return events
 
 
 def run_duel_match(

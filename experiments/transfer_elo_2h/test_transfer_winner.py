@@ -56,6 +56,12 @@ class DuelWinnerValidationTest(unittest.TestCase):
         self.assertTrue(runner.valid_duel_outcome({"winner": 0}, 2))
         self.assertFalse(runner.valid_duel_outcome({"winner": 2}, 1))
 
+    def test_progress_keeps_malformed_complete_lines_without_failing(self):
+        stderr = b'ignored\nmatch_progress {"tick":12}\nmatch_progress {broken}\nmatch_progress {'
+        self.assertEqual(runner.progress_log(stderr), [
+            {"tick": 12}, {"invalid_progress": "match_progress {broken}"},
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()
