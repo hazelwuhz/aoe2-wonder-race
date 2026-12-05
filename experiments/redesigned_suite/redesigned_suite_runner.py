@@ -463,6 +463,7 @@ def run_suite3_redesigned_transfer(cores_cap: int):
                 evidence = te.verified_map(key[2], players)
                 if (all(match.get(k) == v for k, v in evidence.items())
                         and match.get("map") == key[2] and match.get("engine_sha256") == te.artifact_sha256(te.BIN_TRANSFER)
+                        and te.valid_duel_outcome(match, players)
                         and all(match.get(f"p{i}_inputs") == controller_input(spec)
                                 for i, spec in enumerate(controllers, 1) if spec is not None)):
                     done[key] = r
