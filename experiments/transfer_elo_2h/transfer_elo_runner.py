@@ -633,6 +633,9 @@ def run_duel_match(
         for key in ("map", "seed", "civ", "players", "horizon"):
             if res[key] != evidence[key]:
                 raise ValueError(f"engine returned a different {key}")
+        winner = res["winner"]
+        if type(winner) is not int or winner not in range(players + 1):
+            raise ValueError(f"engine returned an invalid winner: {winner!r}")
         for seat, spec in (("p1", p1_spec), ("p2", p2_spec)):
             if spec is not None and res[seat]["controller"]["type"] != spec["type"]:
                 raise ValueError(f"engine returned a different controller for {seat}")
@@ -643,6 +646,12 @@ def run_duel_match(
     except (OSError, ValueError, KeyError) as exc:
         return {**evidence, "failed": True, "winner": None, "stderr": str(exc),
                 "wall_s": time.monotonic() - t0}
+
+
+def valid_duel_outcome(result: dict, players: int) -> bool:
+    winner = result.get("winner")
+    return (not result.get("failed") and not result.get("timeout")
+            and type(winner) is int and winner in range(players + 1))
 
 
 def make_agent_spec(algo: str, hp: dict, ckpt_path: Path | None, micro_path: Path | None = None) -> dict:
@@ -703,6 +712,8 @@ def run_single_elim_elo(
         (row["round"], row["a"], row["b"]): row for row in history
         if not row.get("g1_failed", True) and not row.get("g2_failed", True)
         and row.get("engine_sha256") == engine
+        and valid_duel_outcome(row.get("match_1", {}), 2)
+        and valid_duel_outcome(row.get("match_2", {}), 2)
     }
 
     round_num = 1
@@ -888,7 +899,10 @@ def run_one_block(
         for line in eval_file.read_text().splitlines():
             if line.strip():
                 r = json.loads(line)
-                if r.get("match", {}).get("engine_sha256") == artifact_sha256(BIN_TRANSFER) and not r.get("failed"):
+                match = r.get("match", {})
+                players = 1 if r.get("eval_mode") == "solo" else 2
+                if (match.get("engine_sha256") == artifact_sha256(BIN_TRANSFER)
+                        and not r.get("failed") and valid_duel_outcome(match, players)):
                     done_eval[(r["agent"], r["eval_mode"], r["map"])] = r
 
     opp_spec = {"type": "vec", "path": str(heldout_opp_path)}
