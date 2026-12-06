@@ -173,8 +173,14 @@ def is_main_menu_open() -> bool:
 
 
 def is_dropdown_open() -> bool:
-    arr = np.array(grab_region(381, 260, 7, 660))
-    return float((arr.max(axis=2) < 75).mean()) > 0.80
+    if not is_editor_top_bar_bright():
+        return False
+    # Contrast check: dark scrollbar channel (x=381..387) AND bright tan dropdown paper immediately left of it (x=355..372)
+    sb = np.array(grab_region(381, 260, 7, 640))
+    paper = np.array(grab_region(355, 260, 16, 640))
+    dark_sb = float((sb.max(axis=2) < 75).mean()) > 0.78
+    tan_paper = float(((paper[:, :, 0] > 155) & (paper[:, :, 1] > 125)).mean()) > 0.65
+    return dark_sb and tan_paper
 
 
 def is_editor_top_bar_bright() -> bool:
@@ -205,39 +211,47 @@ def detect_main_menu_buttons() -> list[int]:
 
 
 def detect_overwrite_yes_xy() -> tuple[int, int] | None:
-    """Detect the 'YES' crimson button on the 'That file already exists. Overwrite it?' modal (~800, 586)."""
-    arr = np.array(grab_region(650, 520, 300, 115))
+    """Detect 'YES' on the Overwrite modal (~800, 586) without ever matching Main Menu (which starts at x=840)."""
+    if len(detect_main_menu_buttons()) >= 5:
+        return None
+    # Left half of YES button (x=665..810) is strictly outside Main Menu's x-range, plus modal black header (y=440..480)
+    hdr = np.array(grab_region(760, 440, 120, 35))
+    if float(hdr.mean()) > 35.0:
+        return None
+    arr = np.array(grab_region(660, 545, 280, 75))
     red = ((arr[:, :, 0].astype(int) - arr[:, :, 1].astype(int)) > 45) & (arr[:, :, 0] > 70)
-    if int(red.sum()) < 1800:
+    if int(red[:, :140].sum()) < 900:
         return None
     ys, xs = np.where(red)
-    return (650 + int(xs.mean()), 520 + int(ys.mean()))
+    return (660 + int(xs.mean()), 545 + int(ys.mean()))
 
 
 def ensure_editor_map_tab(c: dict) -> None:
     for _ in range(6):
+        # 1. Check Main Menu FIRST (6-8 stacked red buttons) -> click bottom 'Cancel' button!
+        bands = detect_main_menu_buttons()
+        if len(bands) >= 6:
+            click_fast(960, bands[-1], hold_s=0.080, post_s=0.10)
+            wait_until(is_editor_top_bar_bright, timeout_s=1.5, poll_s=0.05)
+            continue
+        # 2. Check Overwrite modal -> click 'NO' (~320px right of 'YES')
         yes_xy = detect_overwrite_yes_xy()
         if yes_xy is not None:
-            # Click 'NO' (~320px right of 'YES') to dismiss any leftover Overwrite modal safely
-            click_fast(yes_xy[0] + 320, yes_xy[1], hold_s=0.075, post_s=0.08)
+            click_fast(yes_xy[0] + 320, yes_xy[1], hold_s=0.080, post_s=0.10)
             continue
+        # 3. Check full-screen Save Scenario parchment -> click 'Back' (403, 928)
         if is_on_save_scenario_screen():
-            click_fast(403, 928, hold_s=0.075, post_s=0.08)
+            click_fast(403, 928, hold_s=0.080, post_s=0.10)
             wait_until(lambda: not is_on_save_scenario_screen(), timeout_s=2.5, poll_s=0.05)
             continue
         if not is_editor_top_bar_bright():
-            # If Main Menu is open (6-8 red buttons), click its bottom 'Cancel' button directly!
-            bands = detect_main_menu_buttons()
-            if len(bands) >= 6:
-                click_fast(960, bands[-1], hold_s=0.075, post_s=0.08)
-            else:
-                press_key_safe("escape", hold_s=0.05, wait_s=0.06)
-            wait_until(is_editor_top_bar_bright, timeout_s=1.5, poll_s=0.05)
+            press_key_safe("escape", hold_s=0.05, wait_s=0.08)
+            wait_until(is_editor_top_bar_bright, timeout_s=1.2, poll_s=0.05)
             continue
         break
     if not is_map_tab_active():
         x, y = c["map_tab"]
-        click_fast(int(x), int(y), hold_s=0.070)
+        click_fast(int(x), int(y), hold_s=0.075)
         wait_until(is_map_tab_active, timeout_s=1.2, poll_s=0.05)
 
 
