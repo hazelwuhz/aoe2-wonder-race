@@ -127,6 +127,13 @@ def parse_one_8p_scenario(path: Path) -> dict:
 
 
 def main() -> int:
+    import ctypes
+    import time
+    try:
+        # IDLE_PRIORITY_CLASS (0x40) so background parsing never steals a frame from AoE2:DE
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x00000040)
+    except Exception:
+        pass
     ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
     # Load existing cache if present for incremental parsing
     cache = {"8": {}}
