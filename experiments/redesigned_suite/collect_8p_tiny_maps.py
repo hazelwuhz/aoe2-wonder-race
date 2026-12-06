@@ -204,8 +204,23 @@ def detect_main_menu_buttons() -> list[int]:
     return bands
 
 
+def detect_overwrite_yes_xy() -> tuple[int, int] | None:
+    """Detect the 'YES' crimson button on the 'That file already exists. Overwrite it?' modal (~800, 586)."""
+    arr = np.array(grab_region(650, 520, 300, 115))
+    red = ((arr[:, :, 0].astype(int) - arr[:, :, 1].astype(int)) > 45) & (arr[:, :, 0] > 70)
+    if int(red.sum()) < 1800:
+        return None
+    ys, xs = np.where(red)
+    return (650 + int(xs.mean()), 520 + int(ys.mean()))
+
+
 def ensure_editor_map_tab(c: dict) -> None:
-    for _ in range(5):
+    for _ in range(6):
+        yes_xy = detect_overwrite_yes_xy()
+        if yes_xy is not None:
+            # Click 'NO' (~320px right of 'YES') to dismiss any leftover Overwrite modal safely
+            click_fast(yes_xy[0] + 320, yes_xy[1], hold_s=0.075, post_s=0.08)
+            continue
         if is_on_save_scenario_screen():
             click_fast(403, 928, hold_s=0.075, post_s=0.08)
             wait_until(lambda: not is_on_save_scenario_screen(), timeout_s=2.5, poll_s=0.05)
@@ -501,16 +516,23 @@ def collect_seed(seed: int, c: dict, gen_wait: float) -> None:
             if saved_path is not None:
                 break
             elapsed = time.time() - t0
-            if elapsed > 2.2 and is_on_save_scenario_screen() and not retried_save_click:
+            if elapsed > 0.6:
+                yes_xy = detect_overwrite_yes_xy()
+                if yes_xy is not None:
+                    click_fast(yes_xy[0], yes_xy[1], hold_s=0.080, post_s=0.12)
+                    time.sleep(0.15)
+                    continue
+            if elapsed > 2.8 and is_on_save_scenario_screen() and not retried_save_click:
                 # Save button click was dropped during a frame dip; re-click firmly!
                 click_fast(int(sx), int(sy), hold_s=0.095, post_s=0.10)
                 retried_save_click = True
-            elif elapsed > 1.6 and not is_on_save_scenario_screen() and not is_editor_top_bar_bright():
-                click_fast(825, 550, hold_s=0.080, post_s=0.12)
             time.sleep(0.06)
 
         if saved_path is not None:
-            wait_until(lambda: not is_on_save_scenario_screen(), timeout_s=3.5, poll_s=0.05)
+            yes_xy = detect_overwrite_yes_xy()
+            if yes_xy is not None:
+                click_fast(yes_xy[0], yes_xy[1], hold_s=0.080, post_s=0.10)
+            wait_until(lambda: not is_on_save_scenario_screen() and detect_overwrite_yes_xy() is None, timeout_s=3.5, poll_s=0.05)
             print(f"    Saved -> {saved_path.name} (total {time.time() - t_map:.1f}s)")
         else:
             print(f"    [WARN] Save did not produce {target_name}; backing out cleanly.")
