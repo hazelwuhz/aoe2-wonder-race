@@ -18,6 +18,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(r"C:\Users\hongz\.gemini\antigravity\scratch\aoe2-wonder-race-main")
+AOE_BASE = Path(r"C:\Users\hongz\Games\Age of Empires 2 DE")
 SCEN_DIR = Path(r"C:\Users\hongz\Games\Age of Empires 2 DE\76561198973821197\resources\_common\scenario")
 ARCHIVE_DIR = REPO / "experiments" / "redesigned_suite" / "scenarios_8p_tiny"
 OUT_CACHE_GZ = REPO / "experiments" / "redesigned_suite" / "named_map_cache_8p_tiny_real.json.gz"
@@ -134,7 +135,8 @@ def main() -> int:
             cache = json.load(f)
     tbl = cache.setdefault("8", {})
 
-    files = sorted(SCEN_DIR.glob("*8p ffa seed *.aoe2scenario"))
+    scen_dirs = [p / "resources" / "_common" / "scenario" for p in sorted(AOE_BASE.iterdir()) if p.is_dir() and p.name != "0"]
+    files = sorted([fp for d in scen_dirs if d.is_dir() for fp in d.glob("*8p ffa seed *.aoe2scenario")], key=lambda p: p.name)
     added = 0
     for fp in files:
         # Skip any garbled/concatenated filenames from earlier UI retries
@@ -144,6 +146,8 @@ def main() -> int:
         if not m:
             continue
         map_key = f"{m.group(1).strip().lower().replace(' ', '_')}#{m.group(2)}"
+        if not fp.is_file():
+            continue
         dst = ARCHIVE_DIR / fp.name
         if not dst.is_file() or dst.stat().st_size != fp.stat().st_size:
             shutil.copy2(fp, dst)

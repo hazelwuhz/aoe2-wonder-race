@@ -41,7 +41,7 @@ DISPLAY_ALIASES = {
 
 
 def find_missing_maps(seed: int) -> list[str]:
-    files = list(exp.SCEN_DIR.glob(f"*8p ffa seed {seed}.aoe2scenario"))
+    files = [fp for d in exp.all_scen_dirs() for fp in d.glob(f"*8p ffa seed {seed}.aoe2scenario")]
     matched: set[str] = set()
     for fp in files:
         m = re.fullmatch(rf"(.+) 8p ffa seed {seed}\.aoe2scenario", fp.name, re.I)

@@ -38,8 +38,26 @@ pyautogui.FAILSAFE = True
 pyautogui.PAUSE = 0.15
 
 REPO = Path(r"C:\Users\hongz\.gemini\antigravity\scratch\aoe2-wonder-race-main")
+AOE_BASE = Path(r"C:\Users\hongz\Games\Age of Empires 2 DE")
 SCEN_DIR = Path(r"C:\Users\hongz\Games\Age of Empires 2 DE\76561198973821197\resources\_common\scenario")
 CONFIG_PATH = Path(__file__).with_name("editor_8p_tiny_coords.json")
+
+
+def all_scen_dirs() -> list[Path]:
+    dirs = [p / "resources" / "_common" / "scenario" for p in sorted(AOE_BASE.iterdir()) if p.is_dir() and p.name != "0"]
+    dirs = [d for d in dirs if d.is_dir()]
+    arch = REPO / "experiments" / "redesigned_suite" / "scenarios_8p_tiny"
+    if arch.is_dir():
+        dirs.append(arch)
+    return dirs or [SCEN_DIR]
+
+
+def find_scenario_file(filename: str) -> Path | None:
+    for d in all_scen_dirs():
+        p = d / filename
+        if p.is_file() and p.stat().st_size > 1024:
+            return p
+    return None
 
 # All 138 playable maps (excluding 5 broken br_* Battle Royale maps), in REVERSE alphabetical order
 BROKEN = {"br_battle_on_ice", "br_el_dorado", "br_fall_of_axum", "br_fall_of_rome", "br_majapahit_empire"}

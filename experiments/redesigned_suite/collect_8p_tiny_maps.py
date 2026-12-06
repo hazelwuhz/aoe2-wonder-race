@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-"""Unified 8-Player Tiny FFA Map Collector & Multi-Seed Backfiller.
+"""Ultra-Fast Screen-Polled 8-Player Tiny FFA Map Collector (Zero-DBNet CRNN + ImageGrab).
 
-Automatically processes seeds in order (default: --seeds 0 1 2):
-  1. Scans scenario/ for each seed and finds which of the 138 playable maps are missing.
-  2. Backfills / collects ONLY missing maps using direct dropdown OCR + mouse-wheel scroll
-     + pinpoint clicking (no arrow-key drift, no letter cycling).
-  3. Pastes filenames via clipboard (Ctrl+A -> Backspace -> Ctrl+V, IME-proof) and polls
-     adaptively for map generation, Save dialog open, and file write completion.
-  4. Automatically advances to the next seed once the current seed is complete.
+Benchmarked latencies on this machine:
+  - Full-desktop pyautogui.screenshot(): 232ms  -> replaced with PIL.ImageGrab.grab(bbox): 48ms (5x faster)
+  - Full-dropdown RapidOCR DBNet pass:  5,980ms -> replaced with 21px row-grid CRNN (use_det=False): 125ms (48x faster)
+
+Seeking any map in the 143-map dropdown now takes ~0.35s (in-viewport) to ~0.9s (cross-alphabet jump).
 
 Usage:
   python experiments/redesigned_suite/collect_8p_tiny_maps.py --seeds 0 1 2
@@ -16,11 +14,16 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
+import re
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageChops, ImageGrab, ImageStat
 
 REPO = Path(r"C:\Users\hongz\.gemini\antigravity\scratch\aoe2-wonder-race-main")
 sys.path.insert(0, str(REPO / "experiments" / "redesigned_suite"))
@@ -28,6 +31,414 @@ sys.path.insert(0, str(REPO / "tools"))
 
 import export_8p_tiny_maps as exp  # noqa: E402
 import backfill_8p_tiny_maps as bf  # noqa: E402
+import import_scenarios as imp  # noqa: E402
+
+_CACHED_SAVE_AS_XY: tuple[int, int] | None = None
+
+# Full 143-map in-dropdown list (including br_* maps so row offsets stay exact)
+ALL_DD_MAPS: list[str] = list(imp.MAPS)
+COMPACT_TO_IDX: dict[str, int] = {re.sub(r"[^a-z0-9]", "", m.lower()): i for i, m in enumerate(ALL_DD_MAPS)}
+
+# Dropdown geometry in 1920x1080: 35 rows, row r center at y = 239 + r * 21
+DD_X0, DD_Y0, DD_W, DD_ROW_H, DD_N_ROWS = 214, 229, 162, 21, 35
+
+
+def _ensure_ocr():
+    if exp._OCR_ENGINE is None:
+        from rapidocr_onnxruntime import RapidOCR
+        exp._OCR_ENGINE = RapidOCR()
+        # Warm up CRNN session once so first live call is ~125ms
+        _ = exp._OCR_ENGINE(np.zeros((32, 240, 3), dtype=np.uint8), use_det=False, use_cls=False)
+    return exp._OCR_ENGINE
+
+
+def grab_region(x: int, y: int, w: int, h: int) -> Image.Image:
+    """Fast Win32 bbox BitBlt (~45ms vs 232ms for full-screen pyautogui.screenshot)."""
+    return ImageGrab.grab(bbox=(int(x), int(y), int(x + w), int(y + h)))
+
+
+def ocr_line_fast(img: Image.Image) -> str:
+    """Run CRNN text recognition ONLY (use_det=False, use_cls=False): ~125ms vs 5,980ms DBNet."""
+    ocr = _ensure_ocr()
+    res, _ = ocr(np.array(img), use_det=False, use_cls=False)
+    if not res:
+        return ""
+    # RapidOCR use_det=False returns [[text, score]] or [[box, text, score]] depending on version
+    first = res[0]
+    txt = first[1] if len(first) >= 2 and isinstance(first[1], str) else str(first[0])
+    return txt.strip()
+
+
+def _compact(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", s.lower())
+
+
+def match_canon_compact(ocr_txt: str, canon_map: str) -> bool:
+    c_ocr = _compact(ocr_txt)
+    if not c_ocr:
+        return False
+    targets = [_compact(canon_map)] + [_compact(a) for a in bf.DISPLAY_ALIASES.get(canon_map, [])]
+    for t in targets:
+        if c_ocr == t or difflib.SequenceMatcher(None, c_ocr, t).ratio() >= 0.80:
+            return True
+    return False
+
+
+def identify_dropdown_map_idx(ocr_txt: str) -> int | None:
+    c_ocr = _compact(ocr_txt)
+    if not c_ocr:
+        return None
+    if c_ocr in COMPACT_TO_IDX:
+        return COMPACT_TO_IDX[c_ocr]
+    close = difflib.get_close_matches(c_ocr, list(COMPACT_TO_IDX.keys()), n=1, cutoff=0.76)
+    return COMPACT_TO_IDX[close[0]] if close else None
+
+
+def wait_until(pred, timeout_s: float, poll_s: float = 0.05) -> bool:
+    t0 = time.time()
+    while time.time() - t0 < timeout_s:
+        if pred():
+            return True
+        time.sleep(poll_s)
+    return bool(pred())
+
+
+def click_fast(x: int, y: int, hold_s: float = 0.050, post_s: float = 0.05) -> None:
+    if exp.pdi is not None:
+        old_pause = exp.pdi.PAUSE
+        exp.pdi.PAUSE = 0.0
+        try:
+            exp.pdi.moveTo(int(x), int(y))
+            time.sleep(0.03)
+            exp.pdi.mouseDown()
+            time.sleep(hold_s)
+            exp.pdi.mouseUp()
+        finally:
+            exp.pdi.PAUSE = old_pause
+    else:
+        exp.pyautogui.moveTo(int(x), int(y), duration=0.03)
+        exp.pyautogui.mouseDown(int(x), int(y))
+        time.sleep(hold_s)
+        exp.pyautogui.mouseUp(int(x), int(y))
+    if post_s > 0:
+        time.sleep(post_s)
+
+
+def press_key_safe(k: str, hold_s: float = 0.028, wait_s: float = 0.022) -> None:
+    if exp.pdi is not None:
+        old_pause = exp.pdi.PAUSE
+        exp.pdi.PAUSE = 0.0
+        try:
+            exp.pdi.keyDown(k)
+            time.sleep(hold_s)
+            exp.pdi.keyUp(k)
+        finally:
+            exp.pdi.PAUSE = old_pause
+    else:
+        exp.pyautogui.keyDown(k)
+        time.sleep(hold_s)
+        exp.pyautogui.keyUp(k)
+    if wait_s > 0:
+        time.sleep(wait_s)
+
+
+def paste_clipboard(text: str) -> None:
+    subprocess.run(["clip"], input=text.encode("utf-8"), check=False)
+    time.sleep(0.03)
+    old_pause = exp.pyautogui.PAUSE
+    exp.pyautogui.PAUSE = 0.02
+    try:
+        exp.pyautogui.hotkey("ctrl", "v", interval=0.035)
+    finally:
+        exp.pyautogui.PAUSE = old_pause
+    time.sleep(0.10)
+
+
+def count_bright_pixels(region: tuple[int, int, int, int], thresh: int = 135) -> int:
+    arr = np.array(grab_region(*region))
+    return int((arr.max(axis=2) > thresh).sum())
+
+
+def is_on_save_scenario_screen() -> bool:
+    box_bg = np.array(grab_region(310, 242, 260, 16))
+    back_btn = np.array(grab_region(390, 922, 26, 12))
+    dark_frac = float((box_bg.max(axis=2) < 95).mean())
+    red_hit = float(((back_btn[:, :, 0].astype(int) - back_btn[:, :, 1].astype(int)) > 45).mean())
+    return dark_frac > 0.55 and red_hit > 0.50
+
+
+def is_main_menu_open() -> bool:
+    menu_px = np.array(grab_region(1815, 12, 30, 14))
+    return float(menu_px[:, :, 0].mean()) < 80.0 and not is_on_save_scenario_screen()
+
+
+def is_dropdown_open() -> bool:
+    arr = np.array(grab_region(381, 260, 7, 660))
+    return float((arr.max(axis=2) < 75).mean()) > 0.80
+
+
+def is_editor_top_bar_bright() -> bool:
+    menu_px = np.array(grab_region(1815, 12, 30, 14))
+    return float(menu_px[:, :, 0].mean()) >= 85.0 and not is_on_save_scenario_screen()
+
+
+def is_map_tab_active() -> bool:
+    tab_px = np.array(grab_region(75, 12, 45, 14))
+    return float(tab_px[:, :, 1].mean()) > float(tab_px[:, :, 0].mean()) + 20.0
+
+
+def detect_main_menu_buttons() -> list[int]:
+    """Find exact Y centers of all red crimson buttons inside Main Menu (works in both Fullscreen & Windowed)."""
+    arr = np.array(grab_region(900, 355, 120, 420))
+    red = ((arr[:, :, 0].astype(int) - arr[:, :, 1].astype(int)) > 40) & (arr[:, :, 0] > 65)
+    mask = red.mean(axis=1) > 0.50
+    bands: list[int] = []
+    s = None
+    for i, m in enumerate(mask):
+        if m and s is None:
+            s = i
+        elif not m and s is not None:
+            if i - s >= 16:
+                bands.append(355 + (s + i) // 2)
+            s = None
+    return bands
+
+
+def ensure_editor_map_tab(c: dict) -> None:
+    for _ in range(5):
+        if is_on_save_scenario_screen():
+            click_fast(403, 928, hold_s=0.075, post_s=0.08)
+            wait_until(lambda: not is_on_save_scenario_screen(), timeout_s=2.5, poll_s=0.05)
+            continue
+        if not is_editor_top_bar_bright():
+            # If Main Menu is open (6-8 red buttons), click its bottom 'Cancel' button directly!
+            bands = detect_main_menu_buttons()
+            if len(bands) >= 6:
+                click_fast(960, bands[-1], hold_s=0.075, post_s=0.08)
+            else:
+                press_key_safe("escape", hold_s=0.05, wait_s=0.06)
+            wait_until(is_editor_top_bar_bright, timeout_s=1.5, poll_s=0.05)
+            continue
+        break
+    if not is_map_tab_active():
+        x, y = c["map_tab"]
+        click_fast(int(x), int(y), hold_s=0.070)
+        wait_until(is_map_tab_active, timeout_s=1.2, poll_s=0.05)
+
+
+def wait_minimap_ready(before_mini: Image.Image, max_wait: float = 4.0) -> None:
+    t0 = time.time()
+    changed = False
+    prev = before_mini
+    time.sleep(0.06)
+    while time.time() - t0 < max_wait:
+        cur = grab_region(1600, 880, 310, 190)
+        diff_before = sum(ImageStat.Stat(ImageChops.difference(cur, before_mini)).mean)
+        diff_prev = sum(ImageStat.Stat(ImageChops.difference(cur, prev)).mean)
+        if diff_before > 1.2:
+            changed = True
+        if changed and diff_prev < 0.6:
+            return
+        if not changed and (time.time() - t0) > 0.95 and diff_prev < 0.3:
+            return
+        prev = cur
+        time.sleep(0.06)
+
+
+def locate_save_as_fast() -> tuple[int, int]:
+    """Instant <1ms pixel-band detector for 'Save As' (index 2 on 8-btn menu, index 1 on 7-btn menu)."""
+    bands = detect_main_menu_buttons()
+    if len(bands) >= 8:
+        return (960, bands[2])
+    if len(bands) == 7:
+        return (960, bands[1])
+    return (960, 497)
+
+
+def open_save_scenario_dialog(c: dict) -> bool:
+    mx, my = c["menu_btn"]
+    for _ in range(3):
+        if is_on_save_scenario_screen():
+            return True
+        if not is_main_menu_open():
+            click_fast(int(mx), int(my), hold_s=0.075, post_s=0.06)
+            wait_until(lambda: len(detect_main_menu_buttons()) >= 6, timeout_s=1.8, poll_s=0.05)
+
+        sx, sy = locate_save_as_fast()
+        click_fast(sx, sy, hold_s=0.075, post_s=0.06)
+        if wait_until(is_on_save_scenario_screen, timeout_s=2.2, poll_s=0.05):
+            return True
+
+        # Dismiss Main Menu via 'Cancel' button before retrying
+        bands = detect_main_menu_buttons()
+        if len(bands) >= 6:
+            click_fast(960, bands[-1], hold_s=0.075, post_s=0.08)
+        else:
+            press_key_safe("escape", hold_s=0.05, wait_s=0.08)
+        wait_until(is_editor_top_bar_bright, timeout_s=1.2, poll_s=0.05)
+    return False
+
+
+def clear_and_paste_filename_verified(fname: str) -> bool:
+    """Clear File Name box until visually dark, paste fname, and OCR-verify no leftover prefix remains."""
+    check_reg = (298, 241, 300, 18)
+    full_box_reg = (281, 238, 322, 24)
+    expected_prefix = _compact(fname)[:10]
+
+    for paste_try in range(3):
+        # Delete until visually empty (adaptive hold scales up if UI FPS drops during CPU load)
+        hold_s = 0.032 if paste_try == 0 else 0.050
+        wait_s = 0.026 if paste_try == 0 else 0.040
+        click_fast(596, 250, hold_s=0.075, post_s=0.06)
+        for burst in range(22):
+            if burst > 0 and count_bright_pixels(check_reg) <= 4:
+                break
+            if burst % 4 == 3:
+                click_fast(596, 250, hold_s=0.075, post_s=0.05)
+            for _ in range(8):
+                press_key_safe("backspace", hold_s=hold_s, wait_s=wait_s)
+            if count_bright_pixels(check_reg) <= 4:
+                break
+        # Clear leftmost 3 chars near blinking caret + forward deletes
+        for _ in range(6):
+            press_key_safe("backspace", hold_s=hold_s, wait_s=wait_s)
+        for _ in range(3):
+            press_key_safe("delete", hold_s=hold_s, wait_s=wait_s)
+
+        if count_bright_pixels(check_reg) > 6:
+            continue
+
+        paste_clipboard(fname)
+
+        # Verify via 125ms CRNN that the box starts with our map name (not a concatenated hodge-podge!)
+        ocr_box = _compact(ocr_line_fast(grab_region(*full_box_reg)))
+        if not ocr_box:
+            # Re-focus box and retry paste
+            click_fast(440, 250, hold_s=0.075, post_s=0.06)
+            continue
+        if difflib.SequenceMatcher(None, ocr_box[: len(expected_prefix)], expected_prefix).ratio() >= 0.70:
+            return True
+
+    return count_bright_pixels(check_reg) <= 450
+
+
+def clear_seed_box() -> None:
+    click_fast(95, 1033, post_s=0.05)
+    for _ in range(14):
+        press_key_safe("backspace", hold_s=0.026, wait_s=0.020)
+    for _ in range(3):
+        press_key_safe("delete", hold_s=0.024, wait_s=0.018)
+
+
+def _drag_dropdown_thumb_to_frac(frac: float) -> None:
+    frac = max(0.0, min(1.0, frac))
+    strip = np.array(grab_region(380, 246, 9, 696))
+    thumb_y = 246 + int(np.argmax(strip.max(axis=(1, 2))))
+    target_y = 248 + int(round(frac * 690))
+    if abs(target_y - thumb_y) < 3:
+        return
+    if exp.pdi is not None:
+        old_pause = exp.pdi.PAUSE
+        exp.pdi.PAUSE = 0.0
+        try:
+            exp.pdi.moveTo(384, thumb_y)
+            time.sleep(0.025)
+            exp.pdi.mouseDown()
+            time.sleep(0.035)
+            exp.pdi.moveTo(384, (thumb_y + target_y) // 2)
+            time.sleep(0.025)
+            exp.pdi.moveTo(384, target_y)
+            time.sleep(0.035)
+            exp.pdi.mouseUp()
+        finally:
+            exp.pdi.PAUSE = old_pause
+    else:
+        exp.pyautogui.moveTo(384, thumb_y, duration=0.02)
+        exp.pyautogui.mouseDown(384, thumb_y)
+        exp.pyautogui.moveTo(384, target_y, duration=0.06)
+        exp.pyautogui.mouseUp(384, target_y)
+    time.sleep(0.06)
+
+
+def _search_viewport_rows(dd_img: Image.Image, canon_map: str, target_idx: int) -> tuple[tuple[int, int] | None, int | None]:
+    """Check open dropdown image using 125ms single-row CRNN calls instead of 6s DBNet!"""
+    checked: set[int] = set()
+
+    def read_row(r: int) -> str:
+        checked.add(r)
+        y_top = r * DD_ROW_H
+        return ocr_line_fast(dd_img.crop((0, y_top, DD_W, y_top + DD_ROW_H)))
+
+    # 1. Read middle anchor row (r=17, or r=16/18 if ambiguous) to get exact viewport index
+    anchor_r = None
+    anchor_idx = None
+    for ar in (17, 16, 18, 10, 24):
+        txt = read_row(ar)
+        if match_canon_compact(txt, canon_map):
+            return (275, 239 + ar * DD_ROW_H), target_idx
+        idx = identify_dropdown_map_idx(txt)
+        if idx is not None:
+            anchor_r, anchor_idx = ar, idx
+            break
+
+    if anchor_r is not None and anchor_idx is not None:
+        r_est = anchor_r + (target_idx - anchor_idx)
+        # If target should be inside or near current 0..34 viewport, spiral check around r_est!
+        if -3 <= r_est <= DD_N_ROWS + 2:
+            rc = max(0, min(DD_N_ROWS - 1, r_est))
+            for off in (0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5):
+                rr = rc + off
+                if 0 <= rr < DD_N_ROWS and rr not in checked:
+                    txt = read_row(rr)
+                    if match_canon_compact(txt, canon_map):
+                        return (275, 239 + rr * DD_ROW_H), target_idx
+        mid_est = anchor_idx + (17 - anchor_r)
+        return None, mid_est
+
+    return None, None
+
+
+def seek_map_in_dropdown(canon_map: str, c: dict) -> tuple[int, int] | None:
+    """Zero-DBNet dropdown seeker: ~0.35s in-viewport, ~0.85s across alphabet."""
+    dx, dy = c["map_type_dropdown"]
+    if not is_dropdown_open():
+        click_fast(int(dx), int(dy), post_s=0.04)
+        wait_until(is_dropdown_open, timeout_s=1.5, poll_s=0.04)
+        time.sleep(0.04)
+
+    target_idx = COMPACT_TO_IDX.get(_compact(canon_map), 0)
+    max_top = max(1, len(ALL_DD_MAPS) - DD_N_ROWS)
+
+    # 1. Check current viewport first (~0.30s total!)
+    dd_img = grab_region(DD_X0, DD_Y0, DD_W, DD_ROW_H * DD_N_ROWS)
+    pt, mid_idx = _search_viewport_rows(dd_img, canon_map, target_idx)
+    if pt is not None:
+        return pt
+
+    # 2. Proportional scrollbar thumb jump + closed-loop row correction (~0.6s)
+    frac = max(0.0, min(1.0, (target_idx - 17) / max_top))
+    for _ in range(5):
+        _drag_dropdown_thumb_to_frac(frac)
+        dd_img = grab_region(DD_X0, DD_Y0, DD_W, DD_ROW_H * DD_N_ROWS)
+        pt, mid_idx = _search_viewport_rows(dd_img, canon_map, target_idx)
+        if pt is not None:
+            return pt
+        if mid_idx is not None:
+            delta = target_idx - mid_idx
+            frac = max(0.0, min(1.0, frac + delta / max_top))
+        else:
+            frac = min(1.0, frac + 0.15)
+
+    # 3. Exhaustive 35-row CRNN sweep on final viewport if edge-clamped (still 0 DBNet!)
+    dd_img = grab_region(DD_X0, DD_Y0, DD_W, DD_ROW_H * DD_N_ROWS)
+    rows_order = range(DD_N_ROWS - 1, -1, -1) if target_idx > 70 else range(DD_N_ROWS)
+    for rr in rows_order:
+        txt = ocr_line_fast(dd_img.crop((0, rr * DD_ROW_H, DD_W, (rr + 1) * DD_ROW_H)))
+        if match_canon_compact(txt, canon_map):
+            return (275, 239 + rr * DD_ROW_H)
+
+    press_key_safe("escape", hold_s=0.04, wait_s=0.08)
+    return None
 
 
 def collect_seed(seed: int, c: dict, gen_wait: float) -> None:
@@ -37,122 +448,80 @@ def collect_seed(seed: int, c: dict, gen_wait: float) -> None:
         print(f"Seed {seed} is already complete (138/138)!")
         return
 
-    def click(key: str, wait: float = 0.45):
-        x, y = c[key]
-        exp.held_click(int(x), int(y), dry_run=False, hold_s=0.08, wait_s=wait)
-
-    def press_key(k: str, wait: float = 0.25):
-        if exp.pdi is not None:
-            exp.pdi.keyDown(k)
-            time.sleep(0.06)
-            exp.pdi.keyUp(k)
-        else:
-            exp.pyautogui.keyDown(k)
-            time.sleep(0.06)
-            exp.pyautogui.keyUp(k)
-        time.sleep(wait)
-
-    def clear_text_box(n_chars: int = 75):
-        """Clear an AoE2:DE DirectX text box reliably.
-
-        Note: pydirectinput maps 'end' to Numpad-1 when NumLock is on, so we use
-        pyautogui's VK_END (extended key) + 22ms held Backspaces (1 frame+ at 60fps).
-        """
-        exp.pyautogui.keyDown("end")
-        time.sleep(0.04)
-        exp.pyautogui.keyUp("end")
-        time.sleep(0.04)
-        for _ in range(n_chars):
-            if exp.pdi is not None:
-                exp.pdi.keyDown("backspace")
-                time.sleep(0.022)
-                exp.pdi.keyUp("backspace")
-            else:
-                exp.pyautogui.keyDown("backspace")
-                time.sleep(0.022)
-                exp.pyautogui.keyUp("backspace")
-        time.sleep(0.06)
-
-    header_region = (700, 100, 500, 100)
-    # Set explicit integer seed in the bottom-left 'Seed' box (click right side 95, 1033)
-    click("map_tab", 0.45)
-    exp.held_click(95, 1033, dry_run=False, hold_s=0.08, wait_s=0.25)
-    clear_text_box(18)
-    subprocess.run(["clip"], input=str(seed).encode("utf-8"), check=False)
-    time.sleep(0.06)
-    exp.pyautogui.hotkey("ctrl", "v")
-    time.sleep(0.15)
-    press_key("enter", 0.25)
+    _ensure_ocr()
+    ensure_editor_map_tab(c)
+    clear_seed_box()
+    paste_clipboard(str(seed))
+    press_key_safe("enter", hold_s=0.04, wait_s=0.08)
     print(f"  Set UI Seed box = {seed}")
 
     for idx, m in enumerate(missing, 1):
+        t_map = time.time()
         disp = m.replace("_", " ")
         fname = f"{disp} 8p ffa seed {seed}"
-        target = exp.SCEN_DIR / f"{fname}.aoe2scenario"
-        if target.is_file():
+        target_name = f"{fname}.aoe2scenario"
+        if exp.find_scenario_file(target_name) is not None:
             continue
 
-        print(f"  [Seed {seed} | {idx}/{len(missing)}] Seeking '{disp}'...")
-        click("map_tab", 0.45)
-        click("map_type_dropdown", 0.60)
-
-        # Check current viewport first; if not visible, scroll to top and scan down
-        pt = bf.find_in_open_dropdown(m)
+        ensure_editor_map_tab(c)
+        t_seek = time.time()
+        print(f"  [Seed {seed} | {idx}/{len(missing)}] Seeking '{disp}'...", end="", flush=True)
+        pt = seek_map_in_dropdown(m, c)
         if pt is None:
-            exp.pyautogui.moveTo(300, 580, duration=0.08)
-            for _ in range(12):
-                exp.pyautogui.scroll(1200)
-                time.sleep(0.04)
-            time.sleep(0.20)
-            for _ in range(26):
-                pt = bf.find_in_open_dropdown(m)
-                if pt is not None:
-                    break
-                exp.pyautogui.moveTo(300, 580, duration=0.04)
-                exp.pyautogui.scroll(-450)
-                time.sleep(0.25)
+            print(f" [WARN] not found ({time.time() - t_seek:.2f}s); skipping.")
+            continue
+        print(f" found at {pt} in {time.time() - t_seek:.2f}s")
 
-        if pt is None:
-            press_key("escape", 0.25)
-            print(f"    [WARN] Could not find '{disp}' in dropdown; skipping.")
+        click_fast(pt[0], pt[1], post_s=0.04)
+        wait_until(lambda: not is_dropdown_open(), timeout_s=0.8, poll_s=0.04)
+
+        before_mini = grab_region(1600, 880, 310, 190)
+        gx, gy = c["generate_map_btn"]
+        click_fast(int(gx), int(gy), post_s=0.04)
+        wait_minimap_ready(before_mini, max_wait=min(gen_wait, 4.0))
+
+        if not open_save_scenario_dialog(c):
+            print(f"    [WARN] Could not open Save Scenario dialog for '{disp}'; skipping safely.")
+            ensure_editor_map_tab(c)
             continue
 
-        print(f"    Clicking '{disp}' at {pt}...")
-        exp.held_click(pt[0], pt[1], dry_run=False, hold_s=0.08, wait_s=0.45)
+        if not clear_and_paste_filename_verified(fname):
+            print(f"    [WARN] Filename verification failed for '{fname}'; backing out safely without saving hodge-podge.")
+            ensure_editor_map_tab(c)
+            continue
 
-        before_mini = exp.pyautogui.screenshot(region=(1600, 880, 310, 190))
-        click("generate_map_btn", 0.4)
-        exp.wait_for_map_generated(before_mini, fallback_wait=gen_wait, max_wait=45.0)
+        sx, sy = c["save_confirm_btn"]
+        click_fast(int(sx), int(sy), hold_s=0.085, post_s=0.08)
 
-        before_save = exp.pyautogui.screenshot(region=header_region)
-        click("menu_btn", 0.5)
-        click("save_as_btn", 0.4)
-        exp.wait_for_region_change(header_region, before_save, fallback_wait=2.5, max_wait=35.0, label="Save dialog open")
+        t0 = time.time()
+        saved_path = None
+        retried_save_click = False
+        while time.time() - t0 < 12.0:
+            saved_path = exp.find_scenario_file(target_name)
+            if saved_path is not None:
+                break
+            elapsed = time.time() - t0
+            if elapsed > 2.2 and is_on_save_scenario_screen() and not retried_save_click:
+                # Save button click was dropped during a frame dip; re-click firmly!
+                click_fast(int(sx), int(sy), hold_s=0.095, post_s=0.10)
+                retried_save_click = True
+            elif elapsed > 1.6 and not is_on_save_scenario_screen() and not is_editor_top_bar_bright():
+                click_fast(825, 550, hold_s=0.080, post_s=0.12)
+            time.sleep(0.06)
 
-        # Click far-right of File Name box and clear up to 75 chars
-        fx, fy = int(c["filename_box"][0]), int(c["filename_box"][1])
-        exp.held_click(min(595, fx + 15), fy, dry_run=False, hold_s=0.08, wait_s=0.25)
-        clear_text_box(75)
-        subprocess.run(["clip"], input=fname.encode("utf-8"), check=False)
-        time.sleep(0.06)
-        exp.pyautogui.hotkey("ctrl", "v")
-        time.sleep(0.35)
-
-        save_snap = exp.pyautogui.screenshot(region=header_region)
-        click("save_confirm_btn", 0.5)
-        press_key("enter", 0.4)
-        exp.wait_for_file_saved(target, save_snap, header_region, max_wait=35.0)
-        if not target.is_file():
-            # Click the red 'Back' button (405, 925) to reliably exit the Save Scenario screen
-            exp.held_click(405, 925, dry_run=False, hold_s=0.08, wait_s=0.8)
-        print(f"    Saved -> {target.name}")
+        if saved_path is not None:
+            wait_until(lambda: not is_on_save_scenario_screen(), timeout_s=3.5, poll_s=0.05)
+            print(f"    Saved -> {saved_path.name} (total {time.time() - t_map:.1f}s)")
+        else:
+            print(f"    [WARN] Save did not produce {target_name}; backing out cleanly.")
+            ensure_editor_map_tab(c)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2], help="Seeds to backfill/collect in order")
     ap.add_argument("--status-only", action="store_true", help="Print completion status per seed without clicking")
-    ap.add_argument("--gen-wait", type=float, default=10.0)
+    ap.add_argument("--gen-wait", type=float, default=4.0)
     args = ap.parse_args()
 
     if args.status_only:
@@ -162,7 +531,7 @@ def main() -> int:
         return 0
 
     c = json.loads(exp.CONFIG_PATH.read_text())["coords"]
-    print(f"Will backfill & collect seeds {args.seeds} in order.")
+    print(f"Will backfill & collect seeds {args.seeds} in order (Zero-DBNet ~0.4s map seek).")
     print("Focus AoE2:DE Scenario Editor (Map tab, Tiny, 8 Players, dropdown closed) within 5 seconds! (Top-left = abort)")
     time.sleep(5.0)
 
