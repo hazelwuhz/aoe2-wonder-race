@@ -46,9 +46,10 @@ CONFIG_PATH = Path(__file__).with_name("editor_8p_tiny_coords.json")
 def all_scen_dirs() -> list[Path]:
     dirs = [p / "resources" / "_common" / "scenario" for p in sorted(AOE_BASE.iterdir()) if p.is_dir() and p.name != "0"]
     dirs = [d for d in dirs if d.is_dir()]
-    arch = REPO / "experiments" / "redesigned_suite" / "scenarios_8p_tiny"
-    if arch.is_dir():
-        dirs.append(arch)
+    for sub in ("scenarios_8p_tiny", "scenarios_1v1_tiny"):
+        arch = REPO / "experiments" / "redesigned_suite" / sub
+        if arch.is_dir():
+            dirs.append(arch)
     return dirs or [SCEN_DIR]
 
 

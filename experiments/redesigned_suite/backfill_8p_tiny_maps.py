@@ -40,11 +40,16 @@ DISPLAY_ALIASES = {
 }
 
 
-def find_missing_maps(seed: int) -> list[str]:
-    files = [fp for d in exp.all_scen_dirs() for fp in d.glob(f"*8p ffa seed {seed}.aoe2scenario")]
+def find_missing_maps(seed: int, mode: str = "8p") -> list[str]:
+    tag_glob = f"*1v1 seed {seed}.aoe2scenario" if mode == "1v1" else f"*8p ffa seed {seed}.aoe2scenario"
+    tag_rx = rf"(.+)\s+1v1\s+seed\s+{seed}\.aoe2scenario" if mode == "1v1" else rf"(.+)\s+8p\s+ffa\s+seed\s+{seed}\.aoe2scenario"
+    guard = "1v1" if mode == "1v1" else "8p"
+    files = [fp for d in exp.all_scen_dirs() for fp in d.glob(tag_glob)]
     matched: set[str] = set()
     for fp in files:
-        m = re.fullmatch(rf"(.+) 8p ffa seed {seed}\.aoe2scenario", fp.name, re.I)
+        if fp.name.lower().count(guard) > 1 or fp.name.lower().count("seed") > 1 or fp.stat().st_size <= 1024:
+            continue
+        m = re.fullmatch(tag_rx, fp.name, re.I)
         if not m:
             continue
         raw = m.group(1).strip().lower().replace(" ", "_")

@@ -470,9 +470,10 @@ def seek_map_in_dropdown(canon_map: str, c: dict) -> tuple[int, int] | None:
     return None
 
 
-def collect_seed(seed: int, c: dict, gen_wait: float) -> None:
-    missing = bf.find_missing_maps(seed)
-    print(f"\n=== Seed {seed}: {138 - len(missing)}/138 playable maps present | {len(missing)} to collect ===")
+def collect_seed(seed: int, c: dict, gen_wait: float, mode: str = "8p") -> None:
+    missing = bf.find_missing_maps(seed, mode=mode)
+    mode_tag = "1v1" if mode == "1v1" else "8p ffa"
+    print(f"\n=== [{mode.upper()}] Seed {seed}: {138 - len(missing)}/138 playable maps present | {len(missing)} to collect ===")
     if not missing:
         print(f"Seed {seed} is already complete (138/138)!")
         return
@@ -484,10 +485,11 @@ def collect_seed(seed: int, c: dict, gen_wait: float) -> None:
     press_key_safe("enter", hold_s=0.04, wait_s=0.08)
     print(f"  Set UI Seed box = {seed}")
 
+    prev_saved_bytes: bytes | None = None
     for idx, m in enumerate(missing, 1):
         t_map = time.time()
         disp = m.replace("_", " ")
-        fname = f"{disp} 8p ffa seed {seed}"
+        fname = f"{disp} {mode_tag} seed {seed}"
         target_name = f"{fname}.aoe2scenario"
         if exp.find_scenario_file(target_name) is not None:
             continue
@@ -547,14 +549,24 @@ def collect_seed(seed: int, c: dict, gen_wait: float) -> None:
             if yes_xy is not None:
                 click_fast(yes_xy[0], yes_xy[1], hold_s=0.080, post_s=0.10)
             wait_until(lambda: not is_on_save_scenario_screen() and detect_overwrite_yes_xy() is None, timeout_s=3.5, poll_s=0.05)
-            print(f"    Saved -> {saved_path.name} (total {time.time() - t_map:.1f}s)")
+            cur_bytes = saved_path.read_bytes()
+            seed0_path = exp.find_scenario_file(f"{disp} {mode_tag} seed 0.aoe2scenario") if seed != 0 else None
+            is_dup_prev = prev_saved_bytes is not None and cur_bytes == prev_saved_bytes
+            is_dup_s0 = seed0_path is not None and seed0_path != saved_path and seed0_path.read_bytes() == cur_bytes
+            if is_dup_prev or is_dup_s0:
+                print(f"    [WARN] Frozen duplicate detected on {saved_path.name}; removing so next pass regenerates cleanly!")
+                saved_path.unlink(missing_ok=True)
+            else:
+                prev_saved_bytes = cur_bytes
+                print(f"    Saved -> {saved_path.name} (total {time.time() - t_map:.1f}s)")
         else:
             print(f"    [WARN] Save did not produce {target_name}; backing out cleanly.")
             ensure_editor_map_tab(c)
 
 
-def main() -> int:
+def main(default_mode: str = "8p") -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", choices=("8p", "1v1"), default=default_mode, help="Scenario mode: '8p' ('8p ffa') or '1v1'")
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2], help="Seeds to backfill/collect in order")
     ap.add_argument("--status-only", action="store_true", help="Print completion status per seed without clicking")
     ap.add_argument("--gen-wait", type=float, default=4.0)
@@ -562,17 +574,24 @@ def main() -> int:
 
     if args.status_only:
         for s in args.seeds:
-            missing = bf.find_missing_maps(s)
-            print(f"Seed {s}: {138 - len(missing)}/138 complete ({len(missing)} missing)")
+            missing = bf.find_missing_maps(s, mode=args.mode)
+            print(f"[{args.mode.upper()}] Seed {s}: {138 - len(missing)}/138 complete ({len(missing)} missing)")
         return 0
 
     c = json.loads(exp.CONFIG_PATH.read_text())["coords"]
-    print(f"Will backfill & collect seeds {args.seeds} in order (Zero-DBNet ~0.4s map seek).")
-    print("Focus AoE2:DE Scenario Editor (Map tab, Tiny, 8 Players, dropdown closed) within 5 seconds! (Top-left = abort)")
+    # Prevent Windows display sleep / screen blanking during unattended collection
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000003)  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED
+    except Exception:
+        pass
+    n_players = 2 if args.mode == "1v1" else 8
+    print(f"Will backfill & collect [{args.mode.upper()}] ({n_players} Players) seeds {args.seeds} in order (Zero-DBNet ~0.4s map seek).")
+    print(f"Focus AoE2:DE Scenario Editor (Map tab, Tiny [120], {n_players} Players, Seed Map checked, dropdown closed) within 5 seconds! (Top-left = abort)")
     time.sleep(5.0)
 
     for s in args.seeds:
-        collect_seed(s, c, args.gen_wait)
+        collect_seed(s, c, args.gen_wait, mode=args.mode)
     print("\nAll requested seeds processed!")
     return 0
 

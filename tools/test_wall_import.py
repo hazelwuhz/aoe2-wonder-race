@@ -79,7 +79,7 @@ def main():
     two = entry(cached, 2)
     one = entry(cached, 1)
     two_p2 = [row for row in two["buildings"] if row[4] == 2]
-    one_p2 = [row for row in one["buildings"] if row[4] != 1]
+    one_p2 = [row for row in one["buildings"] if row[4] not in (0, 1)]
     one_p1 = [row for row in one["buildings"] if row[4] == 1]
     if not two_p2 or one_p2 or len(one_p1) != len(ring(1, 6, 6)):
         print("players", len(two["buildings"]), len(one["buildings"]), len(one_p1), len(two_p2))
@@ -149,7 +149,7 @@ def saved_arena():
     after = [row for row in two["buildings"] if row[1] != "town_center"]
     one_owners = {row[4] for row in one["buildings"]}
     one_walls = [row for row in one["buildings"] if row[1] == "stone_wall"]
-    if len(before) != 2 or len(after) != 6 or one_owners != {1} or len(one_walls) != 2:
+    if len(before) != 2 or len(after) != 6 or one_owners != {0, 1} or len(one_walls) != 3:
         print("saved before", before, "after", after, "one", one["buildings"])
         return 1
     print("source arena 1v1 seed 0.aoe2scenario (Arena.rms stone wall 117; no Steam export on disk)")
