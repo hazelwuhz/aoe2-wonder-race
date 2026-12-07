@@ -471,6 +471,11 @@ def run_import(
         for t in tables:
             cache.setdefault(t, {})
         found = scan_jobs(dirs, pat, guard, archive_dir=arch)
+        found_map = dict(found)
+        if found_map and not rebuild:
+            for t in tables:
+                for stale_k in [k for k in cache[t] if k not in found_map]:
+                    cache[t].pop(stale_k, None)
         todo = [
             (k, str(fp))
             for k, fp in found
@@ -489,9 +494,15 @@ def run_import(
                     for t in tables:
                         cache[t][key] = entry(d, int(t))
 
+        def _dedup_rank(k: str) -> tuple:
+            seed_n = int(k.split("#", 1)[1]) if "#" in k else 999
+            fp = found_map.get(k)
+            mt = fp.stat().st_mtime if (fp is not None and fp.exists()) else float("inf")
+            return (0 if seed_n == 0 else 1, mt, seed_n, k)
+
         primary_t = tables[-1]
         by_hash: dict[str, list[str]] = {}
-        for k in sorted(cache[primary_t].keys()):
+        for k in sorted(cache[primary_t].keys(), key=_dedup_rank):
             h = layout_sha256(cache[primary_t][k])
             by_hash.setdefault(h, []).append(k)
         dups = [ks for ks in by_hash.values() if len(ks) > 1]
