@@ -309,29 +309,40 @@ def open_save_scenario_dialog(c: dict) -> bool:
 
 
 def clear_and_paste_filename_verified(fname: str) -> bool:
-    """Clear File Name box until visually dark, paste fname, and OCR-verify no leftover prefix remains."""
+    """Focus center of File Name box, clear until dark, paste fname, and OCR-verify FULL filename + seed."""
     check_reg = (298, 241, 300, 18)
     full_box_reg = (281, 238, 322, 24)
-    expected_prefix = _compact(fname)[:10]
+    expected_full = _compact(fname)
 
-    for paste_try in range(3):
-        # Delete until visually empty (adaptive hold scales up if UI FPS drops during CPU load)
-        hold_s = 0.032 if paste_try == 0 else 0.050
-        wait_s = 0.026 if paste_try == 0 else 0.040
-        click_fast(596, 250, hold_s=0.075, post_s=0.06)
+    # Guard against asleep/locked display (ImageGrab returning solid black)
+    if int(np.array(grab_region(350, 120, 200, 80)).max()) < 10:
+        return False
+
+    for paste_try in range(4):
+        hold_s = 0.035 if paste_try < 2 else 0.055
+        wait_s = 0.028 if paste_try < 2 else 0.042
+        # Click safely inside the File Name box (x=450..565, well away from the x=603 bevel!)
+        focus_x = 555 if paste_try % 2 == 0 else 450
+        click_fast(focus_x, 250, hold_s=0.080, post_s=0.07)
+        exp.pyautogui.press("end")
+        time.sleep(0.03)
+
         for burst in range(22):
             if burst > 0 and count_bright_pixels(check_reg) <= 4:
                 break
             if burst % 4 == 3:
-                click_fast(596, 250, hold_s=0.075, post_s=0.05)
+                click_fast(560, 250, hold_s=0.080, post_s=0.05)
+                exp.pyautogui.press("end")
             for _ in range(8):
                 press_key_safe("backspace", hold_s=hold_s, wait_s=wait_s)
+            for _ in range(2):
+                press_key_safe("delete", hold_s=hold_s, wait_s=wait_s)
             if count_bright_pixels(check_reg) <= 4:
                 break
         # Clear leftmost 3 chars near blinking caret + forward deletes
         for _ in range(6):
             press_key_safe("backspace", hold_s=hold_s, wait_s=wait_s)
-        for _ in range(3):
+        for _ in range(4):
             press_key_safe("delete", hold_s=hold_s, wait_s=wait_s)
 
         if count_bright_pixels(check_reg) > 6:
@@ -339,16 +350,14 @@ def clear_and_paste_filename_verified(fname: str) -> bool:
 
         paste_clipboard(fname)
 
-        # Verify via 125ms CRNN that the box starts with our map name (not a concatenated hodge-podge!)
+        # Verify via 125ms CRNN that the FULL filename (including trailing seed number!) is in the box
         ocr_box = _compact(ocr_line_fast(grab_region(*full_box_reg)))
         if not ocr_box:
-            # Re-focus box and retry paste
-            click_fast(440, 250, hold_s=0.075, post_s=0.06)
             continue
-        if difflib.SequenceMatcher(None, ocr_box[: len(expected_prefix)], expected_prefix).ratio() >= 0.70:
+        if difflib.SequenceMatcher(None, ocr_box, expected_full).ratio() >= 0.82:
             return True
 
-    return count_bright_pixels(check_reg) <= 450
+    return False
 
 
 def clear_seed_box() -> None:
