@@ -41,6 +41,7 @@ import tournament_24_algos as t24  # noqa: E402
 from editor_benchmark_inputs import (
     UnavailableLayout, artifact_sha256, claim_run, controller_input, editor_input, map_seed, verify_split, with_map_seed,
 )
+from transfer_scoring import paired_transfer, restrict_to_common
 
 BIN_TRANSFER = os.environ.get("WONDER_TRANSFER_BIN", "/home/w/aoe2-wonder-race-clone/build-transfer/aoe2sim")
 DUEL_TIMEOUT_S = 480
@@ -1002,6 +1003,8 @@ def run_one_block(
             for k, v in transfer_matrix.items()
         },
         "transfer_by_algo": transfer_matrix,
+        # Solo-trained vs 1v1-trained compared on identical (algorithm, mode, map, civ) cells; controls excluded.
+        "paired_transfer": paired_transfer(done_eval.values(), cu.ALL_24_ALGOS),
     }
     (bdir / "BLOCK_SUMMARY.json").write_text(json.dumps(summary, indent=2))
     print(f"=== BLOCK {block_name} COMPLETE | Elo Champion: {elo_res['champion']} ===", flush=True)
@@ -1027,17 +1030,22 @@ def compare_with_tournament_125(elo: dict[str, float]) -> dict:
 
     out = {}
     for mode_tag in ("solo", "1v1", "mean"):
-        algos = [a for a in cu.ALL_24_ALGOS if a in r1_rank]
+        # Correlate only entrants that have a rating; a missing entrant is never treated as 1500.
         if mode_tag == "mean":
-            e_vals = [0.5 * (elo.get(f"{a}__solo", 1500.0) + elo.get(f"{a}__1v1", 1500.0)) for a in algos]
+            rated = {a: 0.5 * (elo[f"{a}__solo"] + elo[f"{a}__1v1"])
+                     for a in cu.ALL_24_ALGOS if f"{a}__solo" in elo and f"{a}__1v1" in elo}
         else:
-            e_vals = [elo.get(f"{a}__{mode_tag}", 1500.0) for a in algos]
+            rated = {a: elo[f"{a}__{mode_tag}"] for a in cu.ALL_24_ALGOS if f"{a}__{mode_tag}" in elo}
+        algos, dropped = restrict_to_common(rated, r1_rank, final_rank)
+        e_vals = [rated[a] for a in algos]
         # Negative rank so higher = better (aligned with higher Elo = better)
         r1_score = [-r1_rank[a] for a in algos]
         fin_score = [-final_rank[a] for a in algos]
-        rho_r1 = float(spearmanr(e_vals, r1_score).statistic) if np.std(e_vals) > 1e-9 else 0.0
-        rho_fin = float(spearmanr(e_vals, fin_score).statistic) if np.std(e_vals) > 1e-9 else 0.0
-        out[mode_tag] = {"spearman_vs_r1": round(rho_r1, 4), "spearman_vs_final": round(rho_fin, 4)}
+        usable = len(algos) >= 3 and np.std(e_vals) > 1e-9
+        rho_r1 = round(float(spearmanr(e_vals, r1_score).statistic), 4) if usable else None
+        rho_fin = round(float(spearmanr(e_vals, fin_score).statistic), 4) if usable else None
+        out[mode_tag] = {"spearman_vs_r1": rho_r1, "spearman_vs_final": rho_fin,
+                         "n": len(algos), "dropped": [a for a in dropped if a in cu.ALL_24_ALGOS]}
     return out
 
 

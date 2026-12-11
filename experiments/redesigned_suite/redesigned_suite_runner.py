@@ -40,6 +40,7 @@ import common_upgraded as cu  # noqa: E402
 import tournament_24_algos as t24  # noqa: E402
 import transfer_elo_runner as te  # noqa: E402
 from editor_benchmark_inputs import UnavailableLayout, claim_run, controller_input, map_seed, verify_split, with_map_seed
+from transfer_scoring import paired_transfer  # noqa: E402
 
 # Raise duel wall-clock timeout from 480s to 1800s to eliminate computer-timeout artifacts!
 te.DUEL_TIMEOUT_S = 1800
@@ -529,6 +530,8 @@ def run_suite3_redesigned_transfer(cores_cap: int):
                 "mean_match_points": round(float(np.mean(wins)), 4) if wins and ev_m == "1v1" else None,
                 "med_wonder_min": round(float(np.median(ws)), 2) if ws else None,
             }
+    # Solo-trained vs 1v1-trained compared on identical (algorithm, mode, map, civ) cells.
+    summary["paired_transfer"] = paired_transfer(all_r, cu.TRAINABLE_18_ALGOS)
     sum_p.write_text(json.dumps(summary, indent=2))
 
 
