@@ -229,8 +229,8 @@ Per map, Wonder minute / override rate (`miss`: no Wonder within 2 hours):
 
 What changed with four times the training:
 - `reinforce` with the head start still made exactly the checklist's choices
-  in all 8 games after 32 and 64 training games (its checklist bonus stayed at
-  2.0). Without the head start it overrode every decision and built 6 Wonders.
+  in all 8 games after 32 and 64 training games (its checklist bonus stayed near
+  2.0, ending at 1.99). Without the head start it overrode every decision and built 6 Wonders.
 - `ac` with the head start played the checklist exactly after 32 games, then
   left it completely by 64 (bonus 1.58, override rate 1.000) and built only 5
   Wonders, all slower than the checklist's.
