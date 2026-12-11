@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -78,6 +79,16 @@ def commands(binary: str, out_dir: Path, workers: int, episodes: int):
     return cmds
 
 
+def data_hashes(data_dir: Path) -> dict:
+    """sha256 and size of each game data file, so a result names the data copy it came from."""
+    out = {"dir": str(data_dir)}
+    for name in ("mechanics.json", "macro_actions.json", "named_map_cache_real.json"):
+        f = data_dir / name
+        out[name] = ({"sha256": hashlib.sha256(f.read_bytes()).hexdigest(), "bytes": f.stat().st_size}
+                     if f.exists() else None)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bin", default="build/aoe2sim")
@@ -85,12 +96,19 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--episodes", type=int, default=TRAIN_EPISODES)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--data-dir", default=str(Path(__file__).resolve().parents[3] / "aoe2_revised" / "data"),
+                    help="game data folder the binary was built against (hashed into the manifest, never copied)")
+    ap.add_argument("--skip-existing", action="store_true", help="skip a run whose output file already exists")
+    ap.add_argument("--only", choices=("all", "rl", "planners"), default="all",
+                    help="rl: the checklist reference and the rl_train methods; planners: macroeval mcts/acmcts")
     args = ap.parse_args()
     if args.workers < 1 or args.episodes < 1:
         ap.error("--workers and --episodes must be positive")
 
     out_dir = Path(args.out_dir)
     cmds = commands(args.bin, out_dir, args.workers, args.episodes)
+    if args.only != "all":
+        cmds = [c for c in cmds if (c[2][1] == "rl_train") == (args.only == "rl")]
     if args.dry_run:
         for _, _, cmd in cmds:
             print(shlex.join(cmd))
@@ -102,11 +120,17 @@ def main() -> int:
         "test": [{"map": m, "seed": s, "civ": c} for m, s, c in EVAL_TASKS],
     }, indent=1))
     manifest = {"binary": args.bin, "binary_sha256": hashlib.sha256(Path(args.bin).read_bytes()).hexdigest(), "horizon_s": HORIZON_S, "train_episodes": args.episodes,
-                "workers": args.workers, "reach": "fixed", "train_tasks": TRAIN_TASKS, "eval_tasks": EVAL_TASKS,
+                "workers": args.workers, "only": args.only, "reach": "fixed", "train_tasks": TRAIN_TASKS, "eval_tasks": EVAL_TASKS,
                 "git_head": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip(),
+                "data_files": data_hashes(Path(args.data_dir)),
+                "env_map_cache": {k: os.environ.get(k) for k in ("AOE_REAL_MAP_CACHE", "AOE_NAMED_MAP_CACHE")},
                 "runs": []}
     failed = False
     for algo, arm, cmd in cmds:
+        out_file = Path(cmd[cmd.index("--out") + 1])
+        if args.skip_existing and out_file.exists():
+            print(f"skip {algo} nudge={arm}: {out_file} exists", flush=True)
+            continue
         print(f"[{time.strftime('%H:%M:%S')}] {algo} nudge={arm}", flush=True)
         t0 = time.time()
         r = subprocess.run(cmd, capture_output=True, text=True)
