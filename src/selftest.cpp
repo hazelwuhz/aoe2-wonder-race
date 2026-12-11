@@ -2053,6 +2053,146 @@ static int test_editor_map_keys(const std::string& mechanics_path) {
     return 0;
 }
 
+// Issue #135: an 8-player editor map (cache table "8") loads every player's own start, Town Center and
+// starting units, and an 8-player game runs with each player working from its own Town Center.
+static int test_editor_eight_players(const std::string& mechanics_path) {
+    constexpr int side = 96;
+    const int corners[9][2] = {{0, 0}, {8, 8}, {84, 84}, {84, 8}, {8, 84}, {46, 8}, {46, 84}, {8, 46}, {84, 46}};
+    std::ostringstream fixture;
+    fixture << R"({"8":{"arabia#0":{"water":")" << std::string(side * side, '0') << R"(","resources":[)";
+    int rid = 100;
+    bool first = true;
+    for (int pid = 1; pid <= 8; ++pid) {
+        const int x = corners[pid][0], y = corners[pid][1];
+        for (int i = 0; i < 6; ++i) {  // a short tree line and berry bushes beside each Town Center
+            fixture << (first ? "" : ",") << "[" << rid++ << ",\"wood\"," << (x + i % 3 + (x < 48 ? 6 : -4)) << ","
+                    << (y + i / 3) << "]";
+            first = false;
+            fixture << ",[" << rid++ << ",\"berries\"," << (x + i % 3) << "," << (y + (y < 48 ? 6 : -4) + i / 3) << "]";
+        }
+    }
+    fixture << R"(],"buildings":[)";
+    for (int pid = 1; pid <= 8; ++pid)
+        fixture << (pid > 1 ? "," : "") << "[" << 999 + pid << ",\"town_center\"," << corners[pid][0] << ","
+                << corners[pid][1] << "," << pid << ",4,4]";
+    fixture << R"(],"starts":[)";
+    for (int pid = 1; pid <= 8; ++pid)
+        fixture << (pid > 1 ? "," : "") << "[" << pid << "," << corners[pid][0] << "," << corners[pid][1] << "]";
+    fixture << R"(],"start_villagers":3,"start_scouts":1,"player_starting_units":{)";
+    for (int pid = 1; pid <= 8; ++pid)
+        fixture << (pid > 1 ? "," : "") << "\"" << pid << "\":{\"villagers\":" << (pid == 5 ? 5 : 3)
+                << ",\"scouts\":1,\"transports\":0,\"fishing_ships\":0}";
+    // arena#1 has no start or Town Center for player 7, so loading it must fail rather than stack player 7 on player 1.
+    fixture << R"(}},"arena#1":{"water":")" << std::string(side * side, '0') << R"(","resources":[],"buildings":[],"starts":[)";
+    for (int pid = 1; pid <= 8; ++pid)
+        if (pid != 7) fixture << (pid > 1 ? "," : "") << "[" << pid << "," << corners[pid][0] << "," << corners[pid][1] << "]";
+    fixture << "]}}}";
+
+    const std::string cache_path = "/tmp/aoe2-editor-eight-players.json";
+    struct CacheFile {
+        std::string path;
+        ~CacheFile() {
+            if (!path.empty()) std::remove(path.c_str());
+        }
+    } cache{cache_path};
+    {
+        std::ofstream out(cache_path);
+        out << fixture.str();
+        if (!out) {
+            std::cerr << "could not write 8-player editor map fixture\n";
+            return 1;
+        }
+    }
+    if (setenv("AOE_REAL_MAP_CACHE", cache_path.c_str(), 1) != 0) return 1;
+    const Json mechanics = load_json_file(mechanics_path);
+
+    const WorldMap world = generate_named("arabia#0", 8, mechanics, 120);
+    for (int pid = 1; pid <= 8; ++pid) {
+        const Point start = world.start_of(pid);
+        if (!world.has_start(pid) || start.x != corners[pid][0] || start.y != corners[pid][1]) {
+            std::cerr << "player " << pid << " start (" << start.x << ", " << start.y << ")\n";
+            return 1;
+        }
+        const StartingUnits units = world.starting_units(pid);
+        if (units.villagers != (pid == 5 ? 5 : 3) || units.scouts != 1) {
+            std::cerr << "player " << pid << " starting villagers " << units.villagers << "\n";
+            return 1;
+        }
+    }
+    try {
+        generate_named("arena#1", 8, mechanics, 120);
+        std::cerr << "an 8-player map without a player 7 start loaded\n";
+        return 1;
+    } catch (const std::runtime_error& ex) {
+        if (std::string(ex.what()) != "editor map has no Player 7 start: arena#1") {
+            std::cerr << "unexpected error: " << ex.what() << "\n";
+            return 1;
+        }
+    }
+    try {
+        generate_named("pilgrims", 8, mechanics, 120);
+        std::cerr << "a named (non-editor) map accepted 8 players\n";
+        return 1;
+    } catch (const std::runtime_error& ex) {
+        if (std::string(ex.what()) != "n_players") {
+            std::cerr << "unexpected error for named map: " << ex.what() << "\n";
+            return 1;
+        }
+    }
+
+    Simulation sim(7000, 0.5, 120, 8, "none", -1, true, false, mechanics_path, "arabia#0");
+    auto villagers_of = [&](int pid) {
+        int n = 0;
+        for (int id : sim.villagers.order)
+            if (const Villager* v = sim.villagers.get(id); v && v->owner == pid) ++n;
+        return n;
+    };
+    int start_count[9] = {};
+    for (int pid = 1; pid <= 8; ++pid) {
+        const Building* tcb = sim.tc(pid);
+        if (!tcb || tcb->owner != pid || tcb->id != 999 + pid) {
+            std::cerr << "player " << pid << " has no Town Center of its own\n";
+            return 1;
+        }
+        start_count[pid] = villagers_of(pid);
+        if (start_count[pid] != (pid == 5 ? 5 : 3)) {
+            std::cerr << "player " << pid << " starts with " << start_count[pid] << " villagers\n";
+            return 1;
+        }
+        for (int id : sim.villagers.order) {
+            const Villager* v = sim.villagers.get(id);
+            if (!v || v->owner != pid) continue;
+            const double dx = v->position.x - (corners[pid][0] + 2), dy = v->position.y - (corners[pid][1] + 2);
+            if (std::hypot(dx, dy) > 6) {
+                std::cerr << "player " << pid << " villager spawned at (" << v->position.x << ", " << v->position.y
+                          << "), away from its own Town Center\n";
+                return 1;
+            }
+        }
+    }
+    std::vector<Policy> policies(8, Policy::prior_rule());
+    for (int pid = 1; pid <= 8; ++pid) policies[pid - 1].player = pid;
+    // Two minutes: long enough for every Town Center to train and every player to gather, short enough that
+    // scouts have not yet reached a neighbour's villagers.
+    sim.run_until(120, [&](Simulation& s) {
+        for (Policy& pol : policies) pol.update(s);
+    });
+    for (int pid = 1; pid <= 8; ++pid) {
+        const int now = villagers_of(pid);
+        double gathered = 0;
+        for (int id : sim.villagers.order)
+            if (const Villager* v = sim.villagers.get(id); v && v->owner == pid) gathered += v->time_gather_s;
+        if (now <= start_count[pid] || gathered <= 0) {
+            std::cerr << "player " << pid << " after 120 s: villagers " << now << ", gathering seconds " << gathered
+                      << "\n";
+            return 1;
+        }
+        std::cout << "player " << pid << ": " << start_count[pid] << " -> " << now << " villagers at 120 s\n";
+    }
+    std::cout << "8-player editor map: every player starts at and works from its own Town Center\n";
+    return 0;
+}
+
 static int test_imported_town_centers(const std::string& mechanics_path) {
     constexpr int side = 16;
     const std::string land(side * side, '0');
@@ -6476,6 +6616,7 @@ int main(int argc, char** argv) {
     }
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
+    if (cmd == "editor-eight-players" && argc == 3) return test_editor_eight_players(argv[2]);
     if (cmd == "import-walls" && argc == 3) return test_imported_walls(argv[2]);
     if (cmd == "dropoff-access" && argc == 3) return test_dropoff_access(argv[2]);
     if (cmd == "map-particles" && argc == 3) return test_map_particles(argv[2]);

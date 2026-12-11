@@ -852,7 +852,8 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
     // Only a well-formed editor key reads AOE_REAL_MAP_CACHE, and only under that exact key.
     const bool from_editor = editor_map_key(key);
     if (!from_editor && !named_map_key(key)) throw std::runtime_error("unknown named map " + key);
-    if (n_players != 1 && n_players != 2) throw std::runtime_error("n_players");
+    // Editor maps also load the 8-player table ("8", issue #135); procedural and named maps stay 1 or 2.
+    if (n_players < 1 || n_players > (from_editor ? 8 : 2)) throw std::runtime_error("n_players");
     if (size != 120 && !from_editor) throw std::runtime_error("named maps are Tiny, side 120");
     // AOE_NAMED_MAP_CACHE overrides the file (e.g. named_map_cache_basepack.json, see tools/patch_named_basepack.py).
     const Json& cache = [&]() -> const Json& {
@@ -914,6 +915,18 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
             units.inum("villagers", -1), units.inum("scouts", -1),
             units.inum("transports", 0), units.inum("fishing_ships", 0)};
     }
+    // The 8-player table keys each player's units by player id ("1".."8"). Player 1 also has the
+    // top-level start_* fields, which stay authoritative for it.
+    if (from_editor && n_players > 2 && entry.has("player_starting_units")) {
+        for (const auto& [key, units] : entry["player_starting_units"].o) {
+            const int pid = std::atoi(key.c_str());
+            if (pid < 2 || pid > n_players) continue;
+            StartingUnits su{units.inum("villagers", -1), units.inum("scouts", -1), units.inum("transports", 0),
+                             units.inum("fishing_ships", 0)};
+            if (pid == 2) world.player_two_starting_units = su;
+            else world.extra_starting_units[pid] = su;
+        }
+    }
     int next_id = 1;
     for (const Json& item : entry["resources"].a) {
         int node_id = static_cast<int>(item[0].n);
@@ -943,6 +956,8 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
             } else if (b.owner == 2) {
                 world.start2 = b.position;
                 world.has_start2 = true;
+            } else if (b.owner > 2 && b.owner <= n_players) {
+                world.extra_starts[b.owner] = b.position;
             }
         }
     }
@@ -955,11 +970,15 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
         } else if (pid == 2) {
             world.start2 = origin;
             world.has_start2 = true;
+        } else if (pid > 2 && pid <= n_players) {
+            world.extra_starts[pid] = origin;
         }
     }
     if (!any_start) throw std::runtime_error("named map has no start");
-    if (from_editor && n_players == 2 && !world.has_start2)
-        throw std::runtime_error("editor map has no Player 2 start: " + key);
+    if (from_editor)
+        for (int pid = 2; pid <= n_players; ++pid)
+            if (!world.has_start(pid))
+                throw std::runtime_error("editor map has no Player " + std::to_string(pid) + " start: " + key);
     world.next_id = next_id;
     world.invalidate();
     return world;

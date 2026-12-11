@@ -110,7 +110,8 @@ public:
         int passengers_unloaded = 0;
     };
     bool measure_gathering = false;
-    GatheringStats gathering_stats[3];
+    // Indexed by player id; 9 covers the 8 players of an imported 8-player editor map.
+    GatheringStats gathering_stats[9];
     struct LandingTrace {
         double time;
         int ship, passenger, player;
@@ -122,7 +123,7 @@ public:
     std::unordered_map<int, Point> boarding_origins;
     std::vector<LandingTrace> landing_trace;
     std::unordered_map<int, size_t> pending_landing_deposits;
-    double first_wood_delivery[3] = {-1, -1, -1};
+    double first_wood_delivery[9] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
 
     int seed = 0;
     double tick_seconds = 0.5;

@@ -337,12 +337,17 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
                 if (a.y != b.y) return a.y < b.y;
                 return a.x < b.x;
             });
+            // Every tile beside this Town Center is blocked (some imported 8-player samples have trees
+            // all around and under it). Spawning used to divide by zero here; say which map and player.
+            if (spawn.empty())
+                throw std::runtime_error("no open tile beside player " + std::to_string(pid) +
+                                         "'s Town Center on " + (named_map.empty() ? std::string("generated map") : named_map));
         } else {
             // Nomad start (no Town Center): AoE2 gives +275 wood and +100 stone so the first
             // Town Center is affordable (Fandom, Nomad (map), read 15 Nov 2026). Missing before.
             p.stock[(int)Resource::Wood] += 275;
             p.stock[(int)Resource::Stone] += 100;
-            Point origin = pid == 2 && world.has_start2 ? world.start2 : world.start1;
+            Point origin = world.start_of(pid);
             if (spawn_fix) origin = open_spawn_origin(origin);  // v12: not inside a tiny pocket
             spawn.push_back(origin);
             int origin_region[5];
@@ -378,7 +383,7 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
         for (int i = 0; i < count; ++i) spawn_villager(spawn[i % spawn.size()], pid);
         for (int i = 0; i < scouts; ++i)
             spawn_unit("scout", spawn[(count + i) % spawn.size()], pid);
-        Point origin = pid == 2 && world.has_start2 ? world.start2 : world.start1;
+        Point origin = world.start_of(pid);
         if (units_at_start.transports > 0) {
             const auto eligible = world.transport_crossing_water(spawn.front());
             const auto preferred = take_start_water(world, used_water, origin, units_at_start.transports, eligible);
@@ -509,8 +514,10 @@ int Simulation::busy_town_centers(int player) const {
 
 Point Simulation::tc_center(int owner) {
     if (Building* building = tc(owner)) return building->center();
-    if (owner == 1) return {world.start1.x + 0.5, world.start1.y + 0.5};
-    if (owner == 2 && world.has_start2) return {world.start2.x + 0.5, world.start2.y + 0.5};
+    if (world.has_start(owner)) {
+        const Point start = world.start_of(owner);
+        return {start.x + 0.5, start.y + 0.5};
+    }
     return {world.width / 2.0, world.height / 2.0};
 }
 

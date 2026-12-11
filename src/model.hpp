@@ -274,8 +274,11 @@ struct WorldMap {
     int start_fishing_ships = 0;
     int start_transports = 0;
     std::optional<StartingUnits> player_two_starting_units;
+    // Players 3..8 of an imported 8-player editor map (issue #135). Players 1 and 2 keep the fields above.
+    std::map<int, StartingUnits> extra_starting_units;
     StartingUnits starting_units(int player) const {
         if (player == 2 && player_two_starting_units) return *player_two_starting_units;
+        if (auto it = extra_starting_units.find(player); it != extra_starting_units.end()) return it->second;
         return {start_villagers, start_scouts, start_transports, start_fishing_ships};
     }
     std::vector<Point> wolf_spawns;
@@ -292,6 +295,16 @@ struct WorldMap {
     std::vector<uint8_t> transport_crossing_water(Point start);
     Point start1, start2;
     bool has_start2 = false;
+    std::map<int, Point> extra_starts;  // players 3..8 of an imported 8-player editor map
+    bool has_start(int player) const {
+        return player == 1 || (player == 2 && has_start2) || extra_starts.count(player) != 0;
+    }
+    // A player's start; one without its own start falls back to player 1's, as before.
+    Point start_of(int player) const {
+        if (player == 2 && has_start2) return start2;
+        if (auto it = extra_starts.find(player); it != extra_starts.end()) return it->second;
+        return start1;
+    }
 
     bool in_bounds_pt(Point p) const { return p.x >= 0 && p.y >= 0 && p.x < width && p.y < height; }
     bool in_bounds_xy(int x, int y) const { return x >= 0 && y >= 0 && x < width && y < height; }
