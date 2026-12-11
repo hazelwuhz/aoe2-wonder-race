@@ -6,6 +6,7 @@
 #include "checked_workers.hpp"
 #include "json.hpp"
 #include "policy.hpp"
+#include "prior_override.hpp"
 
 #include <algorithm>
 #include <array>
@@ -14,6 +15,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <mutex>
 #include <numeric>
 #include <random>
 #include <set>
@@ -170,6 +172,13 @@ namespace rl {
 // --------------------------------------------------------------------- constants
 static std::string observation_version = "v1";
 static bool trace_inputs = false;
+// --checklist-nudge off removes the checklist's head start: softmax actors
+// start with no logit bonus on the checklist action, and value methods break
+// score ties uniformly instead of in the checklist's favour. Default on.
+static bool checklist_nudge = true;
+// Override counts summed over every training episode of this run.
+static std::mutex training_prior_mutex;
+static PriorOverrideCounts training_prior_counts;
 static std::vector<const char*> feature_names = macro_observation_names("v1");
 static std::vector<double> feature_scales = macro_observation_scales("v1");
 static int feature_count = static_cast<int>(feature_names.size());
@@ -233,6 +242,10 @@ struct EpResult {
     double vtime_idle    = 0;
     // Action frequency: count[a] = times action a was chosen this episode
     std::vector<int> action_counts;
+    // Departures from the hand-written checklist (see prior_override.hpp).
+    PriorOverrideCounts prior_counts;
+    // count[a] = overrides where action a was chosen instead of the checklist's.
+    std::vector<int> override_action_counts;
     double fitness_val = 0;
     double wall_s      = 0;
 };
@@ -602,12 +615,16 @@ static void tree_action_scores(const ExtraTreesModel& trees, const std::vector<d
 
 static int choose_action(PolicyType kind, const Params& params, const std::vector<double>& phi,
                           const std::vector<int>& legal, int prior, std::mt19937& rng, double eps,
-                          DefinedScores* scored) {
+                          DefinedScores* scored, bool* was_explored = nullptr) {
     // The epsilon draw stays first so a recorded score does not consume randomness.
     int explored = -1;
     if (eps > 0 &&
         std::uniform_real_distribution<>(0, 1)(rng) < eps)
         explored = legal[std::uniform_int_distribution<size_t>(0, legal.size()-1)(rng)];
+    if (was_explored) *was_explored = explored >= 0;
+    // Uniform tie-break draw, used only with --checklist-nudge off so the
+    // default run consumes exactly the same random numbers as before.
+    auto tie_draw = [&rng]() { return std::uniform_real_distribution<>(0, 1)(rng); };
 
     if (kind == PolicyType::Random || kind == PolicyType::Prior) {
         if (scored) *scored = {};
@@ -625,6 +642,7 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
             scored->values = scores;
         }
         if (explored >= 0) return explored;
+        if (!checklist_nudge) return choose_scored_action_uniform_ties(legal, scores, 1e-12, tie_draw());
         return choose_scored_action(legal, scores, prior, 1e-12);
     }
 
@@ -636,6 +654,7 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
             scored->values = scores;
         }
         if (explored >= 0) return explored;
+        if (!checklist_nudge) return choose_scored_action_uniform_ties(legal, scores, 1e-12, tie_draw());
         return choose_scored_action(legal, scores, prior, 1e-12);
     }
 
@@ -645,6 +664,11 @@ static int choose_action(PolicyType kind, const Params& params, const std::vecto
             scored->kind = ActionScoreKind::QValue;
         }
         if (explored >= 0) return explored;
+        if (!checklist_nudge) {
+            std::vector<double> scores;
+            tree_action_scores(*params.trees, phi, legal, scores);
+            return choose_scored_action_uniform_ties(legal, scores, 1e-9, tie_draw());
+        }
         int best_j = 0; float best_q = -1e18f;
         int prior_j = -1;
         for (size_t j = 0; j < legal.size(); j++) {
@@ -715,6 +739,8 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
 
     std::vector<Step> traj;
     std::vector<int> act_counts(A, 0);
+    std::vector<int> override_counts(A, 0);
+    PriorOverrideCounts prior_counts;
     while (!ep_done(*env)) {
         auto phi   = observation(*env);
         const double time = env->sim.time;
@@ -724,9 +750,13 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
         auto legal = env->legal_indices();
         int  prior = env->prior_index();
         DefinedScores scored;
+        bool explored = false;
         int  act   = choose_action(kind, params, phi, legal, prior, rng, eps,
-                                   (record && with_scores) ? &scored : nullptr);
+                                   (record && with_scores) ? &scored : nullptr, &explored);
         if (act >= 0 && act < A) act_counts[act]++;
+        const int overrides_before = prior_counts.overrides;
+        prior_counts.add(legal, prior, act, explored);
+        if (prior_counts.overrides != overrides_before && act >= 0 && act < A) override_counts[act]++;
         double r = env->step(act);
         if (record) {
             double step_r = (reward_mode == "fitness") ? 0.0 : r;
@@ -747,6 +777,8 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
     double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     EpResult res = extract_result(*env, wall);
     res.action_counts = act_counts;
+    res.prior_counts = prior_counts;
+    res.override_action_counts = override_counts;
 
     if (record && !traj.empty() && (reward_mode == "fitness" || reward_mode == "combined"))
         traj.back().reward += res.fitness_val;
@@ -772,6 +804,10 @@ run_round(const std::vector<Task>& train, int done, int nb, PolicyType kind,
                                            checkpoint, with_scores);
             results[i].traj = std::move(traj);
             results[i].res  = res;
+            if (checkpoint.empty()) {
+                std::lock_guard<std::mutex> lock(training_prior_mutex);
+                training_prior_counts.merge(res.prior_counts);
+            }
         } catch (const std::exception& e) {
             throw std::runtime_error(std::string("match failed: phase=") +
                 (checkpoint.empty() ? "training" : "evaluation") + " map=" + task.map +
@@ -854,6 +890,23 @@ static JV serialize_checkpoint(PolicyType kind, const Params& p) {
     return ck;
 }
 
+static JV rate_or_null(double rate) { return std::isfinite(rate) ? JV(rate) : JV(nullptr); }
+
+// Decision counts and override rate against the checklist, for one game or a sum.
+static JV prior_override_json(const PriorOverrideCounts& c) {
+    JV j;
+    j["decisions"] = c.decisions;
+    j["checklist_illegal"] = c.prior_illegal;
+    j["checklist_forced"] = c.forced;
+    j["choice_decisions"] = c.choice;
+    j["overrides"] = c.overrides;
+    j["override_rate"] = rate_or_null(c.override_rate());
+    j["explored_decisions"] = c.explored;
+    j["explored_overrides"] = c.explored_overrides;
+    j["policy_override_rate"] = rate_or_null(c.policy_override_rate());
+    return j;
+}
+
 static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params& eval_params,
                    int workers, const std::string& checkpoint, int episode_num = 0) {
     Params ep = eval_params;
@@ -873,6 +926,8 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
     double sum_wt = 0;
     int n_wt = 0;
     JV games = JV::array();
+    PriorOverrideCounts eval_prior_counts;
+    std::vector<double> game_override_rates;
 
     for (int i = 0; i < n; i++) {
         const auto& r = all_res[i].res;
@@ -917,6 +972,14 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
         JV acounts = JV::array();
         for (int c : r.action_counts) acounts.push_back(JV(c));
         g["action_counts"]    = acounts;
+        // Greedy evaluation (epsilon 0): every override is the policy's own choice.
+        g["checklist"] = prior_override_json(r.prior_counts);
+        g["prior_override_rate"] = rate_or_null(r.prior_counts.override_rate());
+        JV ocounts = JV::array();
+        for (int c : r.override_action_counts) ocounts.push_back(JV(c));
+        g["override_action_counts"] = ocounts;
+        eval_prior_counts.merge(r.prior_counts);
+        if (std::isfinite(r.prior_counts.override_rate())) game_override_rates.push_back(r.prior_counts.override_rate());
         if (trace_inputs) {
             JV decisions = JV::array();
             JV final_outcome;
@@ -973,6 +1036,14 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
     ev["wonder_time"]   = n_wt > 0 ? JV(sum_wt / n_wt) : JV(nullptr);
     ev["castle_rate"]   = static_cast<double>(n_castle) / n;
     ev["imperial_rate"] = static_cast<double>(n_imperial) / n;
+    ev["checklist"]     = prior_override_json(eval_prior_counts);
+    ev["prior_override_rate"] = rate_or_null(eval_prior_counts.override_rate());  // pooled over all games
+    double mean_rate = 0;
+    for (double rate : game_override_rates) mean_rate += rate;
+    ev["prior_override_rate_game_mean"] =
+        game_override_rates.empty() ? JV(nullptr) : JV(mean_rate / game_override_rates.size());
+    ev["games_with_override"] = static_cast<int>(
+        std::count_if(game_override_rates.begin(), game_override_rates.end(), [](double rate) { return rate > 0; }));
     ev["checkpoint"]    = checkpoint;
     ev["checkpoint_params"] = serialize_checkpoint(kind, eval_params);
     ev["games"]         = games;
@@ -1650,15 +1721,18 @@ static_assert(log_policy_gradient(true, 0.75) + log_policy_gradient(false, 0.25)
 static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
                          const std::vector<Task>& test, int episodes, int workers,
                          double lr_in, double gae_gamma, double gae_lambda,
-                         const std::string& reward_mode, const std::string& potential_path) {
+                         const std::string& reward_mode, const std::string& potential_path,
+                         double prior_bonus_init) {
     std::vector<double> W(A * feature_count, 0.0);
     std::vector<double> w(feature_count, 0.0);
-    double beta = 2.0;
+    // Starting logit bonus on the checklist's action. beta is then learned
+    // like any other weight, so the policy can still move toward or away
+    // from the checklist during training.
+    double beta = prior_bonus_init;
     double lr   = lr_in > 0 ? lr_in : 0.03;
     double gamma = gae_gamma > 0 ? gae_gamma : 0.99;
 
     if (algo == "ac_dirichlet") {
-        beta = 0.0;
         std::mt19937 rng0(42);
         std::gamma_distribution<double> gam(1.0, 1.0);
         std::vector<double> g(A);
@@ -1806,7 +1880,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
 
     double total_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     JV out; out["algo"] = algo; out["episodes"] = episodes; out["wall_s"] = total_wall;
-    out["evals"] = log; out["train_curve"] = curve; out["beta_end"] = beta;
+    out["evals"] = log; out["train_curve"] = curve; out["beta_start"] = prior_bonus_init; out["beta_end"] = beta;
     double wnorm = 0; for (double v : W) wnorm += v*v;
     out["w_norm"] = std::sqrt(wnorm);
     return out;
@@ -1844,7 +1918,11 @@ int run_rl_train(int argc, char** argv) {
     using namespace rl;
 
     trace_inputs = false;
+    checklist_nudge = true;
+    training_prior_counts = PriorOverrideCounts{};
     H = 3600.0;
+    std::string nudge_arg = "on";
+    double prior_bonus_arg = std::nan("");
     std::string algo        = "";
     std::string observations = "v1";
     std::string out_path    = "";
@@ -1895,6 +1973,8 @@ int run_rl_train(int argc, char** argv) {
         else if (a == "--gae-lambda")    gae_lam     = std::stod(next());
         else if (a == "--sarsa-lambda")  sarsa_lambda = std::stod(next());
         else if (a == "--horizon")       H           = std::stod(next());
+        else if (a == "--checklist-nudge") nudge_arg = next();
+        else if (a == "--prior-bonus-init") prior_bonus_arg = std::stod(next());
     }
 
     if (algo.empty()) {
@@ -1913,9 +1993,42 @@ int run_rl_train(int argc, char** argv) {
                   << "  --horizon S     episode horizon in game seconds (default 3600)\n"
                   << "  --sarsa-lambda L  accumulating trace decay in [0,1] for sarsa_lin (default 0.8)\n"
                   << "  --gamma G       SARSA discount (default 1) or actor–critic GAE discount (default 0.99)\n"
+                  << "  --checklist-nudge on|off  head start toward the hand-written checklist (default on):\n"
+                  << "                  softmax actors start with a logit bonus on its action; value methods\n"
+                  << "                  break score ties in its favour. off: no bonus, uniform tie-breaks\n"
+                  << "  --prior-bonus-init B  starting checklist logit bonus for ac|ac_gae|ac_shaped|reinforce|ac_dirichlet\n"
+                  << "                  (default 2, ac_dirichlet 0; off forces 0)\n"
                   << "  --out FILE      output JSON\n";
         return 1;
     }
+
+    if (nudge_arg != "on" && nudge_arg != "off") {
+        std::cerr << "--checklist-nudge must be on or off\n";
+        return 1;
+    }
+    checklist_nudge = nudge_arg == "on";
+    static const std::set<std::string> softmax_algos = {"ac", "ac_gae", "ac_shaped", "ac_dirichlet", "reinforce"};
+    static const std::set<std::string> no_nudge_algos = {"prior", "random_legal", "random", "behavioral_cloning", "dagger"};
+    if (!checklist_nudge && no_nudge_algos.count(algo)) {
+        std::cerr << algo << " has no checklist head start to turn off (it plays or imitates the checklist, or ignores it)\n";
+        return 1;
+    }
+    if (!std::isnan(prior_bonus_arg)) {
+        if (!softmax_algos.count(algo)) {
+            std::cerr << "--prior-bonus-init applies only to ac, ac_gae, ac_shaped, ac_dirichlet and reinforce\n";
+            return 1;
+        }
+        if (!std::isfinite(prior_bonus_arg)) {
+            std::cerr << "--prior-bonus-init must be finite\n";
+            return 1;
+        }
+        if (!checklist_nudge && prior_bonus_arg != 0.0) {
+            std::cerr << "--checklist-nudge off sets the starting bonus to 0; drop --prior-bonus-init or set it to 0\n";
+            return 1;
+        }
+    }
+    const double prior_bonus_init = !std::isnan(prior_bonus_arg) ? prior_bonus_arg
+                                    : (!checklist_nudge || algo == "ac_dirichlet") ? 0.0 : 2.0;
 
     const double sarsa_gamma = gamma_set ? gae_gamma : 1.0;
     if (algo == "sarsa_lin" && (!(sarsa_lambda >= 0 && sarsa_lambda <= 1) || !(sarsa_gamma >= 0 && sarsa_gamma <= 1))) {
@@ -2007,7 +2120,7 @@ int run_rl_train(int argc, char** argv) {
         result = run_lspi(train_tasks, test_tasks, episodes, workers, eps, reward_mode);
     else if (ac_algos.count(algo))
         result = run_ac_family(algo, train_tasks, test_tasks, episodes, workers,
-                               lr, gae_gamma, gae_lam, reward_mode, potential);
+                               lr, gae_gamma, gae_lam, reward_mode, potential, prior_bonus_init);
     else if (algo == "prior")
         result = run_prior_baseline(test_tasks, workers);
     else if (algo == "random_legal" || algo == "random")
@@ -2044,7 +2157,11 @@ int run_rl_train(int argc, char** argv) {
         behavior["sarsa_lambda"] = sarsa_lambda;
         behavior["sarsa_traces"] = "accumulating_all_actions";
     }
-    behavior["prior_bonus_init"] = (ac_algos.count(algo) && algo != "ac_dirichlet") ? 2.0 : 0.0;
+    behavior["prior_bonus_init"] = ac_algos.count(algo) ? prior_bonus_init : 0.0;
+    behavior["checklist_nudge"] = checklist_nudge ? "on" : "off";
+    behavior["checklist_tie_break"] =
+        no_nudge_algos.count(algo) || ac_algos.count(algo) ? "none" : (checklist_nudge ? "checklist" : "uniform");
+    result["training_checklist"] = prior_override_json(training_prior_counts);
     result["behavior_policy"] = std::move(behavior);
     if (trace_inputs) {
         result["action_names"] = JV::array();

@@ -88,3 +88,7 @@ target_compile_options(editor_belief_probe PRIVATE -O2 -ffp-contract=off -Wall -
 
 add_executable(checked_workers_test EXCLUDE_FROM_ALL src/checked_workers_test.cpp)
 target_include_directories(checked_workers_test PRIVATE src)
+
+add_executable(prior_override_test EXCLUDE_FROM_ALL tests/prior_override_test.cpp)
+target_include_directories(prior_override_test PRIVATE src)
+target_compile_options(prior_override_test PRIVATE -O2 -ffp-contract=off -Wall -Wextra)

@@ -2,6 +2,7 @@
 #include "online_ch9.hpp"
 #include "policy.hpp"
 #include "policy_grad.hpp"
+#include "prior_override.hpp"
 #include "rl_chapter.hpp"
 #include "rl_train.hpp"
 #include "snapshot.hpp"
@@ -176,6 +177,8 @@ static void usage() {
     std::cerr << "                --coords all|micro|macro --budget N --threads T --out FILE.json  (fit on train, play test)\n";
     std::cerr << "       playtasks --split A|B|all [--vector FILE] [--civ NAME] --out FILE.json  (one vector on tasks)\n";
     std::cerr << "       macroeval --method prior,rollout_one,forward_two,open_loop_three,branch_bound_two,sampled_successors,mcts,ac,acmcts [--tasks MAP@SEED:CIV,...] [--seconds S] --out FILE.json\n";
+    std::cerr << "                [--reach fixed] [--checklist-nudge on|off] [--prior-bonus-init B]  (off: MCTS does not expand the\n";
+    std::cerr << "                checklist action first and the ac actor starts with no checklist bonus; default on, bonus 2)\n";
     std::cerr << "       rl --method ml_full|ml_randomized|prioritized_sweeping|rmax|bayesian_mdp|bayes_adaptive|posterior_sampling|q_learning|sarsa|sarsa_lambda|reward_shaping|gradient_q|replay_q|prioritized_replay_q|dyna_q\n";
     std::cerr << "       pg --method full_return|reward_to_go|baseline|natural|trpo|ppo|restricted_actor\n";
     std::cerr << "         plays one wonder_race macro game and applies that update. TRPO is a KL trust region; PPO is a clipped ratio.\n";
@@ -598,6 +601,7 @@ struct GameOut {
     std::string final_json, snaps_json, extra_json;  // v5: snapshot at the end, timeline, landing log
     std::string transport_json;
     int decisions = 0, disagree = 0;                   // v5: macro decisions, and ones where ac != prior
+    PriorOverrideCounts checklist;                     // departures from the hand-written checklist (prior_override.hpp)
     bool failed = false;
 };
 static bool g_keep_snaps = false;  // v5: keep snapshots in GameOut even without a dataset file
@@ -1319,6 +1323,20 @@ static bool json_game(std::ostream& o, const Task& t, const GameOut& g) {
     o << ",\"probes\":";
     counts_json(o, g.probes);
     o << ",\"decisions\":" << g.decisions << ",\"disagree\":" << g.disagree;
+    if (g.checklist.decisions > 0) {
+        const auto& c = g.checklist;
+        o << ",\"checklist\":{\"decisions\":" << c.decisions << ",\"checklist_illegal\":" << c.prior_illegal
+          << ",\"checklist_forced\":" << c.forced << ",\"choice_decisions\":" << c.choice
+          << ",\"overrides\":" << c.overrides << ",\"override_rate\":";
+        const double rate = c.override_rate();
+        auto rate_out = [&]() {
+            if (std::isfinite(rate)) o << rate;
+            else o << "null";
+        };
+        rate_out();
+        o << "},\"prior_override_rate\":";
+        rate_out();
+    }
     if (!g.extra_json.empty()) o << ",\"extra\":" << g.extra_json;
     if (!g.transport_json.empty()) o << ",\"transport\":" << g.transport_json;
     if (!g.final_json.empty()) o << ",\"final\":" << g.final_json << ",\"snaps\":[" << g.snaps_json << "]";
@@ -1615,6 +1633,10 @@ static void save_ac(const AcModel& m, const std::string& path) {
 }
 
 static int g_mcts_sims = 4;
+// macroeval --checklist-nudge off: MCTS and acmcts stop expanding the
+// checklist's (or actor's) action first, and the ac actor starts with no
+// logit bonus on the checklist action. Default on (unchanged behaviour).
+static bool g_checklist_nudge = true;
 static int g_successor_samples = 1;
 static int g_sample_depth = 2;
 
@@ -1634,11 +1656,23 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             });
         }
         Mcts search(g_mcts_sims, static_cast<uint32_t>(task.seed));
+        search.prior_first = g_checklist_nudge;
         std::ostringstream snaps;
         snaps << std::setprecision(8);
         double next_snap = g_snap_every;
         int nsnap = 0;
         while (!env.done && env.sim.time + 1e-9 < horizon) {
+            // The checklist's action and the legal set, read on a copy so the
+            // measurement cannot change the game. For acmcts, prior_fn points
+            // at the actor, so it is cleared to get the hand-written checklist.
+            int checklist_action;
+            std::vector<int> checklist_legal;
+            {
+                MacroEnv probe = env;
+                probe.prior_fn.reset();
+                checklist_legal = probe.legal_indices();
+                checklist_action = probe.prior_index();
+            }
             int prior = -1;
             int action;
             if (algo == "prior") {
@@ -1674,6 +1708,7 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             }
             ++g.decisions;
             if (prior >= 0 && action != prior) ++g.disagree;
+            g.checklist.add(checklist_legal, checklist_action, action, false);
             env.step(action);
             if (g.tc_idle_at_feudal < 0 && env.sim.players[1].age != "dark") g.tc_idle_at_feudal = env.sim.players[1].tc_idle_seconds;
             if ((g_dataset || g_keep_snaps) && snapshot_due(env.sim.time, next_snap)) {
@@ -1835,6 +1870,8 @@ int main(int argc, char** argv) {
     bool seconds_set = false;
     double interval = 30, lookahead = 240;
     std::string search_method = "all";
+    double macro_prior_bonus = 2.0;  // macroeval ac actor's starting logit bonus on the checklist action
+    bool macro_prior_bonus_set = false;
     std::string events_path;
     std::string map_name;
     std::string split = "A", train_spec, test_spec, coords = "all", vector_path, civ = "generic", civs_mode, dataset_path, ac_out_path;
@@ -1896,6 +1933,28 @@ int main(int argc, char** argv) {
         }
         else if (a == "--micro") vector_path = need("--micro");
         else if (a == "--reach") g_play_legacy = need("--reach") == "legacy";
+        else if (a == "--checklist-nudge") {
+            const std::string value = need("--checklist-nudge");
+            if (value != "on" && value != "off") {
+                std::cerr << "--checklist-nudge must be on or off\n";
+                return 1;
+            }
+            g_checklist_nudge = value == "on";
+        }
+        else if (a == "--prior-bonus-init") {
+            const std::string value = need("--prior-bonus-init");
+            std::size_t consumed = 0;
+            try {
+                macro_prior_bonus = std::stod(value, &consumed);
+            } catch (const std::logic_error&) {
+                consumed = 0;
+            }
+            if (consumed != value.size() || !std::isfinite(macro_prior_bonus)) {
+                std::cerr << "--prior-bonus-init must be a finite number\n";
+                return 1;
+            }
+            macro_prior_bonus_set = true;
+        }
         else if (a == "--train-all-maps") g_train_exclude_slow = false;
         else if (a == "--agg") g_agg = need("--agg");
         else if (a == "--tag") g_tag = need("--tag");
@@ -2290,6 +2349,7 @@ int main(int argc, char** argv) {
     }
     if (cmd == "macroeval") {
         // macroeval --split rand:K --method prior,rollout_one,mcts,ac,acmcts [--micro FILE] [--episodes N] [--sims N]
+        //           [--checklist-nudge on|off] [--prior-bonus-init B]
         //           [--fast-test] --out FILE.json [--ac-out FILE.json]
         MacroEnv::gen_map_size = 120;
         std::vector<Task> train = split_tasks(split, true), test = split_tasks(split, false);
@@ -2309,6 +2369,13 @@ int main(int argc, char** argv) {
         if (!train_spec.empty()) train = parse_tasks(train_spec);
         double horizon = seconds_set ? seconds : 3600;
         g_mcts_sims = sims;
+        if (!g_checklist_nudge) {
+            if (macro_prior_bonus_set && macro_prior_bonus != 0.0) {
+                std::cerr << "--checklist-nudge off sets the actor's starting bonus to 0; drop --prior-bonus-init or set it to 0\n";
+                return 1;
+            }
+            macro_prior_bonus = 0.0;
+        }
         if (g_successor_samples < 1 || g_sample_depth < 1) {
             std::cerr << "--successor-samples and --sample-depth must be positive\n";
             return 1;
@@ -2381,12 +2448,18 @@ int main(int argc, char** argv) {
             }
         } else if (need_ac) {
             auto ta = std::chrono::steady_clock::now();
-            ac = train_ac(train, episodes, horizon, mp, 2.0, &curve);
+            ac = train_ac(train, episodes, horizon, mp, macro_prior_bonus, &curve);
             ac_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - ta).count();
             if (!ac_out_path.empty()) save_ac(ac, ac_out_path);
         }
         std::ofstream o(events_path.empty() ? "/dev/stdout" : events_path);
         o << std::setprecision(10) << "{\"engine\":\"aoe2_cpp\",\"split\":\"" << split << "\",\"micro\":\"" << vector_path << "\",\"sims\":" << sims
+          << ",\"reach\":\"" << (g_play_legacy ? "legacy" : "fixed") << "\",\"horizon\":" << horizon
+          << ",\"checklist_nudge\":\"" << (g_checklist_nudge ? "on" : "off") << "\",\"mcts_prior_first\":" << (g_checklist_nudge ? "true" : "false")
+          << ",\"ac_prior_bonus_init\":";
+        if (need_ac && ac_in_path.empty()) o << macro_prior_bonus;
+        else o << "null";
+        o
           << ",\"successor_samples\":" << g_successor_samples << ",\"sample_depth\":" << g_sample_depth
           << ",\"ac_episodes\":" << (need_ac && ac_in_path.empty() ? episodes : 0) << ",\"ac_train_wall_s\":" << ac_wall << ",\"ac_curve\":[";
         for (size_t i = 0; i < curve.size(); ++i) o << (i ? "," : "") << curve[i];
