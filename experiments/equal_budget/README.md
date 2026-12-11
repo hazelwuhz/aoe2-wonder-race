@@ -98,3 +98,12 @@ the chosen trial, the ranking and every evaluation game).
 
 Tests: `python3 -m unittest tests.test_equal_budget` (no engine needed) and
 `AOE2SIM=build-local/aoe2sim python3 -m unittest tests.test_equal_budget_engine`.
+
+`python3 experiments/equal_budget/report.py OUT_DIR/summary.json OUT_DIR/trials.jsonl`
+prints the tables of a run.
+
+## Small real run
+
+`small_run_2026-12-11/RESULTS.md` has a 6-algorithm, 1-round test at the full 7,200 s
+length (2 trials × 36 games per algorithm, 4 train and 4 evaluation maps), with
+`summary.json` and `trials.jsonl`.
