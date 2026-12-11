@@ -1,0 +1,61 @@
+{
+  "n_maps": 60,
+  "wall_s": 943.7,
+  "by_agent": {
+    "ps_hill_thompson_r4_champ": {
+      "n": 60,
+      "w2h_rate": 0.8833,
+      "w1h_rate": 0.75,
+      "mean_min": 60.43,
+      "median_min": 50.92,
+      "sd_min": 23.43,
+      "se_min": 3.02,
+      "cv": 0.3877,
+      "snr": 19.98
+    },
+    "ps_iso_es_r4": {
+      "n": 60,
+      "w2h_rate": 0.9667,
+      "w1h_rate": 0.8833,
+      "mean_min": 51.08,
+      "median_min": 46.89,
+      "sd_min": 14.89,
+      "se_min": 1.92,
+      "cv": 0.2915,
+      "snr": 26.57
+    },
+    "ps_cem_r4": {
+      "n": 60,
+      "w2h_rate": 0.9667,
+      "w1h_rate": 0.85,
+      "mean_min": 54.17,
+      "median_min": 49.62,
+      "sd_min": 16.03,
+      "se_min": 2.07,
+      "cv": 0.296,
+      "snr": 26.17
+    },
+    "ps_hooke_jeeves_r4": {
+      "n": 60,
+      "w2h_rate": 0.9,
+      "w1h_rate": 0.3667,
+      "mean_min": 70.56,
+      "median_min": 62.31,
+      "sd_min": 21.55,
+      "se_min": 2.78,
+      "cv": 0.3053,
+      "snr": 25.37
+    },
+    "baseline_start_vec": {
+      "n": 60,
+      "w2h_rate": 0.9,
+      "w1h_rate": 0.5333,
+      "mean_min": 65.09,
+      "median_min": 59.2,
+      "sd_min": 22.74,
+      "se_min": 2.94,
+      "cv": 0.3494,
+      "snr": 22.17
+    }
+  }
+}

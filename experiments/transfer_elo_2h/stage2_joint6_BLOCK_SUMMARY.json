@@ -1,0 +1,1090 @@
+{
+  "block": "stage2_joint6",
+  "pairs": [
+    {
+      "pair_idx": 0,
+      "map": "meadow#0",
+      "civ": "goths",
+      "cluster_id": 4,
+      "difficulty_rank": 0
+    },
+    {
+      "pair_idx": 1,
+      "map": "city_of_lakes#0",
+      "civ": "generic",
+      "cluster_id": 3,
+      "difficulty_rank": 1
+    },
+    {
+      "pair_idx": 2,
+      "map": "mangrove_jungle#0",
+      "civ": "celts",
+      "cluster_id": 5,
+      "difficulty_rank": 2
+    },
+    {
+      "pair_idx": 3,
+      "map": "golden_swamp#0",
+      "civ": "celts",
+      "cluster_id": 1,
+      "difficulty_rank": 3
+    },
+    {
+      "pair_idx": 4,
+      "map": "sacred_springs#0",
+      "civ": "goths",
+      "cluster_id": 0,
+      "difficulty_rank": 4
+    },
+    {
+      "pair_idx": 5,
+      "map": "ctr_monsoon#0",
+      "civ": "aztecs",
+      "cluster_id": 2,
+      "difficulty_rank": 5
+    }
+  ],
+  "elo_champion": "rl_sarsa_lin__solo",
+  "elo_ratings": {
+    "ps_hill_thompson__solo": 1496.33,
+    "ps_hill_thompson__1v1": 1466.05,
+    "ps_cem__solo": 1547.28,
+    "ps_cem__1v1": 1647.16,
+    "ps_spsa__solo": 1456.09,
+    "ps_spsa__1v1": 1482.9,
+    "ps_block_sgd__solo": 1454.14,
+    "ps_block_sgd__1v1": 1495.23,
+    "ps_hooke_jeeves__solo": 1466.53,
+    "ps_hooke_jeeves__1v1": 1469.63,
+    "ps_genetic__solo": 1453.56,
+    "ps_genetic__1v1": 1529.26,
+    "rl_q_tab__solo": 1548.54,
+    "rl_q_tab__1v1": 1524.74,
+    "rl_q_lin__solo": 1533.76,
+    "rl_q_lin__1v1": 1540.77,
+    "rl_sarsa_lin__solo": 1558.07,
+    "rl_sarsa_lin__1v1": 1529.73,
+    "rl_mc_lin__solo": 1513.78,
+    "rl_mc_lin__1v1": 1552.01,
+    "rl_replay_q__solo": 1501.54,
+    "rl_replay_q__1v1": 1525.99,
+    "rl_ac_gae__solo": 1475.23,
+    "rl_ac_gae__1v1": 1461.78,
+    "rl_reinforce__solo": 1484.02,
+    "rl_reinforce__1v1": 1533.67,
+    "rl_natural_pg__solo": 1538.26,
+    "rl_natural_pg__1v1": 1535.43,
+    "rl_trpo__solo": 1543.09,
+    "rl_trpo__1v1": 1514.94,
+    "rl_ppo__solo": 1483.99,
+    "rl_ppo__1v1": 1478.84,
+    "rl_fqi_trees__solo": 1408.42,
+    "rl_fqi_trees__1v1": 1410.96,
+    "rl_lspi__solo": 1469.26,
+    "rl_lspi__1v1": 1514.86,
+    "plan_mcts__solo": 1470.64,
+    "plan_mcts__1v1": 1500.87,
+    "plan_acmcts__solo": 1453.29,
+    "plan_acmcts__1v1": 1471.87,
+    "plan_mcts_pw__solo": 1467.16,
+    "plan_mcts_pw__1v1": 1483.95,
+    "plan_mcts_dpw__solo": 1487.91,
+    "plan_mcts_dpw__1v1": 1528.84,
+    "plan_pomcp__solo": 1471.38,
+    "plan_pomcp__1v1": 1500.0,
+    "plan_despot__solo": 1514.37,
+    "plan_despot__1v1": 1503.88
+  },
+  "transfer_summary": {
+    "solo_to_solo": {
+      "mean_comp_rate": 0.6042,
+      "mean_win_rate": 0.6042,
+      "median_completed_min": 59.05
+    },
+    "solo_to_1v1": {
+      "mean_comp_rate": 0.0,
+      "mean_win_rate": 0.1354,
+      "median_completed_min": null
+    },
+    "1v1_to_solo": {
+      "mean_comp_rate": 0.5694,
+      "mean_win_rate": 0.5694,
+      "median_completed_min": 59.95
+    },
+    "1v1_to_1v1": {
+      "mean_comp_rate": 0.0,
+      "mean_win_rate": 0.1354,
+      "median_completed_min": null
+    }
+  },
+  "transfer_by_algo": {
+    "solo_to_solo": [
+      {
+        "algo": "ps_hill_thompson",
+        "comp_rate": 0.0,
+        "win_rate": 0.0,
+        "wins": 0,
+        "draws": 0,
+        "losses": 6,
+        "timeouts": 6,
+        "med_min": null
+      },
+      {
+        "algo": "ps_cem",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 66.825
+      },
+      {
+        "algo": "ps_spsa",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 91.24166666666666
+      },
+      {
+        "algo": "ps_block_sgd",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 70.825
+      },
+      {
+        "algo": "ps_hooke_jeeves",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 70.41666666666667
+      },
+      {
+        "algo": "ps_genetic",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 70.825
+      },
+      {
+        "algo": "rl_q_tab",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_q_lin",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_sarsa_lin",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_mc_lin",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_replay_q",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_ac_gae",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_reinforce",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_natural_pg",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_trpo",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_ppo",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_fqi_trees",
+        "comp_rate": 0.6666666666666666,
+        "win_rate": 0.6666666666666666,
+        "wins": 4,
+        "draws": 0,
+        "losses": 2,
+        "timeouts": 0,
+        "med_min": 68.52916666666667
+      },
+      {
+        "algo": "rl_lspi",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "plan_mcts",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 62.108333333333334
+      },
+      {
+        "algo": "plan_acmcts",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 62.108333333333334
+      },
+      {
+        "algo": "plan_mcts_pw",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 62.108333333333334
+      },
+      {
+        "algo": "plan_mcts_dpw",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 62.108333333333334
+      },
+      {
+        "algo": "plan_pomcp",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 62.108333333333334
+      },
+      {
+        "algo": "plan_despot",
+        "comp_rate": 0.0,
+        "win_rate": 0.0,
+        "wins": 0,
+        "draws": 0,
+        "losses": 6,
+        "timeouts": 5,
+        "med_min": null
+      }
+    ],
+    "solo_to_1v1": [
+      {
+        "algo": "ps_hill_thompson",
+        "comp_rate": 0.0,
+        "win_rate": 0.5,
+        "wins": 0,
+        "draws": 12,
+        "losses": 0,
+        "timeouts": 12,
+        "med_min": null
+      },
+      {
+        "algo": "ps_cem",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "ps_spsa",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "ps_block_sgd",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "ps_hooke_jeeves",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "ps_genetic",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_q_tab",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_q_lin",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_sarsa_lin",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_mc_lin",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_replay_q",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_ac_gae",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_reinforce",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_natural_pg",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_trpo",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_ppo",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_fqi_trees",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_lspi",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "plan_mcts",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "plan_acmcts",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "plan_mcts_pw",
+        "comp_rate": 0.0,
+        "win_rate": 0.25,
+        "wins": 0,
+        "draws": 6,
+        "losses": 6,
+        "timeouts": 4,
+        "med_min": null
+      },
+      {
+        "algo": "plan_mcts_dpw",
+        "comp_rate": 0.0,
+        "win_rate": 0.16666666666666666,
+        "wins": 0,
+        "draws": 4,
+        "losses": 8,
+        "timeouts": 2,
+        "med_min": null
+      },
+      {
+        "algo": "plan_pomcp",
+        "comp_rate": 0.0,
+        "win_rate": 0.25,
+        "wins": 0,
+        "draws": 6,
+        "losses": 6,
+        "timeouts": 4,
+        "med_min": null
+      },
+      {
+        "algo": "plan_despot",
+        "comp_rate": 0.0,
+        "win_rate": 0.5,
+        "wins": 0,
+        "draws": 12,
+        "losses": 0,
+        "timeouts": 12,
+        "med_min": null
+      }
+    ],
+    "1v1_to_solo": [
+      {
+        "algo": "ps_hill_thompson",
+        "comp_rate": 0.16666666666666666,
+        "win_rate": 0.16666666666666666,
+        "wins": 1,
+        "draws": 0,
+        "losses": 5,
+        "timeouts": 4,
+        "med_min": 83.56666666666666
+      },
+      {
+        "algo": "ps_cem",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 61.40833333333333
+      },
+      {
+        "algo": "ps_spsa",
+        "comp_rate": 0.6666666666666666,
+        "win_rate": 0.6666666666666666,
+        "wins": 4,
+        "draws": 0,
+        "losses": 2,
+        "timeouts": 0,
+        "med_min": 87.02916666666667
+      },
+      {
+        "algo": "ps_block_sgd",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 75.95833333333333
+      },
+      {
+        "algo": "ps_hooke_jeeves",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 70.89166666666667
+      },
+      {
+        "algo": "ps_genetic",
+        "comp_rate": 0.8333333333333334,
+        "win_rate": 0.8333333333333334,
+        "wins": 5,
+        "draws": 0,
+        "losses": 1,
+        "timeouts": 0,
+        "med_min": 72.84166666666667
+      },
+      {
+        "algo": "rl_q_tab",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_q_lin",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_sarsa_lin",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_mc_lin",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_replay_q",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_ac_gae",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_reinforce",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_natural_pg",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_trpo",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_ppo",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "rl_fqi_trees",
+        "comp_rate": 0.6666666666666666,
+        "win_rate": 0.6666666666666666,
+        "wins": 4,
+        "draws": 0,
+        "losses": 2,
+        "timeouts": 0,
+        "med_min": 70.50416666666666
+      },
+      {
+        "algo": "rl_lspi",
+        "comp_rate": 0.5,
+        "win_rate": 0.5,
+        "wins": 3,
+        "draws": 0,
+        "losses": 3,
+        "timeouts": 0,
+        "med_min": 55.983333333333334
+      },
+      {
+        "algo": "plan_mcts",
+        "comp_rate": 0.6666666666666666,
+        "win_rate": 0.6666666666666666,
+        "wins": 4,
+        "draws": 0,
+        "losses": 2,
+        "timeouts": 0,
+        "med_min": 59.95
+      },
+      {
+        "algo": "plan_acmcts",
+        "comp_rate": 0.6666666666666666,
+        "win_rate": 0.6666666666666666,
+        "wins": 4,
+        "draws": 0,
+        "losses": 2,
+        "timeouts": 0,
+        "med_min": 59.95
+      },
+      {
+        "algo": "plan_mcts_pw",
+        "comp_rate": 0.6666666666666666,
+        "win_rate": 0.6666666666666666,
+        "wins": 4,
+        "draws": 0,
+        "losses": 2,
+        "timeouts": 0,
+        "med_min": 59.95
+      },
+      {
+        "algo": "plan_mcts_dpw",
+        "comp_rate": 0.6666666666666666,
+        "win_rate": 0.6666666666666666,
+        "wins": 4,
+        "draws": 0,
+        "losses": 2,
+        "timeouts": 0,
+        "med_min": 59.95
+      },
+      {
+        "algo": "plan_pomcp",
+        "comp_rate": 0.6666666666666666,
+        "win_rate": 0.6666666666666666,
+        "wins": 4,
+        "draws": 0,
+        "losses": 2,
+        "timeouts": 0,
+        "med_min": 59.95
+      },
+      {
+        "algo": "plan_despot",
+        "comp_rate": 0.0,
+        "win_rate": 0.0,
+        "wins": 0,
+        "draws": 0,
+        "losses": 6,
+        "timeouts": 5,
+        "med_min": null
+      }
+    ],
+    "1v1_to_1v1": [
+      {
+        "algo": "ps_hill_thompson",
+        "comp_rate": 0.0,
+        "win_rate": 0.3333333333333333,
+        "wins": 0,
+        "draws": 8,
+        "losses": 4,
+        "timeouts": 6,
+        "med_min": null
+      },
+      {
+        "algo": "ps_cem",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "ps_spsa",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "ps_block_sgd",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "ps_hooke_jeeves",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "ps_genetic",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_q_tab",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_q_lin",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_sarsa_lin",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_mc_lin",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_replay_q",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_ac_gae",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_reinforce",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_natural_pg",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_trpo",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_ppo",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_fqi_trees",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "rl_lspi",
+        "comp_rate": 0.0,
+        "win_rate": 0.08333333333333333,
+        "wins": 0,
+        "draws": 2,
+        "losses": 10,
+        "timeouts": 0,
+        "med_min": null
+      },
+      {
+        "algo": "plan_mcts",
+        "comp_rate": 0.0,
+        "win_rate": 0.16666666666666666,
+        "wins": 0,
+        "draws": 4,
+        "losses": 8,
+        "timeouts": 2,
+        "med_min": null
+      },
+      {
+        "algo": "plan_acmcts",
+        "comp_rate": 0.0,
+        "win_rate": 0.16666666666666666,
+        "wins": 0,
+        "draws": 4,
+        "losses": 8,
+        "timeouts": 2,
+        "med_min": null
+      },
+      {
+        "algo": "plan_mcts_pw",
+        "comp_rate": 0.0,
+        "win_rate": 0.25,
+        "wins": 0,
+        "draws": 6,
+        "losses": 6,
+        "timeouts": 4,
+        "med_min": null
+      },
+      {
+        "algo": "plan_mcts_dpw",
+        "comp_rate": 0.0,
+        "win_rate": 0.16666666666666666,
+        "wins": 0,
+        "draws": 4,
+        "losses": 8,
+        "timeouts": 2,
+        "med_min": null
+      },
+      {
+        "algo": "plan_pomcp",
+        "comp_rate": 0.0,
+        "win_rate": 0.25,
+        "wins": 0,
+        "draws": 6,
+        "losses": 6,
+        "timeouts": 4,
+        "med_min": null
+      },
+      {
+        "algo": "plan_despot",
+        "comp_rate": 0.0,
+        "win_rate": 0.5,
+        "wins": 0,
+        "draws": 12,
+        "losses": 0,
+        "timeouts": 12,
+        "med_min": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "n_total": 1296,
+  "n_failed": 0,
+  "modes": {
+    "solo_to_solo": {
+      "n_played": 216,
+      "w2h_rate": 0.9398,
+      "win_rate": 0.9398,
+      "med_wonder_min": 58.83
+    },
+    "solo_to_1v1": {
+      "n_played": 432,
+      "w2h_rate": 0.2801,
+      "win_rate": 0.2801,
+      "med_wonder_min": 52.52
+    },
+    "1v1_to_solo": {
+      "n_played": 216,
+      "w2h_rate": 0.8981,
+      "win_rate": 0.8981,
+      "med_wonder_min": 57.96
+    },
+    "1v1_to_1v1": {
+      "n_played": 432,
+      "w2h_rate": 0.2963,
+      "win_rate": 0.2963,
+      "med_wonder_min": 52.26
+    }
+  }
+}
