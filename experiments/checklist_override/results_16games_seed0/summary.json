@@ -1,0 +1,336 @@
+{
+ "final": [
+  {
+   "method": "ac",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.9893086243763364,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "1/8",
+   "median_wonder_min_finished": 98.58333333333333,
+   "median_wonder_min_all": null
+  },
+  {
+   "method": "ac",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.0,
+   "games_with_any_override": 0,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 56.0,
+   "median_wonder_min_all": 56.0
+  },
+  {
+   "method": "ac_gae",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.8775222900046926,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 94.2875,
+   "median_wonder_min_all": 94.2875
+  },
+  {
+   "method": "ac_gae",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 1.0,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "3/8",
+   "median_wonder_min_finished": 74.44166666666666,
+   "median_wonder_min_all": null
+  },
+  {
+   "method": "acmcts",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.9533777354900095,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "6/8",
+   "median_wonder_min_finished": 74.13333333333333,
+   "median_wonder_min_all": 84.34166666666667
+  },
+  {
+   "method": "acmcts",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.03387438249823571,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 55.704166666666666,
+   "median_wonder_min_all": 55.704166666666666
+  },
+  {
+   "method": "mcts",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 0,
+   "pooled_override_rate": 0.956464954288202,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "5/8",
+   "median_wonder_min_finished": 75.58333333333333,
+   "median_wonder_min_all": 99.88333333333333
+  },
+  {
+   "method": "mcts",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 0,
+   "pooled_override_rate": 0.03387438249823571,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 55.704166666666666,
+   "median_wonder_min_all": 55.704166666666666
+  },
+  {
+   "method": "prior",
+   "nudge": "reference",
+   "games": 8,
+   "train_games": 0,
+   "pooled_override_rate": 0.0,
+   "games_with_any_override": 0,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 56.0,
+   "median_wonder_min_all": 56.0
+  },
+  {
+   "method": "q_tab",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.9672915835660152,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "4/8",
+   "median_wonder_min_finished": 90.4,
+   "median_wonder_min_all": null
+  },
+  {
+   "method": "q_tab",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.6214659685863875,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 91.9875,
+   "median_wonder_min_all": 91.9875
+  },
+  {
+   "method": "reinforce",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.9980632666236281,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 63.24583333333334,
+   "median_wonder_min_all": 63.24583333333334
+  },
+  {
+   "method": "reinforce",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.0,
+   "games_with_any_override": 0,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 56.0,
+   "median_wonder_min_all": 56.0
+  }
+ ],
+ "rl_by_checkpoint": [
+  {
+   "method": "ac",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 8,
+   "pooled_override_rate": 0.9980519480519481,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 67.16666666666666,
+   "median_wonder_min_all": 67.16666666666666
+  },
+  {
+   "method": "ac",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.9893086243763364,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "1/8",
+   "median_wonder_min_finished": 98.58333333333333,
+   "median_wonder_min_all": null
+  },
+  {
+   "method": "ac",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 8,
+   "pooled_override_rate": 0.0,
+   "games_with_any_override": 0,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 56.0,
+   "median_wonder_min_all": 56.0
+  },
+  {
+   "method": "ac",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.0,
+   "games_with_any_override": 0,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 56.0,
+   "median_wonder_min_all": 56.0
+  },
+  {
+   "method": "ac_gae",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 8,
+   "pooled_override_rate": 1.0,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "0/8",
+   "median_wonder_min_finished": null,
+   "median_wonder_min_all": null
+  },
+  {
+   "method": "ac_gae",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.8775222900046926,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 94.2875,
+   "median_wonder_min_all": 94.2875
+  },
+  {
+   "method": "ac_gae",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 8,
+   "pooled_override_rate": 0.0,
+   "games_with_any_override": 0,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 56.0,
+   "median_wonder_min_all": 56.0
+  },
+  {
+   "method": "ac_gae",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 1.0,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "3/8",
+   "median_wonder_min_finished": 74.44166666666666,
+   "median_wonder_min_all": null
+  },
+  {
+   "method": "prior",
+   "nudge": "reference",
+   "games": 8,
+   "train_games": 0,
+   "pooled_override_rate": 0.0,
+   "games_with_any_override": 0,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 56.0,
+   "median_wonder_min_all": 56.0
+  },
+  {
+   "method": "q_tab",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 8,
+   "pooled_override_rate": 0.9830820154468555,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "1/8",
+   "median_wonder_min_finished": 69.36666666666666,
+   "median_wonder_min_all": null
+  },
+  {
+   "method": "q_tab",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.9672915835660152,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "4/8",
+   "median_wonder_min_finished": 90.4,
+   "median_wonder_min_all": null
+  },
+  {
+   "method": "q_tab",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 8,
+   "pooled_override_rate": 0.34947491248541424,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 74.52916666666667,
+   "median_wonder_min_all": 74.52916666666667
+  },
+  {
+   "method": "q_tab",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.6214659685863875,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 91.9875,
+   "median_wonder_min_all": 91.9875
+  },
+  {
+   "method": "reinforce",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 8,
+   "pooled_override_rate": 0.9872397582269979,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 53.925,
+   "median_wonder_min_all": 53.925
+  },
+  {
+   "method": "reinforce",
+   "nudge": "off",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.9980632666236281,
+   "games_with_any_override": 8,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 63.24583333333334,
+   "median_wonder_min_all": 63.24583333333334
+  },
+  {
+   "method": "reinforce",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 8,
+   "pooled_override_rate": 0.0,
+   "games_with_any_override": 0,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 56.0,
+   "median_wonder_min_all": 56.0
+  },
+  {
+   "method": "reinforce",
+   "nudge": "on",
+   "games": 8,
+   "train_games": 16,
+   "pooled_override_rate": 0.0,
+   "games_with_any_override": 0,
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 56.0,
+   "median_wonder_min_all": 56.0
+  }
+ ]
+}
