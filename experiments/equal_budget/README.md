@@ -1,0 +1,100 @@
+# Equal game budgets for the elimination tournament
+
+Issue #136 (see also #23, #40, #105): the round-1 runs behind
+`TOURNAMENT_24_SUMMARY.json` and `TOURNAMENT_32_SUMMARY.json` capped each algorithm
+at about 2,400 CPU-seconds (`anchor_cpu_s`). Actual round-1 use ran from 2,154 to
+14,059 CPU-seconds (24 algorithms) and from 821 to 9,592 CPU-seconds (32 algorithms),
+and algorithms finished between 1 and 4 hyperparameter trials. CEM, the genetic
+algorithm, Hooke–Jeeves and all six online planners finished one. The script that
+ran those tournaments (`tournament_24_algos.py`) is not committed, so this folder
+adds a new runner instead of patching it.
+
+## What "equal" means here
+
+* Every algorithm gets the same number of hyperparameter trials, `--trials K`.
+* Every trial gets the same number of full-length games (7,200 game seconds) on the
+  round's training maps, `--games-per-trial G`. The games that score a trial's final
+  policy, used to choose between trials, come out of the same `G`.
+* CPU-seconds are measured for every trial (the engine process and its threads) and
+  logged. They are not a cap.
+* Trials are chosen by mean fitness on the training maps only. Evaluation maps rank
+  algorithms; they never choose a trial.
+
+## How it is enforced
+
+The engine now keeps a **game ledger** (`src/game_ledger.hpp`). Every place that
+starts a full game counts it, with its phase and configured horizon:
+
+| phase | meaning |
+|---|---|
+| `train` | a game on a training map that the algorithm learns or tunes from |
+| `select` | a game on a training map that scores a trial's final policy |
+| `eval` | a game on an evaluation map |
+| `replay` | a deterministic re-run of a game already counted in `train` (transfer replays the start and best vectors for its report) |
+| `other` | a game in a command that set no phase |
+
+New options, accepted by every `aoe2sim` command:
+
+* `--ledger-out FILE` writes the counts, the shortest and longest horizon per phase,
+  and the process CPU-seconds when the command ends.
+* `--ledger-train-cap N` refuses any `train` or `select` game beyond `N`. A refused
+  game is not played and the command exits with an error.
+* `--ledger-phase P` labels games that the command does not label itself (used for
+  `macroeval` and `evalvecs`).
+
+`rl_train` also gained `--select-key KEY` (play the final policy greedily on the
+tasks under `KEY`, counted as `select`) and `--final-eval-only` (skip the halfway
+evaluation on the test tasks).
+
+After every trial the runner compares the ledger with its plan and stops on any
+difference: one game more or fewer, a refused game, an unlabelled game, or a horizon
+other than 7,200 seconds.
+
+## How each family spends G games (T = training tasks)
+
+| family | engine command | games |
+|---|---|---|
+| parameter search: `ps_cem`, `ps_hill`, `ps_spsa`, `ps_diag_nes` | `transfer` | start vector + 8 candidates per generation, each on all T tasks: G = T(1 + 8k) |
+| reinforcement and imitation learning: `rl_*`, `il_*` | `rl_train` | G − T training episodes, then the final policy on the T tasks |
+| actor-critic MCTS: `plan_acmcts` | `macroeval --method acmcts` | G − T actor training episodes, then the planner on the T tasks |
+| planners without training: `plan_mcts`, `plan_sampled_successors` | `macroeval` | T games (one per training task) |
+
+So G must be T(1 + 8k); `--plan-only` prints the plan and refuses any other value.
+With the tournament's 16 training maps that means 144, 272, 400, … games per trial.
+
+The two planners without training are deterministic for a given task, so more games
+on the same tasks would replay the same games. They use T of their G games, and the
+round summary lists them under `budget_not_usable` rather than claiming they spent G.
+
+## Not covered (no C++ version on `main` that the ledger can count)
+
+`ps_genetic`, `ps_hooke_jeeves`, `ps_block_sgd`, `ps_hill_thompson` (Python loops in
+the uncommitted script), `ps_cma_es`, `ps_iso_es` (`analysis/cma_es.py`),
+`rl_trpo`, `rl_ppo`, `rl_natural_pg`, `rl_replay_q`, `plan_pomcp`, `plan_despot`,
+`plan_mcts_dpw`, `plan_mcts_pw` (only on branch `wip/transfer-1v1-duel-and-handoff`).
+The C++ `ps_cem` here is `transfer --method cem` (8 candidates, 2 elites, every
+candidate on every training task). The tournament's own CEM is in the uncommitted
+script; the committed cloud runner (`experiments/full_32_cloud/run_cloud_32.py` on
+branch `results/factorial-30x10-new8-algos`) has a Python CEM with 3 elites that
+plays each generation on 4 of the training tasks, so it gets more generations per
+game than the C++ version.
+
+## Running
+
+```bash
+cmake -S . -B build-local -DAOE2_REVISED_DIR=/path/to/aoe2_revised
+cmake --build build-local -j4 --target aoe2sim
+python3 experiments/equal_budget/equal_budget_tournament.py \
+  --engine build-local/aoe2sim --split experiments/equal_budget/disjoint_seed0_split.json \
+  --algos ps_cem,ps_spsa,rl_q_lin,rl_ac_gae,plan_acmcts,plan_mcts \
+  --trials 4 --games-per-trial 144 --threads 8 --out-dir results_equal_budget
+```
+
+`disjoint_seed0_split.json` is a copy of `experiments/tournament_24_seed0/disjoint_seed0_split.json`
+from branch `results/tournament-24-seed0` (the 24-algorithm tournament's rounds).
+Output: `trials.jsonl` (one row per trial: games by phase, horizons, CPU-seconds,
+wall seconds, training fitness) and `summary.json` (per round: the equality check,
+the chosen trial, the ranking and every evaluation game).
+
+Tests: `python3 -m unittest tests.test_equal_budget` (no engine needed) and
+`AOE2SIM=build-local/aoe2sim python3 -m unittest tests.test_equal_budget_engine`.

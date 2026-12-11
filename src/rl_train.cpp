@@ -4,6 +4,7 @@
 #include "rl_train.hpp"
 #include "action_trace.hpp"
 #include "checked_workers.hpp"
+#include "game_ledger.hpp"
 #include "json.hpp"
 #include "policy.hpp"
 
@@ -702,6 +703,10 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
             uint64_t seed, bool record, const std::string& reward_mode,
             const std::string& checkpoint = {}, bool with_scores = false) {
     auto t0 = std::chrono::steady_clock::now();
+    // Training episodes are train games; evaluation episodes take the phase that
+    // evaluate() set (eval, or select for the selection pass).
+    if (!ledger::start_game(checkpoint.empty() ? ledger::Train : ledger::current_phase(), H))
+        throw std::runtime_error("game ledger: train game budget exhausted");
     // default_civ() is thread_local (model.hpp:344), so no mutex needed for parallel construction.
     // gen_map_size is set once in run_rl_train before any threads start.
     default_civ() = task.civ;
@@ -854,8 +859,42 @@ static JV serialize_checkpoint(PolicyType kind, const Params& p) {
     return ck;
 }
 
+// Equal-game-budget support (set by run_rl_train).
+//   g_select_tasks   when not empty, the final policy is also played greedily on these
+//                    tasks (phase "select") and the result is kept in g_selection
+//   g_final_episodes the episode count of the final checkpoint
+//   g_final_eval_only skip the halfway checkpoint evaluations on the test tasks
+static std::vector<Task> g_select_tasks;
+static int g_final_episodes = -1;
+static bool g_final_eval_only = false;
+static JV g_selection;
+static bool g_has_selection = false;
+
+static bool want_checkpoint_eval(int done) {
+    return !g_final_eval_only || done == g_final_episodes;
+}
+
+static JV evaluate_on(const std::vector<Task>& test, PolicyType kind, const Params& eval_params,
+                      int workers, const std::string& checkpoint, int episode_num);
+
 static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params& eval_params,
                    int workers, const std::string& checkpoint, int episode_num = 0) {
+    JV ev;
+    {
+        ledger::PhaseScope phase(ledger::Eval);
+        ev = evaluate_on(test, kind, eval_params, workers, checkpoint, episode_num);
+    }
+    if (!g_select_tasks.empty() && episode_num == g_final_episodes && !g_has_selection) {
+        ledger::PhaseScope phase(ledger::Select);
+        g_selection = evaluate_on(g_select_tasks, kind, eval_params, workers, checkpoint + "/select", episode_num);
+        g_selection["episodes"] = episode_num;
+        g_has_selection = true;
+    }
+    return ev;
+}
+
+static JV evaluate_on(const std::vector<Task>& test, PolicyType kind, const Params& eval_params,
+                      int workers, const std::string& checkpoint, int episode_num) {
     Params ep = eval_params;
     ep.greedy = true;
     int n = static_cast<int>(test.size());
@@ -1115,7 +1154,7 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
         std::cout << "q_tab ep " << done << " ret " << mean_ret << " fit " << mean_fit
                   << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
 
-        if (ckpts.count(done)) {
+        if (ckpts.count(done) && want_checkpoint_eval(done)) {
             Params ep; ep.Q = Q;
             JV ev = evaluate(test, PolicyType::QTab, ep, workers, "q_tab@" + std::to_string(done), done);
             ev["episodes"]     = done;
@@ -1302,7 +1341,7 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
         std::cout << algo << " ep " << done << " ret " << mean_ret << " fit " << mean_fit
                   << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
 
-        if (ckpts.count(done)) {
+        if (ckpts.count(done) && want_checkpoint_eval(done)) {
             Params ep; ep.W = W;
             JV ev = evaluate(test, PolicyType::QLin, ep, workers, algo + "@" + std::to_string(done), done);
             ev["episodes"] = done; ev["train_wall_s"] = wall;
@@ -1795,7 +1834,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
         std::cout << algo << " ep " << done << " ret " << mean_ret << " fit " << mean_fit
                   << " beta " << beta << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
 
-        if (ckpts.count(done)) {
+        if (ckpts.count(done) && want_checkpoint_eval(done)) {
             Params ep; ep.W = W; ep.w = w; ep.beta = beta; ep.greedy = true;
             JV ev = evaluate(test, PolicyType::Softmax, ep, workers, algo + "@" + std::to_string(done), done);
             ev["episodes"] = done; ev["train_wall_s"] = wall;
@@ -1864,6 +1903,10 @@ int run_rl_train(int argc, char** argv) {
     double priority_alpha = 0.6, importance_beta = 0.4;
     double sarsa_lambda = 0.8;
     bool gamma_set = false;
+    std::string select_key;
+    g_select_tasks.clear();
+    g_has_selection = false;
+    g_final_eval_only = false;
 
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
@@ -1895,6 +1938,8 @@ int run_rl_train(int argc, char** argv) {
         else if (a == "--gae-lambda")    gae_lam     = std::stod(next());
         else if (a == "--sarsa-lambda")  sarsa_lambda = std::stod(next());
         else if (a == "--horizon")       H           = std::stod(next());
+        else if (a == "--select-key")    select_key  = next();
+        else if (a == "--final-eval-only") g_final_eval_only = true;
     }
 
     if (algo.empty()) {
@@ -1913,6 +1958,8 @@ int run_rl_train(int argc, char** argv) {
                   << "  --horizon S     episode horizon in game seconds (default 3600)\n"
                   << "  --sarsa-lambda L  accumulating trace decay in [0,1] for sarsa_lin (default 0.8)\n"
                   << "  --gamma G       SARSA discount (default 1) or actor–critic GAE discount (default 0.99)\n"
+                  << "  --select-key K  also play the final policy greedily on the tasks under K (games counted as select)\n"
+                  << "  --final-eval-only  evaluate on the test tasks only at the final checkpoint\n"
                   << "  --out FILE      output JSON\n";
         return 1;
     }
@@ -1946,12 +1993,14 @@ int run_rl_train(int argc, char** argv) {
     try {
         train_tasks = load_tasks(tasks_path, "train");
         test_tasks  = load_tasks(tasks_path, test_key);
+        if (!select_key.empty()) g_select_tasks = load_tasks(tasks_path, select_key);
     } catch (const std::exception& ex) {
         std::cerr << "Task file error: " << ex.what() << "\n";
         return 1;
     }
 
     if (workers < 1 || episodes < 1 || train_tasks.empty() || test_tasks.empty()
+        || (!select_key.empty() && g_select_tasks.empty())
         || macro_action_names().empty()) {
         std::cerr << "Invalid benchmark budget, task list, or action schema\n";
         return 1;
@@ -1965,6 +2014,7 @@ int run_rl_train(int argc, char** argv) {
               << " train=" << train_tasks.size() << " test=" << test_tasks.size() << "\n"
               << std::flush;
 
+    g_final_episodes = episodes;
     JV result;
     static const std::set<std::string> lin_algos = {"sarsa_lin", "q_lin", "mc_lin"};
     static const std::set<std::string> ac_algos  = {"ac", "ac_gae", "ac_shaped", "ac_dirichlet", "reinforce"};
@@ -2017,6 +2067,14 @@ int run_rl_train(int argc, char** argv) {
         return 1;
     }
 
+    if (!select_key.empty()) {
+        if (!g_has_selection) {
+            std::cerr << "--select-key: " << algo << " never reached a final checkpoint evaluation\n";
+            return 1;
+        }
+        result["selection"] = g_selection;
+    }
+    result["final_eval_only"] = g_final_eval_only;
     result["observation_version"] = observation_version;
     result["A"] = A;
     result["horizon_game_seconds"] = H;

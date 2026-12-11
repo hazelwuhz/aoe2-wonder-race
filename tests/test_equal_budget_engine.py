@@ -1,0 +1,103 @@
+"""Engine-side checks of the game ledger (src/game_ledger.hpp).
+
+Needs a built aoe2sim and its data package; skipped otherwise:
+
+    AOE2SIM=build-local/aoe2sim python3 -m unittest tests.test_equal_budget_engine
+
+Games here are 600 game seconds long so the test runs in about a minute. That
+tests the counting only; tournament games stay at the full 7,200 seconds.
+"""
+import gzip
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ENGINE = os.environ.get("AOE2SIM")
+H = "600"
+TRAIN = "arabia#0@0:generic,acropolis#0@0:britons"
+EVAL = "oasis#0@0:franks"
+
+
+@unittest.skipUnless(ENGINE and Path(ENGINE).exists(), "set AOE2SIM to a built aoe2sim")
+class LedgerEngineTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.dir = Path(cls.tmp.name)
+        cls.env = os.environ.copy()
+        if "AOE_REAL_MAP_CACHE" not in cls.env:
+            cache = cls.dir / "cache.json"
+            with gzip.open(ROOT / "results_v11/scenario_cache/named_map_cache_real.json.gz", "rb") as s, cache.open("wb") as d:
+                shutil.copyfileobj(s, d)
+            cls.env["AOE_REAL_MAP_CACHE"] = str(cache)
+        (cls.dir / "tasks.json").write_text(json.dumps({
+            "train": [{"map": "arabia#0", "seed": 0, "civ": "generic"}, {"map": "acropolis#0", "seed": 0, "civ": "britons"}],
+            "eval": [{"map": "oasis#0", "seed": 0, "civ": "franks"}],
+        }))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def run_engine(self, args, name):
+        ledger = self.dir / f"{name}.ledger.json"
+        p = subprocess.run([ENGINE, *args, "--ledger-out", str(ledger)], env=self.env,
+                           capture_output=True, text=True, cwd=self.dir)
+        return p.returncode, json.loads(ledger.read_text())
+
+    def test_transfer_counts_start_vector_and_every_candidate(self):
+        rc, lg = self.run_engine(["transfer", "--method", "cem", "--train", TRAIN, "--budget", "8", "--rng", "1",
+                                  "--seconds", H, "--threads", "4", "--reach", "fixed", "--out", "t.json",
+                                  "--ledger-train-cap", "18"], "transfer")
+        self.assertEqual(rc, 0)
+        self.assertEqual(lg["games"], {"train": 18, "select": 0, "eval": 0, "replay": 4, "other": 0})
+        self.assertEqual(lg["horizon_s"]["train"], {"min": 600, "max": 600})
+
+    def test_cap_refuses_the_next_game_and_fails_the_command(self):
+        rc, lg = self.run_engine(["transfer", "--method", "cem", "--train", TRAIN, "--budget", "8", "--rng", "1",
+                                  "--seconds", H, "--threads", "4", "--reach", "fixed", "--out", "t2.json",
+                                  "--ledger-train-cap", "17"], "cap")
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(lg["games"]["train"], 17)
+        self.assertGreaterEqual(lg["refused"], 1)
+
+    def test_rl_train_selection_and_final_evaluation(self):
+        for algo in ("q_lin", "ac_gae", "fqi_trees", "dagger", "dyna_q"):
+            rc, lg = self.run_engine(["rl_train", "--algo", algo, "--tasks", "tasks.json", "--test-key", "eval",
+                                      "--select-key", "train", "--final-eval-only", "--episodes", "8",
+                                      "--workers", "4", "--horizon", H, "--out", f"{algo}.json",
+                                      "--ledger-train-cap", "10"], algo)
+            self.assertEqual(rc, 0, algo)
+            self.assertEqual(lg["games"], {"train": 8, "select": 2, "eval": 1, "replay": 0, "other": 0}, algo)
+            out = json.loads((self.dir / f"{algo}.json").read_text())
+            self.assertEqual(len(out["selection"]["games"]), 2, algo)
+
+    def test_rl_train_cap(self):
+        rc, lg = self.run_engine(["rl_train", "--algo", "q_lin", "--tasks", "tasks.json", "--test-key", "eval",
+                                  "--select-key", "train", "--episodes", "8", "--workers", "4", "--horizon", H,
+                                  "--out", "capped.json", "--ledger-train-cap", "9"], "rlcap")
+        self.assertNotEqual(rc, 0)
+        self.assertLessEqual(lg["games"]["train"] + lg["games"]["select"], 9)
+
+    def test_macroeval_phases(self):
+        rc, lg = self.run_engine(["macroeval", "--method", "acmcts", "--train", TRAIN, "--tasks", TRAIN,
+                                  "--episodes", "8", "--sims", "2", "--seconds", H, "--threads", "4",
+                                  "--reach", "fixed", "--ac-out", "ac.json", "--out", "m.json",
+                                  "--ledger-phase", "select", "--ledger-train-cap", "10"], "acmcts")
+        self.assertEqual(rc, 0)
+        self.assertEqual(lg["games"], {"train": 8, "select": 2, "eval": 0, "replay": 0, "other": 0})
+
+    def test_bad_ledger_options(self):
+        p = subprocess.run([ENGINE, "transfer", "--ledger-train-cap", "0"], env=self.env, capture_output=True)
+        self.assertEqual(p.returncode, 2)
+        p = subprocess.run([ENGINE, "transfer", "--ledger-phase", "warmup"], env=self.env, capture_output=True)
+        self.assertEqual(p.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
