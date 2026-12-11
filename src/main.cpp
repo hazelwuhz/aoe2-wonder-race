@@ -1446,7 +1446,8 @@ static int run_transfer(const std::string& method, const std::string& coords, co
 //   prior    the macro-action prior checklist, one action every 20 s
 //   rollout_one   enumerate the first action, take one checklist step, then score
 //   mcts     UCT over macro actions (same Mcts as the mcts command), rollouts by the prior
-//   ac       linear softmax actor-critic over the 67 macro actions, trained on the train
+//   ac       linear softmax actor-critic over the macro-action catalog (59 actions in
+//            WONDER_RACE_MDP.md; catalogs before 2026-11-28 had 67), trained on the train
 //            tasks (multi-map), greedy at test; weights are written to JSON
 //   acmcts   MCTS whose expansion order and rollouts use the trained actor instead of
 //            the prior checklist (learned prior + search)
