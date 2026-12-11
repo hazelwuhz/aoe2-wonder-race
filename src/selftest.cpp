@@ -5968,6 +5968,104 @@ static int test_transport_herdables(const std::string& mechanics) {
 
 // This check uses the saved Stranded editor map; the unit positions represent
 // a later moment after a first passenger has already been ferried.
+// Issue #38 / #110 regression: the frozen Round 4 CEM vector (24-algorithm tournament, seed 0) on the
+// Stranded editor map, seed 0. Before 93f5dab its opening built the first Town Center on the small
+// starting islet at 0 s, never crossed, and ended the 7200 s game in the Dark Age with 8 villagers.
+// Vector: TOURNAMENT_24_SUMMARY.json final_global_selection.selected_global_vec on branch
+// results/tournament-24-seed0 (coordinate 116, landing_min_trees, is 6). Needs the imported editor cache.
+static const double k_frozen_cem_round4[119] = {
+        32.0, 12.0, 16.0, 31.0,
+        4.0, 8.0, 0.9254763563675089, 15.0,
+        7.0, 8.0, 24.0, 30.0,
+        0.0, 9.0, 13.0, 22.0,
+        11.0, 36.0, 55.0, 4.0,
+        2.0, 10.0, 0.0, 5.0,
+        3.0, 14.0, 1217.0, 1353.0,
+        59.0, 1564.0, 1490.0, 146.0,
+        13.0, 7.0, 2.0, 11.744038442847117,
+        2.871783127888052, 15.098813346607894, 0.0, 11.0,
+        0.0, 9.0, 1.0, 9.0,
+        10.0, 6.0, 0.0, 7.0,
+        0.0, 10.0, 0.0, 34.0,
+        1.0, 0.0, 16.0, 16.302747196382505,
+        13.726630878402194, 0.0, 0.0, 1.9987705700623515,
+        11.107746299951204, 9.842253901674813, 11.690102760902528, 18.0,
+        16.0, 18.11414958146171, 3.0, 0.0,
+        16.661120351467545, 3.0, 13.0, 50.0,
+        18.0, 5.0, 4.0, 5.0,
+        5.0, 8.0, 4.0, 4.0,
+        84.0, 3.0, 4.0, 7.265066440842042,
+        3.581979281081531, 11.6824192166828, 324.10358889649683, 1.0,
+        0.0, 6.0, 0.0, 0.0,
+        0.0, 0.0, 0.0, 0.3815769537193675,
+        1.6120336281628773, 0.027434600791623645, 0.30855721449267454, 10.0,
+        12.0, 0.0, 13.0, 1.0,
+        2.0, 0.0, 0.0, 1.0,
+        1.0, 29.0, 35.291151567420364, 6.765839164071958,
+        10.430779976662643, 57.0, 37.0, 101.56378135980945,
+        6.0, 108.24721693485144, 2.0399553287658785,
+};
+
+static int test_frozen_cem_leaves_stranded_islet(const std::string& mechanics) {
+    const std::string saved_civ = default_civ();
+    default_civ() = "aztecs";
+    // Same construction as play_task in main.cpp with --reach fixed: Tiny, one player, fog on.
+    Simulation sim(7000, 0.5, 120, 1, "none", -1, true, false, mechanics, "stranded#0");
+    default_civ() = saved_civ;
+    sim.victory_mode = "wonder_race";
+    Policy pol = Policy::boom_rule();
+    apply_search_vector(pol, k_frozen_cem_round4);
+    pol.landing_rule = 1;
+    if (pol.landing_min_trees != 6) {
+        std::cerr << "frozen CEM vector no longer decodes landing_min_trees = 6\n";
+        return 1;
+    }
+    if (sim.villagers.order.empty()) return 1;
+    sim.world.recompute_regions();
+    const Point start = sim.villagers.get(sim.villagers.order.front())->position;
+    const int W = sim.world.width;
+    const int islet = sim.world.region[static_cast<int>(start.y) * W + static_cast<int>(start.x)];
+    // Region ids are renumbered whenever buildings change, so keep the islet as a set of tiles.
+    std::vector<uint8_t> on_start_islet(sim.world.region.size(), 0);
+    int islet_tiles = 0;
+    for (size_t i = 0; i < sim.world.region.size(); ++i)
+        if (sim.world.region[i] == islet) {
+            on_start_islet[i] = 1;
+            ++islet_tiles;
+        }
+    const Building* first = nullptr;
+    double placed_at = -1;
+    sim.run_until(600, [&](Simulation& s) {
+        pol.update(s);
+        if (first) return;
+        for (int id : s.world.buildings.order) {
+            const Building* b = s.world.buildings.get(id);
+            if (b && b->owner == 1 && b->kind == "town_center") {
+                first = b;
+                placed_at = s.time;
+                break;
+            }
+        }
+    });
+    if (!first) {
+        std::cerr << "no Town Center placed within 600 s\n";
+        return 1;
+    }
+    const int bid = first->id;
+    const Building* tc = sim.world.buildings.get(bid);
+    if (!tc) return 1;
+    // Any foundation tile that was part of the starting islet means the Town Center went down there.
+    bool on_islet = false;
+    for (Point p : building_tiles(*tc)) {
+        int x = static_cast<int>(p.x), y = static_cast<int>(p.y);
+        if (sim.world.in_bounds_xy(x, y) && on_start_islet[y * W + x]) on_islet = true;
+    }
+    std::cout << "frozen CEM on stranded#0: starting islet " << islet_tiles << " tiles; first Town Center placed at "
+              << placed_at << " s at (" << tc->position.x << ", " << tc->position.y << ")"
+              << (on_islet ? " ON the starting islet" : " off the starting islet") << "\n";
+    return on_islet ? 1 : 0;
+}
+
 static int test_ferry_origin_on_stranded(const std::string& mechanics) {
     Simulation sim(7000, 0.5, 132, 1, "none", 0, false, false, mechanics, "stranded#0");
     if (sim.villagers.order.size() < 2) return 1;
@@ -6353,6 +6451,7 @@ int main(int argc, char** argv) {
     if (cmd == "game-score" && argc == 3) return test_game_score(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
     if (cmd == "ferry-origin-stranded" && argc == 3) return test_ferry_origin_on_stranded(argv[2]);
+    if (cmd == "frozen-cem-stranded" && argc == 3) return test_frozen_cem_leaves_stranded_islet(argv[2]);
     if (cmd == "landing-exploration-window" && argc == 3) return test_landing_exploration_window(argv[2]);
     if (cmd == "abandoned-first-town-center" && argc == 3) return test_abandoned_first_town_center(argv[2]);
     if (cmd == "transport-herdables" && argc == 3) return test_transport_herdables(argv[2]);
