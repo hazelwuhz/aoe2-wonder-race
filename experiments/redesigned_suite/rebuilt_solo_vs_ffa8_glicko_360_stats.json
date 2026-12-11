@@ -1,0 +1,175 @@
+{
+  "sources": {
+    "factorial": "suite1_factorial_30x10x24/FACTORIAL_32_ANOVA_FULL.json",
+    "ratings": "FFA8_FINAL_360_GLICKO.json"
+  },
+  "stats": {
+    "n": 32,
+    "pearson_r": -0.7740331390625118,
+    "spearman_rho": -0.7108215880178088,
+    "pearson_p": 2.0296607705765812e-07,
+    "spearman_p": 5.141725347135828e-06
+  },
+  "points": [
+    {
+      "algo": "il_bc",
+      "solo_med_min": 81.91,
+      "rating": 1326.6
+    },
+    {
+      "algo": "il_dagger",
+      "solo_med_min": 81.76,
+      "rating": 1295.2
+    },
+    {
+      "algo": "plan_acmcts",
+      "solo_med_min": 55.02,
+      "rating": 1403.8
+    },
+    {
+      "algo": "plan_despot",
+      "solo_med_min": 54.94,
+      "rating": 1399.8
+    },
+    {
+      "algo": "plan_mcts",
+      "solo_med_min": 55.02,
+      "rating": 1367.2
+    },
+    {
+      "algo": "plan_mcts_dpw",
+      "solo_med_min": 55.02,
+      "rating": 1441.1
+    },
+    {
+      "algo": "plan_mcts_pw",
+      "solo_med_min": 55.02,
+      "rating": 1414.9
+    },
+    {
+      "algo": "plan_pomcp",
+      "solo_med_min": 55.02,
+      "rating": 1407.6
+    },
+    {
+      "algo": "plan_sampled_successors",
+      "solo_med_min": 80.18,
+      "rating": 1253.1
+    },
+    {
+      "algo": "ps_block_sgd",
+      "solo_med_min": 58.0,
+      "rating": 1689.9
+    },
+    {
+      "algo": "ps_cem",
+      "solo_med_min": 46.68,
+      "rating": 1824.6
+    },
+    {
+      "algo": "ps_cma_es",
+      "solo_med_min": 42.17,
+      "rating": 1953.5
+    },
+    {
+      "algo": "ps_diag_nes",
+      "solo_med_min": 53.33,
+      "rating": 1681.7
+    },
+    {
+      "algo": "ps_genetic",
+      "solo_med_min": 54.62,
+      "rating": 1714.8
+    },
+    {
+      "algo": "ps_hill_thompson",
+      "solo_med_min": 55.73,
+      "rating": 1679.8
+    },
+    {
+      "algo": "ps_hooke_jeeves",
+      "solo_med_min": 58.3,
+      "rating": 1664.2
+    },
+    {
+      "algo": "ps_iso_es",
+      "solo_med_min": 64.92,
+      "rating": 1655.3
+    },
+    {
+      "algo": "ps_spsa",
+      "solo_med_min": 55.51,
+      "rating": 1652.7
+    },
+    {
+      "algo": "rl_ac_gae",
+      "solo_med_min": 53.76,
+      "rating": 1572.9
+    },
+    {
+      "algo": "rl_dyna_q",
+      "solo_med_min": 73.07,
+      "rating": 1406.3
+    },
+    {
+      "algo": "rl_fqi_trees",
+      "solo_med_min": 66.29,
+      "rating": 1443.7
+    },
+    {
+      "algo": "rl_lspi",
+      "solo_med_min": 75.54,
+      "rating": 1343.6
+    },
+    {
+      "algo": "rl_mc_lin",
+      "solo_med_min": 72.38,
+      "rating": 1367.5
+    },
+    {
+      "algo": "rl_natural_pg",
+      "solo_med_min": 53.76,
+      "rating": 1569.8
+    },
+    {
+      "algo": "rl_per_q",
+      "solo_med_min": 91.66,
+      "rating": 1247.2
+    },
+    {
+      "algo": "rl_ppo",
+      "solo_med_min": 54.54,
+      "rating": 1558.4
+    },
+    {
+      "algo": "rl_q_lin",
+      "solo_med_min": 85.82,
+      "rating": 1243.2
+    },
+    {
+      "algo": "rl_q_tab",
+      "solo_med_min": 53.76,
+      "rating": 1574.4
+    },
+    {
+      "algo": "rl_reinforce",
+      "solo_med_min": 53.76,
+      "rating": 1581.1
+    },
+    {
+      "algo": "rl_replay_q",
+      "solo_med_min": 81.33,
+      "rating": 1294.7
+    },
+    {
+      "algo": "rl_sarsa_lin",
+      "solo_med_min": 66.2,
+      "rating": 1452.6
+    },
+    {
+      "algo": "rl_trpo",
+      "solo_med_min": 53.76,
+      "rating": 1519.0
+    }
+  ]
+}
