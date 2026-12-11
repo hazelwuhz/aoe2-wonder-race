@@ -706,7 +706,19 @@ static void snapshot_json(std::ostream& o, Simulation& s) {
     }
     o << ",\"workers\":[" << wk[0] << "," << wk[1] << "," << wk[2] << "," << wk[3] << "," << wk[4] << "," << wk[5] << "," << wk[6]
       << "],\"wonder\":" << wonder_prog << ",\"wonder_builders\":" << wonder_builders << ",\"known_left\":[" << left[0] << "," << left[1]
-      << "," << left[2] << "," << left[3] << "]}";
+      << "," << left[2] << "," << left[3] << "]";
+    // Score parts (weights unverified against the game, see GameScore in sim.hpp) and losses.
+    const GameScore score = s.game_score(1);
+    o << ",\"score\":{\"military\":" << score.military << ",\"economy\":" << score.economy
+      << ",\"technology\":" << score.technology << ",\"society\":" << score.society << ",\"total\":" << score.total()
+      << ",\"formula\":\"" << k_score_formula << "\"},\"villager_deaths\":" << p.villager_deaths
+      << ",\"unit_deaths\":" << p.unit_deaths << ",\"unit_loss_cost\":" << p.unit_loss_cost << ",\"unit_deaths_by_kind\":{";
+    first = true;
+    for (const auto& [kind, n] : p.unit_deaths_by_kind) {
+        o << (first ? "" : ",") << "\"" << kind << "\":" << n;
+        first = false;
+    }
+    o << "}}";
 }
 
 static void counts_json(std::ostream& o, const std::map<std::string, long>& c) {

@@ -222,6 +222,9 @@ struct EpResult {
     int    techs       = 0;    // number of technologies researched
     double map_explored = 0;   // fraction of map tiles explored [0,1]
     int    villager_deaths = 0;
+    int    unit_deaths = 0;        // non-villager units lost
+    double unit_loss_cost = 0;     // nominal resource cost of those units
+    GameScore score;               // report-only; weights unverified (see sim.hpp)
     int    n_buildings = 0;    // player-owned buildings at game end
     JV telemetry;
     // Villager mode time fractions (summed over all player-1 villagers, then normalized)
@@ -522,6 +525,9 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
     r.techs           = static_cast<int>(p.techs.size());
     r.map_explored    = p.fog.explored_fraction();
     r.villager_deaths = p.villager_deaths;
+    r.unit_deaths     = p.unit_deaths;
+    r.unit_loss_cost  = p.unit_loss_cost;
+    r.score           = env.sim.game_score(1);
 
     int first_tc_id = -1;
     for (int id : env.sim.world.buildings.order) {
@@ -907,6 +913,14 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
         g["techs"]            = r.techs;
         g["map_explored"]     = r.map_explored;
         g["villager_deaths"]  = r.villager_deaths;
+        g["unit_deaths"]      = r.unit_deaths;
+        g["unit_loss_cost"]   = r.unit_loss_cost;
+        g["score_military"]   = r.score.military;
+        g["score_economy"]    = r.score.economy;
+        g["score_technology"] = r.score.technology;
+        g["score_society"]    = r.score.society;
+        g["score_total"]      = r.score.total();
+        g["score_formula"]    = std::string(k_score_formula);
         g["n_buildings"]      = r.n_buildings;
         g["vtime_gather"]     = r.vtime_gather;
         g["vtime_walk_res"]   = r.vtime_walk_res;

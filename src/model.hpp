@@ -3,6 +3,7 @@
 #include "pymath.hpp"
 
 #include <algorithm>
+#include <map>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -327,6 +328,18 @@ struct Player {
     double wonder_done_at = -1;
     double age_completed_at[3] = {-1, -1, -1};  // Feudal, Castle, Imperial
     double destroyed_enemy_unit_cost = 0;
+    // Report-only counters (score and losses). They never feed a policy, reward or training utility.
+    // Non-villager units of this player that died, with their nominal resource cost, by kind.
+    int unit_deaths = 0;
+    double unit_loss_cost = 0;
+    std::map<std::string, int> unit_deaths_by_kind;
+    // Nominal cost of every enemy unit, villager and building this player destroyed (scouts included,
+    // unlike destroyed_enemy_unit_cost, which the training utility reads and is left unchanged).
+    double score_destroyed_cost = 0;
+    // Resources actually paid for technologies that finished (civilization discounts and free
+    // technologies included), and the amount paid for research still in progress.
+    double research_paid_done = 0;
+    std::unordered_map<std::string, double> research_paid_pending;
     // v7 (16 Nov 2026): gather-order options the policy sets each decision (engine defaults = v6).
     int node_choice = 0;             // 0: nearest by straight line (v6); 1: Thompson sampling, see assign_nearest_impl
     int node_pool = 6;               // reachable free nodes considered per gather order (v6 tried 6)

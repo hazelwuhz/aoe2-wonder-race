@@ -522,6 +522,136 @@ static int test_utility(const std::string& mechanics) {
     return 0;
 }
 
+// Report-only score and losses. The weights are GameScore's (sim.hpp), taken from the community
+// "Score" page and not checked against the game; this test checks the bookkeeping, not the weights.
+static int test_game_score(const std::string& mechanics) {
+    auto close = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+    auto fail = [](const std::string& message) {
+        std::cerr << "game-score: " << message << "\n";
+        return 1;
+    };
+    Simulation sim(7000, 0.5, 96, 2, "none", 0, false, true, mechanics);
+    const Json& mech = sim.mechanics;
+    const double villager_cost = score_resource_cost(mech.find("villager"));
+    const double tc_cost = score_resource_cost(mech["buildings"].find("town_center"));
+    const double loom_cost = score_resource_cost(mech["research"].find("loom"));
+    const double wonder_cost = score_resource_cost(mech["buildings"].find("wonder"));
+    const double cart_cost = score_resource_cost(mech["extensions"].find("trade_cart"));
+    if (villager_cost <= 0 || tc_cost <= 0 || loom_cost <= 0 || wonder_cost <= 0 || cart_cost <= 0)
+        return fail("mechanics.json lacks a cost this test needs");
+    auto held = [&](int pid) {
+        double sum = 0;
+        for (double amount : sim.players[pid].stock) sum += amount;
+        return sum;
+    };
+    auto owned_villagers = [&](int pid) {
+        int n = 0;
+        for (const auto& item : sim.villagers.data) n += item.second.owner == pid;
+        return n;
+    };
+    // Start: villagers, a scout (no cost recorded in mechanics.json) and one finished Town Center.
+    for (const auto& item : sim.units.data)
+        if (item.second.owner == 1 && score_resource_cost(mech.find(item.second.kind)) != 0)
+            return fail("unexpected priced starting unit " + item.second.kind);
+    GameScore start = sim.game_score(1);
+    if (start.military != 0 || start.technology != 0 || start.society != 0 ||
+        !close(start.economy, 0.1 * held(1) + 0.2 * (owned_villagers(1) * villager_cost + tc_cost)))
+        return fail("starting score");
+
+    // Research counts once it finishes, at the amount paid. Payment moves value out of the stockpile.
+    sim.players[1].stock[(int)Resource::Gold] += loom_cost;
+    if (!sim.queue_research("loom", 1)) return fail("loom not queued");
+    if (sim.game_score(1).technology != 0) return fail("research in progress was scored");
+    for (int i = 0; i < 400 && !sim.players[1].techs.count("loom"); ++i) sim.step();
+    if (!sim.players[1].techs.count("loom")) return fail("loom did not finish");
+    if (!close(sim.game_score(1).technology, 0.2 * loom_cost)) return fail("technology score after loom");
+
+    Villager* own = nullptr;
+    Villager* other = nullptr;
+    for (int id : sim.villagers.order) {
+        Villager* v = sim.villagers.get(id);
+        if (v->owner == 1 && !own) own = v;
+        if (v->owner == 2 && !other) other = v;
+    }
+    if (!own || !other) return fail("missing villagers");
+    const int own_id = own->id;
+    auto fight = [&](int target) {
+        Villager* attacker = sim.villagers.get(own_id);
+        if (!attacker || !sim.attack(own_id, target)) return false;
+        for (int i = 0; i < 400; ++i) {
+            sim.step();
+            if (!sim.villagers.get(target) && !sim.units.get(target)) return true;
+        }
+        return false;
+    };
+    const int p2_villagers = owned_villagers(2);
+    // An enemy villager killed by player 1 counts for player 1's military score and as player 2's
+    // villager death. The training counter keeps its old meaning (units only, no villagers).
+    other->position = own->position;
+    other->position.x += 0.5;
+    other->hp = 0.1;
+    other->mode = VMode::Idle;
+    other->path.clear();
+    if (!fight(other->id)) return fail("enemy villager did not die");
+    const Player& p1 = sim.players[1];
+    const Player& p2 = sim.players[2];
+    if (p2.villager_deaths != 1 || owned_villagers(2) != p2_villagers - 1 || p2.unit_deaths != 0 ||
+        !close(p1.score_destroyed_cost, villager_cost) || p1.destroyed_enemy_unit_cost != 0 ||
+        !close(sim.game_score(1).military, 0.2 * villager_cost))
+        return fail("enemy villager kill");
+
+    // A non-villager enemy unit: a loss for its owner, by kind and cost, and military score for the killer.
+    Unit cart;
+    cart.id = sim.next_entity_id++;
+    cart.kind = "trade_cart";
+    cart.owner = 2;
+    cart.hp = cart.max_hp = 0.1;
+    cart.position = sim.villagers.get(own_id)->position;
+    cart.position.x += 0.5;
+    sim.units.set(cart.id, cart);
+    if (!fight(cart.id)) return fail("enemy cart did not die");
+    auto by_kind = p2.unit_deaths_by_kind.find("trade_cart");
+    if (p2.unit_deaths != 1 || by_kind == p2.unit_deaths_by_kind.end() || by_kind->second != 1 ||
+        !close(p2.unit_loss_cost, cart_cost) || !close(p1.score_destroyed_cost, villager_cost + cart_cost) ||
+        !close(sim.game_score(1).military, 0.2 * (villager_cost + cart_cost)) || p1.unit_deaths != 0)
+        return fail("enemy unit kill");
+
+    // A gaia wolf is nobody's loss and nobody's military score.
+    Unit wolf;
+    wolf.id = sim.next_entity_id++;
+    wolf.kind = "wolf";
+    wolf.owner = 0;
+    wolf.hp = wolf.max_hp = 0.1;
+    wolf.position = sim.villagers.get(own_id)->position;
+    wolf.position.x += 0.5;
+    sim.units.set(wolf.id, wolf);
+    if (!fight(wolf.id)) return fail("wolf did not die");
+    if (p1.unit_deaths != 0 || p2.unit_deaths != 1 || !close(p1.score_destroyed_cost, villager_cost + cart_cost))
+        return fail("gaia death counted");
+
+    // A finished Wonder is society score, not economy; an unfinished one counts nowhere.
+    GameScore before = sim.game_score(1);
+    Building wonder;
+    wonder.id = sim.next_entity_id++;
+    wonder.kind = "wonder";
+    wonder.owner = 1;
+    wonder.position = Point{2, 2};
+    wonder.width = wonder.height = 1;
+    wonder.progress = 0.5;
+    sim.world.buildings.set(wonder.id, wonder);
+    GameScore half = sim.game_score(1);
+    if (!close(half.society, before.society) || !close(half.economy, before.economy)) return fail("unfinished Wonder scored");
+    sim.world.buildings.get(wonder.id)->progress = 1;
+    GameScore done = sim.game_score(1);
+    if (!close(done.society, before.society + 0.2 * wonder_cost) || !close(done.economy, before.economy) ||
+        !close(done.total(), done.military + done.economy + done.technology + done.society))
+        return fail("finished Wonder");
+    std::cout << "game score: start economy " << start.economy << ", loom technology " << 0.2 * loom_cost
+              << ", military after a villager and a cart " << done.military << ", Wonder society " << 0.2 * wonder_cost
+              << "; losses: player 2 villagers " << p2.villager_deaths << ", units " << p2.unit_deaths << " ok\n";
+    return 0;
+}
+
 static int test_wall_contingencies(const std::string& mechanics) {
     Simulation start(7000, 0.5, 96, 2, "none", 0, false, true, mechanics);
     start.victory_mode = "wonder_race";
@@ -6220,6 +6350,7 @@ int main(int argc, char** argv) {
     if (cmd == "utility" && argc == 3) return test_utility(argv[2]);
     if (cmd == "landing-resource-vector" && argc == 3) return test_landing_resource_vector(argv[2]);
     if (cmd == "wall-contingencies" && argc == 3) return test_wall_contingencies(argv[2]);
+    if (cmd == "game-score" && argc == 3) return test_game_score(argv[2]);
     if (cmd == "transport-start" && argc == 3) return test_transport_start_settlement(argv[2]);
     if (cmd == "ferry-origin-stranded" && argc == 3) return test_ferry_origin_on_stranded(argv[2]);
     if (cmd == "landing-exploration-window" && argc == 3) return test_landing_exploration_window(argv[2]);

@@ -157,6 +157,50 @@ Json Simulation::research_cost(const std::string& name, int player) const {
     return c;
 }
 
+// Nominal cost of a unit kind: extensions (ships, carts) first, then the top-level records
+// (villager, monk, scout). A kind with no recorded cost is worth 0.
+static double unit_resource_cost(const Json& mechanics, const std::string& kind) {
+    if (const Json* ext = mechanics["extensions"].find(kind)) {
+        if (ext->find("cost")) return score_resource_cost(ext);
+    }
+    return score_resource_cost(mechanics.find(kind));
+}
+
+static double building_resource_cost(const Json& mechanics, const std::string& kind) {
+    const Json* spec = mechanics["buildings"].find(kind);
+    if (!spec && (kind == "fortified_wall" || kind == "stone_gate" || kind == "fortified_palisade_wall" ||
+                  kind == "palisade_gate"))
+        spec = &building_mechanics(mechanics, kind);
+    return score_resource_cost(spec);
+}
+
+GameScore Simulation::game_score(int player) const {
+    GameScore s;
+    if (player <= 0 || player >= static_cast<int>(players.size())) return s;
+    const Player& p = players[player];
+    double held = 0;
+    for (double amount : p.stock) held += amount;
+    double assets = 0, monuments = 0;
+    for (const auto& item : villagers.data)
+        if (item.second.owner == player) assets += unit_resource_cost(mechanics, "villager");
+    for (const auto& item : units.data)
+        if (item.second.owner == player) assets += unit_resource_cost(mechanics, item.second.kind);
+    for (const auto& item : world.buildings.data) {
+        const Building& b = item.second;
+        if (b.owner != player || !b.complete()) continue;
+        double cost = building_resource_cost(mechanics, b.kind);
+        if (b.kind == "wonder" || b.kind == "castle") monuments += cost;
+        else assets += cost;
+    }
+    // Without fog the engine keeps no exploration record, so that part of the score is 0.
+    double explored_percent = fog_enabled ? 100.0 * p.fog.explored_fraction() : 0.0;
+    s.military = 0.2 * p.score_destroyed_cost;
+    s.economy = 0.1 * held + 0.2 * assets;
+    s.technology = 0.2 * p.research_paid_done + 10.0 * explored_percent;
+    s.society = 0.2 * monuments;
+    return s;
+}
+
 Json Simulation::building_cost(const std::string& kind, int player) const {
     Json c = mechanics["buildings"][kind]["cost"];
     if (!civ_v10 || player <= 0 || player >= static_cast<int>(players.size())) return c;
@@ -681,6 +725,7 @@ bool Simulation::queue_research_impl(const std::string& name, int player, int bu
     Json cost = research_cost(name, player);
     if (!can_afford(cost, player)) return reject("cost");
     pay(cost, player);
+    p.research_paid_pending[name] += cost.num("food") + cost.num("wood") + cost.num("gold") + cost.num("stone");
     double time_needed = spec["time"].n;
     if (name == "loom" && civ_table().at(p.civ).instant_loom) time_needed = 0;
     if (civ_v10 && ends_age(name))
@@ -2694,6 +2739,12 @@ void Simulation::kill_villager(Villager& villager, const std::string& cause) {
             b->garrison.discard(id);
         }
     }
+    int killer = 0;
+    if (const Villager* v = villagers.get(villager.last_attacker)) killer = v->owner;
+    else if (const Unit* u = units.get(villager.last_attacker)) killer = u->owner;
+    else if (const Building* b = world.buildings.get(villager.last_attacker)) killer = b->owner;
+    if (owner > 0 && killer > 0 && killer != owner && killer < static_cast<int>(players.size()))
+        players[killer].score_destroyed_cost += unit_resource_cost(mechanics, "villager");
     villagers.erase(id);
     players[owner].villager_deaths += 1;
     record("villager_died", sid("villager", id));
@@ -2768,6 +2819,14 @@ bool Simulation::deal_unit(int attacker, Unit& target, double base, const std::s
     else if (const Building* b = world.buildings.get(attacker)) killer = b->owner;
     if (owner > 0 && killer > 0 && killer != owner && ukind != "scout") {
         players[killer].destroyed_enemy_unit_cost += score_resource_cost(mechanics["extensions"].find(ukind));
+    }
+    if (owner > 0 && killer > 0 && killer != owner && killer < static_cast<int>(players.size()))
+        players[killer].score_destroyed_cost += unit_resource_cost(mechanics, ukind);
+    if (owner > 0 && owner < static_cast<int>(players.size())) {
+        Player& loser = players[owner];
+        loser.unit_deaths += 1;
+        loser.unit_loss_cost += unit_resource_cost(mechanics, ukind);
+        loser.unit_deaths_by_kind[ukind] += 1;
     }
     units.erase(id);
     record("unit_died", sid("unit", id));
@@ -2988,6 +3047,10 @@ void Simulation::advance_queue(int pid, double dt) {
 void Simulation::finish_research(const std::string& name, int pid, int building_id) {
     Player& p = players[pid];
     p.techs.insert(name);
+    if (auto paid = p.research_paid_pending.find(name); paid != p.research_paid_pending.end()) {
+        p.research_paid_done += paid->second;
+        p.research_paid_pending.erase(paid);
+    }
     const Json& spec = mechanics["research"][name];
     if (name == "feudal_age") p.age = "feudal";
     else if (name == "castle_age") p.age = "castle";

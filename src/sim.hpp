@@ -20,6 +20,23 @@ inline double score_resource_cost(const Json* record) {
     return cost ? cost->num("food") + cost->num("wood") + cost->num("gold") + cost->num("stone") : 0;
 }
 
+// In-game score, split the way the Age of Empires II score screen splits it. The weights follow the
+// community "Score" page (ageofempires.fandom.com/wiki/Score, read 11 Dec 2026); they have NOT been
+// checked against the game's own data or a recorded game, so report them as unverified:
+//   military   = 20% of the resource value of enemy units and buildings destroyed
+//   economy    = 10% of resources held (plus tribute paid; the engine has no tribute, so 0)
+//                + 20% of the value of surviving units and buildings other than Castles and Wonders
+//   technology = 20% of the resource value of technologies researched (free ones count 0)
+//                + 10 points per 1% of the map explored
+//   society    = 20% of the cost of completed Castles and Wonders
+// Values use the nominal mechanics.json cost of units and buildings and the amount actually paid for
+// research. Unfinished buildings and research still in progress count nothing.
+struct GameScore {
+    double military = 0, economy = 0, technology = 0, society = 0;
+    double total() const { return military + economy + technology + society; }
+};
+inline constexpr const char* k_score_formula = "fandom-wiki-unverified-v1";
+
 // Editor imports name fortified walls and gates even though mechanics.json only lists the
 // base wall. Those pieces share the base wall's cost, HP, LOS, and population.
 inline const Json& building_mechanics(const Json& mechanics, const std::string& kind) {
@@ -129,6 +146,8 @@ public:
     // Cost after civilization modifiers (Chinese research discount, Britons Town Center wood).
     Json research_cost(const std::string& name, int player) const;
     Json building_cost(const std::string& kind, int player) const;
+    // Report-only score for one player (see GameScore). Reads state; changes nothing.
+    GameScore game_score(int player) const;
     bool fog_enabled = true;
     int n_players = 1;
     Json mechanics;
