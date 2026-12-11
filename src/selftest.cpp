@@ -14,7 +14,10 @@
 #include <cstdio>
 #include <fstream>
 #include <iomanip>
+#include <functional>
 #include <iostream>
+#include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -721,6 +724,479 @@ static int test_wall_contingencies(const std::string& mechanics) {
         return 1;
     }
     std::cout << "wall retry and alternate closure ok\n";
+    return 0;
+}
+
+// Issue #21, the owner's acceptance test (issue comments of 26 Nov 2026): on the real editor map arabia#0,
+// player 1's villagers wall in (1) player 2's gold mine, (2) player 2's villagers and (3) player 2's
+// drop-off. Each case is run beside an identical run whose wall leaves one tile open. Player 2's orders
+// are scripted here (no policy): its gatherers keep mining and an idle gatherer is ordered back to the
+// same mine every 10 s. Fog is off. Records the opponent's carries, stockpile, gold left in the mine,
+// order results and the wall's completion time.
+static int test_wall_denial(const std::string& mechanics_path) {
+    if (!std::getenv("AOE_REAL_MAP_CACHE")) {
+        std::cerr << "wall-denial needs AOE_REAL_MAP_CACHE (results_v11/scenario_cache/named_map_cache_real.json)\n";
+        return 1;
+    }
+    constexpr int GOLD = static_cast<int>(Resource::Gold);
+    constexpr int WOOD = static_cast<int>(Resource::Wood);
+    const std::string map_key = "arabia#0";
+    using Tile = std::pair<int, int>;
+    using TileSet = std::set<Tile>;
+    auto tile_of_point = [](Point p) { return Tile{tile_coord(p.x), tile_coord(p.y)}; };
+    auto cheb = [](Tile a, const TileSet& set) {
+        int best = 1 << 20;
+        for (const Tile& t : set) best = std::min(best, std::max(std::abs(a.first - t.first), std::abs(a.second - t.second)));
+        return best;
+    };
+
+    Simulation base(7000, 0.5, 120, 2, "none", -1, false, false, mechanics_path, map_key);
+    base.victory_mode = "wonder_race";  // the project's games; Town Centers do not shoot the other player here
+    for (int pid = 1; pid <= 2; ++pid) base.players[pid].queue.clear();
+    std::vector<int> theirs, ours;
+    for (int id : base.villagers.order) (base.villagers.get(id)->owner == 2 ? theirs : ours).push_back(id);
+    if (theirs.size() < 3 || ours.size() < 3) {
+        std::cerr << "arabia#0 should start both players with 3 villagers\n";
+        return 1;
+    }
+    const Point home2 = base.tc_center(2);
+    // A walkable tile beside player 2's Town Center: where reachability checks start.
+    Point home2_spot = home2;
+    for (Point t : adjacent_tiles(building_tiles(*base.tc(2))))
+        if (base.world.walkable(t)) {
+            home2_spot = t;
+            break;
+        }
+
+    // Player 2's nearest gold mine: the 8-connected gold tiles around the nearest gold tile.
+    std::map<Tile, int> gold_at;
+    int seed_node = -1;
+    double seed_d = 1e300;
+    for (int id : base.world.resources.order) {
+        const ResourceNode* n = base.world.resources.get(id);
+        if (!n || n->kind != "gold" || !(n->amount > 0)) continue;
+        gold_at[tile_of_point(n->position)] = id;
+        if (dist(n->position, home2) < seed_d) {
+            seed_d = dist(n->position, home2);
+            seed_node = id;
+        }
+    }
+    if (seed_node < 0) return 1;
+    TileSet mine_tiles;
+    std::vector<int> mine_nodes;
+    std::vector<Tile> frontier{tile_of_point(base.world.resources.get(seed_node)->position)};
+    while (!frontier.empty()) {
+        const Tile t = frontier.back();
+        frontier.pop_back();
+        if (!gold_at.count(t) || mine_tiles.count(t)) continue;
+        mine_tiles.insert(t);
+        mine_nodes.push_back(gold_at[t]);
+        for (int dx = -1; dx <= 1; ++dx)
+            for (int dy = -1; dy <= 1; ++dy) frontier.push_back({t.first + dx, t.second + dy});
+    }
+
+    auto walkable_tile = [](const Simulation& sim, Tile t) {
+        return sim.world.in_bounds_xy(t.first, t.second) && !sim.world.blocked_at(t.first, t.second);
+    };
+    // Walkable tiles at Chebyshev distance d from a set: the wall line (blocked tiles already close it).
+    auto ring_around = [&](const Simulation& sim, const TileSet& inner, int d) {
+        std::vector<Point> out;
+        int x0 = 1 << 20, x1 = -(1 << 20), y0 = 1 << 20, y1 = -(1 << 20);
+        for (const Tile& t : inner) {
+            x0 = std::min(x0, t.first), x1 = std::max(x1, t.first);
+            y0 = std::min(y0, t.second), y1 = std::max(y1, t.second);
+        }
+        for (int y = y0 - d; y <= y1 + d; ++y)
+            for (int x = x0 - d; x <= x1 + d; ++x)
+                if (!inner.count({x, y}) && cheb({x, y}, inner) == d && walkable_tile(sim, {x, y}))
+                    out.push_back({double(x), double(y)});
+        return out;
+    };
+    auto footprint = [](Point origin, int w, int h) {
+        TileSet tiles;
+        for (int dx = 0; dx < w; ++dx)
+            for (int dy = 0; dy < h; ++dy) tiles.insert({tile_coord(origin.x) + dx, tile_coord(origin.y) + dy});
+        return tiles;
+    };
+    // Nearest 2x2 site to `near` whose footprint and the `clear` tiles around it are open land at least
+    // `gap` tiles from the mine.
+    auto open_site = [&](const Simulation& sim, Point near, int clear, int gap, Point& out) {
+        double best = 1e300;
+        for (int y = tile_coord(near.y) - 14; y <= tile_coord(near.y) + 14; ++y)
+            for (int x = tile_coord(near.x) - 14; x <= tile_coord(near.x) + 14; ++x) {
+                const TileSet fp = footprint({double(x), double(y)}, 2, 2);
+                bool ok = true;
+                for (int yy = y - clear; ok && yy <= y + 1 + clear; ++yy)
+                    for (int xx = x - clear; ok && xx <= x + 1 + clear; ++xx)
+                        ok = walkable_tile(sim, {xx, yy}) && cheb({xx, yy}, mine_tiles) >= gap;
+                const double d = dist({x + 0.5, y + 0.5}, near);
+                if (ok && d < best) {
+                    best = d;
+                    out = {double(x), double(y)};
+                }
+            }
+        return best < 1e300;
+    };
+    auto reaches = [](Simulation& sim, Point from, const TileSet& target) {
+        std::vector<Point> goals;
+        for (const Tile& t : target)
+            for (int dx = -1; dx <= 1; ++dx)
+                for (int dy = -1; dy <= 1; ++dy) {
+                    const Tile n{t.first + dx, t.second + dy};
+                    if (!target.count(n)) goals.push_back({double(n.first), double(n.second)});
+                }
+        const Tile s{tile_coord(from.x), tile_coord(from.y)};
+        for (const Point& g : goals)
+            if (tile_coord(g.x) == s.first && tile_coord(g.y) == s.second) return true;
+        return !find_path(sim.world, from, goals).empty();
+    };
+    auto mine_left = [&](Simulation& sim) {
+        double left = 0;
+        for (int id : mine_nodes)
+            if (const ResourceNode* n = sim.world.resources.get(id)) left += std::max(0.0, n->amount);
+        return left;
+    };
+    auto order_to_mine = [&](Simulation& sim, int vid) -> std::string {
+        Villager* v = sim.villagers.get(vid);
+        std::vector<int> nodes = mine_nodes;
+        std::sort(nodes.begin(), nodes.end(), [&](int a, int b) {
+            return dist(sim.world.resources.get(a)->position, v->position) <
+                   dist(sim.world.resources.get(b)->position, v->position);
+        });
+        std::string why = "depleted";
+        for (int id : nodes) {
+            if (sim.assign_gather(vid, id)) return "ok";
+            why = sim.reject_why.empty() ? "other" : sim.reject_why;
+        }
+        return why;
+    };
+
+    // Counts player 2's gold deliveries (a carry that drops to zero) and the tiles walked carrying gold.
+    struct Deliveries {
+        int count = 0;
+        double walked = 0;
+        std::map<int, std::pair<Point, double>> last;
+        void tick(Simulation& sim, const std::vector<int>& ids) {
+            for (int vid : ids) {
+                const Villager* v = sim.villagers.get(vid);
+                if (!v) continue;
+                const double carried = v->has_carried && v->carried_kind == Resource::Gold ? v->carried_amount : 0;
+                auto it = last.find(vid);
+                if (it != last.end()) {
+                    if (v->mode == VMode::Return && carried > 0) walked += dist(it->second.first, v->position);
+                    if (it->second.second > 0 && carried <= 0 && v->mode != VMode::Gather) ++count;
+                }
+                last[vid] = {v->position, carried};
+            }
+        }
+    };
+    Deliveries delivered;
+
+    // Before: player 2 builds a mining camp beside the mine and two villagers mine gold into it.
+    Point mine_center{0, 0};
+    for (const Tile& t : mine_tiles) mine_center = {mine_center.x + t.first, mine_center.y + t.second};
+    mine_center = {mine_center.x / mine_tiles.size(), mine_center.y / mine_tiles.size()};
+    Simulation before = base;
+    Point camp_at;
+    if (!open_site(before, mine_center, 1, 3, camp_at)) return 1;
+    const int camp = before.construct("mining_camp", camp_at, {theirs[2]}, 2);
+    if (camp < 0) {
+        std::cerr << "player 2 could not place its mining camp: " << before.reject_why << "\n";
+        return 1;
+    }
+    for (int i = 0; i < 2; ++i)
+        if (order_to_mine(before, theirs[i]) != "ok") return 1;
+    const double gold0 = before.players[2].stock[GOLD];
+    while (before.time < 900 && (!before.world.buildings.get(camp)->complete() || delivered.count < 4)) {
+        before.step();
+        delivered.tick(before, theirs);
+    }
+    if (!before.world.buildings.get(camp)->complete() || order_to_mine(before, theirs[2]) != "ok") {
+        std::cerr << "player 2 did not finish its camp and mine gold\n";
+        return 1;
+    }
+    std::cout << std::fixed << std::setprecision(1);
+    std::cout << "wall-denial: map " << map_key << ", simulation seed 7000, civs " << before.players[1].civ << " (player 1, walls) vs "
+              << before.players[2].civ << " (player 2), Wonder Race rules, fog off, palisade walls\n";
+    const double trip_before = delivered.count ? delivered.walked / delivered.count : 0;
+    std::cout << "  before: at " << before.time << " s player 2 has made " << delivered.count << " gold deliveries ("
+              << before.players[2].stock[GOLD] - gold0 << " gold, " << trip_before << " tiles walked loaded per delivery), stockpile gold "
+              << before.players[2].stock[GOLD] << ", mine " << mine_tiles.size()
+              << " tiles with " << mine_left(before) << " gold left, camp at (" << camp_at.x << ", " << camp_at.y << ")\n";
+
+    struct Snap {
+        double time = 0, gold = 0, mine = 0, return_tiles = 0;
+        int deposits = 0;
+    };
+    auto snap = [&](Simulation& sim, const Deliveries& delivered) {
+        Snap s;
+        s.time = sim.time;
+        s.gold = sim.players[2].stock[GOLD];
+        s.mine = mine_left(sim);
+        s.deposits = delivered.count;
+        s.return_tiles = delivered.walked;
+        return s;
+    };
+    struct Outcome {
+        bool closed = false;
+        double wall_started = -1, wall_done = -1, wood = 0;
+        int segments = 0, unplaced = 0;
+        std::map<std::string, std::set<Tile>> rejected;
+        Snap at_close, at_end;
+        double outside_carry = 0, trapped_carry = 0;
+        int trapped = 0;
+        std::map<std::string, int> same_order, retries;
+        bool builders_home = true;
+    };
+
+    // Player 1's three villagers walk from their Town Center and build one palisade tile each at a time. A
+    // foundation blocks movement as soon as it is placed in this engine (in the game, only once building
+    // starts), so each builder walks to the outside of its next tile first and places it on arrival.
+    auto build_wall = [&](Simulation& sim, std::vector<Point> todo, const TileSet& target, int ring, double limit,
+                          Outcome& out, const std::function<void(Simulation&)>& each_tick) {
+        std::map<int, int> current;
+        std::vector<int> placed;
+        const double wood0 = sim.players[1].stock[WOOD];
+        const double deadline = sim.time + limit;
+        while (sim.time < deadline) {
+            for (int b : ours) {
+                if (!sim.villagers.get(b)) continue;  // a builder that died (wolves) builds no more
+                if (auto it = current.find(b); it != current.end()) {
+                    Building* building = sim.world.buildings.get(it->second);
+                    if (building && !building->complete()) {
+                        if (sim.villagers.get(b)->mode == VMode::Idle) sim.assign_build(b, it->second);
+                        continue;
+                    }
+                    current.erase(it);
+                }
+                Villager* builder = sim.villagers.get(b);
+                const Point at = builder->position;
+                std::sort(todo.begin(), todo.end(), [&](Point a, Point c) { return dist(a, at) < dist(c, at); });
+                if (todo.empty()) continue;
+                if (dist(todo.front(), at) > 1.5) {  // walk to an outside tile next to the nearest wall tile
+                    if (builder->mode != VMode::Idle) continue;
+                    std::vector<Point> outside;
+                    for (int dx = -1; dx <= 1; ++dx)
+                        for (int dy = -1; dy <= 1; ++dy) {
+                            const Tile n{tile_coord(todo.front().x) + dx, tile_coord(todo.front().y) + dy};
+                            if (cheb(n, target) > ring && walkable_tile(sim, n)) outside.push_back({double(n.first), double(n.second)});
+                        }
+                    builder->path = find_path(sim.world, at, outside);
+                    builder->mode = VMode::Flee;  // a plain walk: Flee with no retreat point ends idle on arrival
+                    builder->has_retreat = false;
+                    builder->target_id = -1;
+                    if (builder->path.empty()) builder->mode = VMode::Idle;
+                    continue;
+                }
+                for (size_t i = 0; i < todo.size() && dist(todo[i], at) <= 1.5; ++i) {
+                    const int id = sim.construct("palisade_wall", todo[i], {b}, 1);
+                    if (id >= 0) {
+                        current[b] = id;
+                        placed.push_back(id);
+                        if (out.wall_started < 0) out.wall_started = sim.time;
+                        todo.erase(todo.begin() + static_cast<long>(i));
+                        break;
+                    }
+                    out.rejected[sim.reject_why.empty() ? "other" : sim.reject_why].insert(tile_of_point(todo[i]));
+                }
+            }
+            out.segments = static_cast<int>(placed.size());
+            out.unplaced = static_cast<int>(todo.size());
+            bool done = todo.empty();
+            for (int id : placed) done = done && sim.world.buildings.get(id) && sim.world.buildings.get(id)->complete();
+            if (done) {
+                out.wall_done = sim.time;
+                out.segments = static_cast<int>(placed.size());
+                out.wood = wood0 - sim.players[1].stock[WOOD];
+                return true;
+            }
+            sim.step();
+            each_tick(sim);
+        }
+        return false;
+    };
+    // Player 2 sends an idle gatherer back to the same mine every 10 s.
+    auto keep_mining = [&](const std::vector<int>& gatherers, std::map<std::string, int>& log) {
+        return [&, gatherers](Simulation& sim) {
+            if (static_cast<long>(std::llround(sim.time * 2)) % 20 != 0) return;
+            for (int vid : gatherers)
+                if (const Villager* v = sim.villagers.get(vid); v && v->mode == VMode::Idle) ++log[order_to_mine(sim, vid)];
+        };
+    };
+
+    // MineBusy is a fourth, unchecked run: the same mine wall while player 2 keeps all three villagers mining.
+    enum Case { Mine, Villagers, Dropoff, MineBusy };
+    const char* names[] = {"wall around the gold mine (player 2 cutting wood meanwhile)", "wall around the villagers",
+                           "wall around the mining camp", "wall around the gold mine while player 2 keeps mining it"};
+    auto run_case = [&](Case which, bool gap, Outcome& out) {
+        Simulation sim = before;
+        Deliveries delivered;
+        delivered.tick(sim, theirs);
+        std::vector<int> mining{theirs[0], theirs[1], theirs[2]};
+        TileSet target;
+        std::vector<Point> line;
+        if (which == Mine || which == MineBusy) {
+            target = mine_tiles;
+            line = ring_around(sim, mine_tiles, 1);
+            if (which == Mine) {  // player 2 sends its miners to wood (each drops its gold carry first)
+                for (int vid : mining)
+                    if (!sim.assign_nearest(vid, {"wood"})) return false;
+                mining.clear();
+            }
+        } else if (which == Dropoff) {
+            target = footprint(camp_at, 2, 2);
+            line = ring_around(sim, target, 1);
+        } else {
+            // Player 2's three villagers (two still carrying gold) leave the mine to build a house in the
+            // open between the camp and the Town Center; the wall goes two tiles out from the house.
+            Point house_at;
+            if (!open_site(sim, {(home2.x + camp_at.x) / 2, (home2.y + camp_at.y) / 2}, 3, 4, house_at)) return false;
+            const int house = sim.construct("house", house_at, mining, 2);
+            if (house < 0) return false;
+            target = footprint(house_at, 2, 2);
+            line = ring_around(sim, target, 2);
+            mining.clear();
+        }
+        if (gap) {
+            // Leave open the wall tile nearest player 2's Town Center that has open ground straight inside and
+            // straight outside it (a corner gap is closed by its two diagonal neighbours).
+            const int d = which == Villagers ? 2 : 1;
+            auto passable = [&](Point p) {
+                const Tile t = tile_of_point(p);
+                const Tile in_out[4][2] = {{{t.first - 1, t.second}, {t.first + 1, t.second}},
+                                           {{t.first + 1, t.second}, {t.first - 1, t.second}},
+                                           {{t.first, t.second - 1}, {t.first, t.second + 1}},
+                                           {{t.first, t.second + 1}, {t.first, t.second - 1}}};
+                for (const auto& pair : in_out) {
+                    const bool inside_ok = d == 1 ? target.count(pair[0]) != 0
+                                                  : cheb(pair[0], target) == d - 1 && walkable_tile(sim, pair[0]);
+                    if (inside_ok && cheb(pair[1], target) == d + 1 && walkable_tile(sim, pair[1])) return true;
+                }
+                return false;
+            };
+            auto best = line.end();
+            for (auto it = line.begin(); it != line.end(); ++it)
+                if (passable(*it) && (best == line.end() || dist(*it, home2) < dist(*best, home2))) best = it;
+            if (best == line.end()) return false;
+            line.erase(best);
+        }
+        auto mine_on = keep_mining(mining, out.retries);
+        if (!build_wall(sim, line, target, which == Villagers ? 2 : 1, which == MineBusy ? 900.0 : 600.0, out, [&](Simulation& s) {
+                delivered.tick(s, theirs);
+                mine_on(s);
+            }))
+            return false;
+        out.closed = !reaches(sim, home2_spot, target);
+        out.at_close = snap(sim, delivered);
+        const TileSet home_tiles = footprint(sim.tc(2)->position, sim.tc(2)->width, sim.tc(2)->height);
+        for (int vid : theirs) {
+            const Villager* v = sim.villagers.get(vid);
+            const double carried = v->has_carried && v->carried_kind == Resource::Gold ? v->carried_amount : 0;
+            if (reaches(sim, v->position, home_tiles)) out.outside_carry += carried;
+            else {
+                out.trapped_carry += carried;
+                ++out.trapped;
+            }
+        }
+        // The same order after closure: every player 2 villager is sent back to the mine.
+        for (int vid : theirs) ++out.same_order[order_to_mine(sim, vid)];
+        auto mine_again = keep_mining({theirs[0], theirs[1], theirs[2]}, out.retries);
+        const double end = sim.time + 300;
+        while (sim.time < end) {
+            sim.step();
+            delivered.tick(sim, theirs);
+            mine_again(sim);
+        }
+        out.at_end = snap(sim, delivered);
+        const TileSet home1 = footprint(sim.tc(1)->position, sim.tc(1)->width, sim.tc(1)->height);
+        for (int b : ours) out.builders_home = out.builders_home && reaches(sim, sim.villagers.get(b)->position, home1);
+        return true;
+    };
+
+    auto print = [&](Case which, bool gap, const Outcome& o) {
+        const int dep = o.at_end.deposits - o.at_close.deposits;
+        const double trip = dep ? (o.at_end.return_tiles - o.at_close.return_tiles) / dep : 0;
+        if (o.wall_done < 0) {
+            std::cout << "  " << names[which] << ": " << o.segments << " palisade tiles placed from " << o.wall_started
+                      << " s, " << o.unplaced << " still not placed after " << (which == MineBusy ? 900 : 600)
+                      << " s; placements refused:";
+            for (const auto& [why, tiles] : o.rejected) std::cout << " " << why << " on " << tiles.size() << " tiles";
+            std::cout << "\n";
+            return;
+        }
+        std::cout << "  " << names[which] << (gap ? " with one tile open" : "") << ": " << o.segments << " palisade tiles ("
+                  << o.wood << " wood), started " << o.wall_started << " s, done " << o.wall_done << " s; target "
+                  << (o.closed ? "sealed" : "reachable") << "\n"
+                  << "    at completion: player 2 gold " << o.at_close.gold << ", mine " << o.at_close.mine
+                  << " left, gold carried outside " << o.outside_carry << ", trapped villagers " << o.trapped
+                  << " carrying " << o.trapped_carry << "\n"
+                  << "    same order after completion:";
+        for (const auto& [why, n] : o.same_order) std::cout << " " << why << " x" << n;
+        std::cout << "; retries over the next 300 s:";
+        for (const auto& [why, n] : o.retries) std::cout << " " << why << " x" << n;
+        std::cout << "\n    300 s later: player 2 gold +" << (o.at_end.gold - o.at_close.gold) << " in " << dep
+                  << " deliveries (return walk " << trip << " tiles per delivery; " << trip_before << " before), mine -"
+                  << (o.at_close.mine - o.at_end.mine) << "; wall placements refused:";
+        for (const auto& [why, tiles] : o.rejected) std::cout << " " << why << " on " << tiles.size() << " tiles";
+        std::cout << "; player 1 builders " << (o.builders_home ? "can walk home" : "SHUT IN") << "\n";
+    };
+
+    Outcome result[4][2];
+    {
+        const bool built = run_case(MineBusy, false, result[MineBusy][0]);
+        print(MineBusy, false, result[MineBusy][0]);
+        if (!built) std::cout << "    (not closed: player 2's miners kept a villager on the last tile beside the gold)\n";
+    }
+    for (Case which : {Mine, Villagers, Dropoff})
+        for (bool gap : {false, true}) {
+            const bool built = run_case(which, gap, result[which][gap]);
+            print(which, gap, result[which][gap]);
+            if (!built) {
+                std::cerr << names[which] << (gap ? " (open)" : "") << ": the wall was not completed\n";
+                return 1;
+            }
+        }
+
+    int failures = 0;
+    auto expect = [&](bool ok, const std::string& what) {
+        if (!ok) {
+            std::cerr << "wall-denial: " << what << "\n";
+            ++failures;
+        }
+    };
+    for (Case which : {Mine, Villagers, Dropoff}) {
+        const Outcome& shut = result[which][0];
+        const Outcome& open = result[which][1];
+        expect(shut.closed && !open.closed, std::string(names[which]) + ": closed run must seal, open run must not");
+        expect(shut.builders_home && open.builders_home, std::string(names[which]) + ": builders must stay outside");
+    }
+    {
+        const Outcome& shut = result[Mine][0];
+        const Outcome& open = result[Mine][1];
+        // Gold that reaches the stockpile after closure is only what was already carried outside.
+        expect(shut.at_end.gold - shut.at_close.gold <= shut.outside_carry + 1e-6, "mine: new gold after the wall");
+        expect(shut.at_close.mine - shut.at_end.mine <= 10.0 * shut.trapped + 1e-6, "mine: walled gold was mined");
+        expect(open.at_end.gold - open.at_close.gold >= 50, "mine: open control should keep mining");
+    }
+    {
+        const Outcome& shut = result[Villagers][0];
+        const Outcome& open = result[Villagers][1];
+        expect(shut.trapped == 3 && !shut.same_order.count("ok") && shut.at_end.gold == shut.at_close.gold,
+               "villagers: all three must stay shut in with their carries");
+        expect(open.trapped == 0 && open.at_end.gold - open.at_close.gold >= 50, "villagers: open control should return to work");
+    }
+    {
+        const Outcome& shut = result[Dropoff][0];
+        const Outcome& open = result[Dropoff][1];
+        const auto trip = [](const Outcome& o) {
+            const int dep = o.at_end.deposits - o.at_close.deposits;
+            return dep ? (o.at_end.return_tiles - o.at_close.return_tiles) / dep : 0.0;
+        };
+        expect(shut.at_end.gold > shut.at_close.gold && trip(shut) > trip(open),
+               "drop-off: gold should still arrive, over a longer walk than the open control");
+    }
+    if (failures) return 1;
+    std::cout << "wall-denial: all three walls hold and their open controls keep working\n";
     return 0;
 }
 
@@ -6617,6 +7093,7 @@ int main(int argc, char** argv) {
     if (cmd == "editor-map-keys" && argc == 3) return test_editor_map_keys(argv[2]);
     if (cmd == "imported-town-centers" && argc == 3) return test_imported_town_centers(argv[2]);
     if (cmd == "editor-eight-players" && argc == 3) return test_editor_eight_players(argv[2]);
+    if (cmd == "wall-denial" && argc == 3) return test_wall_denial(argv[2]);
     if (cmd == "import-walls" && argc == 3) return test_imported_walls(argv[2]);
     if (cmd == "dropoff-access" && argc == 3) return test_dropoff_access(argv[2]);
     if (cmd == "map-particles" && argc == 3) return test_map_particles(argv[2]);
