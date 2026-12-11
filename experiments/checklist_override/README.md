@@ -180,10 +180,72 @@ What this shows, for this data copy, these 8 maps and this budget:
   checklist a lot (62% of decisions, up from 35% after 8 games), and it got
   slower as it did (median 74.5 min after 8 games, 92.0 after 16).
 
-What this does not show: whether longer training leaves the checklist. The
+What this does not show (see the 64-game section below for longer training):
+whether still longer training leaves the checklist. The
 tournament gave each method a CPU-time budget (`anchor_cpu_s` 2,400 in
 `TOURNAMENT_24_SUMMARY.json`), not a game count, and I did not work out how
 many training games that came to, so these 16 games may be less training than
 the tournament's.
 `natural_pg`, `trpo`, `ppo` and the `pw`/`dpw`/`pomcp`/`despot` planners are
 not on main and were not run. One map seed and one run per cell.
+
+## Results: 64 training games, map seed 0 (run on 2026-12-11)
+
+Files: `results_64games_seed0/`. Same 8 evaluation maps and civilizations, map
+seed 0, 2-hour games, fixed reach, same data copy (the data hashes in
+`manifest.json` match the 16-game run), binary from the same source
+(7cc22ab; the runner recorded 9ce1ea9, which changes only results and docs).
+The four `rl_train` methods trained on 64 games in each arm, which is four
+passes over the 16 training maps; the planners were not rerun. Evaluation
+after half (32) and all (64) of the training games.
+
+After all 64 training games:
+
+| Method | Nudge | Override rate | Games with any override | Wonders by 2 h | Median Wonder min (misses count as > 2 h) |
+| --- | --- | --- | --- | --- | --- |
+| checklist alone | | 0.000 | 0/8 | 8/8 | 56.0 |
+| `ac` | on | 1.000 | 8/8 | 5/8 | 109.1 |
+| `ac` | off | 1.000 | 8/8 | 6/8 | 108.4 |
+| `ac_gae` | on | 1.000 | 8/8 | 0/8 | past 2 h |
+| `ac_gae` | off | 1.000 | 8/8 | 7/8 | 101.7 |
+| `reinforce` | on | 0.000 | 0/8 | 8/8 | 56.0 |
+| `reinforce` | off | 1.000 | 8/8 | 6/8 | 90.7 |
+| `q_tab` | on | 0.571 | 8/8 | 5/8 | 106.5 |
+| `q_tab` | off | 0.991 | 8/8 | 0/8 | past 2 h |
+
+Per map, Wonder minute / override rate (`miss`: no Wonder within 2 hours):
+
+| Method | Nudge | baltic#0 britons | graupel#0 aztecs | arena#0 generic | ghost_lake#0 mongols | bog_islands#0 goths | valley#0 celts | sacred_springs#0 franks | glacis#0 chinese |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| prior | reference | 59.6 / 0.00 | 82.9 / 0.00 | 41.9 / 0.00 | 51.0 / 0.00 | 65.1 / 0.00 | 52.4 / 0.00 | 76.5 / 0.00 | 41.3 / 0.00 |
+| ac | on | 110.8 / 1.00 | miss / 1.00 | 85.8 / 1.00 | 92.7 / 1.00 | 107.5 / 1.00 | miss / 1.00 | miss / 1.00 | 73.0 / 1.00 |
+| ac | off | 109.5 / 1.00 | miss / 1.00 | 78.4 / 1.00 | 107.3 / 1.00 | 91.9 / 1.00 | 113.2 / 1.00 | miss / 1.00 | 60.1 / 1.00 |
+| ac_gae | on | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 |
+| ac_gae | off | 101.5 / 1.00 | 111.7 / 1.00 | 64.0 / 1.00 | 92.0 / 1.00 | 101.8 / 1.00 | 103.9 / 1.00 | miss / 1.00 | 62.7 / 1.00 |
+| reinforce | on | 59.6 / 0.00 | 82.9 / 0.00 | 41.9 / 0.00 | 51.0 / 0.00 | 65.1 / 0.00 | 52.4 / 0.00 | 76.5 / 0.00 | 41.3 / 0.00 |
+| reinforce | off | 109.5 / 1.00 | miss / 1.00 | 52.0 / 1.00 | 65.9 / 1.00 | 91.9 / 1.00 | 89.5 / 1.00 | miss / 1.00 | 50.5 / 1.00 |
+| q_tab | on | 112.3 / 0.96 | miss / 0.19 | 46.0 / 0.56 | 60.6 / 0.86 | 100.7 / 0.92 | 85.6 / 0.93 | miss / 0.43 | miss / 0.03 |
+| q_tab | off | miss / 1.00 | miss / 1.00 | miss / 0.98 | miss / 1.00 | miss / 1.00 | miss / 0.96 | miss / 1.00 | miss / 0.98 |
+
+What changed with four times the training:
+- `reinforce` with the head start still made exactly the checklist's choices
+  in all 8 games after 32 and 64 training games (its checklist bonus stayed at
+  2.0). Without the head start it overrode every decision and built 6 Wonders.
+- `ac` with the head start played the checklist exactly after 32 games, then
+  left it completely by 64 (bonus 1.58, override rate 1.000) and built only 5
+  Wonders, all slower than the checklist's.
+- `ac_gae`'s actor weights grew to magnitudes in the thousands in both arms
+  and did not change between 32 and 64 games (identical evaluations at both
+  points). That looks like a saturated softmax that no longer learns, likely
+  from the step size, but I did not test the cause.
+- `q_tab` with the head start overrode 57% of decisions and built 5 Wonders;
+  without it, none.
+- No method in either arm built a Wonder faster than the checklist on any of
+  the 8 maps. Every result that matched the checklist did so by making the
+  checklist's choices.
+
+So on this data copy, these maps and these budgets, the methods that look like
+the checklist do so because the head start keeps them on it, and leaving it
+(with or without the head start) made them slower. The tournament gave each
+method a CPU-time budget rather than a game count, so this still does not show
+what the tournament's own training produced.
