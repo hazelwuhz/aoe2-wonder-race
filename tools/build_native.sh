@@ -12,7 +12,7 @@ CLT=/Library/Developer/CommandLineTools
 # macOS without an accepted Xcode license: call the Command Line Tools compiler directly.
 [ -x $CLT/usr/bin/clang++ ] && CXX=($CLT/usr/bin/clang++ -isysroot $CLT/SDKs/MacOSX.sdk)
 FLAGS=(-std=c++17 -O2 -ffp-contract=off "-I$HERE/src" "-DAOE2_REVISED_DIR=\"$DATA_ROOT\"")
-SRCS=(); for f in world named_maps engine engine_ai policy policy_grad rl_chapter online_ch9 snapshot; do SRCS+=("$HERE/src/$f.cpp"); done
+SRCS=(); for f in world named_maps engine engine_ai policy policy_grad rl_chapter online_ch9 snapshot commands; do SRCS+=("$HERE/src/$f.cpp"); done
 EXT=so; [ "$(uname)" = Darwin ] && EXT=dylib
 "${CXX[@]}" "${FLAGS[@]}" "$HERE/src/main.cpp" "${SRCS[@]}" -o "$OUT/aoe2sim" -lpthread
 "${CXX[@]}" "${FLAGS[@]}" "$HERE/src/selftest.cpp" "${SRCS[@]}" -o "$OUT/selftest" -lpthread
