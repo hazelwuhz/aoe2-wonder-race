@@ -4,6 +4,7 @@
 #include "rl_train.hpp"
 #include "action_trace.hpp"
 #include "checked_workers.hpp"
+#include "game_ledger.hpp"
 #include "json.hpp"
 #include "policy.hpp"
 
@@ -702,6 +703,9 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
             uint64_t seed, bool record, const std::string& reward_mode,
             const std::string& checkpoint = {}, bool with_scores = false) {
     auto t0 = std::chrono::steady_clock::now();
+    // Training episodes are train games. Evaluation episodes use the phase evaluate() set.
+    if (!ledger::start_game(checkpoint.empty() ? ledger::Train : ledger::current_phase(), H))
+        throw std::runtime_error("game ledger: train game budget exhausted");
     // default_civ() is thread_local (model.hpp:344), so no mutex needed for parallel construction.
     // gen_map_size is set once in run_rl_train before any threads start.
     default_civ() = task.civ;
@@ -856,6 +860,7 @@ static JV serialize_checkpoint(PolicyType kind, const Params& p) {
 
 static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params& eval_params,
                    int workers, const std::string& checkpoint, int episode_num = 0) {
+    ledger::PhaseScope phase(ledger::Eval);
     Params ep = eval_params;
     ep.greedy = true;
     int n = static_cast<int>(test.size());
