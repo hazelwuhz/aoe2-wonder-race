@@ -18,6 +18,7 @@ add_executable(aoe2sim
   src/snapshot.cpp
   src/rl_train.cpp
   src/commands.cpp
+  src/command_log.cpp
 )
 target_include_directories(aoe2sim PRIVATE src)
 target_compile_options(aoe2sim PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function -Wno-unused-variable)
@@ -41,6 +42,7 @@ set(AOE2_ENGINE
   src/snapshot.cpp
   src/live_api.cpp
   src/commands.cpp
+  src/command_log.cpp
 )
 add_library(aoe2live SHARED ${AOE2_ENGINE})
 target_include_directories(aoe2live PUBLIC src)
@@ -102,6 +104,17 @@ target_link_libraries(aoe2replay PRIVATE aoe2live)
 target_include_directories(aoe2replay PRIVATE src)
 target_compile_definitions(aoe2replay PRIVATE AOE2_ENGINE_VERSION="${AOE2_GIT_REV}")
 target_compile_options(aoe2replay PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function)
+
+add_executable(aoe2host tools/aoe2host.cpp src/host.cpp)
+target_link_libraries(aoe2host PRIVATE aoe2live)
+target_include_directories(aoe2host PRIVATE src)
+target_compile_definitions(aoe2host PRIVATE AOE2_ENGINE_VERSION="${AOE2_GIT_REV}")
+target_compile_options(aoe2host PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function)
+
+add_executable(host_test EXCLUDE_FROM_ALL tests/host_test.cpp src/host.cpp)
+target_link_libraries(host_test PRIVATE aoe2live pthread)
+target_include_directories(host_test PRIVATE src)
+target_compile_options(host_test PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function)
 
 add_executable(command_stream_test EXCLUDE_FROM_ALL tests/command_stream_test.cpp)
 target_link_libraries(command_stream_test PRIVATE aoe2live)
