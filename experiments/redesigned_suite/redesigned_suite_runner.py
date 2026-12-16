@@ -40,6 +40,7 @@ import common_upgraded as cu  # noqa: E402
 import tournament_24_algos as t24  # noqa: E402
 import transfer_elo_runner as te  # noqa: E402
 from editor_benchmark_inputs import UnavailableLayout, claim_run, controller_input, map_seed, verify_split, with_map_seed
+from transfer_scoring import paired_transfer
 
 # Raise duel wall-clock timeout from 480s to 1800s to eliminate computer-timeout artifacts!
 te.DUEL_TIMEOUT_S = 1800
@@ -463,6 +464,7 @@ def run_suite3_redesigned_transfer(cores_cap: int):
                 evidence = te.verified_map(key[2], players)
                 if (all(match.get(k) == v for k, v in evidence.items())
                         and match.get("map") == key[2] and match.get("engine_sha256") == te.artifact_sha256(te.BIN_TRANSFER)
+                        and te.valid_duel_outcome(match, players)
                         and all(match.get(f"p{i}_inputs") == controller_input(spec)
                                 for i, spec in enumerate(controllers, 1) if spec is not None)):
                     done[key] = r
@@ -476,17 +478,17 @@ def run_suite3_redesigned_transfer(cores_cap: int):
         if em == "solo_counterfactual":
             res = te.run_duel_match(mp, sd, cv, 1, sp, None, horizon=7200, rng_seed=7701)
             p_me, p_opp = res.get("p1", {}), {}
-            is_fail = bool(res.get("failed") or res.get("timeout"))
+            is_fail = not te.valid_duel_outcome(res, 1)
             win_flag = None if is_fail else (1.0 if (p_me.get("wonder") and p_me["wonder"] > 0) else 0.0)
         elif em == "1v1_p1":
             res = te.run_duel_match(mp, sd, cv, 2, sp, opp_spec, horizon=7200, rng_seed=7702)
             p_me, p_opp = res.get("p1", {}), res.get("p2", {})
-            is_fail = bool(res.get("failed") or res.get("timeout"))
+            is_fail = not te.valid_duel_outcome(res, 2)
             win_flag = None if is_fail else (1.0 if res.get("winner") == 1 else (0.5 if res.get("winner") == 0 else 0.0))
         else:
             res = te.run_duel_match(mp, sd, cv, 2, opp_spec, sp, horizon=7200, rng_seed=7702)
             p_me, p_opp = res.get("p2", {}), res.get("p1", {})
-            is_fail = bool(res.get("failed") or res.get("timeout"))
+            is_fail = not te.valid_duel_outcome(res, 2)
             win_flag = None if is_fail else (1.0 if res.get("winner") == 2 else (0.5 if res.get("winner") == 0 else 0.0))
         return {
             "agent": ag, "eval_mode": em, "map": mp, "civ": cv,
@@ -529,6 +531,8 @@ def run_suite3_redesigned_transfer(cores_cap: int):
                 "mean_match_points": round(float(np.mean(wins)), 4) if wins and ev_m == "1v1" else None,
                 "med_wonder_min": round(float(np.median(ws)), 2) if ws else None,
             }
+    # Solo-trained vs 1v1-trained compared on identical (algorithm, mode, map, civ) cells.
+    summary["paired_transfer"] = paired_transfer(all_r, cu.TRAINABLE_18_ALGOS)
     sum_p.write_text(json.dumps(summary, indent=2))
 
 
