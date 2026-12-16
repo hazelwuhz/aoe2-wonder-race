@@ -34,6 +34,14 @@ frame interface costs a viewer.
 
 The full tables are in `results_2026-12-16/summary.md`.
 
+## First limit and target
+
+The first limit is the scripted controllers, then fog inside the engine step.
+The initial target in #189, real time at eight seats, is already met with room
+to spare: the slowest case runs at 48 game seconds per wall second, and its
+worst live tick (60 ms at the 95th percentile, controllers included) still fits
+inside a 0.5 s tick. A target for training speed is still open.
+
 ## How it was measured
 
 - Host: one cloud container, Intel Xeon at 2.30 GHz, GCC 13.3, optimized build.
