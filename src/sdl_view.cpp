@@ -72,7 +72,17 @@ constexpr uint32_t SDL_MOUSEWHEEL = 0x403;
 constexpr uint32_t PIXELFORMAT_ARGB8888 = 372645892u;
 
 bool load_sdl() {
-    sdl = dlopen("libSDL2-2.0.so.0", RTLD_NOW);
+    const char* names[] = {
+        "libSDL2-2.0.so.0",
+        "libSDL2-2.0.0.dylib",
+        "libSDL2.dylib",
+        "/opt/homebrew/lib/libSDL2-2.0.0.dylib",
+        "/usr/local/lib/libSDL2-2.0.0.dylib",
+    };
+    for (const char* name : names) {
+        sdl = dlopen(name, RTLD_NOW);
+        if (sdl) break;
+    }
     if (!sdl) {
         std::cerr << "SDL2 library: " << dlerror() << "\n";
         return false;
