@@ -1,0 +1,22 @@
+{
+ "_note": "Engine names (mechanics.json keys) mapped to Age of Empires II: DE unit, building and technology ids. 'wanted' lists DE entries the first reference cases in #182 need. Villager is the male villager (83). Wolf 126 is not trainable, so aoe2techtree does not list it.",
+ "unit": {
+  "villager": 83, "scout": 448, "monk": 125, "wolf": 126,
+  "fishing_ship": 13, "transport_ship": 545, "trade_cart": 128
+ },
+ "building": {
+  "town_center": 109, "house": 70, "lumber_camp": 562, "mill": 68, "mining_camp": 584,
+  "barracks": 12, "dock": 45, "farm": 50, "blacksmith": 103, "market": 84,
+  "archery_range": 87, "stable": 101, "university": 209, "monastery": 104, "wonder": 276,
+  "palisade_wall": 72, "stone_wall": 117
+ },
+ "tech": {
+  "feudal_age": 101, "castle_age": 102, "imperial_age": 103, "loom": 22, "wheelbarrow": 213,
+  "double_bit_axe": 202, "fishing_lines": 906, "gillnets": 65
+ },
+ "wanted": {
+  "unit": {"4": "Archer", "38": "Knight", "93": "Spearman", "74": "Militia"},
+  "building": {"82": "Castle"},
+  "tech": {"199": "Fletching", "67": "Forging", "81": "Scale Barding Armor"}
+ }
+}

@@ -1,0 +1,975 @@
+{
+ "schema": "aoe2rules_v1",
+ "source": {
+  "kind": "mechanics",
+  "file": "mechanics.json",
+  "file_sha256": "31bd6888271f2f3a988c2700b6ae4d17fbd819d0145b7fb40b23a21d69630f7d",
+  "note": "Rules the simulator uses. 'label' classes each mechanics.json section as game data, sourced, assumed or measured; the full notes are in the file this hash names. 'unknown' lists standard fields the file does not record."
+ },
+ "entries": {
+  "building:archery_range": {
+   "de_id": 87,
+   "fields": {
+    "age": "feudal",
+    "build_time": 50,
+    "cost": {
+     "wood": 175
+    },
+    "footprint": [
+     3,
+     3
+    ],
+    "hp": 1500,
+    "los": 6,
+    "population": 0,
+    "prerequisites": [
+     "barracks"
+    ]
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "archery_range",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison"
+   ]
+  },
+  "building:barracks": {
+   "de_id": 12,
+   "fields": {
+    "age": "dark",
+    "build_time": 50,
+    "cost": {
+     "wood": 175
+    },
+    "footprint": [
+     3,
+     3
+    ],
+    "hp": 1200,
+    "los": 6,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "barracks",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:blacksmith": {
+   "de_id": 103,
+   "fields": {
+    "age": "feudal",
+    "build_time": 40,
+    "cost": {
+     "wood": 150
+    },
+    "footprint": [
+     3,
+     3
+    ],
+    "hp": 1800,
+    "los": 6,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "blacksmith",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:dock": {
+   "de_id": 45,
+   "fields": {
+    "age": "dark",
+    "build_time": 35,
+    "cost": {
+     "wood": 150
+    },
+    "footprint": [
+     3,
+     3
+    ],
+    "hp": 1800,
+    "los": 8,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "dock",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:farm": {
+   "de_id": 50,
+   "fields": {
+    "age": "dark",
+    "build_time": 15,
+    "cost": {
+     "wood": 60
+    },
+    "footprint": [
+     3,
+     3
+    ],
+    "hp": 480,
+    "los": 1,
+    "population": 0,
+    "prerequisites": [
+     "mill"
+    ]
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "farm",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison"
+   ]
+  },
+  "building:house": {
+   "de_id": 70,
+   "fields": {
+    "age": "dark",
+    "build_time": 25,
+    "cost": {
+     "wood": 25
+    },
+    "footprint": [
+     2,
+     2
+    ],
+    "hp": 550,
+    "los": 2,
+    "population": 5
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "house",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:lumber_camp": {
+   "de_id": 562,
+   "fields": {
+    "age": "dark",
+    "build_time": 35,
+    "cost": {
+     "wood": 100
+    },
+    "footprint": [
+     2,
+     2
+    ],
+    "hp": 600,
+    "los": 6,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "lumber_camp",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:market": {
+   "de_id": 84,
+   "fields": {
+    "age": "feudal",
+    "build_time": 60,
+    "cost": {
+     "wood": 175
+    },
+    "footprint": [
+     4,
+     4
+    ],
+    "hp": 1800,
+    "los": 6,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "market",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:mill": {
+   "de_id": 68,
+   "fields": {
+    "age": "dark",
+    "build_time": 35,
+    "cost": {
+     "wood": 100
+    },
+    "footprint": [
+     2,
+     2
+    ],
+    "hp": 600,
+    "los": 6,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "mill",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:mining_camp": {
+   "de_id": 584,
+   "fields": {
+    "age": "dark",
+    "build_time": 35,
+    "cost": {
+     "wood": 100
+    },
+    "footprint": [
+     2,
+     2
+    ],
+    "hp": 600,
+    "los": 6,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "mining_camp",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:monastery": {
+   "de_id": 104,
+   "fields": {
+    "age": "castle",
+    "build_time": 40,
+    "cost": {
+     "wood": 175
+    },
+    "footprint": [
+     3,
+     3
+    ],
+    "hp": 2100,
+    "los": 6,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "monastery",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:palisade_wall": {
+   "de_id": 72,
+   "fields": {
+    "age": "dark",
+    "build_time": 7,
+    "cost": {
+     "wood": 3
+    },
+    "footprint": [
+     1,
+     1
+    ],
+    "hp": 150,
+    "los": 2,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "palisade_wall",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:stable": {
+   "de_id": 101,
+   "fields": {
+    "age": "feudal",
+    "build_time": 50,
+    "cost": {
+     "wood": 175
+    },
+    "footprint": [
+     3,
+     3
+    ],
+    "hp": 1500,
+    "los": 6,
+    "population": 0,
+    "prerequisites": [
+     "barracks"
+    ]
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "stable",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison"
+   ]
+  },
+  "building:stone_wall": {
+   "de_id": 117,
+   "fields": {
+    "age": "dark",
+    "build_time": 10,
+    "cost": {
+     "stone": 5
+    },
+    "footprint": [
+     1,
+     1
+    ],
+    "hp": 1080,
+    "los": 2,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "stone_wall",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:town_center": {
+   "de_id": 109,
+   "fields": {
+    "age": "dark",
+    "attack": 5,
+    "build_time": 150,
+    "cost": {
+     "stone": 100,
+     "wood": 275
+    },
+    "footprint": [
+     4,
+     4
+    ],
+    "garrison": 15,
+    "hp": 2400,
+    "los": 8,
+    "population": 5,
+    "range": 6,
+    "reload": 2
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "town_center",
+   "unknown": [
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "prerequisites"
+   ]
+  },
+  "building:university": {
+   "de_id": 209,
+   "fields": {
+    "age": "castle",
+    "build_time": 60,
+    "cost": {
+     "wood": 200
+    },
+    "footprint": [
+     4,
+     4
+    ],
+    "hp": 2100,
+    "los": 6,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "university",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "building:wonder": {
+   "de_id": 276,
+   "fields": {
+    "age": "imperial",
+    "build_time": 3500,
+    "cost": {
+     "gold": 1000,
+     "stone": 1000,
+     "wood": 1000
+    },
+    "footprint": [
+     5,
+     5
+    ],
+    "hp": 4800,
+    "los": 8,
+    "population": 0
+   },
+   "kind": "building",
+   "label": "sourced",
+   "name": "wonder",
+   "unknown": [
+    "range",
+    "reload",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison",
+    "prerequisites"
+   ]
+  },
+  "tech:castle_age": {
+   "de_id": 102,
+   "fields": {
+    "cost": {
+     "food": 800,
+     "gold": 200
+    },
+    "prerequisites": [
+     "feudal_age"
+    ],
+    "producer": "town_center",
+    "research_time": 160
+   },
+   "kind": "tech",
+   "label": "sourced",
+   "name": "castle_age",
+   "unknown": [
+    "age",
+    "effects",
+    "repeatable"
+   ]
+  },
+  "tech:double_bit_axe": {
+   "de_id": 202,
+   "fields": {
+    "cost": {
+     "food": 100,
+     "wood": 50
+    },
+    "effects": {
+     "wood_rate_multiplier": 1.2
+    },
+    "prerequisites": [
+     "feudal_age"
+    ],
+    "producer": "lumber_camp",
+    "research_time": 25
+   },
+   "kind": "tech",
+   "label": "sourced",
+   "name": "double_bit_axe",
+   "unknown": [
+    "age",
+    "repeatable"
+   ]
+  },
+  "tech:feudal_age": {
+   "de_id": 101,
+   "fields": {
+    "cost": {
+     "food": 500
+    },
+    "producer": "town_center",
+    "research_time": 130
+   },
+   "kind": "tech",
+   "label": "sourced",
+   "name": "feudal_age",
+   "unknown": [
+    "age",
+    "prerequisites",
+    "effects",
+    "repeatable"
+   ]
+  },
+  "tech:fishing_lines": {
+   "de_id": 906,
+   "fields": {
+    "cost": {
+     "food": 50,
+     "wood": 100
+    },
+    "prerequisites": [
+     "feudal_age"
+    ],
+    "producer": "dock",
+    "research_time": 20
+   },
+   "kind": "tech",
+   "label": "sourced",
+   "name": "fishing_lines",
+   "unknown": [
+    "age",
+    "effects",
+    "repeatable"
+   ]
+  },
+  "tech:gillnets": {
+   "de_id": 65,
+   "fields": {
+    "cost": {
+     "food": 100,
+     "wood": 125
+    },
+    "prerequisites": [
+     "fishing_lines",
+     "castle_age"
+    ],
+    "producer": "dock",
+    "research_time": 30
+   },
+   "kind": "tech",
+   "label": "sourced",
+   "name": "gillnets",
+   "unknown": [
+    "age",
+    "effects",
+    "repeatable"
+   ]
+  },
+  "tech:imperial_age": {
+   "de_id": 103,
+   "fields": {
+    "cost": {
+     "food": 1000,
+     "gold": 800
+    },
+    "prerequisites": [
+     "castle_age"
+    ],
+    "producer": "town_center",
+    "research_time": 190
+   },
+   "kind": "tech",
+   "label": "sourced",
+   "name": "imperial_age",
+   "unknown": [
+    "age",
+    "effects",
+    "repeatable"
+   ]
+  },
+  "tech:loom": {
+   "de_id": 22,
+   "fields": {
+    "cost": {
+     "gold": 50
+    },
+    "effects": {
+     "hp_bonus": 15,
+     "armor_melee_bonus": 1,
+     "armor_pierce_bonus": 2
+    },
+    "producer": "town_center",
+    "research_time": 25
+   },
+   "kind": "tech",
+   "label": "sourced",
+   "name": "loom",
+   "unknown": [
+    "age",
+    "prerequisites",
+    "repeatable"
+   ]
+  },
+  "tech:wheelbarrow": {
+   "de_id": 213,
+   "fields": {
+    "cost": {
+     "food": 175,
+     "wood": 50
+    },
+    "effects": {
+     "speed_multiplier": 1.1,
+     "carry_multiplier": 1.25,
+     "carry_multiplier_dat": 1.2695
+    },
+    "prerequisites": [
+     "feudal_age"
+    ],
+    "producer": "town_center",
+    "research_time": 75
+   },
+   "kind": "tech",
+   "label": "sourced",
+   "name": "wheelbarrow",
+   "unknown": [
+    "age",
+    "repeatable"
+   ]
+  },
+  "unit:fishing_ship": {
+   "de_id": 13,
+   "fields": {
+    "cost": {
+     "wood": 75
+    },
+    "hp": 50,
+    "los": 5,
+    "population": 1,
+    "speed": 1.26,
+    "train_time": 40
+   },
+   "kind": "unit",
+   "label": "game data",
+   "name": "fishing_ship",
+   "unknown": [
+    "producer",
+    "range",
+    "min_range",
+    "reload",
+    "attack_delay",
+    "frame_delay",
+    "accuracy",
+    "blast_width",
+    "projectile",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison"
+   ]
+  },
+  "unit:monk": {
+   "de_id": 125,
+   "fields": {
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "cost": {
+     "gold": 100
+    },
+    "hp": 30,
+    "population": 1,
+    "speed": 0.7,
+    "train_time": 51
+   },
+   "kind": "unit",
+   "label": "sourced",
+   "name": "monk",
+   "unknown": [
+    "producer",
+    "los",
+    "range",
+    "min_range",
+    "reload",
+    "attack_delay",
+    "frame_delay",
+    "accuracy",
+    "blast_width",
+    "projectile",
+    "attack",
+    "attacks_by_class",
+    "armor_by_class",
+    "garrison"
+   ]
+  },
+  "unit:scout": {
+   "de_id": 448,
+   "fields": {
+    "armor_melee": 0,
+    "armor_pierce": 2,
+    "attack": 3,
+    "attack_by_age": {
+     "dark": 3,
+     "feudal": 5,
+     "castle": 5,
+     "imperial": 5
+    },
+    "hp": 45,
+    "los": 4,
+    "los_by_age": {
+     "dark": 4,
+     "feudal": 6,
+     "castle": 8,
+     "imperial": 10
+    },
+    "reload": 2,
+    "speed": 1.2,
+    "speed_by_age": {
+     "dark": 1.2,
+     "feudal": 1.55,
+     "castle": 1.55,
+     "imperial": 1.55
+    }
+   },
+   "kind": "unit",
+   "label": "sourced",
+   "name": "scout",
+   "unknown": [
+    "cost",
+    "train_time",
+    "population",
+    "producer",
+    "range",
+    "min_range",
+    "attack_delay",
+    "frame_delay",
+    "accuracy",
+    "blast_width",
+    "projectile",
+    "attacks_by_class",
+    "armor_by_class",
+    "garrison"
+   ]
+  },
+  "unit:trade_cart": {
+   "de_id": 128,
+   "fields": {
+    "cost": {
+     "gold": 50,
+     "wood": 100
+    },
+    "hp": 70,
+    "population": 1,
+    "speed": 1.25,
+    "train_time": 51
+   },
+   "kind": "unit",
+   "label": "game data",
+   "name": "trade_cart",
+   "unknown": [
+    "producer",
+    "los",
+    "range",
+    "min_range",
+    "reload",
+    "attack_delay",
+    "frame_delay",
+    "accuracy",
+    "blast_width",
+    "projectile",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison"
+   ]
+  },
+  "unit:transport_ship": {
+   "de_id": 545,
+   "fields": {
+    "cost": {
+     "wood": 125
+    },
+    "hp": 70,
+    "los": 5,
+    "population": 1,
+    "speed": 1.45,
+    "train_time": 46
+   },
+   "kind": "unit",
+   "label": "game data",
+   "name": "transport_ship",
+   "unknown": [
+    "producer",
+    "range",
+    "min_range",
+    "reload",
+    "attack_delay",
+    "frame_delay",
+    "accuracy",
+    "blast_width",
+    "projectile",
+    "attack",
+    "attacks_by_class",
+    "armor_melee",
+    "armor_pierce",
+    "armor_by_class",
+    "garrison"
+   ]
+  },
+  "unit:villager": {
+   "de_id": 83,
+   "fields": {
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "attack": 3,
+    "cost": {
+     "food": 50
+    },
+    "hp": 25,
+    "los": 4,
+    "reload": 2,
+    "speed": 0.8,
+    "train_time": 25
+   },
+   "kind": "unit",
+   "label": "sourced",
+   "name": "villager",
+   "unknown": [
+    "population",
+    "producer",
+    "range",
+    "min_range",
+    "attack_delay",
+    "frame_delay",
+    "accuracy",
+    "blast_width",
+    "projectile",
+    "attacks_by_class",
+    "armor_by_class",
+    "garrison"
+   ]
+  },
+  "unit:wolf": {
+   "de_id": 126,
+   "fields": {
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "attack": 3,
+    "hp": 25,
+    "los": 12,
+    "reload": 2,
+    "speed": 0.7
+   },
+   "kind": "unit",
+   "label": "sourced",
+   "name": "wolf",
+   "unknown": [
+    "cost",
+    "train_time",
+    "population",
+    "producer",
+    "range",
+    "min_range",
+    "attack_delay",
+    "frame_delay",
+    "accuracy",
+    "blast_width",
+    "projectile",
+    "attacks_by_class",
+    "armor_by_class",
+    "garrison"
+   ]
+  }
+ },
+ "ruleset_sha256": "f1f8ac0aaf14427f3469f6b0e8d2801ea97ee89aa3d9a980538fa887ae9f3cff"
+}

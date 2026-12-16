@@ -1,0 +1,1301 @@
+{
+ "schema": "aoe2rules_v1",
+ "source": {
+  "kind": "aoe2techtree",
+  "file": "data_177723.json",
+  "file_sha256": "4e2f85b39e39078cdee71bdbaf2c36a8f0b50202de4032df7ba8e2c36c6049c4",
+  "strings_sha256": "95692f489312cb7143766887a3505cc4c6c7b7f829864d17e2bc55796fc42567",
+  "origin": "https://github.com/SiegeEngineers/aoe2techtree/blob/daf5fa18de62da1d18d3a1549024314c3d164a4f/data/data.json",
+  "commit": "daf5fa18de62da1d18d3a1549024314c3d164a4f",
+  "de_patch": "177723",
+  "license": "MIT (c) 2018 HSZemi, aoe2techtree; game data (c) Microsoft Corporation",
+  "note": "Values are the generic (no civilization) data. Producers, prerequisites, research effects and projectile attributes are not in this file.",
+  "subset_of": "29f544045aade6f57bdea775f568b6b41af3f0ad97f75d8c2c41eb95cce465fb"
+ },
+ "entries": {
+  "building:12": {
+   "de_id": 12,
+   "fields": {
+    "armor_by_class": {
+     "3": 7,
+     "4": 0,
+     "11": 0,
+     "21": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 7,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 50,
+    "cost": {
+     "wood": 175
+    },
+    "garrison": 10,
+    "hp": 1200,
+    "los": 6,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "Barracks Age1",
+   "kind": "building",
+   "name": "Barracks",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:45": {
+   "de_id": 45,
+   "fields": {
+    "armor_by_class": {
+     "3": 7,
+     "4": 0,
+     "11": 0,
+     "21": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 7,
+    "attack": 3,
+    "attacks_by_class": {
+     "3": 3,
+     "16": 0,
+     "30": 1
+    },
+    "build_time": 35,
+    "cost": {
+     "wood": 150
+    },
+    "garrison": 5,
+    "hp": 1800,
+    "los": 8,
+    "range": 6,
+    "reload": 3
+   },
+   "internal_name": "DOCK",
+   "kind": "building",
+   "name": "Dock",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:50": {
+   "de_id": 50,
+   "fields": {
+    "armor_by_class": {
+     "3": 0,
+     "4": 0,
+     "11": 0,
+     "21": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 15,
+    "cost": {
+     "wood": 60
+    },
+    "garrison": 0,
+    "hp": 480,
+    "los": 1,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "FARM",
+   "kind": "building",
+   "name": "Farm",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:68": {
+   "de_id": 68,
+   "fields": {
+    "armor_by_class": {
+     "3": 7,
+     "4": 0,
+     "11": 0,
+     "21": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 7,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 35,
+    "cost": {
+     "wood": 100
+    },
+    "garrison": 0,
+    "hp": 600,
+    "los": 6,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "MILL",
+   "kind": "building",
+   "name": "Mill",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:70": {
+   "de_id": 70,
+   "fields": {
+    "armor_by_class": {
+     "3": 7,
+     "4": -2,
+     "11": 0,
+     "21": 0,
+     "31": 0,
+     "40": 0
+    },
+    "armor_melee": -2,
+    "armor_pierce": 7,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 25,
+    "cost": {
+     "wood": 25
+    },
+    "garrison": 0,
+    "hp": 550,
+    "los": 2,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "HOUS",
+   "kind": "building",
+   "name": "House",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:72": {
+   "de_id": 72,
+   "fields": {
+    "armor_by_class": {
+     "3": 5,
+     "4": 2,
+     "11": 0,
+     "21": 0,
+     "22": 0,
+     "31": 2,
+     "40": 0
+    },
+    "armor_melee": 2,
+    "armor_pierce": 5,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 7,
+    "cost": {
+     "wood": 3
+    },
+    "garrison": 0,
+    "hp": 150,
+    "los": 2,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "WALL",
+   "kind": "building",
+   "name": "Palisade Wall",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:82": {
+   "de_id": 82,
+   "fields": {
+    "armor_by_class": {
+     "3": 11,
+     "4": 8,
+     "11": 8,
+     "21": 0,
+     "26": 0,
+     "31": 8
+    },
+    "armor_melee": 8,
+    "armor_pierce": 11,
+    "attack": 11,
+    "attacks_by_class": {
+     "1": 0,
+     "3": 11,
+     "16": 0,
+     "17": 0,
+     "27": 2,
+     "30": 0
+    },
+    "build_time": 200,
+    "cost": {
+     "stone": 650
+    },
+    "garrison": 20,
+    "hp": 4800,
+    "los": 11,
+    "range": 8,
+    "reload": 2
+   },
+   "internal_name": "CSTL",
+   "kind": "building",
+   "name": "Castle",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:84": {
+   "de_id": 84,
+   "fields": {
+    "armor_by_class": {
+     "3": 8,
+     "4": 1,
+     "11": 0,
+     "21": 0,
+     "31": 1
+    },
+    "armor_melee": 1,
+    "armor_pierce": 8,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 60,
+    "cost": {
+     "wood": 175
+    },
+    "garrison": 10,
+    "hp": 1800,
+    "los": 6,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "MRKT",
+   "kind": "building",
+   "name": "Market",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:87": {
+   "de_id": 87,
+   "fields": {
+    "armor_by_class": {
+     "3": 8,
+     "4": 1,
+     "11": 0,
+     "21": 0,
+     "31": 1
+    },
+    "armor_melee": 1,
+    "armor_pierce": 8,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 50,
+    "cost": {
+     "wood": 175
+    },
+    "garrison": 10,
+    "hp": 1500,
+    "los": 6,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "ARRG",
+   "kind": "building",
+   "name": "Archery Range",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:101": {
+   "de_id": 101,
+   "fields": {
+    "armor_by_class": {
+     "3": 8,
+     "4": 1,
+     "11": 0,
+     "21": 0,
+     "31": 1
+    },
+    "armor_melee": 1,
+    "armor_pierce": 8,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 50,
+    "cost": {
+     "wood": 175
+    },
+    "garrison": 10,
+    "hp": 1500,
+    "los": 6,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "STBL",
+   "kind": "building",
+   "name": "Stable",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:103": {
+   "de_id": 103,
+   "fields": {
+    "armor_by_class": {
+     "3": 7,
+     "4": 0,
+     "11": 0,
+     "21": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 7,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 40,
+    "cost": {
+     "wood": 150
+    },
+    "garrison": 0,
+    "hp": 1800,
+    "los": 6,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "BLAC",
+   "kind": "building",
+   "name": "Blacksmith",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:104": {
+   "de_id": 104,
+   "fields": {
+    "armor_by_class": {
+     "3": 7,
+     "4": 0,
+     "11": 0,
+     "21": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 7,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 40,
+    "cost": {
+     "wood": 175
+    },
+    "garrison": 10,
+    "hp": 2100,
+    "los": 6,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "CRCH",
+   "kind": "building",
+   "name": "Monastery",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:109": {
+   "de_id": 109,
+   "fields": {
+    "armor_by_class": {
+     "3": 5,
+     "4": 3,
+     "11": 0,
+     "21": 0,
+     "31": 3
+    },
+    "armor_melee": 3,
+    "armor_pierce": 5,
+    "attack": 5,
+    "attacks_by_class": {
+     "3": 5
+    },
+    "build_time": 100,
+    "cost": {
+     "stone": 100,
+     "wood": 275
+    },
+    "garrison": 15,
+    "hp": 2400,
+    "los": 8,
+    "range": 6,
+    "reload": 2
+   },
+   "internal_name": "RTWC",
+   "kind": "building",
+   "name": "Town Center",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:117": {
+   "de_id": 117,
+   "fields": {
+    "armor_by_class": {
+     "3": 10,
+     "4": 8,
+     "11": 16,
+     "13": 0,
+     "21": 0,
+     "22": 0,
+     "31": 8
+    },
+    "armor_melee": 8,
+    "armor_pierce": 10,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 10,
+    "cost": {
+     "stone": 5
+    },
+    "garrison": 0,
+    "hp": 1080,
+    "los": 2,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "WALL2",
+   "kind": "building",
+   "name": "Stone Wall",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:209": {
+   "de_id": 209,
+   "fields": {
+    "armor_by_class": {
+     "3": 9,
+     "4": 2,
+     "11": 0,
+     "21": 0,
+     "31": 2
+    },
+    "armor_melee": 2,
+    "armor_pierce": 9,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 60,
+    "cost": {
+     "wood": 200
+    },
+    "garrison": 0,
+    "hp": 2100,
+    "los": 6,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "UNIV",
+   "kind": "building",
+   "name": "University",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:276": {
+   "de_id": 276,
+   "fields": {
+    "armor_by_class": {
+     "0": 0,
+     "3": 10,
+     "4": 3,
+     "11": 0,
+     "31": 3
+    },
+    "armor_melee": 3,
+    "armor_pierce": 10,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 3500,
+    "cost": {
+     "gold": 1000,
+     "stone": 1000,
+     "wood": 1000
+    },
+    "garrison": 0,
+    "hp": 4800,
+    "los": 8,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "WNDR",
+   "kind": "building",
+   "name": "Wonder",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:562": {
+   "de_id": 562,
+   "fields": {
+    "armor_by_class": {
+     "3": 7,
+     "4": 0,
+     "11": 0,
+     "21": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 7,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 35,
+    "cost": {
+     "wood": 100
+    },
+    "garrison": 0,
+    "hp": 600,
+    "los": 6,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "SMIL",
+   "kind": "building",
+   "name": "Lumber Camp",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "building:584": {
+   "de_id": 584,
+   "fields": {
+    "armor_by_class": {
+     "3": 7,
+     "4": 0,
+     "11": 0,
+     "21": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 7,
+    "attack": 0,
+    "attacks_by_class": {},
+    "build_time": 35,
+    "cost": {
+     "wood": 100
+    },
+    "garrison": 0,
+    "hp": 600,
+    "los": 6,
+    "range": 0,
+    "reload": 0
+   },
+   "internal_name": "MINE",
+   "kind": "building",
+   "name": "Mining Camp",
+   "unknown": [
+    "population",
+    "footprint",
+    "age",
+    "prerequisites"
+   ]
+  },
+  "tech:22": {
+   "de_id": 22,
+   "fields": {
+    "cost": {
+     "gold": 50
+    },
+    "repeatable": true,
+    "research_time": 25
+   },
+   "internal_name": "Loom",
+   "kind": "tech",
+   "name": "Loom",
+   "unknown": [
+    "producer",
+    "age",
+    "prerequisites",
+    "effects"
+   ]
+  },
+  "tech:65": {
+   "de_id": 65,
+   "fields": {
+    "cost": {
+     "food": 100,
+     "wood": 125
+    },
+    "repeatable": true,
+    "research_time": 30
+   },
+   "internal_name": "Gillnets",
+   "kind": "tech",
+   "name": "Gillnets",
+   "unknown": [
+    "producer",
+    "age",
+    "prerequisites",
+    "effects"
+   ]
+  },
+  "tech:67": {
+   "de_id": 67,
+   "fields": {
+    "cost": {
+     "food": 150
+    },
+    "repeatable": true,
+    "research_time": 50
+   },
+   "internal_name": "Forging",
+   "kind": "tech",
+   "name": "Forging",
+   "unknown": [
+    "producer",
+    "age",
+    "prerequisites",
+    "effects"
+   ]
+  },
+  "tech:81": {
+   "de_id": 81,
+   "fields": {
+    "cost": {
+     "food": 150
+    },
+    "repeatable": true,
+    "research_time": 45
+   },
+   "internal_name": "Scale Barding Armor",
+   "kind": "tech",
+   "name": "Scale Barding Armor",
+   "unknown": [
+    "producer",
+    "age",
+    "prerequisites",
+    "effects"
+   ]
+  },
+  "tech:101": {
+   "de_id": 101,
+   "fields": {
+    "cost": {
+     "food": 500
+    },
+    "research_time": 130
+   },
+   "internal_name": "Middle Age",
+   "kind": "tech",
+   "name": "Feudal Age",
+   "unknown": [
+    "producer",
+    "age",
+    "prerequisites",
+    "effects",
+    "repeatable"
+   ]
+  },
+  "tech:102": {
+   "de_id": 102,
+   "fields": {
+    "cost": {
+     "food": 800,
+     "gold": 200
+    },
+    "research_time": 160
+   },
+   "internal_name": "Feudal Age",
+   "kind": "tech",
+   "name": "Castle Age",
+   "unknown": [
+    "producer",
+    "age",
+    "prerequisites",
+    "effects",
+    "repeatable"
+   ]
+  },
+  "tech:103": {
+   "de_id": 103,
+   "fields": {
+    "cost": {
+     "food": 1000,
+     "gold": 800
+    },
+    "research_time": 190
+   },
+   "internal_name": "Imperial Age",
+   "kind": "tech",
+   "name": "Imperial Age",
+   "unknown": [
+    "producer",
+    "age",
+    "prerequisites",
+    "effects",
+    "repeatable"
+   ]
+  },
+  "tech:199": {
+   "de_id": 199,
+   "fields": {
+    "cost": {
+     "food": 100,
+     "gold": 50
+    },
+    "repeatable": true,
+    "research_time": 30
+   },
+   "internal_name": "Fletching",
+   "kind": "tech",
+   "name": "Fletching",
+   "unknown": [
+    "producer",
+    "age",
+    "prerequisites",
+    "effects"
+   ]
+  },
+  "tech:202": {
+   "de_id": 202,
+   "fields": {
+    "cost": {
+     "food": 100,
+     "wood": 50
+    },
+    "repeatable": true,
+    "research_time": 25
+   },
+   "internal_name": "Double Bit Axe",
+   "kind": "tech",
+   "name": "Double-Bit Axe",
+   "unknown": [
+    "producer",
+    "age",
+    "prerequisites",
+    "effects"
+   ]
+  },
+  "tech:213": {
+   "de_id": 213,
+   "fields": {
+    "cost": {
+     "food": 175,
+     "wood": 50
+    },
+    "repeatable": true,
+    "research_time": 75
+   },
+   "internal_name": "Wheel Barrow",
+   "kind": "tech",
+   "name": "Wheelbarrow",
+   "unknown": [
+    "producer",
+    "age",
+    "prerequisites",
+    "effects"
+   ]
+  },
+  "tech:906": {
+   "de_id": 906,
+   "fields": {
+    "cost": {
+     "food": 50,
+     "wood": 100
+    },
+    "repeatable": true,
+    "research_time": 20
+   },
+   "internal_name": "Fishing Lines",
+   "kind": "tech",
+   "name": "Fishing Lines",
+   "unknown": [
+    "producer",
+    "age",
+    "prerequisites",
+    "effects"
+   ]
+  },
+  "unit:4": {
+   "de_id": 4,
+   "fields": {
+    "accuracy": 80,
+    "armor_by_class": {
+     "3": 0,
+     "4": 0,
+     "15": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "attack": 4,
+    "attack_delay": 0.35,
+    "attacks_by_class": {
+     "3": 4,
+     "13": 0,
+     "17": 0,
+     "21": 0,
+     "27": 3
+    },
+    "blast_width": 0,
+    "cost": {
+     "gold": 45,
+     "wood": 25
+    },
+    "frame_delay": 15,
+    "garrison": 0,
+    "hp": 30,
+    "los": 6,
+    "min_range": 0,
+    "range": 4,
+    "reload": 2,
+    "speed": 0.96,
+    "train_time": 35
+   },
+   "internal_name": "ARCHR",
+   "kind": "unit",
+   "name": "Archer",
+   "unknown": [
+    "population",
+    "producer",
+    "projectile"
+   ]
+  },
+  "unit:13": {
+   "de_id": 13,
+   "fields": {
+    "accuracy": 0,
+    "armor_by_class": {
+     "3": 1,
+     "4": 1,
+     "16": 0,
+     "31": 0,
+     "34": 0
+    },
+    "armor_melee": 1,
+    "armor_pierce": 1,
+    "attack": 0,
+    "attack_delay": 0,
+    "attacks_by_class": {},
+    "blast_width": 0,
+    "cost": {
+     "wood": 75
+    },
+    "frame_delay": 0,
+    "garrison": 0,
+    "hp": 50,
+    "los": 5,
+    "min_range": 0,
+    "range": 0,
+    "reload": 0,
+    "speed": 1.26,
+    "train_time": 40
+   },
+   "internal_name": "FSHSP",
+   "kind": "unit",
+   "name": "Fishing Ship",
+   "unknown": [
+    "population",
+    "producer",
+    "projectile"
+   ]
+  },
+  "unit:38": {
+   "de_id": 38,
+   "fields": {
+    "accuracy": 100,
+    "armor_by_class": {
+     "3": 2,
+     "4": 2,
+     "8": 0,
+     "31": 0
+    },
+    "armor_melee": 2,
+    "armor_pierce": 2,
+    "attack": 10,
+    "attack_delay": 0.671667,
+    "attacks_by_class": {
+     "4": 10,
+     "11": 0,
+     "15": 0,
+     "20": 0,
+     "21": 0,
+     "31": 0,
+     "38": 0,
+     "39": -3
+    },
+    "blast_width": 0,
+    "cost": {
+     "food": 60,
+     "gold": 75
+    },
+    "frame_delay": 13,
+    "garrison": 0,
+    "hp": 100,
+    "los": 4,
+    "min_range": 0,
+    "range": 0,
+    "reload": 1.8,
+    "speed": 1.35,
+    "train_time": 30
+   },
+   "internal_name": "KNGHT",
+   "kind": "unit",
+   "name": "Knight",
+   "unknown": [
+    "population",
+    "producer",
+    "projectile"
+   ]
+  },
+  "unit:74": {
+   "de_id": 74,
+   "fields": {
+    "accuracy": 100,
+    "armor_by_class": {
+     "1": 0,
+     "3": 1,
+     "4": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 1,
+    "attack": 4,
+    "attack_delay": 0,
+    "attacks_by_class": {
+     "4": 4,
+     "8": 0,
+     "15": 0,
+     "21": 0,
+     "29": 0,
+     "30": 0
+    },
+    "blast_width": 0,
+    "cost": {
+     "food": 50,
+     "gold": 20
+    },
+    "frame_delay": 0,
+    "garrison": 0,
+    "hp": 40,
+    "los": 4,
+    "min_range": 0,
+    "range": 0,
+    "reload": 2,
+    "speed": 0.9,
+    "train_time": 21
+   },
+   "internal_name": "SPRMN",
+   "kind": "unit",
+   "name": "Militia",
+   "unknown": [
+    "population",
+    "producer",
+    "projectile"
+   ]
+  },
+  "unit:83": {
+   "de_id": 83,
+   "fields": {
+    "accuracy": 100,
+    "armor_by_class": {
+     "3": 0,
+     "4": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "attack": 3,
+    "attack_delay": 0,
+    "attacks_by_class": {
+     "4": 3,
+     "11": 3,
+     "13": 6,
+     "14": 0,
+     "17": 0,
+     "37": 6
+    },
+    "blast_width": 0,
+    "cost": {
+     "food": 50
+    },
+    "frame_delay": 0,
+    "garrison": 0,
+    "hp": 25,
+    "los": 4,
+    "min_range": 0,
+    "range": 0,
+    "reload": 2,
+    "speed": 0.8,
+    "train_time": 25
+   },
+   "internal_name": "VMBAS",
+   "kind": "unit",
+   "name": "Villager",
+   "unknown": [
+    "population",
+    "producer",
+    "projectile"
+   ]
+  },
+  "unit:93": {
+   "de_id": 93,
+   "fields": {
+    "accuracy": 100,
+    "armor_by_class": {
+     "1": 0,
+     "3": 0,
+     "4": 0,
+     "27": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "attack": 3,
+    "attack_delay": 0,
+    "attacks_by_class": {
+     "4": 3,
+     "5": 15,
+     "8": 15,
+     "15": 0,
+     "16": 9,
+     "21": 1,
+     "29": 1,
+     "30": 12,
+     "35": 0
+    },
+    "blast_width": 0,
+    "cost": {
+     "food": 35,
+     "wood": 25
+    },
+    "frame_delay": 0,
+    "garrison": 0,
+    "hp": 45,
+    "los": 4,
+    "min_range": 0,
+    "range": 0,
+    "reload": 3,
+    "speed": 1,
+    "train_time": 22
+   },
+   "internal_name": "PKEMN",
+   "kind": "unit",
+   "name": "Spearman",
+   "unknown": [
+    "population",
+    "producer",
+    "projectile"
+   ]
+  },
+  "unit:125": {
+   "de_id": 125,
+   "fields": {
+    "accuracy": 38,
+    "armor_by_class": {
+     "3": 0,
+     "4": 0,
+     "25": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "attack": 0,
+    "attack_delay": 0,
+    "attacks_by_class": {},
+    "blast_width": 0,
+    "cost": {
+     "gold": 100
+    },
+    "frame_delay": 0,
+    "garrison": 0,
+    "hp": 30,
+    "los": 11,
+    "min_range": 0,
+    "range": 9,
+    "reload": 1.6,
+    "speed": 0.7,
+    "train_time": 51
+   },
+   "internal_name": "MONKX",
+   "kind": "unit",
+   "name": "Monk",
+   "unknown": [
+    "population",
+    "producer",
+    "projectile"
+   ]
+  },
+  "unit:128": {
+   "de_id": 128,
+   "fields": {
+    "accuracy": 0,
+    "armor_by_class": {
+     "3": 0,
+     "4": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 0,
+    "attack": 0,
+    "attack_delay": 0,
+    "attacks_by_class": {},
+    "blast_width": 0,
+    "cost": {
+     "gold": 50,
+     "wood": 100
+    },
+    "frame_delay": 0,
+    "garrison": 0,
+    "hp": 70,
+    "los": 7,
+    "min_range": 0,
+    "range": 0,
+    "reload": 0,
+    "speed": 1.25,
+    "train_time": 51
+   },
+   "internal_name": "TCART",
+   "kind": "unit",
+   "name": "Trade Cart",
+   "unknown": [
+    "population",
+    "producer",
+    "projectile"
+   ]
+  },
+  "unit:448": {
+   "de_id": 448,
+   "fields": {
+    "accuracy": 100,
+    "armor_by_class": {
+     "3": 2,
+     "4": 0,
+     "8": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 2,
+    "attack": 3,
+    "attack_delay": 0.6,
+    "attacks_by_class": {
+     "4": 3,
+     "11": 0,
+     "15": 0,
+     "20": 0,
+     "21": 0,
+     "25": 6,
+     "38": 0,
+     "39": -3
+    },
+    "blast_width": 0,
+    "cost": {
+     "food": 80
+    },
+    "frame_delay": 12,
+    "garrison": 0,
+    "hp": 45,
+    "los": 4,
+    "min_range": 0,
+    "range": 0,
+    "reload": 2,
+    "speed": 1.2,
+    "train_time": 30
+   },
+   "internal_name": "SCOUT",
+   "kind": "unit",
+   "name": "Scout Cavalry",
+   "unknown": [
+    "population",
+    "producer",
+    "projectile"
+   ]
+  },
+  "unit:545": {
+   "de_id": 545,
+   "fields": {
+    "accuracy": 0,
+    "armor_by_class": {
+     "3": 2,
+     "4": 0,
+     "16": 0,
+     "31": 0
+    },
+    "armor_melee": 0,
+    "armor_pierce": 2,
+    "attack": 0,
+    "attack_delay": 0,
+    "attacks_by_class": {},
+    "blast_width": 0,
+    "cost": {
+     "wood": 125
+    },
+    "frame_delay": 0,
+    "garrison": 20,
+    "hp": 70,
+    "los": 5,
+    "min_range": 0,
+    "range": 0,
+    "reload": 0,
+    "speed": 1.45,
+    "train_time": 46
+   },
+   "internal_name": "XPORT",
+   "kind": "unit",
+   "name": "Transport Ship",
+   "unknown": [
+    "population",
+    "producer",
+    "projectile"
+   ]
+  }
+ },
+ "ruleset_sha256": "74154ff37d881d68f0f3400c8ad6ffd9754e53ea31bed1bff70b5aed5bc42c5c"
+}
