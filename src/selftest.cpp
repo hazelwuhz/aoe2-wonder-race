@@ -1,5 +1,8 @@
 #include "action_trace.hpp"
 #include "live_api.h"
+
+int aoe_live_test_move(void* match, int id, double x, double y);
+int aoe_live_test_progress(void* match, int id, double progress);
 #include "map_particles.hpp"
 #include "online_ch9.hpp"
 #include "paths.hpp"
@@ -6264,10 +6267,16 @@ static int test_conquest_defects(const std::string& mechanics_path) {
           "villager": {"hp": 25, "armor_melee": 0, "armor_pierce": 0, "los": 2, "speed": 0.8,
                        "attack": 3, "reload": 2, "melee_reach_assumed": 1, "hunt_range_assumed": 1},
           "scout": {"hp": 45, "los": {"dark": 4}, "attack": {"dark": 3}, "speed": {"dark": 1}},
+          "tc": {"range": 1},
+          "animal_ai_assumed": {"wander_radius_assumed": 3, "wander_pause_s_assumed": 2,
+                                "deer_flee_trigger": 2, "deer_flee_distance": 4,
+                                "deer_stay_s": 2, "deer_return_prob_per_s": 0.2,
+                                "unit_separation": 0.1},
           "buildings": {"town_center": {"hp": 2400, "los": 2, "population": 5},
                         "house": {"hp": 900, "los": 1, "population": 5}},
           "resources": {"sheep": {"los_owned": 2, "amount": 100, "passable": true, "hp": 7},
-                        "deer": {"amount": 140, "passable": true, "hp": 25, "armor_pierce": 0}}
+                        "deer": {"amount": 140, "passable": true, "hp": 25, "armor_pierce": 0,
+                                 "speed_walk": 0.4, "speed_run": 0.9}}
         })";
         if (!out) return 1;
     }
@@ -6290,7 +6299,9 @@ static int test_conquest_defects(const std::string& mechanics_path) {
     }
     {
         std::ofstream out(cache_path);
-        out << "{\"2\":{\"pair#0\":{\"water\":\"" << land
+        out << "{\"1\":{\"solo#0\":{\"water\":\"" << land
+            << "\",\"resources\":[],\"buildings\":[" << tc(1000, 0, 0, 1)
+            << "],\"starts\":[[1,0,0]],\"start_villagers\":1,\"start_scouts\":0}},\"2\":{\"pair#0\":{\"water\":\"" << land
             << "\",\"resources\":[],\"buildings\":[" << tc(1000, 0, 0, 1) << "," << tc(1001, 36, 36, 2)
             << "],\"starts\":[[1,0,0],[2,36,36]],\"start_villagers\":1,\"start_scouts\":0}},\"8\":{\"eight#0\":{\"water\":\""
             << land << "\",\"resources\":[],\"buildings\":[" << eight_buildings.str() << "],\"starts\":["
@@ -6459,6 +6470,250 @@ static int test_conquest_defects(const std::string& mechanics_path) {
             return 1;
         }
     }
+    ResourceNode herd;
+    herd.id = seats.next_entity_id++;
+    herd.kind = "deer";
+    herd.owner = 0;
+    herd.alive = true;
+    herd.hp = herd.max_hp = 25;
+    herd.amount = 140;
+    herd.position = {20, 20};
+    seats.world.resources.set(herd.id, herd);
+    for (int pid = 1; pid <= 8; ++pid) {
+        Villager* actor = nullptr;
+        for (int id : seats.villagers.order) {
+            Villager* v = seats.villagers.get(id);
+            if (v && v->owner == pid) actor = v;
+        }
+        if (!actor) return 1;
+        actor->position = herd.position;
+        if (!seats.attack(actor->id, herd.id)) {
+            std::cerr << "player " << pid << " could not issue an attack\n";
+            return 1;
+        }
+    }
+    for (int i = 0; i < 4; ++i) seats.step();
+    if (seats.n_players != 8) {
+        std::cerr << "eight-player result has " << seats.n_players << " players\n";
+        return 1;
+    }
+    for (int pid = 1; pid <= 8; ++pid) {
+        bool alive = false;
+        for (int id : seats.villagers.order)
+            if (const Villager* v = seats.villagers.get(id); v && v->owner == pid) alive = true;
+        if (!alive) {
+            std::cerr << "player " << pid << " is missing from the result after the steps\n";
+            return 1;
+        }
+    }
+
+    // The start refactor keeps player 1 on start1 and player 2 on start2.
+    Simulation solo_map(1, 0.5, side, 1, "none", 0, true, false, mech, "solo#0");
+    if (solo_map.n_players != 1 || solo_map.world.start_for(1).x != solo_map.world.start1.x ||
+        solo_map.world.start_for(1).y != solo_map.world.start1.y || solo_map.tc(1) == nullptr) {
+        std::cerr << "one-player start changed\n";
+        return 1;
+    }
+    if (seats.n_players != 8 || seats.world.start_for(2).x != seats.world.start2.x) {
+        std::cerr << "two-player start alias changed\n";
+        return 1;
+    }
+
+    struct FrameReader {
+        const uint8_t* p;
+        int n, i = 0;
+        bool ok = true;
+        uint32_t u32() {
+            if (i + 4 > n) { ok = false; return 0; }
+            uint32_t v = p[i] | (p[i + 1] << 8) | (p[i + 2] << 16) | (p[i + 3] << 24);
+            i += 4;
+            return v;
+        }
+        int i32() { return static_cast<int>(u32()); }
+        uint8_t u8() {
+            if (i >= n) { ok = false; return 0; }
+            return p[i++];
+        }
+        uint16_t u16() {
+            if (i + 2 > n) { ok = false; return 0; }
+            uint16_t v = p[i] | (p[i + 1] << 8);
+            i += 2;
+            return v;
+        }
+        float f32() {
+            uint32_t u = u32();
+            float f;
+            std::memcpy(&f, &u, 4);
+            return f;
+        }
+        double f64() {
+            if (i + 8 > n) { ok = false; return 0; }
+            double d;
+            std::memcpy(&d, p + i, 8);
+            i += 8;
+            return d;
+        }
+        std::string str() {
+            int len = u16();
+            if (i + len > n) { ok = false; return {}; }
+            std::string s(reinterpret_cast<const char*>(p + i), len);
+            i += len;
+            return s;
+        }
+    };
+    struct SeatFrame {
+        int players = 0;
+        std::vector<int> pids;
+        std::vector<float> food;
+        std::vector<int> fog_sum;
+        std::vector<int> villager_owners;
+        std::vector<std::pair<int, float>> buildings;
+        std::vector<std::string> event_actors;
+        bool ok = false;
+    };
+    auto parse_frame = [&](const std::vector<uint8_t>& bytes, int cells) {
+        SeatFrame out;
+        FrameReader r{bytes.data(), static_cast<int>(bytes.size())};
+        if (r.u32() != 0x31465246u || r.u32() != 1) return out;
+        r.f64();
+        r.i32();
+        r.i32();
+        out.players = r.i32();
+        for (int p = 0; p < out.players; ++p) {
+            out.pids.push_back(r.i32());
+            out.food.push_back(r.f32());
+            r.f32(); r.f32(); r.f32();
+            r.u8();
+            r.f32();
+            r.i32(); r.i32();
+            int nq = r.u16();
+            for (int q = 0; q < nq; ++q) { r.str(); r.f32(); }
+            int sum = 0;
+            for (int c = 0; c < cells; ++c) sum += r.u8();
+            out.fog_sum.push_back(sum);
+        }
+        int nres = r.i32();
+        for (int i = 0; i < nres; ++i) {
+            r.i32(); r.str(); r.f32(); r.f32(); r.f32(); r.f32(); r.f32(); r.u8(); r.u8(); r.str();
+        }
+        int nb = r.i32();
+        for (int i = 0; i < nb; ++i) {
+            int id = r.i32();
+            r.str();
+            r.i32(); r.i32(); r.i32(); r.i32(); r.i32();
+            float progress = r.f32();
+            r.i32();
+            out.buildings.push_back({id, progress});
+        }
+        int nv = r.i32();
+        for (int i = 0; i < nv; ++i) {
+            r.i32();
+            r.f32(); r.f32(); r.f32(); r.f32(); r.f32();
+            r.i32();
+            int owner = r.u8();
+            r.str(); r.str();
+            if (r.u8()) r.str();
+            out.villager_owners.push_back(owner);
+        }
+        int nu = r.i32();
+        for (int i = 0; i < nu; ++i) {
+            r.i32(); r.str(); r.f32(); r.f32(); r.f32(); r.f32(); r.i32(); r.u8(); r.str();
+        }
+        int ne = r.i32();
+        for (int i = 0; i < ne; ++i) {
+            r.f64(); r.str();
+            out.event_actors.push_back(r.str());
+            r.str();
+        }
+        out.ok = r.ok && r.i == r.n;
+        return out;
+    };
+    auto copy_frame = [](void* match) {
+        int n = aoe_live_frame_size(match);
+        std::vector<uint8_t> bytes(std::max(n, 0));
+        if (n > 0) aoe_live_copy_frame(match, bytes.data(), n);
+        return bytes;
+    };
+    const int cells = side * side;
+    void* wide = aoe_live_create(1, 0.5, 2, side, "pair#0", 1, 0, "parametric", mech.c_str());
+    if (!wide) {
+        std::cerr << "pair view: " << aoe_live_last_error() << "\n";
+        return 1;
+    }
+    if (aoe_live_set_view(wide, 0) != 0) return 1;
+    const std::vector<uint8_t> spectator = copy_frame(wide);
+    aoe_live_destroy(wide);
+    void* pair = aoe_live_create(1, 0.5, 2, side, "pair#0", 1, 0, "parametric", mech.c_str());
+    if (!pair) {
+        std::cerr << "pair view: " << aoe_live_last_error() << "\n";
+        return 1;
+    }
+    if (aoe_live_set_view(pair, 1) != 0) return 1;
+    SeatFrame hidden = parse_frame(copy_frame(pair), cells);
+    {
+        SeatFrame spec = parse_frame(spectator, cells);
+        if (!spec.ok || !hidden.ok) {
+            std::cerr << "seat frame did not parse\n";
+            aoe_live_destroy(pair);
+            return 1;
+        }
+        auto has_owner = [](const SeatFrame& f, int owner) {
+            return std::find(f.villager_owners.begin(), f.villager_owners.end(), owner) != f.villager_owners.end();
+        };
+        if (!has_owner(spec, 2) || has_owner(hidden, 2)) {
+            std::cerr << "enemy villager visibility in the seat frame is wrong\n";
+            aoe_live_destroy(pair);
+            return 1;
+        }
+        if (hidden.pids.size() < 2 || hidden.food[1] != 0.f || hidden.fog_sum[1] != 0) {
+            std::cerr << "player 2 stock or fog leaked into the seat frame\n";
+            aoe_live_destroy(pair);
+            return 1;
+        }
+        // Player 1's own villager creation is visible. Player 2's must not be.
+        int hidden_villager_events = 0;
+        for (const std::string& actor : hidden.event_actors)
+            if (actor.rfind("villager:", 0) == 0) ++hidden_villager_events;
+        int spec_villager_events = 0;
+        for (const std::string& actor : spec.event_actors)
+            if (actor.rfind("villager:", 0) == 0) ++spec_villager_events;
+        if (spec_villager_events < 2 || hidden_villager_events >= spec_villager_events) {
+            std::cerr << "unseen villager events were not filtered\n";
+            aoe_live_destroy(pair);
+            return 1;
+        }
+    }
+    // Find player 1's villager id from a direct simulation with the same fixture, then move that id.
+    int mover = -1;
+    for (int id : sim.villagers.order) {
+        const Villager* v = sim.villagers.get(id);
+        if (v && v->owner == 1) mover = v->id;
+    }
+    if (mover < 0 || aoe_live_test_move(pair, mover, 37, 37) != 0) {
+        std::cerr << "could not walk the scout to the enemy town center\n";
+        aoe_live_destroy(pair);
+        return 1;
+    }
+    SeatFrame seen_tc = parse_frame(copy_frame(pair), cells);
+    float remembered_progress = -1;
+    for (const auto& b : seen_tc.buildings)
+        if (b.first == 1001) remembered_progress = b.second;
+    if (remembered_progress < 1.f) {
+        std::cerr << "scouting did not put the enemy town center in the seat frame\n";
+        aoe_live_destroy(pair);
+        return 1;
+    }
+    if (aoe_live_test_move(pair, mover, 1, 1) != 0 || aoe_live_test_progress(pair, 1001, 0.2) != 0) return 1;
+    SeatFrame left = parse_frame(copy_frame(pair), cells);
+    float shown = -1;
+    for (const auto& b : left.buildings)
+        if (b.first == 1001) shown = b.second;
+    if (shown != remembered_progress) {
+        std::cerr << "seat frame showed live building progress " << shown << "\n";
+        aoe_live_destroy(pair);
+        return 1;
+    }
+    aoe_live_destroy(pair);
     std::cout << "conquest player count, friendly fire, and fog snapshots\n";
     return 0;
 }

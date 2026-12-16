@@ -81,7 +81,15 @@ struct Live {
     std::string mapblob;
     std::string frame;
     size_t event_at = 0;
+    size_t event_built_from = 0;
     bool frame_ready = false;
+    bool frame_copied = true;
+
+    // A rebuilt frame that nobody copied has not delivered its events yet.
+    void discard_frame() {
+        if (frame_ready && !frame_copied) event_at = event_built_from;
+        frame_ready = false;
+    }
 };
 
 std::string g_error;
@@ -298,9 +306,11 @@ void build_frame(Live& live) {
         b.str(ev.actor);
         b.str(ev.research);
     }
+    live.event_built_from = begin;
     live.event_at = sim.events.size();
     live.frame = std::move(b.s);
     live.frame_ready = true;
+    live.frame_copied = false;
 }
 
 Live* as_live(void* match) { return static_cast<Live*>(match); }
@@ -379,6 +389,28 @@ void* aoe_live_create(int seed, double tick, int n_players, int map_size, const 
 
 void aoe_live_destroy(void* match) { delete as_live(match); }
 
+int aoe_live_test_move(void* match, int id, double x, double y) {
+    Live* live = as_live(match);
+    if (!live || !live->S()) return -1;
+    aoe::Villager* villager = live->S()->villagers.get(id);
+    if (!villager) return -1;
+    villager->position = {x, y};
+    live->S()->update_fog();
+    live->discard_frame();
+    return 0;
+}
+
+int aoe_live_test_progress(void* match, int id, double progress) {
+    Live* live = as_live(match);
+    if (!live || !live->S()) return -1;
+    aoe::Building* building = live->S()->world.buildings.get(id);
+    if (!building) return -1;
+    building->progress = progress;
+    live->S()->update_fog();
+    live->discard_frame();
+    return 0;
+}
+
 int aoe_live_set_view(void* match, int player) {
     Live* live = as_live(match);
     if (!live || !live->S()) return -1;
@@ -387,7 +419,7 @@ int aoe_live_set_view(void* match, int player) {
         return -1;
     }
     live->view_player = player;
-    live->frame_ready = false;
+    live->discard_frame();
     return 0;
 }
 
@@ -410,12 +442,12 @@ int aoe_live_step(void* match) {
             env.pol.update(env.sim);
             if (env.n_players >= 2) env.opponent.update(env.sim);
             env.sim.step();
-            live->frame_ready = false;
+            live->discard_frame();
             return 0;
         }
         for (aoe::Policy& pol : live->policies) pol.update(*live->sim);
         live->sim->step();
-        live->frame_ready = false;
+        live->discard_frame();
         return 0;
     } catch (const std::exception& ex) {
         g_error = ex.what();
@@ -449,6 +481,7 @@ int aoe_live_copy_frame(void* match, uint8_t* dst, int cap) {
     if (!live->frame_ready) build_frame(*live);
     if (cap < static_cast<int>(live->frame.size())) return -1;
     std::memcpy(dst, live->frame.data(), live->frame.size());
+    live->frame_copied = true;
     return static_cast<int>(live->frame.size());
 }
 
