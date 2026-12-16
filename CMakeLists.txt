@@ -70,7 +70,7 @@ add_executable(scouting_eval EXCLUDE_FROM_ALL tools/scouting_eval.cpp)
 target_link_libraries(scouting_eval PRIVATE aoe2live)
 target_compile_options(scouting_eval PRIVATE -O2 -ffp-contract=off)
 
-add_executable(aoe2selftest EXCLUDE_FROM_ALL src/selftest.cpp)
+add_executable(aoe2selftest EXCLUDE_FROM_ALL src/selftest.cpp src/live_test_hooks.cpp)
 target_link_libraries(aoe2selftest PRIVATE aoe2live)
 target_include_directories(aoe2selftest PRIVATE src)
 target_compile_options(aoe2selftest PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function)

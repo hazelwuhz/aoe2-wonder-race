@@ -1,4 +1,5 @@
 #include "live_api.h"
+#include "live_match.hpp"
 #include "paths.hpp"
 
 #include "policy.hpp"
@@ -66,31 +67,6 @@ int age_code(const std::string& age) {
     if (age == "imperial") return 3;
     return 0;
 }
-
-struct Live {
-    std::unique_ptr<aoe::Simulation> sim;
-    // macro:ALGO policies run a MacroEnv; frames read its simulation.
-    std::unique_ptr<aoe::MacroEnv> env;
-    std::unique_ptr<aoe::Mcts> mcts;
-    aoe::AcModel ac;
-    std::string macro_algo;
-    double next_decision = 0;
-    aoe::Simulation* S() { return env ? &env->sim : sim.get(); }
-    std::vector<aoe::Policy> policies;
-    int view_player = 0;  // 0 is the full spectator frame
-    std::string mapblob;
-    std::string frame;
-    size_t event_at = 0;
-    size_t event_built_from = 0;
-    bool frame_ready = false;
-    bool frame_copied = true;
-
-    // A rebuilt frame that nobody copied has not delivered its events yet.
-    void discard_frame() {
-        if (frame_ready && !frame_copied) event_at = event_built_from;
-        frame_ready = false;
-    }
-};
 
 std::string g_error;
 
@@ -313,8 +289,6 @@ void build_frame(Live& live) {
     live.frame_copied = false;
 }
 
-Live* as_live(void* match) { return static_cast<Live*>(match); }
-
 }  // namespace
 
 void* aoe_live_create(int seed, double tick, int n_players, int map_size, const char* map_key, int fog, int legacy,
@@ -388,28 +362,6 @@ void* aoe_live_create(int seed, double tick, int n_players, int map_size, const 
 }
 
 void aoe_live_destroy(void* match) { delete as_live(match); }
-
-int aoe_live_test_move(void* match, int id, double x, double y) {
-    Live* live = as_live(match);
-    if (!live || !live->S()) return -1;
-    aoe::Villager* villager = live->S()->villagers.get(id);
-    if (!villager) return -1;
-    villager->position = {x, y};
-    live->S()->update_fog();
-    live->discard_frame();
-    return 0;
-}
-
-int aoe_live_test_progress(void* match, int id, double progress) {
-    Live* live = as_live(match);
-    if (!live || !live->S()) return -1;
-    aoe::Building* building = live->S()->world.buildings.get(id);
-    if (!building) return -1;
-    building->progress = progress;
-    live->S()->update_fog();
-    live->discard_frame();
-    return 0;
-}
 
 int aoe_live_set_view(void* match, int player) {
     Live* live = as_live(match);
