@@ -120,6 +120,28 @@ static void print_summary(const Simulation& sim) {
     std::cout << "age " << p.age << "\n";
     std::cout << "victory_mode " << sim.victory_mode << "\n";
     std::cout << "players " << sim.n_players << "\n";
+    // Player 1's lines above stay as they are. Extra seats get one line so an eight-player result names every slot.
+    if (sim.n_players > 1) {
+        for (int pid = 1; pid <= sim.n_players; ++pid) {
+            const Player& seat = sim.players[pid];
+            int nseat = 0;
+            for (int id : sim.villagers.order)
+                if (const Villager* v = sim.villagers.get(id); v && v->owner == pid) ++nseat;
+            int towns = 0, wonders = 0;
+            for (int id : sim.world.buildings.order) {
+                const Building* b = sim.world.buildings.get(id);
+                if (!b || b->owner != pid || !b->complete()) continue;
+                if (b->kind == "town_center") ++towns;
+                if (b->kind == "wonder") ++wonders;
+            }
+            std::cout << "seat " << pid << " villagers " << nseat << " food " << seat.stock[0] << " wood " << seat.stock[1]
+                      << " gold " << seat.stock[2] << " stone " << seat.stock[3] << " age " << seat.age
+                      << " population " << sim.population(pid) << " pop_cap " << sim.pop_cap(pid)
+                      << " town_center " << towns << " wonder " << wonders << " wonder_done ";
+            if (seat.wonder_done_at < 0) std::cout << "none\n";
+            else std::cout << seat.wonder_done_at << "\n";
+        }
+    }
     std::cout << "winner " << sim.winner << "\n";
     int wonders = 0;
     for (int id : sim.world.buildings.order) {
