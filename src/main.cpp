@@ -121,6 +121,28 @@ static void print_summary(const Simulation& sim) {
     std::cout << "age " << p.age << "\n";
     std::cout << "victory_mode " << sim.victory_mode << "\n";
     std::cout << "players " << sim.n_players << "\n";
+    // Player 1's lines above stay as they are. Extra seats get one line so an eight-player result names every slot.
+    if (sim.n_players > 1) {
+        for (int pid = 1; pid <= sim.n_players; ++pid) {
+            const Player& seat = sim.players[pid];
+            int nseat = 0;
+            for (int id : sim.villagers.order)
+                if (const Villager* v = sim.villagers.get(id); v && v->owner == pid) ++nseat;
+            int towns = 0, wonders = 0;
+            for (int id : sim.world.buildings.order) {
+                const Building* b = sim.world.buildings.get(id);
+                if (!b || b->owner != pid || !b->complete()) continue;
+                if (b->kind == "town_center") ++towns;
+                if (b->kind == "wonder") ++wonders;
+            }
+            std::cout << "seat " << pid << " villagers " << nseat << " food " << seat.stock[0] << " wood " << seat.stock[1]
+                      << " gold " << seat.stock[2] << " stone " << seat.stock[3] << " age " << seat.age
+                      << " population " << sim.population(pid) << " pop_cap " << sim.pop_cap(pid)
+                      << " town_center " << towns << " wonder " << wonders << " wonder_done ";
+            if (seat.wonder_done_at < 0) std::cout << "none\n";
+            else std::cout << seat.wonder_done_at << "\n";
+        }
+    }
     std::cout << "winner " << sim.winner << "\n";
     int wonders = 0;
     for (int id : sim.world.buildings.order) {
@@ -1841,7 +1863,7 @@ static void run_ac(int seed, double seconds, double tick, int legacy, std::vecto
     std::cout << "games " << episodes << "\n";
 }
 
-static int main_dispatch(int argc, char** argv);
+static int run_command(int argc, char** argv);
 
 // Strips the game-ledger options (accepted by every command), runs the command, then
 // writes the ledger. Options:
@@ -1849,7 +1871,7 @@ static int main_dispatch(int argc, char** argv);
 //   --ledger-train-cap N     refuse train + select games beyond N
 //   --ledger-phase P         phase for games the command does not label itself
 //                            (train, select, eval, replay or other; default other)
-int main(int argc, char** argv) {
+static int run_with_ledger(int argc, char** argv) {
     std::vector<char*> args;
     std::string ledger_out;
     for (int i = 0; i < argc; ++i) {
@@ -1882,7 +1904,13 @@ int main(int argc, char** argv) {
         args.push_back(argv[i]);
     }
     args.push_back(nullptr);
-    int rc = main_dispatch(static_cast<int>(args.size()) - 1, args.data());
+    int rc = 1;
+    try {
+        rc = run_command(static_cast<int>(args.size()) - 1, args.data());
+    } catch (const std::exception& ex) {
+        std::cerr << ex.what() << "\n";
+        rc = 1;
+    }
     if (!ledger_out.empty() && !ledger::write_json(ledger_out)) {
         std::cerr << "cannot write " << ledger_out << "\n";
         if (rc == 0) rc = 1;
@@ -1891,7 +1919,7 @@ int main(int argc, char** argv) {
     return rc;
 }
 
-static int main_dispatch(int argc, char** argv) {
+static int run_command(int argc, char** argv) {
     if (argc < 2) {
         usage();
         return 2;
@@ -2579,9 +2607,15 @@ static int main_dispatch(int argc, char** argv) {
         Policy pol = Policy::boom_rule();
         Policy other = Policy::boom_rule();
         other.player = 2;
+        std::vector<Policy> rest;
+        for (int pid = 3; pid <= players; ++pid) {
+            rest.push_back(Policy::boom_rule());
+            rest.back().player = pid;
+        }
         sim.run_until(seconds, [&](Simulation& s) {
             pol.update(s);
             if (players >= 2) other.update(s);
+            for (Policy& extra : rest) extra.update(s);
         }, wonder_mode != 0);
         print_summary(sim);
         if (!events_path.empty()) {
@@ -2775,4 +2809,13 @@ static int main_dispatch(int argc, char** argv) {
     auto t1 = std::chrono::steady_clock::now();
     std::cerr << "wall_s " << std::chrono::duration<double>(t1 - t0).count() << "\n";
     return 0;
+}
+
+int main(int argc, char** argv) {
+    try {
+        return run_with_ledger(argc, argv);
+    } catch (const std::exception& ex) {
+        std::cerr << ex.what() << "\n";
+        return 1;
+    }
 }
