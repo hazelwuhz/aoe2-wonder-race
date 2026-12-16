@@ -6,6 +6,7 @@
 #include "rl_train.hpp"
 #include "snapshot.hpp"
 #include "sha256.hpp"
+#include "game_ledger.hpp"
 
 #include <algorithm>
 #include <array>
@@ -604,6 +605,7 @@ static bool g_keep_snaps = false;  // v5: keep snapshots in GameOut even without
 static bool g_trace_landings = false;
 static int g_landing_rule = 1;     // v5: Policy::landing_rule for every game (0 = v4 rule)
 static double g_ac_lr = 0.03;      // v5: actor learning rate (critic 0.05, beta 0.03 unchanged)
+static std::atomic<bool> ledger_refused_in_training{false};
 
 // Dataset log: one JSON line per game with snapshots every g_snap_every seconds.
 static std::ofstream* g_dataset = nullptr;
@@ -945,6 +947,11 @@ static std::unordered_map<const double*, std::vector<double>> g_phase_micro;
 static GameOut play_task(const Task& task, const double* x, double horizon) {
     GameOut g;
     auto t0 = std::chrono::steady_clock::now();
+    if (!ledger::start_game(horizon)) {
+        g.failed = true;
+        std::cerr << task.map << "@" << task.seed << " refused: train game budget exhausted\n";
+        return g;
+    }
     try {
         default_civ() = task.civ;
         Simulation sim(task.seed, 0.5, 120, 1, "none", -1, true, g_play_legacy, MECH, task.map == "gen" ? "" : task.map);
@@ -1346,6 +1353,7 @@ static int run_transfer(const std::string& method, const std::string& coords, co
     Vec start = search_start_vector();
     SearchLog log;
     try {
+        ledger::PhaseScope phase(ledger::Train);
         log = run_multimap(method, active, train, horizon, budget, rng_seed, start);
     } catch (const TrainingMatchFailure& error) {
         std::cerr << "transfer: " << error.what() << '\n';
@@ -1365,7 +1373,14 @@ static int run_transfer(const std::string& method, const std::string& coords, co
         return 1;
     }
     std::vector<Vec> pair{start, log.best};
-    auto tr = eval_batch(pair, train, horizon);
+    std::vector<std::vector<GameOut>> tr;
+    {
+        // Re-runs of the start and best vectors on the train tasks. The search already
+        // played them, so they are reported and not charged to the train cap.
+        ledger::PhaseScope phase(ledger::Replay);
+        tr = eval_batch(pair, train, horizon);
+    }
+    ledger::PhaseScope eval_phase(ledger::Eval);
     std::vector<std::vector<GameOut>> te(2);
     if (!test.empty()) {
         if (g_skip_start_test) {  // start vector on test is played once per split with playtasks
@@ -1536,6 +1551,10 @@ static void train_ac_more(AcModel& m, const std::vector<Task>& train, int done_e
                 int e = next.fetch_add(1);
                 if (e >= nb) return;
                 const Task& t = train[(done_eps + e) % train.size()];
+                if (!ledger::start_game(ledger::Train, horizon)) {
+                    ledger_refused_in_training = true;
+                    continue;
+                }
                 MacroEnv env = make_macro_env(t, horizon);
                 if (micro) apply_micro(env.pol, micro);
                 PyRandom rng(1000003LL * (batch_i + 1) + e);
@@ -1622,6 +1641,11 @@ static int g_sample_depth = 2;
 static GameOut play_macro_task(const Task& task, const std::string& algo, const double* micro, const AcModel* ac, double horizon) {
     GameOut g;
     auto t0 = std::chrono::steady_clock::now();
+    if (!ledger::start_game(horizon)) {
+        g.failed = true;
+        std::cerr << task.map << "@" << task.seed << " refused: train game budget exhausted\n";
+        return g;
+    }
     try {
         MacroEnv env = make_macro_env(task, horizon);
         env.sim.trace_landings = g_trace_landings;
@@ -1814,7 +1838,7 @@ static void run_ac(int seed, double seconds, double tick, int legacy, std::vecto
     std::cout << "games " << episodes << "\n";
 }
 
-int main(int argc, char** argv) {
+static int run_command(int argc, char** argv) {
     if (argc < 2) {
         usage();
         return 2;
@@ -2383,6 +2407,10 @@ int main(int argc, char** argv) {
             auto ta = std::chrono::steady_clock::now();
             ac = train_ac(train, episodes, horizon, mp, 2.0, &curve);
             ac_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - ta).count();
+            if (ledger_refused_in_training) {
+                std::cerr << "macroeval: the game ledger refused actor training episodes (train game cap)\n";
+                return 1;
+            }
             if (!ac_out_path.empty()) save_ac(ac, ac_out_path);
         }
         std::ofstream o(events_path.empty() ? "/dev/stdout" : events_path);
@@ -2694,4 +2722,55 @@ int main(int argc, char** argv) {
     auto t1 = std::chrono::steady_clock::now();
     std::cerr << "wall_s " << std::chrono::duration<double>(t1 - t0).count() << "\n";
     return 0;
+}
+
+int main(int argc, char** argv) {
+    std::vector<char*> args;
+    std::string ledger_out;
+    for (int i = 0; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "--ledger-out" || a == "--ledger-train-cap" || a == "--ledger-phase") {
+            if (i + 1 >= argc) {
+                std::cerr << a << " needs a value\n";
+                return 2;
+            }
+            std::string v = argv[++i];
+            if (a == "--ledger-out") ledger_out = v;
+            else if (a == "--ledger-train-cap") {
+                long cap = -1;
+                try {
+                    cap = std::stol(v);
+                } catch (const std::exception&) {
+                }
+                if (cap < 1) {
+                    std::cerr << "--ledger-train-cap must be a positive integer\n";
+                    return 2;
+                }
+                ledger::set_train_cap(cap);
+            } else {
+                ledger::Phase p;
+                if (!ledger::parse_phase(v, p)) {
+                    std::cerr << "--ledger-phase must be train, select, eval, replay or other\n";
+                    return 2;
+                }
+                ledger::set_phase(p);
+            }
+            continue;
+        }
+        args.push_back(argv[i]);
+    }
+    args.push_back(nullptr);
+    int rc = 1;
+    try {
+        rc = run_command(static_cast<int>(args.size()) - 1, args.data());
+    } catch (const std::exception& ex) {
+        std::cerr << ex.what() << "\n";
+        rc = 1;
+    }
+    if (!ledger_out.empty() && !ledger::write_json(ledger_out)) {
+        std::cerr << "cannot write " << ledger_out << "\n";
+        if (rc == 0) rc = 1;
+    }
+    if (ledger::state().refused > 0 && rc == 0) rc = 3;
+    return rc;
 }
