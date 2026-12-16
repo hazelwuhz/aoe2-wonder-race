@@ -1,4 +1,5 @@
 #include "action_trace.hpp"
+#include "live_api.h"
 #include "map_particles.hpp"
 #include "online_ch9.hpp"
 #include "paths.hpp"
@@ -10,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <cstdlib>
 #include <cstdio>
 #include <fstream>
@@ -471,7 +473,37 @@ static int test_race_combat(const std::string& mechanics) {
     }
     if (sim.attack(own->id, other->id)) return 1;
     sim.victory_mode = "none";
-    return sim.attack(own->id, other->id) ? 0 : 1;
+    const double self_hp = own->hp;
+    const VMode self_mode = own->mode;
+    const double self_cd = own->attack_cd;
+    if (sim.attack(own->id, own->id) || own->hp != self_hp || own->mode != self_mode || own->attack_cd != self_cd)
+        return 1;
+    Unit own_scout;
+    own_scout.id = sim.next_entity_id++;
+    own_scout.kind = "scout";
+    own_scout.owner = 1;
+    own_scout.hp = own_scout.max_hp = 45;
+    own_scout.position = own->position;
+    sim.units.set(own_scout.id, own_scout);
+    if (sim.attack(own->id, own_scout.id) || own->hp != self_hp || own->mode != self_mode) return 1;
+    Unit hostile;
+    hostile.id = sim.next_entity_id++;
+    hostile.kind = "scout";
+    hostile.owner = 2;
+    hostile.hp = hostile.max_hp = 45;
+    hostile.position = own->position;
+    sim.units.set(hostile.id, hostile);
+    if (!sim.attack(own->id, hostile.id)) return 1;
+    own->mode = self_mode;
+    own->target_id = -1;
+    own->attack_cd = self_cd;
+    if (!sim.attack(own->id, other->id)) return 1;
+    own->mode = VMode::Attack;
+    own->target_id = own->id;
+    own->attack_cd = 0;
+    sim.villager_attack(*own, 0.5);
+    if (own->hp != self_hp) return 1;
+    return 0;
 }
 
 // The reference is score.training_utility(MacroEnv(7000, horizon=20).sim, 20)
@@ -1911,7 +1943,10 @@ static int test_editor_map_keys(const std::string& mechanics_path) {
         try {
             generate_named(key, players, mechanics, 120);
         } catch (const std::runtime_error& ex) {
-            if (std::string(ex.what()) == "named map cache missing " + key) return true;
+            std::string expect = "named map cache missing " + key;
+            if (key == "arena#3" && players == 2)
+                expect = "arena#3 has starts for player counts 1; requested 2";
+            if (std::string(ex.what()) == expect) return true;
             std::cerr << "unexpected error for " << key << " players " << players << ": " << ex.what() << "\n";
             return false;
         }
@@ -6211,6 +6246,223 @@ static int test_sarsa_trace_decay() {
     return 0;
 }
 
+static int test_conquest_defects(const std::string& mechanics_path) {
+    const std::string mech_path = "/tmp/aoe2-conquest-bug-mechanics.json";
+    const std::string cache_path = "/tmp/aoe2-conquest-bug-cache.json";
+    struct Temp {
+        std::string path;
+        ~Temp() {
+            if (!path.empty()) std::remove(path.c_str());
+        }
+    } mech_file{mech_path}, cache_file{cache_path};
+    {
+        std::ofstream out(mech_path);
+        out << R"({
+          "starting_state": {"food": 200, "wood": 200, "gold": 100, "stone": 200, "villagers": 3, "scouts": 0},
+          "victory": {"default_countdown_key": "standard", "countdown_s_by_map": {"standard": 200}},
+          "extensions": {"market_trade": {"start_rate": {}}},
+          "villager": {"hp": 25, "armor_melee": 0, "armor_pierce": 0, "los": 2, "speed": 0.8,
+                       "attack": 3, "reload": 2, "melee_reach_assumed": 1, "hunt_range_assumed": 1},
+          "scout": {"hp": 45, "los": {"dark": 4}, "attack": {"dark": 3}, "speed": {"dark": 1}},
+          "buildings": {"town_center": {"hp": 2400, "los": 2, "population": 5},
+                        "house": {"hp": 900, "los": 1, "population": 5}},
+          "resources": {"sheep": {"los_owned": 2, "amount": 100, "passable": true, "hp": 7},
+                        "deer": {"amount": 140, "passable": true, "hp": 25, "armor_pierce": 0}}
+        })";
+        if (!out) return 1;
+    }
+    constexpr int side = 40;
+    const std::string land(side * side, '0');
+    auto tc = [](int id, int x, int y, int owner) {
+        return "[" + std::to_string(id) + ",\"town_center\"," + std::to_string(x) + "," + std::to_string(y) + "," +
+               std::to_string(owner) + ",4,4]";
+    };
+    std::ostringstream eight_buildings, eight_starts;
+    for (int pid = 1; pid <= 8; ++pid) {
+        if (pid > 1) {
+            eight_buildings << ",";
+            eight_starts << ",";
+        }
+        int x = ((pid - 1) % 4) * 5;
+        int y = ((pid - 1) / 4) * 5;
+        eight_buildings << tc(1000 + pid, x, y, pid);
+        eight_starts << "[" << pid << "," << x << "," << y << "]";
+    }
+    {
+        std::ofstream out(cache_path);
+        out << "{\"2\":{\"pair#0\":{\"water\":\"" << land
+            << "\",\"resources\":[],\"buildings\":[" << tc(1000, 0, 0, 1) << "," << tc(1001, 36, 36, 2)
+            << "],\"starts\":[[1,0,0],[2,36,36]],\"start_villagers\":1,\"start_scouts\":0}},\"8\":{\"eight#0\":{\"water\":\""
+            << land << "\",\"resources\":[],\"buildings\":[" << eight_buildings.str() << "],\"starts\":["
+            << eight_starts.str() << "],\"start_villagers\":1,\"start_scouts\":0}}}";
+        if (!out) return 1;
+    }
+    if (setenv("AOE_REAL_MAP_CACHE", cache_path.c_str(), 1) != 0) return 1;
+    const std::string mech = mech_path;
+    (void)mechanics_path;
+
+    Simulation sim(1, 0.5, side, 2, "none", 0, true, false, mech, "pair#0");
+    sim.victory_mode = "none";
+    Villager* own = nullptr;
+    Villager* other = nullptr;
+    for (int id : sim.villagers.order) {
+        Villager* v = sim.villagers.get(id);
+        if (v->owner == 1) own = v;
+        if (v->owner == 2) other = v;
+    }
+    if (!own || !other) {
+        std::cerr << "pair map did not spawn both villagers\n";
+        return 1;
+    }
+    const double hp = own->hp;
+    const VMode mode = own->mode;
+    const double cd = own->attack_cd;
+    if (sim.attack(own->id, own->id) || own->hp != hp || own->mode != mode || own->attack_cd != cd) {
+        std::cerr << "self attack was accepted or changed the villager\n";
+        return 1;
+    }
+    Unit scout;
+    scout.id = sim.next_entity_id++;
+    scout.kind = "scout";
+    scout.owner = 1;
+    scout.hp = scout.max_hp = 45;
+    scout.position = own->position;
+    sim.units.set(scout.id, scout);
+    if (sim.attack(own->id, scout.id) || own->mode != mode || own->attack_cd != cd) {
+        std::cerr << "attack on an owned scout was accepted\n";
+        return 1;
+    }
+    other->position = own->position;
+    if (!sim.attack(own->id, other->id)) {
+        std::cerr << "hostile villager attack was rejected\n";
+        return 1;
+    }
+    own->attack_cd = 0;
+    const double other_hp = other->hp;
+    sim.villager_attack(*own, 0.5);
+    Villager* struck = sim.villagers.get(other->id);
+    if (!struck || !(struck->hp < other_hp)) {
+        std::cerr << "hostile attack did no damage\n";
+        return 1;
+    }
+    own = sim.villagers.get(own->id);
+    own->mode = VMode::Attack;
+    own->target_id = own->id;
+    own->attack_cd = 0;
+    const double after = own->hp;
+    sim.villager_attack(*own, 0.5);
+    if (sim.villagers.get(own->id)->hp != after) {
+        std::cerr << "an in-progress self attack still dealt damage\n";
+        return 1;
+    }
+    ResourceNode deer;
+    deer.id = sim.next_entity_id++;
+    deer.kind = "deer";
+    deer.owner = 0;
+    deer.alive = true;
+    deer.hp = deer.max_hp = 25;
+    deer.amount = 140;
+    deer.position = own->position;
+    sim.world.resources.set(deer.id, deer);
+    if (!sim.attack(own->id, deer.id)) {
+        std::cerr << "hunting attack was rejected\n";
+        return 1;
+    }
+    sim.victory_mode = "wonder_race";
+    if (sim.attack(own->id, other->id)) {
+        std::cerr << "wonder race accepted player combat\n";
+        return 1;
+    }
+
+    if (sim.players[1].known_buildings.contains(1001)) {
+        std::cerr << "player 1 saw the unexplored enemy town center\n";
+        return 1;
+    }
+    own = sim.villagers.get(own->id);
+    own->position = sim.world.buildings.get(1001)->center();
+    sim.update_fog();
+    const KnownBuilding* seen = sim.players[1].known_buildings.get(1001);
+    if (!seen || !seen->visible || seen->progress < 1) {
+        std::cerr << "scouting did not record the enemy town center\n";
+        return 1;
+    }
+    const double remembered = seen->progress;
+    own->position = {1, 1};
+    sim.world.buildings.get(1001)->progress = 0.2;
+    sim.update_fog();
+    seen = sim.players[1].known_buildings.get(1001);
+    if (!seen || seen->visible || seen->progress != remembered) {
+        std::cerr << "fog replaced a remembered building with its live progress\n";
+        return 1;
+    }
+    Building house;
+    house.id = sim.next_entity_id++;
+    house.kind = "house";
+    house.owner = 2;
+    house.position = {36, 36};
+    house.width = house.height = 2;
+    house.progress = 1;
+    house.hp = 900;
+    sim.world.buildings.set(house.id, house);
+    sim.update_fog();
+    if (sim.players[1].known_buildings.contains(house.id)) {
+        std::cerr << "a building raised in the fog appeared in the player view\n";
+        return 1;
+    }
+
+    auto fail_create = [&](int players, const char* map, const char* snippet) {
+        void* match = aoe_live_create(1, 0.5, players, side, map, 1, 0, "parametric", mech.c_str());
+        if (match) {
+            aoe_live_destroy(match);
+            std::cerr << "player count " << players << " on " << map << " started a match\n";
+            return false;
+        }
+        const std::string err = aoe_live_last_error();
+        if (err.find(snippet) == std::string::npos) {
+            std::cerr << "player count " << players << " on " << map << " error: " << err << "\n";
+            return false;
+        }
+        return true;
+    };
+    if (!fail_create(8, "pair#0", "requested 8") || !fail_create(8, "pair#0", "player counts 2") ||
+        !fail_create(0, "pair#0", "1 to 8") || !fail_create(9, "", "1 to 8") ||
+        !fail_create(8, "", "generated maps support 1 or 2"))
+        return 1;
+
+    void* eight = aoe_live_create(1, 0.5, 8, side, "eight#0", 1, 0, "parametric", mech.c_str());
+    if (!eight) {
+        std::cerr << "eight-start map: " << aoe_live_last_error() << "\n";
+        return 1;
+    }
+    const int bytes = aoe_live_frame_size(eight);
+    std::vector<uint8_t> frame(bytes);
+    if (bytes < 28 || aoe_live_copy_frame(eight, frame.data(), bytes) != bytes) {
+        std::cerr << "eight-start frame was not copied\n";
+        aoe_live_destroy(eight);
+        return 1;
+    }
+    int reported = frame[24] | (frame[25] << 8) | (frame[26] << 16) | (frame[27] << 24);
+    aoe_live_destroy(eight);
+    if (reported != 8) {
+        std::cerr << "eight-start frame reported " << reported << " players\n";
+        return 1;
+    }
+    Simulation seats(1, 0.5, side, 8, "none", 0, true, false, mech, "eight#0");
+    std::vector<int> seated(9, 0);
+    for (int id : seats.villagers.order) {
+        const Villager* v = seats.villagers.get(id);
+        if (v) seated[v->owner] += 1;
+    }
+    for (int pid = 1; pid <= 8; ++pid) {
+        if (seated[pid] < 1) {
+            std::cerr << "player " << pid << " has no villager\n";
+            return 1;
+        }
+    }
+    std::cout << "conquest player count, friendly fire, and fog snapshots\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -6284,5 +6536,6 @@ int main(int argc, char** argv) {
     if (cmd == "sarsa-traces") return test_sarsa_trace_decay();
     if (cmd == "tier1-civs" && argc == 3) return test_tier1_civs(argv[2]);
     if (cmd == "tier2-civs" && argc == 3) return test_tier2_civs(argv[2]);
+    if (cmd == "conquest-bugs" && argc == 3) return test_conquest_defects(argv[2]);
     return 2;
 }

@@ -77,6 +77,7 @@ struct Live {
     double next_decision = 0;
     aoe::Simulation* S() { return env ? &env->sim : sim.get(); }
     std::vector<aoe::Policy> policies;
+    int view_player = 0;  // 0 is the full spectator frame
     std::string mapblob;
     std::string frame;
     size_t event_at = 0;
@@ -114,9 +115,24 @@ void build_frame(Live& live) {
     b.i32(sim.winner);
     b.i32(sim.n_players);
     int cells = w.width * w.height;
-    for (int pid = 1; pid <= sim.n_players; ++pid) {
+    const int view = live.view_player >= 1 && live.view_player <= sim.n_players ? live.view_player : 0;
+    const bool seat = view >= 1 && sim.fog_enabled;
+    auto emit_player = [&](int pid, bool hide) {
         const aoe::Player& p = sim.players[pid];
         b.i32(pid);
+        if (hide) {
+            b.f32(0);
+            b.f32(0);
+            b.f32(0);
+            b.f32(0);
+            b.u8(0);
+            b.f32(0);
+            b.i32(0);
+            b.i32(0);
+            b.u16(0);
+            for (int i = 0; i < cells; ++i) b.u8(0);
+            return;
+        }
         b.f32(static_cast<float>(p.stock[0]));
         b.f32(static_cast<float>(p.stock[1]));
         b.f32(static_cast<float>(p.stock[2]));
@@ -140,40 +156,102 @@ void build_frame(Live& live) {
         } else {
             for (int i = 0; i < cells; ++i) b.u8(2);
         }
+    };
+    if (seat) {
+        emit_player(view, false);
+        for (int pid = 1; pid <= sim.n_players; ++pid)
+            if (pid != view) emit_player(pid, true);
+    } else {
+        for (int pid = 1; pid <= sim.n_players; ++pid) emit_player(pid, false);
     }
-    b.i32(static_cast<int>(w.resources.size()));
-    for (int id : w.resources.order) {
-        const aoe::ResourceNode* n = w.resources.get(id);
-        if (!n) continue;
-        b.i32(n->id);
-        b.str(n->kind);
-        b.f32(static_cast<float>(n->position.x));
-        b.f32(static_cast<float>(n->position.y));
-        b.f32(static_cast<float>(n->amount));
-        b.f32(static_cast<float>(n->hp));
-        b.f32(static_cast<float>(n->max_hp));
-        b.u8(n->alive ? 1 : 0);
-        b.u8(static_cast<unsigned>(n->owner));
-        b.str(n->mode);
+    auto seen_by_seat = [&](int owner, aoe::Point pos) {
+        if (!seat) return true;
+        if (owner == view) return true;
+        return sim.players[view].fog.is_visible(pos);
+    };
+    if (seat) {
+        const aoe::Player& viewer = sim.players[view];
+        int nres = 0;
+        for (int id : viewer.known.order)
+            if (viewer.known.get(id)) ++nres;
+        b.i32(nres);
+        for (int id : viewer.known.order) {
+            const aoe::KnownNode* known = viewer.known.get(id);
+            if (!known) continue;
+            const aoe::ResourceNode* n = known->visible ? w.resources.get(id) : nullptr;
+            b.i32(known->id);
+            b.str(known->kind);
+            b.f32(static_cast<float>(n ? n->position.x : known->x));
+            b.f32(static_cast<float>(n ? n->position.y : known->y));
+            b.f32(static_cast<float>(n ? n->amount : known->amount));
+            b.f32(static_cast<float>(n ? n->hp : 0));
+            b.f32(static_cast<float>(n ? n->max_hp : 0));
+            b.u8((n ? n->alive : known->alive) ? 1 : 0);
+            b.u8(static_cast<unsigned>(n ? n->owner : known->owner));
+            b.str(n ? n->mode : "idle");
+        }
+    } else {
+        b.i32(static_cast<int>(w.resources.size()));
+        for (int id : w.resources.order) {
+            const aoe::ResourceNode* n = w.resources.get(id);
+            if (!n) continue;
+            b.i32(n->id);
+            b.str(n->kind);
+            b.f32(static_cast<float>(n->position.x));
+            b.f32(static_cast<float>(n->position.y));
+            b.f32(static_cast<float>(n->amount));
+            b.f32(static_cast<float>(n->hp));
+            b.f32(static_cast<float>(n->max_hp));
+            b.u8(n->alive ? 1 : 0);
+            b.u8(static_cast<unsigned>(n->owner));
+            b.str(n->mode);
+        }
     }
-    b.i32(static_cast<int>(w.buildings.size()));
-    for (int id : w.buildings.order) {
-        const aoe::Building* building = w.buildings.get(id);
-        if (!building) continue;
-        b.i32(building->id);
-        b.str(building->kind);
-        b.i32(static_cast<int>(building->position.x));
-        b.i32(static_cast<int>(building->position.y));
-        b.i32(building->width);
-        b.i32(building->height);
-        b.i32(building->owner);
-        b.f32(static_cast<float>(building->progress));
-        b.i32(static_cast<int>(building->garrison.size()));
+    if (seat) {
+        const aoe::Player& viewer = sim.players[view];
+        int nb = 0;
+        for (int id : viewer.known_buildings.order)
+            if (viewer.known_buildings.get(id)) ++nb;
+        b.i32(nb);
+        for (int id : viewer.known_buildings.order) {
+            const aoe::KnownBuilding* known = viewer.known_buildings.get(id);
+            if (!known) continue;
+            const aoe::Building* building = known->visible ? w.buildings.get(id) : nullptr;
+            b.i32(known->id);
+            b.str(building ? building->kind : known->kind);
+            b.i32(building ? static_cast<int>(building->position.x) : known->x);
+            b.i32(building ? static_cast<int>(building->position.y) : known->y);
+            b.i32(building ? building->width : known->w);
+            b.i32(building ? building->height : known->h);
+            b.i32(building ? building->owner : known->owner);
+            b.f32(static_cast<float>(building ? building->progress : known->progress));
+            b.i32(building ? static_cast<int>(building->garrison.size()) : known->garrison);
+        }
+    } else {
+        b.i32(static_cast<int>(w.buildings.size()));
+        for (int id : w.buildings.order) {
+            const aoe::Building* building = w.buildings.get(id);
+            if (!building) continue;
+            b.i32(building->id);
+            b.str(building->kind);
+            b.i32(static_cast<int>(building->position.x));
+            b.i32(static_cast<int>(building->position.y));
+            b.i32(building->width);
+            b.i32(building->height);
+            b.i32(building->owner);
+            b.f32(static_cast<float>(building->progress));
+            b.i32(static_cast<int>(building->garrison.size()));
+        }
     }
-    b.i32(static_cast<int>(sim.villagers.size()));
+    int villager_count = 0;
     for (int id : sim.villagers.order) {
         const aoe::Villager* v = sim.villagers.get(id);
-        if (!v) continue;
+        if (v && seen_by_seat(v->owner, v->position)) ++villager_count;
+    }
+    b.i32(villager_count);
+    for (int id : sim.villagers.order) {
+        const aoe::Villager* v = sim.villagers.get(id);
+        if (!v || !seen_by_seat(v->owner, v->position)) continue;
         b.i32(v->id);
         b.f32(static_cast<float>(v->position.x));
         b.f32(static_cast<float>(v->position.y));
@@ -187,10 +265,15 @@ void build_frame(Live& live) {
         b.u8(v->has_carried ? 1 : 0);
         if (v->has_carried) b.str(aoe::resource_name(v->carried_kind));
     }
-    b.i32(static_cast<int>(sim.units.size()));
+    int unit_count = 0;
     for (int id : sim.units.order) {
         const aoe::Unit* u = sim.units.get(id);
-        if (!u) continue;
+        if (u && seen_by_seat(u->owner, u->position)) ++unit_count;
+    }
+    b.i32(unit_count);
+    for (int id : sim.units.order) {
+        const aoe::Unit* u = sim.units.get(id);
+        if (!u || !seen_by_seat(u->owner, u->position)) continue;
         b.i32(u->id);
         b.str(u->kind);
         b.f32(static_cast<float>(u->position.x));
@@ -204,8 +287,11 @@ void build_frame(Live& live) {
     int begin = static_cast<int>(live.event_at);
     int end = static_cast<int>(sim.events.size());
     if (begin > end) begin = end;
-    b.i32(end - begin);
-    for (int i = begin; i < end; ++i) {
+    std::vector<int> shown;
+    for (int i = begin; i < end; ++i)
+        if (!seat || sim.player_observes_event(view, sim.events[i])) shown.push_back(i);
+    b.i32(static_cast<int>(shown.size()));
+    for (int i : shown) {
         const aoe::Event& ev = sim.events[i];
         b.f64(ev.time);
         b.str(ev.kind);
@@ -225,8 +311,6 @@ void* aoe_live_create(int seed, double tick, int n_players, int map_size, const 
                       const char* policy, const char* mechanics_path) {
     g_error.clear();
     try {
-        if (n_players < 1) n_players = 1;
-        if (n_players > 2) n_players = 2;
         if (map_size <= 0) map_size = 120;
         std::string key = map_key ? map_key : "";
         if (key == "generator") key.clear();
@@ -234,6 +318,8 @@ void* aoe_live_create(int seed, double tick, int n_players, int map_size, const 
         auto live = std::make_unique<Live>();
         std::string which = policy ? policy : "parametric";
         if (which.rfind("macro:", 0) == 0) {
+            if (n_players > 2)
+                throw std::runtime_error("macro controllers support 1 or 2 players; requested " + std::to_string(n_players));
             // macro:prior | macro:mcts:N | macro:ac:FILE | macro:acmcts:FILE:N  (one decision every 20 s, Wonder race)
             std::string rest = which.substr(6);
             auto colon = rest.find(':');
@@ -292,6 +378,18 @@ void* aoe_live_create(int seed, double tick, int n_players, int map_size, const 
 }
 
 void aoe_live_destroy(void* match) { delete as_live(match); }
+
+int aoe_live_set_view(void* match, int player) {
+    Live* live = as_live(match);
+    if (!live || !live->S()) return -1;
+    if (player < 0 || player > live->S()->n_players) {
+        g_error = "view player is outside this match";
+        return -1;
+    }
+    live->view_player = player;
+    live->frame_ready = false;
+    return 0;
+}
 
 const char* aoe_live_last_error(void) { return g_error.c_str(); }
 

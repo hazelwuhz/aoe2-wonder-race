@@ -1814,7 +1814,7 @@ static void run_ac(int seed, double seconds, double tick, int legacy, std::vecto
     std::cout << "games " << episodes << "\n";
 }
 
-int main(int argc, char** argv) {
+static int run_command(int argc, char** argv) {
     if (argc < 2) {
         usage();
         return 2;
@@ -2498,9 +2498,15 @@ int main(int argc, char** argv) {
         Policy pol = Policy::boom_rule();
         Policy other = Policy::boom_rule();
         other.player = 2;
+        std::vector<Policy> rest;
+        for (int pid = 3; pid <= players; ++pid) {
+            rest.push_back(Policy::boom_rule());
+            rest.back().player = pid;
+        }
         sim.run_until(seconds, [&](Simulation& s) {
             pol.update(s);
             if (players >= 2) other.update(s);
+            for (Policy& extra : rest) extra.update(s);
         }, wonder_mode != 0);
         print_summary(sim);
         if (!events_path.empty()) {
@@ -2694,4 +2700,13 @@ int main(int argc, char** argv) {
     auto t1 = std::chrono::steady_clock::now();
     std::cerr << "wall_s " << std::chrono::duration<double>(t1 - t0).count() << "\n";
     return 0;
+}
+
+int main(int argc, char** argv) {
+    try {
+        return run_command(argc, argv);
+    } catch (const std::exception& ex) {
+        std::cerr << ex.what() << "\n";
+        return 1;
+    }
 }

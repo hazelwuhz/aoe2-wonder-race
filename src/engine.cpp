@@ -298,7 +298,7 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
             // Town Center is affordable (Fandom, Nomad (map), read 15 Nov 2026). Missing before.
             p.stock[(int)Resource::Wood] += 275;
             p.stock[(int)Resource::Stone] += 100;
-            Point origin = pid == 2 && world.has_start2 ? world.start2 : world.start1;
+            Point origin = world.start_for(pid);
             if (spawn_fix) origin = open_spawn_origin(origin);  // v12: not inside a tiny pocket
             spawn.push_back(origin);
             int origin_region[5];
@@ -334,7 +334,7 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
         for (int i = 0; i < count; ++i) spawn_villager(spawn[i % spawn.size()], pid);
         for (int i = 0; i < scouts; ++i)
             spawn_unit("scout", spawn[(count + i) % spawn.size()], pid);
-        Point origin = pid == 2 && world.has_start2 ? world.start2 : world.start1;
+        Point origin = world.start_for(pid);
         if (units_at_start.transports > 0) {
             const auto eligible = world.transport_crossing_water(spawn.front());
             const auto preferred = take_start_water(world, used_water, origin, units_at_start.transports, eligible);
@@ -465,8 +465,8 @@ int Simulation::busy_town_centers(int player) const {
 
 Point Simulation::tc_center(int owner) {
     if (Building* building = tc(owner)) return building->center();
-    if (owner == 1) return {world.start1.x + 0.5, world.start1.y + 0.5};
-    if (owner == 2 && world.has_start2) return {world.start2.x + 0.5, world.start2.y + 0.5};
+    if (world.has_start_for(owner) || owner == 1 || (owner == 2 && world.has_start2))
+        return {world.start_for(owner).x + 0.5, world.start_for(owner).y + 0.5};
     return {world.width / 2.0, world.height / 2.0};
 }
 
@@ -2349,9 +2349,18 @@ bool Simulation::race_protects_target(int attacker_owner, int target_id) const {
     return false;
 }
 
+bool Simulation::attacks_own(int attacker_owner, int target_id) const {
+    if (attacker_owner <= 0) return false;
+    if (const Villager* v = villagers.get(target_id)) return v->owner == attacker_owner;
+    if (const Unit* u = units.get(target_id)) return u->owner == attacker_owner;
+    if (const ResourceNode* n = world.resources.get(target_id)) return n->owner == attacker_owner;
+    return false;
+}
+
 bool Simulation::attack_impl(int villager_id, int target_id) {
     Villager* villager = villagers.get(villager_id);
-    if (!villager) return false;
+    if (!villager) return reject("invalid");
+    if (attacks_own(villager->owner, target_id)) return reject("own");
     Point storage;
     if (!entity_pos(target_id, storage) || race_protects_target(villager->owner, target_id)) return false;
     ResourceNode* node = world.resources.get(target_id);

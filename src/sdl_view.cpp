@@ -447,6 +447,7 @@ void draw_frame(uint32_t* px, int W, int H, const uint8_t* map, int mw, int mh, 
         std::string mode = r.str();
         if (mode == "aboard" || mode == "garrisoned") continue;
         int vis = seen(static_cast<int>(x), static_cast<int>(y));
+        if (vis <= 0) continue;
         std::string key = kind;
         const char* anim = "idle";
         if (kind == "wood") { key = "tree"; anim = "oak0"; }
@@ -475,6 +476,7 @@ void draw_frame(uint32_t* px, int W, int H, const uint8_t* map, int mw, int mh, 
         r.f32();
         r.i32();
         int vis = seen(x, y);
+        if (vis <= 0) continue;
         std::string key = building_key(kind, owner);
         if (kind == "farm") key = "farm";
         const char* banim = "done";
@@ -537,7 +539,7 @@ void draw_frame(uint32_t* px, int W, int H, const uint8_t* map, int mw, int mh, 
 }  // namespace
 
 int main(int argc, char** argv) {
-    int seed = 7, players = 1, map_size = 120, fog = 1;
+    int seed = 7, players = 1, map_size = 120, fog = 1, view = 1;
     double tick = 0.25, rate = 4;
     std::string map, policy = "parametric";
     const char* mech = AOE2_REVISED_DIR "/data/mechanics.json";
@@ -554,14 +556,18 @@ int main(int argc, char** argv) {
         };
         if (a == "--seed") seed = std::stoi(need("--seed"));
         else if (a == "--players") players = std::stoi(need("--players"));
+        else if (a == "--view") view = std::stoi(need("--view"));
         else if (a == "--map") map = need("--map");
         else if (a == "--tick") tick = std::stod(need("--tick"));
         else if (a == "--speed") rate = std::stod(need("--speed"));
         else if (a == "--policy") policy = need("--policy");
         else if (a == "--map-size") map_size = std::stoi(need("--map-size"));
-        else if (a == "--no-fog") fog = 0;
+        else if (a == "--no-fog") {
+            fog = 0;
+            view = 0;
+        }
         else if (a == "--help") {
-            std::cerr << "aoe2view [--seed N] [--players 1|2] [--map name] [--policy parametric|boom] [--speed N] [--no-fog]\n"
+            std::cerr << "aoe2view [--seed N] [--players N] [--view N] [--map name] [--policy parametric|boom] [--speed N] [--no-fog]\n"
                       << "WASD or arrows pan. Mouse wheel zooms. Space pauses. +/- changes speed. Esc quits.\n";
             return 0;
         }
@@ -576,6 +582,11 @@ int main(int argc, char** argv) {
     void* match = aoe_live_create(seed, tick, players, map_size, map.c_str(), fog, 0, policy.c_str(), mech);
     if (!match) {
         std::cerr << "match: " << aoe_live_last_error() << "\n";
+        return 1;
+    }
+    if (aoe_live_set_view(match, fog ? view : 0) != 0) {
+        std::cerr << "view: " << aoe_live_last_error() << "\n";
+        aoe_live_destroy(match);
         return 1;
     }
     int map_n = aoe_live_map_size(match);
