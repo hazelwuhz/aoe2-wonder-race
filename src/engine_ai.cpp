@@ -526,6 +526,8 @@ void Simulation::separate_units() {
     }
     for (int id : units.order)
         if (units.get(id)) ents.push_back({id, false});
+    EngineCounters& counters = engine_counters();
+    counters.separation_entities += ents.size();
     if (ents.size() < 2) return;
     struct CK {
         int x, y;
@@ -560,10 +562,12 @@ void Simulation::separate_units() {
         for (auto a : group) {
             for (auto b : neigh) {
                 if (b.id <= a.id) continue;
+                ++counters.separation_pairs;
                 Point pa = pos_of(a), pb = pos_of(b);
                 double dx = pb.x - pa.x, dy = pb.y - pa.y;
                 double d = py_hypot(dx, dy);
                 if (d >= sep) continue;
+                ++counters.separation_pushes;
                 double ux, uy;
                 if (d < 1e-6) {
                     double ang = py_mod(a.id * 2.399963 + b.id, 2 * py_pi());
@@ -796,7 +800,13 @@ void Simulation::update_fog() {
             std::fill(player.fog.visible.begin(), player.fog.visible.end(), 1);
             continue;
         }
-        player.fog.update(los_sources(pid));
+        {
+            auto sources = los_sources(pid);
+            EngineCounters& counters = engine_counters();
+            ++counters.fog_updates;
+            counters.fog_sources += sources.size();
+            player.fog.update(sources);
+        }
         int w = player.fog.width, h = player.fog.height;
         for (int id : world.resources.order) {
             ResourceNode* node = world.resources.get(id);

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <map>
 
+#include "engine_profile.hpp"
 #include "json.hpp"
 #include "model.hpp"
 
@@ -109,6 +110,8 @@ public:
 
     int seed = 0;
     double tick_seconds = 0.5;
+    // Optional per-phase step timing (issue #189). nullptr: step() reads no clock.
+    StepProfile* profile = nullptr;
     double time = 0;
     int tick = 0;
     bool legacy_gather_reach = false;

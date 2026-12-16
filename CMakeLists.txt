@@ -88,3 +88,9 @@ target_compile_options(editor_belief_probe PRIVATE -O2 -ffp-contract=off -Wall -
 
 add_executable(checked_workers_test EXCLUDE_FROM_ALL src/checked_workers_test.cpp)
 target_include_directories(checked_workers_test PRIVATE src)
+
+# Engine cost benchmark (issue #189). Needs zlib for the replay size estimate.
+add_executable(engine_bench EXCLUDE_FROM_ALL tools/engine_bench.cpp)
+target_link_libraries(engine_bench PRIVATE aoe2live z)
+target_include_directories(engine_bench PRIVATE src)
+target_compile_options(engine_bench PRIVATE -O2 -ffp-contract=off -Wall -Wno-unused-function)

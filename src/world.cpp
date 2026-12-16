@@ -336,6 +336,8 @@ bool WorldMap::footprint_free(Point origin, int w, int h, bool on_water, bool fa
 
 std::vector<Point> find_path(WorldMap& world, Point start, const std::vector<Point>& goals_in, int ignore_building,
                             const std::vector<uint8_t>* extra_blocked) {
+    EngineCounters& counters = engine_counters();
+    ++counters.path_requests;
     if (!world.blocked_valid) world.recompute_blocked();
     Point start_tile = tile_of(start);
     int sx = static_cast<int>(start_tile.x), sy = static_cast<int>(start_tile.y);
@@ -387,7 +389,10 @@ std::vector<Point> find_path(WorldMap& world, Point start, const std::vector<Poi
             for (int k = 0; k < ns && !reachable; ++k) reachable = r == starts[k];
             if (reachable) break;
         }
-        if (!reachable) return {};
+        if (!reachable) {
+            ++counters.path_region_rejects;
+            return {};
+        }
     }
     const bool single = goal_list.size() == 1;
     auto heuristic = [&](int x, int y) {
@@ -425,7 +430,13 @@ std::vector<Point> find_path(WorldMap& world, Point start, const std::vector<Poi
     previous[sidx] = -2;
     uint64_t serial = 0;
     heap.push({0.0, serial++, sx, sy});
+    ++counters.path_searches;
     int expansions = 0;
+    struct ExpansionTally {
+        uint64_t& total;
+        const int& n;
+        ~ExpansionTally() { total += static_cast<uint64_t>(n); }
+    } tally{counters.path_expansions, expansions};
     while (!heap.empty()) {
         HN cur = heap.top();
         heap.pop();
@@ -440,10 +451,14 @@ std::vector<Point> find_path(WorldMap& world, Point start, const std::vector<Poi
                 if (c < 0) break;
             }
             std::reverse(path.begin(), path.end());
+            ++counters.path_found;
             return path;
         }
         ++expansions;
-        if (expansions > 20000) return {};
+        if (expansions > 20000) {
+            ++counters.path_cap_hits;
+            return {};
+        }
         double base = cost[idx];
         for (int k = 0; k < 8; ++k) {
             int nx = cur.x + DDX[k], ny = cur.y + DDY[k];

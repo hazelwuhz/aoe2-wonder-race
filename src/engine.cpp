@@ -2584,6 +2584,7 @@ std::vector<Point> Simulation::free_tiles_near_tc(int pid) {
 }
 
 void Simulation::build_grid() {
+    ++engine_counters().grid_builds;
     grid_.clear();
     for (int id : villagers.order) {
         Villager* v = villagers.get(id);
@@ -2597,9 +2598,13 @@ void Simulation::build_grid() {
         CellKey k{py_cell(u->position.x, 4), py_cell(u->position.y, 4)};
         grid_[k].push_back({u->id, u->kind, u->owner, u->position.x, u->position.y});
     }
+    EngineCounters& c = engine_counters();
+    for (const auto& cell : grid_) c.grid_entities += cell.second.size();
 }
 
 std::vector<NearEnt> Simulation::nearby(double x, double y, double radius) const {
+    EngineCounters& counters = engine_counters();
+    ++counters.nearby_queries;
     std::vector<NearEnt> out;
     double r2 = radius * radius;
     int cx0 = py_cell(x - radius, 4), cx1 = py_cell(x + radius, 4);
@@ -2608,6 +2613,7 @@ std::vector<NearEnt> Simulation::nearby(double x, double y, double radius) const
         for (int cy = cy0; cy <= cy1; ++cy) {
             auto it = grid_.find(CellKey{cx, cy});
             if (it == grid_.end()) continue;
+            counters.nearby_checks += it->second.size();
             for (auto& ent : it->second) {
                 double dx = ent.x - x, dy = ent.y - y;
                 double d2 = dx * dx + dy * dy;
@@ -2813,6 +2819,8 @@ void Simulation::hit_animal(ResourceNode& node, double base, int attacker_id, bo
 void Simulation::step() {
     struct TurnGuard { bool& f; bool saved; ~TurnGuard() { f = saved; } } guard{policy_turn, policy_turn};
     policy_turn = false;
+    PhaseClock clock(profile);
+    if (profile) ++profile->steps;
     double dt = tick_seconds;
     time += dt;
     tick += 1;
@@ -2820,21 +2828,29 @@ void Simulation::step() {
         advance_queue(pid, dt);
         advance_dock_queue(pid, dt);
     }
+    clock.mark(kPhaseQueues);
     build_grid();
+    clock.mark(kPhaseGrid);
     advance_animals(dt);
+    clock.mark(kPhaseAnimals);
     {
         auto ids = villagers.ids();
         for (int id : ids)
             if (Villager* v = villagers.get(id)) advance_villager(*v, dt);
     }
+    clock.mark(kPhaseVillagers);
     {
         auto ids = units.ids();
         for (int id : ids)
             if (Unit* u = units.get(id)) advance_unit(*u, dt);
     }
+    clock.mark(kPhaseUnits);
     advance_tc_arrows(dt);
+    clock.mark(kPhaseTcArrows);
     separate_units();
+    clock.mark(kPhaseSeparation);
     advance_construction(dt);
+    clock.mark(kPhaseConstruction);
     rot_resources(dt);
     if (mechanics["resources"].has("relic") && mechanics["resources"]["relic"].has("gold_per_second")) {
         double rate = mechanics["resources"]["relic"]["gold_per_second"].n;
@@ -2848,11 +2864,14 @@ void Simulation::step() {
             }
         }
     }
+    clock.mark(kPhaseResources);
     if (tick % 4 == 0) {
         convert_sheep();
         update_fog();
     }
+    clock.mark(kPhaseFog);
     check_victory();
+    clock.mark(kPhaseVictory);
 }
 
 void Simulation::run_until(double end_time, const std::function<void(Simulation&)>& update, bool stop_on_victory) {
