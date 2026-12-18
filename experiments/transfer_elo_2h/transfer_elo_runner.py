@@ -41,6 +41,7 @@ import tournament_24_algos as t24  # noqa: E402
 from editor_benchmark_inputs import (
     UnavailableLayout, artifact_sha256, claim_run, controller_input, editor_input, map_seed, verify_split, with_map_seed,
 )
+from transfer_scoring import paired_transfer, restrict_to_common
 
 BIN_TRANSFER = os.environ.get("WONDER_TRANSFER_BIN", "/home/w/aoe2-wonder-race-clone/build-transfer/aoe2sim")
 DUEL_TIMEOUT_S = 480
@@ -570,9 +571,15 @@ def run_identity(groups: dict[str, list[str]]) -> dict:
 def progress_log(stderr: str | bytes | None) -> list[dict]:
     if isinstance(stderr, bytes):
         stderr = stderr.decode(errors="replace")
-    return [json.loads(line.removeprefix("match_progress "))
-            for line in (stderr or "").splitlines(keepends=True)
-            if line.startswith("match_progress ") and line.endswith("\n")]
+    events = []
+    for line in (stderr or "").splitlines(keepends=True):
+        if not line.startswith("match_progress ") or not line.endswith("\n"):
+            continue
+        try:
+            events.append(json.loads(line.removeprefix("match_progress ")))
+        except json.JSONDecodeError:
+            events.append({"invalid_progress": line.rstrip("\n")})
+    return events
 
 
 def run_duel_match(
@@ -633,6 +640,9 @@ def run_duel_match(
         for key in ("map", "seed", "civ", "players", "horizon"):
             if res[key] != evidence[key]:
                 raise ValueError(f"engine returned a different {key}")
+        winner = res["winner"]
+        if type(winner) is not int or winner not in range(players + 1):
+            raise ValueError(f"engine returned an invalid winner: {winner!r}")
         for seat, spec in (("p1", p1_spec), ("p2", p2_spec)):
             if spec is not None and res[seat]["controller"]["type"] != spec["type"]:
                 raise ValueError(f"engine returned a different controller for {seat}")
@@ -643,6 +653,12 @@ def run_duel_match(
     except (OSError, ValueError, KeyError) as exc:
         return {**evidence, "failed": True, "winner": None, "stderr": str(exc),
                 "wall_s": time.monotonic() - t0}
+
+
+def valid_duel_outcome(result: dict, players: int) -> bool:
+    winner = result.get("winner")
+    return (not result.get("failed") and not result.get("timeout")
+            and type(winner) is int and winner in range(players + 1))
 
 
 def make_agent_spec(algo: str, hp: dict, ckpt_path: Path | None, micro_path: Path | None = None) -> dict:
@@ -703,6 +719,8 @@ def run_single_elim_elo(
         (row["round"], row["a"], row["b"]): row for row in history
         if not row.get("g1_failed", True) and not row.get("g2_failed", True)
         and row.get("engine_sha256") == engine
+        and valid_duel_outcome(row.get("match_1", {}), 2)
+        and valid_duel_outcome(row.get("match_2", {}), 2)
     }
 
     round_num = 1
@@ -727,8 +745,8 @@ def run_single_elim_elo(
             g1 = run_duel_match(mp, 2, cv, 2, entrants[ea_name], entrants[eb_name], rng_seed=rng_seed + round_num * 1000 + idx * 2)
             # Game 2: B as Player 1 (left) vs A as Player 2 (right)
             g2 = run_duel_match(mp, 2, cv, 2, entrants[eb_name], entrants[ea_name], rng_seed=rng_seed + round_num * 1000 + idx * 2)
-            g1_fail = bool(g1.get("failed") or g1.get("timeout"))
-            g2_fail = bool(g2.get("failed") or g2.get("timeout"))
+            g1_fail = not valid_duel_outcome(g1, 2)
+            g2_fail = not valid_duel_outcome(g2, 2)
             sa1 = None if g1_fail else (1.0 if g1.get("winner") == 1 else (0.0 if g1.get("winner") == 2 else 0.5))
             sa2 = None if g2_fail else (1.0 if g2.get("winner") == 2 else (0.0 if g2.get("winner") == 1 else 0.5))
             # Tiebreak by faster completed Wonder time across the cleanly played games
@@ -888,7 +906,10 @@ def run_one_block(
         for line in eval_file.read_text().splitlines():
             if line.strip():
                 r = json.loads(line)
-                if r.get("match", {}).get("engine_sha256") == artifact_sha256(BIN_TRANSFER) and not r.get("failed"):
+                match = r.get("match", {})
+                players = 1 if r.get("eval_mode") == "solo" else 2
+                if (match.get("engine_sha256") == artifact_sha256(BIN_TRANSFER)
+                        and not r.get("failed") and valid_duel_outcome(match, players)):
                     done_eval[(r["agent"], r["eval_mode"], r["map"])] = r
 
     opp_spec = {"type": "vec", "path": str(heldout_opp_path)}
@@ -917,7 +938,7 @@ def run_one_block(
             # Evaluate as Player 2 (right) vs distinct held-out opponent on Player 1 (left)
             res = run_duel_match(with_map_seed(p["map"], 2), 2, p["civ"], 2, opp_spec, aspec, rng_seed=seed_offset + 902)
             pinfo = res.get("p2", {})
-        is_failed = bool(res.get("failed") or res.get("timeout"))
+        is_failed = not valid_duel_outcome(res, 1 if emode == "solo" else 2)
         if is_failed:
             win_flag = None
         elif emode == "solo":
@@ -1002,6 +1023,8 @@ def run_one_block(
             for k, v in transfer_matrix.items()
         },
         "transfer_by_algo": transfer_matrix,
+        # Solo-trained vs 1v1-trained compared on identical (algorithm, mode, map, civ) cells; controls excluded.
+        "paired_transfer": paired_transfer(done_eval.values(), cu.ALL_24_ALGOS),
     }
     (bdir / "BLOCK_SUMMARY.json").write_text(json.dumps(summary, indent=2))
     print(f"=== BLOCK {block_name} COMPLETE | Elo Champion: {elo_res['champion']} ===", flush=True)
@@ -1027,17 +1050,22 @@ def compare_with_tournament_125(elo: dict[str, float]) -> dict:
 
     out = {}
     for mode_tag in ("solo", "1v1", "mean"):
-        algos = [a for a in cu.ALL_24_ALGOS if a in r1_rank]
+        # Correlate only entrants that have a rating; a missing entrant is never treated as 1500.
         if mode_tag == "mean":
-            e_vals = [0.5 * (elo.get(f"{a}__solo", 1500.0) + elo.get(f"{a}__1v1", 1500.0)) for a in algos]
+            rated = {a: 0.5 * (elo[f"{a}__solo"] + elo[f"{a}__1v1"])
+                     for a in cu.ALL_24_ALGOS if f"{a}__solo" in elo and f"{a}__1v1" in elo}
         else:
-            e_vals = [elo.get(f"{a}__{mode_tag}", 1500.0) for a in algos]
+            rated = {a: elo[f"{a}__{mode_tag}"] for a in cu.ALL_24_ALGOS if f"{a}__{mode_tag}" in elo}
+        algos, dropped = restrict_to_common(rated, r1_rank, final_rank)
+        e_vals = [rated[a] for a in algos]
         # Negative rank so higher = better (aligned with higher Elo = better)
         r1_score = [-r1_rank[a] for a in algos]
         fin_score = [-final_rank[a] for a in algos]
-        rho_r1 = float(spearmanr(e_vals, r1_score).statistic) if np.std(e_vals) > 1e-9 else 0.0
-        rho_fin = float(spearmanr(e_vals, fin_score).statistic) if np.std(e_vals) > 1e-9 else 0.0
-        out[mode_tag] = {"spearman_vs_r1": round(rho_r1, 4), "spearman_vs_final": round(rho_fin, 4)}
+        usable = len(algos) >= 3 and np.std(e_vals) > 1e-9
+        rho_r1 = round(float(spearmanr(e_vals, r1_score).statistic), 4) if usable else None
+        rho_fin = round(float(spearmanr(e_vals, fin_score).statistic), 4) if usable else None
+        out[mode_tag] = {"spearman_vs_r1": rho_r1, "spearman_vs_final": rho_fin,
+                         "n": len(algos), "dropped": [a for a in dropped if a in cu.ALL_24_ALGOS]}
     return out
 
 

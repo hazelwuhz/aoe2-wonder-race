@@ -6718,6 +6718,144 @@ static int test_conquest_defects(const std::string& mechanics_path) {
     return 0;
 }
 
+static double stock_of(const Simulation& sim, Resource resource) {
+    return sim.players[1].stock[static_cast<int>(resource)];
+}
+
+static bool near_amount(double got, double expected) { return std::abs(got - expected) < 1e-6; }
+
+// A civilization discount changes the amount charged. Cancelling the foundation, or
+// failing to place it, has to return that amount. The catalog price mints resources.
+// The bundled mechanics stub has no lumber-camp price, so the catalog numbers live in
+// this fixture. The discount itself comes from the civilization table.
+static int test_discounted_foundation_refund(const std::string& mechanics) {
+    std::ifstream provided(mechanics);
+    if (!provided) {
+        std::cerr << "cannot open " << mechanics << "\n";
+        return 1;
+    }
+    const char* fixture_path = "/tmp/foundation-refund-mechanics.json";
+    {
+        std::ofstream fixture(fixture_path);
+        if (!fixture) {
+            std::cerr << "cannot write " << fixture_path << "\n";
+            return 1;
+        }
+        fixture << R"({
+  "starting_state": {"food": 200, "wood": 200, "gold": 100, "stone": 200, "villagers": 3, "scouts": 0},
+  "victory": {"default_countdown_key": "standard", "countdown_s_by_map": {"standard": 200}},
+  "extensions": {"market_trade": {"start_rate": {}}},
+  "wolf": {"per_player_assumed": 0, "spawn_band_assumed": [20, 30]},
+  "villager": {"hp": 25, "armor_melee": 0, "armor_pierce": 0, "speed": 0.8},
+  "buildings": {
+    "town_center": {"hp": 2400, "population": 5},
+    "lumber_camp": {"footprint": [2, 2], "cost": {"wood": 100, "stone": 50}}
+  },
+  "resources": {
+    "sheep": {"amount": 100, "passable": true, "hp": 7},
+    "boar": {"amount": 340, "passable": true, "hp": 75},
+    "deer": {"amount": 140, "passable": true, "hp": 25},
+    "berries": {"amount": 125, "passable": true},
+    "gold": {"amount": 800, "passable": true},
+    "stone": {"amount": 350, "passable": true},
+    "wood": {"amount": 100, "passable": false},
+    "relic": {"amount": 1, "passable": true}
+  }
+})";
+    }
+    auto open = [&](const std::string& civ) {
+        Simulation sim(7001, 0.5, 64, 1, "none", 0, false, false, fixture_path);
+        sim.players[1].civ = civ;
+        sim.world.resources = {};
+        sim.world.invalidate();
+        sim.villagers.get(sim.villagers.order.front())->position = {10, 10};
+        sim.players[1].stock[static_cast<int>(Resource::Wood)] = 500;
+        sim.players[1].stock[static_cast<int>(Resource::Stone)] = 500;
+        return sim;
+    };
+    const double catalog_wood = 100;
+    const double catalog_stone = 50;
+    for (const char* civ : {"japanese", "generic"}) {
+        Simulation priced = open(civ);
+        const double charged_wood = priced.building_cost("lumber_camp", 1).num("wood");
+        const double charged_stone = priced.building_cost("lumber_camp", 1).num("stone");
+        if (!near_amount(charged_stone, catalog_stone) ||
+            (std::string(civ) == "japanese" && !(charged_wood < catalog_wood - 0.5)) ||
+            (std::string(civ) == "generic" && !near_amount(charged_wood, catalog_wood))) {
+            std::cerr << civ << " lumber camp charge is wood " << charged_wood << " stone " << charged_stone
+                      << "\n";
+            return 1;
+        }
+        for (double progress : {0.0, 0.5}) {
+            Simulation sim = open(civ);
+            const int builder = sim.villagers.order.front();
+            const int id = sim.construct("lumber_camp", {12, 10}, {builder}, 1);
+            if (id < 0) {
+                std::cerr << civ << " lumber camp was refused: " << sim.reject_why << "\n";
+                return 1;
+            }
+            const double paid_wood = 500 - stock_of(sim, Resource::Wood);
+            const double paid_stone = 500 - stock_of(sim, Resource::Stone);
+            if (!near_amount(paid_wood, charged_wood) || !near_amount(paid_stone, charged_stone)) {
+                std::cerr << civ << " was charged wood " << paid_wood << " stone " << paid_stone << "\n";
+                return 1;
+            }
+            Building* camp = sim.world.buildings.get(id);
+            const double recorded_wood = camp && camp->cost_paid.count("wood") ? camp->cost_paid["wood"] : -1;
+            const double recorded_stone = camp && camp->cost_paid.count("stone") ? camp->cost_paid["stone"] : -1;
+            if (!camp || !near_amount(recorded_wood, paid_wood) || !near_amount(recorded_stone, paid_stone)) {
+                std::cerr << civ << " foundation recorded wood " << recorded_wood << " stone " << recorded_stone
+                          << " after paying wood " << paid_wood << " stone " << paid_stone << "\n";
+                return 1;
+            }
+            camp->progress = progress;
+            if (!sim.delete_building(id)) {
+                std::cerr << civ << " foundation could not be cancelled\n";
+                return 1;
+            }
+            const double left = 1.0 - progress;
+            const double expect_wood = 500 - paid_wood * progress;
+            const double expect_stone = 500 - paid_stone * progress;
+            if (!near_amount(stock_of(sim, Resource::Wood), expect_wood) ||
+                !near_amount(stock_of(sim, Resource::Stone), expect_stone)) {
+                std::cerr << civ << " cancel at progress " << progress << " returned wood "
+                          << stock_of(sim, Resource::Wood) << " stone " << stock_of(sim, Resource::Stone)
+                          << ", expected wood " << expect_wood << " stone " << expect_stone
+                          << " (" << left << " of the amount paid)\n";
+                return 1;
+            }
+        }
+    }
+
+    Simulation isolated(7001, 0.5, 64, 1, "none", 0, false, false, fixture_path);
+    isolated.players[1].civ = "japanese";
+    isolated.world.resources = {};
+    std::fill(isolated.world.water.begin(), isolated.world.water.end(), 1);
+    isolated.world.water[50 * isolated.world.width + 50] = 0;
+    for (int y = 8; y <= 9; ++y)
+        for (int x = 8; x <= 9; ++x)
+            isolated.world.water[y * isolated.world.width + x] = 0;
+    isolated.world.invalidate();
+    const int builder = isolated.villagers.order.front();
+    isolated.villagers.get(builder)->position = {50, 50};
+    isolated.players[1].stock[static_cast<int>(Resource::Wood)] = 500;
+    isolated.players[1].stock[static_cast<int>(Resource::Stone)] = 500;
+    const int refused = isolated.construct("lumber_camp", {8, 8}, {builder}, 1);
+    if (refused >= 0 || isolated.reject_why != "no_path") {
+        std::cerr << "separated lumber camp should be refused for no_path, got id " << refused << " reason "
+                  << isolated.reject_why << "\n";
+        return 1;
+    }
+    if (!near_amount(stock_of(isolated, Resource::Wood), 500) ||
+        !near_amount(stock_of(isolated, Resource::Stone), 500)) {
+        std::cerr << "unreachable foundation changed stock to wood " << stock_of(isolated, Resource::Wood)
+                  << " stone " << stock_of(isolated, Resource::Stone) << "\n";
+        return 1;
+    }
+    std::cout << "discounted foundation cancel refunds the amount paid\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -6792,5 +6930,6 @@ int main(int argc, char** argv) {
     if (cmd == "tier1-civs" && argc == 3) return test_tier1_civs(argv[2]);
     if (cmd == "tier2-civs" && argc == 3) return test_tier2_civs(argv[2]);
     if (cmd == "conquest-bugs" && argc == 3) return test_conquest_defects(argv[2]);
+    if (cmd == "foundation-refund" && argc == 3) return test_discounted_foundation_refund(argv[2]);
     return 2;
 }
