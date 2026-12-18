@@ -1070,7 +1070,9 @@ int Simulation::construct_impl(const std::string& kind, Point origin, const std:
     bld.progress = 0;
     for (int id : builder_ids) bld.builders.add(id);
     bld.owner = owner;
-    for (auto& kv : spec["cost"].o) bld.cost_paid[kv.first] = kv.second.n;
+    // Record the amount this player was charged. A civilization discount changes it,
+    // and cancelling the foundation refunds that charge rather than the catalog price.
+    for (auto& kv : cost.o) bld.cost_paid[kv.first] = kv.second.n;
     int bid = bld.id;
     world.buildings.set(bid, std::move(bld));
     world.invalidate();
@@ -1091,7 +1093,7 @@ int Simulation::construct_impl(const std::string& kind, Point origin, const std:
     if (assigned == 0) {
         world.buildings.erase(bid);
         world.invalidate();
-        for (auto& kv : spec["cost"].o) p.stock[(int)resource_from(kv.first)] += kv.second.n;
+        for (auto& kv : cost.o) p.stock[(int)resource_from(kv.first)] += kv.second.n;
         reject("no_path");
         return -1;
     }
