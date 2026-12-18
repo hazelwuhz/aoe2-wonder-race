@@ -162,6 +162,28 @@ class EngineCallTests(unittest.TestCase):
         runner.caps = []
         return eb.Engine(Path("aoe2sim"), work, 4, 7200, {}, runner=runner), runner
 
+    def test_resume_rebuilds_a_finished_trial_and_rechecks_its_ledger(self):
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d)
+            rl_out = {"selection": {"fitness": 1.25, "games": [{}] * 4},
+                      "evals": [{"fitness": 1.9, "games": [
+                          {"map": "oasis#0", "seed": 0, "civ": "franks", "wonder": 3500, "fitness": 1.51, "age": 3}]}]}
+            engine, _ = self.fake_engine(work, {"rl_train": ledger(32, 4, 1)}, {"rl_train": json.dumps(rl_out)})
+            plan = eb.plan_trial("rl_q_lin", 36, 4)
+            train, evals = [("arabia#0", 0, "generic")] * 4, [("oasis#0", 0, "franks")]
+            res = eb.run_trial(engine, plan, {"lr": 0.02, "eps": 0.1}, 0, train, evals)
+            trials = work / "trials.jsonl"
+            trials.write_text(json.dumps({"round": 1, **res.row()}) + "\n")
+            done = eb.load_finished_trials(trials, 36)
+            self.assertEqual(list(done), [(1, "rl_q_lin", 0)])
+            self.assertEqual(eb.load_finished_trials(trials, 100), {})
+            back = eb.resume_trial(engine, plan, done[(1, "rl_q_lin", 0)], evals)
+            self.assertEqual(back.selection_fitness, 1.25)
+            self.assertEqual(back.eval_games[0].wonder_s, 3500)
+            (work / "rl_q_lin_t0.ledger.json").write_text(json.dumps(ledger(31, 4, 1)))
+            with self.assertRaises(eb.BudgetError):
+                eb.resume_trial(engine, plan, done[(1, "rl_q_lin", 0)], evals)
+
     def test_rl_trial_reads_selection_not_evaluation(self):
         with tempfile.TemporaryDirectory() as d:
             work = Path(d)

@@ -124,6 +124,10 @@ python3 experiments/equal_budget/equal_budget_tournament.py \
   --threads 8 --out-dir results_equal_budget
 ```
 
+If a run stops partway, start the same command again with `--resume`: finished trials
+are read back from `OUT_DIR/trials.jsonl` and their saved engine ledgers are checked
+against the plan again, and only the missing trials are played.
+
 This tries all 4 settings per algorithm with the smallest budget that gives every
 algorithm 3 iterations per trial. Add `--plan-only` to print K, G and each
 algorithm's games and iterations without playing.

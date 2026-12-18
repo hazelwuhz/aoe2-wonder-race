@@ -530,6 +530,42 @@ def run_trial(engine: Engine, plan: TrialPlan, hp: dict[str, Any], trial: int,
     raise BudgetError(f"unknown family {plan.family}")
 
 
+def resume_trial(engine: Engine, plan: TrialPlan, row: dict[str, Any], evals: list[Task]) -> TrialResult:
+    """Rebuild a finished trial from its trials.jsonl row and its saved files.
+
+    The engine's ledger file is checked against the plan again, so a resumed trial is
+    held to the same game count as a fresh one.
+    """
+    tag = f"{plan.algo}_t{row['trial']}"
+    ledger = json.loads((engine.work / f"{tag}.ledger.json").read_text())
+    check_ledger(ledger, plan, engine.horizon, eval_games=len(evals) if plan.family == "rl" else 0)
+    artifacts = dict(row.get("artifacts") or {})
+    for path in artifacts.values():
+        if not Path(path).exists():
+            raise BudgetError(f"cannot resume {tag}: {path} is missing")
+    eval_games: list[EvalGame] = []
+    if plan.family == "rl":
+        d = json.loads(Path(artifacts["rl"]).read_text())
+        eval_games = _rl_games((d.get("evaluation") or d["evals"][-1])["games"])
+    return TrialResult(plan.algo, int(row["trial"]), dict(row["hp"]), plan, float(row["selection_fitness_mean"]),
+                       int(row["select_games"]) if plan.family != "vector" else 0, ledger,
+                       float(row["cpu_s"]), float(row["wall_s"]), eval_games=eval_games, artifacts=artifacts)
+
+
+def load_finished_trials(path: Path, games_per_trial: int) -> dict[tuple[int, str, int], dict[str, Any]]:
+    """Rows of a trials.jsonl written with the same games per trial, keyed by (round, algo, trial)."""
+    done: dict[tuple[int, str, int], dict[str, Any]] = {}
+    if not path.exists():
+        return done
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        if r.get("games_per_trial_budget") == games_per_trial:
+            done[(int(r["round"]), r["algo"], int(r["trial"]))] = r
+    return done
+
+
 def _planner_args(plan: TrialPlan, hp: dict[str, Any]) -> list[str]:
     args = []
     if "sims" in hp:
@@ -584,8 +620,8 @@ def load_rounds(split_path: Path, n_train: int | None, n_eval: int | None) -> li
 
 def run_tournament(engine: Engine, algos: list[str], rounds: list[dict[str, list[Task]]], trials: int,
                    games_per_trial: int | None, out_dir: Path, max_rounds: int | None = None,
-                   log: Callable[[str], None] = print, min_iterations: int = DEFAULT_MIN_ITERATIONS
-                   ) -> dict[str, Any]:
+                   log: Callable[[str], None] = print, min_iterations: int = DEFAULT_MIN_ITERATIONS,
+                   resume: bool = False) -> dict[str, Any]:
     """Run the rounds. ``games_per_trial`` None means the smallest budget that meets the
     iteration floor, worked out for the algorithms of round 1 and kept for every round."""
     remaining = list(algos)
@@ -595,6 +631,7 @@ def run_tournament(engine: Engine, algos: list[str], rounds: list[dict[str, list
                                "trials": trials, "games_per_trial": games_per_trial,
                                "min_iterations": min_iterations, "rounds": []}
     trials_path = out_dir / "trials.jsonl"
+    finished = load_finished_trials(trials_path, games_per_trial) if resume else {}
     for ri, rd in enumerate(rounds[: max_rounds or len(rounds)], start=1):
         if len(remaining) < 2 and ri > 1:
             break
@@ -605,6 +642,13 @@ def run_tournament(engine: Engine, algos: list[str], rounds: list[dict[str, list
         for a in remaining:
             results = []
             for ti, hp in enumerate(hyperparameters(a, trials)):
+                old = finished.get((ri, a, ti))
+                if old is not None and old.get("hp") == hp:
+                    res = resume_trial(engine, plans[a], old, evals)
+                    results.append(res)
+                    rows.append({"round": ri, **res.row()})
+                    log(f"round {ri} {a} trial {ti} {hp}: resumed from {trials_path.name}")
+                    continue
                 res = run_trial(engine, plans[a], hp, ti, train, evals)
                 results.append(res)
                 row = {"round": ri, **res.row()}
@@ -666,6 +710,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--horizon", type=int, default=FULL_HORIZON_S)
     ap.add_argument("--allow-short-horizon-for-testing", action="store_true")
     ap.add_argument("--plan-only", action="store_true", help="print the per-trial game plan and exit")
+    ap.add_argument("--resume", action="store_true",
+                    help="reuse finished trials from OUT_DIR/trials.jsonl (same games per trial) after a stop")
     ap.add_argument("--out-dir", type=Path, required=True)
     args = ap.parse_args(argv)
 
@@ -709,7 +755,7 @@ def main(argv: list[str] | None = None) -> int:
     work.mkdir(exist_ok=True)
     engine = Engine(args.engine.resolve(), work, args.threads, args.horizon, engine_env(work))
     summary = run_tournament(engine, algos, rounds, args.trials, args.games_per_trial, args.out_dir, args.rounds,
-                             min_iterations=args.min_iterations)
+                             min_iterations=args.min_iterations, resume=args.resume)
     summary["engine"] = str(args.engine)
     summary["engine_sha256"] = hashlib.sha256(args.engine.read_bytes()).hexdigest()
     summary["map_cache"] = engine.env["AOE_REAL_MAP_CACHE"]
