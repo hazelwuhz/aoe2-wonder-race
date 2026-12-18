@@ -1,9 +1,11 @@
 """Checks of the equal-game-budget tournament harness (no engine needed).
 
-The engine-side ledger is exercised by tests/test_equal_budget_engine.sh against a
+The engine-side ledger is exercised by tests/test_equal_budget_engine.py against a
 built aoe2sim; these tests cover the budget arithmetic, the ledger checks, trial
 selection, ranking and the per-round equality report.
 """
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -193,9 +195,85 @@ class EngineCallTests(unittest.TestCase):
                 eb.main(["--engine", "x", "--split", str(split), "--algos", "ps_cem",
                          "--games-per-trial", "9", "--horizon", "3600", "--out-dir", d])
             self.assertEqual(eb.main(["--engine", "x", "--split", str(split), "--algos", "ps_cem,rl_q_lin",
-                                      "--trials", "2", "--games-per-trial", "9", "--plan-only", "--out-dir", d]), 0)
+                                      "--trials", "2", "--allow-partial-grid", "--min-iterations", "1",
+                                      "--games-per-trial", "9", "--plan-only", "--out-dir", d]), 0)
             self.assertEqual(eb.main(["--engine", "x", "--split", str(split), "--algos", "ps_cem",
                                       "--games-per-trial", "10", "--plan-only", "--out-dir", d]), 2)
+
+
+class IterationFloorTests(unittest.TestCase):
+    """Every hyperparameter setting is tried, and every trial gets at least M iterations."""
+
+    def split(self, d, n_train=16):
+        p = Path(d) / "split.json"
+        p.write_text(json.dumps({"rounds": [{"train": [["arabia#0", i, "generic"] for i in range(n_train)],
+                                             "eval": [["oasis#0", 0, "franks"]]}]}))
+        return p
+
+    def plan_lines(self, argv):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = eb.main(argv)
+        return rc, [json.loads(l) for l in buf.getvalue().splitlines() if l.strip()]
+
+    def test_iterations_per_family(self):
+        self.assertEqual(eb.plan_trial("ps_cem", 400, 16).iterations, 3)    # 16 * (1 + 8*3)
+        self.assertEqual(eb.plan_trial("rl_q_lin", 400, 16).iterations, 24)  # (400 - 16) / 16 passes
+        self.assertEqual(eb.plan_trial("plan_acmcts", 64, 16).iterations, 3)
+        self.assertEqual(eb.plan_trial("plan_mcts", 400, 16).iterations, 0)
+
+    def test_smallest_budget_meets_the_slowest_family(self):
+        self.assertEqual(eb.smallest_budget(["ps_cem", "rl_q_lin", "plan_mcts"], 16, 3), 400)
+        self.assertEqual(eb.smallest_budget(["rl_q_lin", "plan_acmcts"], 16, 3), 64)
+        self.assertEqual(eb.smallest_budget(["ps_cem"], 4, 1), 36)
+        with self.assertRaises(eb.BudgetError):
+            eb.smallest_budget(["ps_cem"], 16, 0)
+
+    def test_budget_below_the_floor_is_refused(self):
+        plans = [eb.plan_trial(a, 272, 16) for a in ("ps_cem", "rl_q_lin")]  # CEM gets 2 generations
+        with self.assertRaises(eb.BudgetError):
+            eb.check_iteration_floor(plans, 3)
+        eb.check_iteration_floor(plans, 2)
+
+    def test_default_command_tries_every_setting_with_the_floor(self):
+        with tempfile.TemporaryDirectory() as d:
+            rc, lines = self.plan_lines(["--engine", "x", "--split", str(self.split(d)), "--algos",
+                                         "ps_cem,rl_q_lin,plan_acmcts,plan_mcts", "--plan-only", "--out-dir", d])
+            self.assertEqual(rc, 0)
+            head = lines[0]
+            self.assertEqual(head["trials"], 4)
+            self.assertEqual(head["games_per_trial"], 400)
+            self.assertEqual(head["budget_games_per_algorithm"], 1600)
+            its = {l["algo"]: l["iterations"] for l in lines[1:]}
+            self.assertEqual(its, {"ps_cem": 3, "rl_q_lin": 24, "plan_acmcts": 24, "plan_mcts": 0})
+
+    def test_fewer_trials_than_settings_needs_an_explicit_flag(self):
+        with tempfile.TemporaryDirectory() as d:
+            argv = ["--engine", "x", "--split", str(self.split(d)), "--algos", "rl_q_lin", "--trials", "2",
+                    "--plan-only", "--out-dir", d]
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(eb.main(argv), 2)
+            self.assertEqual(self.plan_lines(argv + ["--allow-partial-grid"])[0], 0)
+
+    def test_explicit_budget_below_the_floor_fails_on_the_command_line(self):
+        with tempfile.TemporaryDirectory() as d:
+            argv = ["--engine", "x", "--split", str(self.split(d)), "--algos", "ps_cem,rl_q_lin",
+                    "--games-per-trial", "272", "--plan-only", "--out-dir", d]
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(eb.main(argv), 2)
+            self.assertEqual(self.plan_lines(argv + ["--min-iterations", "2"])[0], 0)
+
+    def test_check_reports_unexplored_settings_and_floor(self):
+        def rows(algo, trials, its):
+            return [{"algo": algo, "hp": {"i": i}, "budget_usable": True, "budgeted_games_played": 400,
+                     "train_games": 400, "select_games": 0, "eval_games": 0, "replay_games": 0,
+                     "cpu_s": 1.0, "iterations": its} for i in range(trials)]
+        full = eb.equal_budget_check(rows("ps_cem", 4, 3) + rows("rl_q_lin", 4, 24), 4, 400, 3)
+        self.assertTrue(full["all_settings_explored"])
+        self.assertTrue(full["iteration_floor_met"])
+        part = eb.equal_budget_check(rows("ps_cem", 2, 2), 2, 272, 3)
+        self.assertEqual(part["settings_not_explored"], ["ps_cem"])
+        self.assertFalse(part["iteration_floor_met"])
 
 
 if __name__ == "__main__":

@@ -11,7 +11,12 @@ adds a new runner instead of patching it.
 
 ## What "equal" means here
 
-* Every algorithm gets the same number of hyperparameter trials, `--trials K`.
+* Every algorithm gets the same number of hyperparameter trials, `--trials K`. By
+  default K is the size of the hyperparameter grid (4 settings for every algorithm),
+  so every setting is tried once. Fewer trials than settings is refused unless
+  `--allow-partial-grid` is given (meant for tests).
+* Every trial is long enough for at least `--min-iterations M` iterations (default 3),
+  see "The iteration floor" below.
 * Every trial gets the same number of full-length games (7,200 game seconds) on the
   round's training maps, `--games-per-trial G`. The games that score a trial's final
   policy, used to choose between trials, come out of the same `G`.
@@ -66,6 +71,35 @@ The two planners without training are deterministic for a given task, so more ga
 on the same tasks would replay the same games. They use T of their G games, and the
 round summary lists them under `budget_not_usable` rather than claiming they spent G.
 
+## The iteration floor
+
+Equal games alone can leave a slow learner too few steps to show anything: the small
+run below gave CEM and SPSA 36 games per trial, which is one batch of 8 candidates,
+and neither moved from the start vector. So each trial must also allow at least
+M iterations of every algorithm:
+
+| family | one iteration | games per trial needed for M iterations |
+|---|---|---|
+| parameter search | one generation: 8 candidates, each on all T maps | T(1 + 8M) |
+| reinforcement / imitation learning, AC-MCTS | one pass of training episodes over the T maps | T(1 + M) |
+| planners without training | none (nothing is trained) | no floor |
+
+The floor sets how big G is; it does not give anyone extra games. Every algorithm
+still gets the same K trials of the same G games. If `--games-per-trial` is left out,
+G is the smallest budget that every chosen algorithm can spend exactly and that meets
+every floor. With 16 training maps and M = 3 that is G = 16 × 25 = 400 when a
+parameter search is in the field (64 if only learners are). At G = 400 a parameter
+search gets exactly 3 generations and a learner gets 24 passes. A G given on the
+command line below the floor is refused with the floor it needs.
+
+So the default round 1 is 4 trials × 400 full-length games = 1,600 budgeted games per
+algorithm. At the per-game CPU of the small run (about 10 to 54 CPU-seconds a game,
+depending on the algorithm) that is roughly 4 to 24 CPU-hours per algorithm in
+round 1; this is an estimate from 12 trials on one cloud machine, not a measurement.
+
+The round summary reports `all_settings_explored`, `settings_not_explored`,
+`min_iterations` and `iteration_floor_met`, and every trial row has `iterations`.
+
 ## Not covered (no C++ version on `main` that the ledger can count)
 
 `ps_genetic`, `ps_hooke_jeeves`, `ps_block_sgd`, `ps_hill_thompson` (Python loops in
@@ -87,8 +121,12 @@ cmake --build build-local -j4 --target aoe2sim
 python3 experiments/equal_budget/equal_budget_tournament.py \
   --engine build-local/aoe2sim --split experiments/equal_budget/disjoint_seed0_split.json \
   --algos ps_cem,ps_spsa,rl_q_lin,rl_ac_gae,plan_acmcts,plan_mcts \
-  --trials 4 --games-per-trial 144 --threads 8 --out-dir results_equal_budget
+  --threads 8 --out-dir results_equal_budget
 ```
+
+This tries all 4 settings per algorithm with the smallest budget that gives every
+algorithm 3 iterations per trial. Add `--plan-only` to print K, G and each
+algorithm's games and iterations without playing.
 
 `disjoint_seed0_split.json` is a copy of `experiments/tournament_24_seed0/disjoint_seed0_split.json`
 from branch `results/tournament-24-seed0` (the 24-algorithm tournament's rounds).

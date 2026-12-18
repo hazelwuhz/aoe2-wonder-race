@@ -7,7 +7,15 @@ used that time for up to four hyperparameter trials and slow ones for one, so th
 comparison was not equal. That runner (``tournament_24_algos.py``) is not committed.
 This one replaces the CPU cap with a game budget:
 
-* Every algorithm gets the same number of hyperparameter trials (``--trials K``).
+* Every algorithm gets the same number of hyperparameter trials (``--trials K``). By
+  default K is the size of the hyperparameter grid (4), so every setting is tried; a
+  smaller K needs ``--allow-partial-grid``.
+* Every trial is long enough for at least ``--min-iterations M`` iterations of every
+  algorithm (default 3): M generations of a parameter search, or M passes over the
+  training maps for reinforcement learning and AC-MCTS. If ``--games-per-trial`` is not
+  given, G is the smallest budget that every algorithm can spend exactly and that meets
+  this floor; a G below the floor is refused. The floor never changes the equality:
+  everyone still gets the same G, and the floor only decides how big G must be.
 * Every trial gets the same number of full-length games on the round's training maps
   (``--games-per-trial G``). That count includes the games used to score the trial's
   final policy for choosing between trials. Games are never shortened: the horizon is
@@ -155,6 +163,7 @@ class TrialPlan:
     expected_train: int           # games the engine must count in phase train
     expected_select: int          # games the engine must count in phase select
     budget_usable: bool           # False only for planners without training
+    iterations: int = 0           # generations (vector) or passes over the train maps (rl, acmcts)
 
     @property
     def budgeted_games(self) -> int:
@@ -177,11 +186,11 @@ def plan_trial(algo: str, games_per_trial: int, n_train: int) -> TrialPlan:
             raise BudgetError(f"{algo}: {g} games is not T*(1+8k) for T={t} training tasks; "
                               f"valid values start {valid_budgets(t)[:4]}")
         cands = generations * CANDIDATES_PER_GENERATION
-        return TrialPlan(algo, family, engine, g, t, {"budget_candidates": cands}, g, 0, True)
+        return TrialPlan(algo, family, engine, g, t, {"budget_candidates": cands}, g, 0, True, generations)
     if family in ("rl", "acmcts"):
         if g <= t:
             raise BudgetError(f"{algo}: {g} games leaves no training episodes after {t} selection games")
-        return TrialPlan(algo, family, engine, g, t, {"episodes": g - t}, g - t, t, True)
+        return TrialPlan(algo, family, engine, g, t, {"episodes": g - t}, g - t, t, True, (g - t) // t)
     if family == "planner":
         return TrialPlan(algo, family, engine, g, t, {}, 0, t, False)
     raise BudgetError(f"unknown family {family}")
@@ -190,6 +199,54 @@ def plan_trial(algo: str, games_per_trial: int, n_train: int) -> TrialPlan:
 def valid_budgets(n_train: int, limit: int = 8) -> list[int]:
     """Games per trial that every family can spend exactly: T * (1 + 8k)."""
     return [n_train * (1 + CANDIDATES_PER_GENERATION * k) for k in range(1, limit + 1)]
+
+
+DEFAULT_MIN_ITERATIONS = 3
+
+
+def iteration_floor(algo: str, n_train: int, min_iterations: int) -> int:
+    """Fewest games per trial that give ``algo`` ``min_iterations`` iterations.
+
+    One iteration is one generation of 8 candidates on every training map (parameter
+    searches) or one pass of training episodes over the training maps (reinforcement
+    learning, imitation learning, AC-MCTS). Planners without training have no
+    iterations, so their floor is 0.
+    """
+    family = ALGORITHMS[algo][0] if algo in ALGORITHMS else None
+    if family == "vector":
+        return n_train * (1 + CANDIDATES_PER_GENERATION * min_iterations)
+    if family in ("rl", "acmcts"):
+        return n_train * (1 + min_iterations)
+    return 0
+
+
+def smallest_budget(algos: list[str], n_train: int, min_iterations: int, limit: int = 100_000) -> int:
+    """Smallest G that every algorithm can spend exactly and that meets every iteration floor."""
+    if min_iterations < 1:
+        raise BudgetError("the minimum number of iterations must be at least 1")
+    floor = max([n_train * 2] + [iteration_floor(a, n_train, min_iterations) for a in algos])
+    for g in range(floor, limit + 1):
+        try:
+            plans = [plan_trial(a, g, n_train) for a in algos]
+        except BudgetError:
+            continue
+        if all(p.iterations >= min_iterations for p in plans if p.budget_usable):
+            return g
+    raise BudgetError(f"no budget up to {limit} games meets the floor of {min_iterations} iterations")
+
+
+def check_iteration_floor(plans: list[TrialPlan], min_iterations: int) -> None:
+    short = [f"{p.algo} ({p.iterations})" for p in plans if p.budget_usable and p.iterations < min_iterations]
+    if short:
+        need = max(iteration_floor(p.algo, p.train_tasks, min_iterations) for p in plans)
+        raise BudgetError(f"{plans[0].games_per_trial} games per trial gives fewer than {min_iterations} "
+                          f"iterations to {', '.join(short)}; the floor needs at least {need} "
+                          f"(leave out --games-per-trial to use the smallest valid budget)")
+
+
+def full_grid_trials(algos: list[str]) -> int:
+    """Trials needed to try every hyperparameter setting of every algorithm."""
+    return max(len(HP_GRIDS[a]) for a in algos if a in HP_GRIDS)
 
 
 def hyperparameters(algo: str, trials: int) -> list[dict[str, Any]]:
@@ -240,6 +297,7 @@ class TrialResult:
             "budgeted_games_played": lg["train"] + lg["select"],
             "eval_games": lg["eval"], "replay_games": lg["replay"],
             "budget_usable": self.plan.budget_usable,
+            "iterations": self.plan.iterations,
             "horizon_s": self.ledger["horizon_s"],
             "selection_fitness_mean": self.selection_fitness,
             "cpu_s": round(self.cpu_s, 2), "wall_s": round(self.wall_s, 2),
@@ -321,20 +379,32 @@ def survivors(ranking: list[str]) -> list[str]:
     return ranking[: math.ceil(len(ranking) / 2)]
 
 
-def equal_budget_check(rows: list[dict[str, Any]], trials: int, games_per_trial: int) -> dict[str, Any]:
+def equal_budget_check(rows: list[dict[str, Any]], trials: int, games_per_trial: int,
+                       min_iterations: int | None = None) -> dict[str, Any]:
     """Per-algorithm totals for one round and whether every budget was the same."""
     per: dict[str, dict[str, Any]] = {}
     for r in rows:
         p = per.setdefault(r["algo"], {"trials": 0, "budgeted_games": 0, "train_games": 0, "select_games": 0,
                                        "eval_games": 0, "replay_games": 0, "cpu_s": 0.0,
-                                       "budget_usable": r["budget_usable"]})
+                                       "budget_usable": r["budget_usable"], "settings": [],
+                                       "iterations_min": None})
         p["trials"] += 1
+        if r.get("hp") not in p["settings"]:
+            p["settings"].append(r.get("hp"))
+        if r["budget_usable"] and "iterations" in r:
+            it = r["iterations"]
+            p["iterations_min"] = it if p["iterations_min"] is None else min(p["iterations_min"], it)
         p["budgeted_games"] += r["budgeted_games_played"]
         for k in ("train_games", "select_games", "eval_games", "replay_games"):
             p[k] += r[k]
         p["cpu_s"] = round(p["cpu_s"] + r["cpu_s"], 2)
     budget = trials * games_per_trial
     trainable = {a: p for a, p in per.items() if p["budget_usable"]}
+    explored = {a: len(p["settings"]) >= len(HP_GRIDS.get(a, [])) for a, p in per.items()}
+    floor_met = None
+    if min_iterations is not None:
+        floor_met = all(p["iterations_min"] is not None and p["iterations_min"] >= min_iterations
+                        for p in trainable.values())
     return {
         "trials_per_algorithm": trials,
         "games_per_trial": games_per_trial,
@@ -342,6 +412,10 @@ def equal_budget_check(rows: list[dict[str, Any]], trials: int, games_per_trial:
         "equal_trials": all(p["trials"] == trials for p in per.values()),
         "equal_games_trainable": all(p["budgeted_games"] == budget for p in trainable.values()),
         "budget_not_usable": sorted(a for a, p in per.items() if not p["budget_usable"]),
+        "all_settings_explored": all(explored.values()),
+        "settings_not_explored": sorted(a for a, ok in explored.items() if not ok),
+        "min_iterations": min_iterations,
+        "iteration_floor_met": floor_met,
         "per_algorithm": per,
     }
 
@@ -509,17 +583,24 @@ def load_rounds(split_path: Path, n_train: int | None, n_eval: int | None) -> li
 
 
 def run_tournament(engine: Engine, algos: list[str], rounds: list[dict[str, list[Task]]], trials: int,
-                   games_per_trial: int, out_dir: Path, max_rounds: int | None = None,
-                   log: Callable[[str], None] = print) -> dict[str, Any]:
+                   games_per_trial: int | None, out_dir: Path, max_rounds: int | None = None,
+                   log: Callable[[str], None] = print, min_iterations: int = DEFAULT_MIN_ITERATIONS
+                   ) -> dict[str, Any]:
+    """Run the rounds. ``games_per_trial`` None means the smallest budget that meets the
+    iteration floor, worked out for the algorithms of round 1 and kept for every round."""
     remaining = list(algos)
-    summary: dict[str, Any] = {"version": "equal-budget-tournament-1", "horizon_s": engine.horizon,
-                               "trials": trials, "games_per_trial": games_per_trial, "rounds": []}
+    if games_per_trial is None:
+        games_per_trial = smallest_budget(algos, len(rounds[0]["train"]), min_iterations)
+    summary: dict[str, Any] = {"version": "equal-budget-tournament-2", "horizon_s": engine.horizon,
+                               "trials": trials, "games_per_trial": games_per_trial,
+                               "min_iterations": min_iterations, "rounds": []}
     trials_path = out_dir / "trials.jsonl"
     for ri, rd in enumerate(rounds[: max_rounds or len(rounds)], start=1):
         if len(remaining) < 2 and ri > 1:
             break
         train, evals = rd["train"], rd["eval"]
         plans = {a: plan_trial(a, games_per_trial, len(train)) for a in remaining}  # fails before any game
+        check_iteration_floor(list(plans.values()), min_iterations)
         rows, evals_by_algo, chosen = [], {}, {}
         for a in remaining:
             results = []
@@ -543,7 +624,7 @@ def run_tournament(engine: Engine, algos: list[str], rounds: list[dict[str, list
         summary["rounds"].append({
             "round": ri, "n_in": len(remaining), "n_out": len(keep),
             "train_tasks": [list(t) for t in train], "eval_tasks": [list(t) for t in evals],
-            "budget": equal_budget_check(rows, trials, games_per_trial),
+            "budget": equal_budget_check(rows, trials, games_per_trial, min_iterations),
             "chosen_trial": chosen,
             "ranking": [{"algo": a, **{k: v for k, v in evals_by_algo[a].items() if k != "per_game"}} for a in ranking],
             "eval_games": {a: evals_by_algo[a]["per_game"] for a in ranking},
@@ -570,8 +651,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--engine", type=Path, required=True, help="aoe2sim built from this branch")
     ap.add_argument("--split", type=Path, required=True, help="JSON with rounds[].train/eval lists of [map, seed, civ]")
     ap.add_argument("--algos", required=True, help="comma-separated tournament names")
-    ap.add_argument("--trials", type=int, default=4)
-    ap.add_argument("--games-per-trial", type=int, required=True)
+    ap.add_argument("--trials", type=int, default=None,
+                    help="hyperparameter trials per algorithm (default: every setting of the grid)")
+    ap.add_argument("--allow-partial-grid", action="store_true",
+                    help="allow fewer trials than hyperparameter settings (tests only)")
+    ap.add_argument("--min-iterations", type=int, default=DEFAULT_MIN_ITERATIONS,
+                    help="floor on generations or passes over the training maps per trial (default 3)")
+    ap.add_argument("--games-per-trial", type=int, default=None,
+                    help="games per trial (default: the smallest valid budget that meets the floor)")
     ap.add_argument("--rounds", type=int, default=None, help="stop after this many rounds")
     ap.add_argument("--train-tasks", type=int, default=None, help="use the first N training tasks of each round")
     ap.add_argument("--eval-tasks", type=int, default=None, help="use the first N evaluation tasks of each round")
@@ -588,23 +675,41 @@ def main(argv: list[str] | None = None) -> int:
     rounds = load_rounds(args.split, args.train_tasks, args.eval_tasks)
     n_train = len(rounds[0]["train"])
     try:
+        for a in algos:
+            if a not in ALGORITHMS:
+                plan_trial(a, 1, n_train)  # raises with the reason it is not covered
+        if args.min_iterations < 1:
+            raise BudgetError("--min-iterations must be at least 1")
+        full = full_grid_trials(algos)
+        if args.trials is None:
+            args.trials = full
+        elif args.trials < full and not args.allow_partial_grid:
+            raise BudgetError(f"{args.trials} trials leaves hyperparameter settings untried (the grid has "
+                              f"{full}); use --trials {full} or --allow-partial-grid")
+        if args.games_per_trial is None:
+            args.games_per_trial = smallest_budget(algos, n_train, args.min_iterations)
         plans = [plan_trial(a, args.games_per_trial, n_train) for a in algos]
+        check_iteration_floor(plans, args.min_iterations)
         for a in algos:
             hyperparameters(a, args.trials)
     except BudgetError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
     if args.plan_only:
+        print(json.dumps({"trials": args.trials, "games_per_trial": args.games_per_trial,
+                          "min_iterations": args.min_iterations, "train_tasks": n_train,
+                          "budget_games_per_algorithm": args.trials * args.games_per_trial}))
         for p in plans:
             print(json.dumps({"algo": p.algo, "family": p.family, "engine": p.engine_name, "native": p.native,
                               "train_games": p.expected_train, "select_games": p.expected_select,
-                              "budget_usable": p.budget_usable}))
+                              "iterations": p.iterations, "budget_usable": p.budget_usable}))
         return 0
     args.out_dir.mkdir(parents=True, exist_ok=True)
     work = args.out_dir / "work"
     work.mkdir(exist_ok=True)
     engine = Engine(args.engine.resolve(), work, args.threads, args.horizon, engine_env(work))
-    summary = run_tournament(engine, algos, rounds, args.trials, args.games_per_trial, args.out_dir, args.rounds)
+    summary = run_tournament(engine, algos, rounds, args.trials, args.games_per_trial, args.out_dir, args.rounds,
+                             min_iterations=args.min_iterations)
     summary["engine"] = str(args.engine)
     summary["engine_sha256"] = hashlib.sha256(args.engine.read_bytes()).hexdigest()
     summary["map_cache"] = engine.env["AOE_REAL_MAP_CACHE"]
