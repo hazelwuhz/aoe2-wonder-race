@@ -13,7 +13,8 @@ adds a new runner instead of patching it.
 
 * Every algorithm gets the same number of hyperparameter trials, `--trials K`. By
   default K is the size of the hyperparameter grid (4 settings for every algorithm),
-  so every setting is tried once. Fewer trials than settings is refused unless
+  so every setting is tried once. Grids of different lengths are refused, because
+  equal trials could not then try every setting of every algorithm. Fewer trials than settings is refused unless
   `--allow-partial-grid` is given (meant for tests).
 * Every trial is long enough for at least `--min-iterations M` iterations (default 3),
   see "The iteration floor" below.
@@ -124,9 +125,13 @@ python3 experiments/equal_budget/equal_budget_tournament.py \
   --threads 8 --out-dir results_equal_budget
 ```
 
-If a run stops partway, start the same command again with `--resume`: finished trials
-are read back from `OUT_DIR/trials.jsonl` and their saved engine ledgers are checked
-against the plan again, and only the missing trials are played.
+If a run stops partway, start the same command again with `--resume`: trials that have
+a row in `OUT_DIR/trials.jsonl` with the same games per trial and hyperparameters are
+read back, their saved engine ledgers are checked against the plan again, and only
+trials without such a row are played. Two limits: the chosen trial of a parameter
+search or planner is evaluated again on the evaluation maps (4 games per algorithm in
+the runs here; RL trials reuse their saved evaluation games), and a row whose saved
+ledger or files are gone stops the run instead of being played again.
 
 This tries all 4 settings per algorithm with the smallest budget that gives every
 algorithm 3 iterations per trial. Add `--plan-only` to print K, G and each

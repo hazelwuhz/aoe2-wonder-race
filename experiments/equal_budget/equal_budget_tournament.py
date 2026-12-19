@@ -238,15 +238,24 @@ def smallest_budget(algos: list[str], n_train: int, min_iterations: int, limit: 
 def check_iteration_floor(plans: list[TrialPlan], min_iterations: int) -> None:
     short = [f"{p.algo} ({p.iterations})" for p in plans if p.budget_usable and p.iterations < min_iterations]
     if short:
-        need = max(iteration_floor(p.algo, p.train_tasks, min_iterations) for p in plans)
+        need = smallest_budget([p.algo for p in plans], plans[0].train_tasks, min_iterations)
         raise BudgetError(f"{plans[0].games_per_trial} games per trial gives fewer than {min_iterations} "
                           f"iterations to {', '.join(short)}; the floor needs at least {need} "
                           f"(leave out --games-per-trial to use the smallest valid budget)")
 
 
 def full_grid_trials(algos: list[str]) -> int:
-    """Trials needed to try every hyperparameter setting of every algorithm."""
-    return max(len(HP_GRIDS[a]) for a in algos if a in HP_GRIDS)
+    """Trials needed to try every hyperparameter setting of every algorithm.
+
+    Equal trials can cover every grid only when the grids have the same length, so
+    grids of different lengths are refused rather than silently cut or overrun.
+    """
+    sizes = {a: len(HP_GRIDS[a]) for a in algos if a in HP_GRIDS}
+    if len(set(sizes.values())) > 1:
+        raise BudgetError("hyperparameter grids differ in length "
+                          f"({', '.join(f'{a} {n}' for a, n in sorted(sizes.items()))}); give every "
+                          "algorithm the same number of settings so equal trials try them all")
+    return max(sizes.values())
 
 
 def hyperparameters(algo: str, trials: int) -> list[dict[str, Any]]:

@@ -285,6 +285,21 @@ class IterationFloorTests(unittest.TestCase):
                 self.assertEqual(eb.main(argv), 2)
             self.assertEqual(self.plan_lines(argv + ["--min-iterations", "2"])[0], 0)
 
+    def test_grids_of_different_lengths_are_refused(self):
+        self.assertEqual(eb.full_grid_trials(["ps_cem", "rl_q_lin"]), 4)
+        saved = eb.HP_GRIDS["rl_q_lin"]
+        eb.HP_GRIDS["rl_q_lin"] = saved[:3]
+        try:
+            with self.assertRaises(eb.BudgetError):
+                eb.full_grid_trials(["ps_cem", "rl_q_lin"])
+        finally:
+            eb.HP_GRIDS["rl_q_lin"] = saved
+
+    def test_floor_error_names_a_budget_that_can_be_spent(self):
+        plans = [eb.plan_trial(a, 272, 16) for a in ("ps_cem", "rl_q_lin")]
+        with self.assertRaisesRegex(eb.BudgetError, "at least 400"):
+            eb.check_iteration_floor(plans, 3)
+
     def test_check_reports_unexplored_settings_and_floor(self):
         def rows(algo, trials, its):
             return [{"algo": algo, "hp": {"i": i}, "budget_usable": True, "budgeted_games_played": 400,
