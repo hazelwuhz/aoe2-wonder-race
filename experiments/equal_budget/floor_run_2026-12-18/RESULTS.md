@@ -24,7 +24,7 @@ below is not a tournament result.
 - Train: land_nomad#0 seed 0 Khmer, dunesprings#0 seed 0 Mongols, cenotes#0 seed 0 Franks, wade#0 seed 0 Goths.
 - Evaluation: baltic#0 seed 0 Britons, graupel#0 seed 0 Aztecs, arena#0 seed 0 generic civ, ghost_lake#0 seed 0 Mongols.
 
-- `work/` holds every trial's engine ledger, log and output: the searched vectors
+- `work/` holds every trial's engine ledger and output (engine logs are left out by the repo's `*.log` ignore rule): the searched vectors
   (`*.vec`), the AC-MCTS actors (`*.actor.json`) and the RL outputs (`*.rl.json`).
   `trials.jsonl` records them under the run's original folder
   (`/mnt/project-files/aoe2-wonder-race/equal_budget_floor_run_2026-12-18/work/`);
