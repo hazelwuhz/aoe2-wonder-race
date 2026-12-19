@@ -180,6 +180,10 @@ class EngineCallTests(unittest.TestCase):
             back = eb.resume_trial(engine, plan, done[(1, "rl_q_lin", 0)], evals)
             self.assertEqual(back.selection_fitness, 1.25)
             self.assertEqual(back.eval_games[0].wonder_s, 3500)
+            moved = dict(done[(1, "rl_q_lin", 0)])
+            moved["artifacts"] = {"rl": "/elsewhere/rl_q_lin_t0.rl.json"}
+            self.assertEqual(eb.resume_trial(engine, plan, moved, evals).artifacts["rl"],
+                             str(work / "rl_q_lin_t0.rl.json"))
             (work / "rl_q_lin_t0.ledger.json").write_text(json.dumps(ledger(31, 4, 1)))
             with self.assertRaises(eb.BudgetError):
                 eb.resume_trial(engine, plan, done[(1, "rl_q_lin", 0)], evals)

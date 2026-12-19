@@ -549,9 +549,12 @@ def resume_trial(engine: Engine, plan: TrialPlan, row: dict[str, Any], evals: li
     ledger = json.loads((engine.work / f"{tag}.ledger.json").read_text())
     check_ledger(ledger, plan, engine.horizon, eval_games=len(evals) if plan.family == "rl" else 0)
     artifacts = dict(row.get("artifacts") or {})
-    for path in artifacts.values():
+    for key, path in artifacts.items():
         if not Path(path).exists():
-            raise BudgetError(f"cannot resume {tag}: {path} is missing")
+            moved = engine.work / Path(path).name  # the run folder was copied elsewhere
+            if not moved.exists():
+                raise BudgetError(f"cannot resume {tag}: {path} is missing")
+            artifacts[key] = str(moved)
     eval_games: list[EvalGame] = []
     if plan.family == "rl":
         d = json.loads(Path(artifacts["rl"]).read_text())
