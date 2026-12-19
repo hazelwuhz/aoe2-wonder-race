@@ -144,6 +144,13 @@ Tests: `python3 -m unittest tests.test_equal_budget` (no engine needed) and
 `python3 experiments/equal_budget/report.py OUT_DIR/summary.json OUT_DIR/trials.jsonl`
 prints the tables of a run.
 
+## Full-length run with the iteration floor
+
+`floor_run_2026-12-18/RESULTS.md`: the same 6 algorithms and maps as the small run,
+with the defaults (4 settings each, 100 games per trial, at least 3 iterations), at the
+full 7,200 s length. Every game count matched the plan, every setting was tried and
+the floor was met.
+
 ## Small real run
 
 `small_run_2026-12-11/RESULTS.md` has a 6-algorithm, 1-round test at the full 7,200 s
