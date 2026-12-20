@@ -240,6 +240,7 @@ Simulation::Simulation(int seed_in, double tick, int map_size, int nplayers, con
     n_players = nplayers;
     if (tick_seconds <= 0) throw std::runtime_error("tick");
     mechanics = load_json_file(mechanics_path);
+    ensure_monk_rites();
     if (const char* ns = std::getenv("AOE_NODE_SLOTS")) {
         // v8 experiment: workers allowed on one tree, gold tile, stone tile or berry bush at once
         // (mechanics.json has 1; in the real game several villagers share a tree or a mine).
@@ -3037,6 +3038,15 @@ void Simulation::finish_research(const std::string& name, int pid, int building_
         if (civ_v10 && spec.has("carry_multiplier_dat")) p.carry_multiplier = spec["carry_multiplier_dat"].n;
     } else if (name == "double_bit_axe") {
         p.wood_rate_multiplier = spec["wood_rate_multiplier"].n;
+    } else if (name == "sanctity") {
+        const double hp = monk_max_hp(pid);
+        for (int id : units.order) {
+            Unit* u = units.get(id);
+            if (!u || u->kind != "monk" || u->owner != pid) continue;
+            const double gain = hp - u->max_hp;
+            u->max_hp = hp;
+            u->hp = std::min(u->max_hp, u->hp + std::max(0.0, gain));
+        }
     }
     record("research_completed", sid("town_center", building_id >= 0 ? building_id : p.tc_id), name);
     if (civ_v10) {
@@ -3454,6 +3464,103 @@ void Simulation::advance_villager(Villager& villager, double dt) {
     else if (mode == VMode::Build) villager.active_seconds += dt;
 }
 
+static Json monk_num(double value) {
+    Json json;
+    json.type = Json::Num;
+    json.n = value;
+    return json;
+}
+
+static Json monk_str(const std::string& value) {
+    Json json;
+    json.type = Json::Str;
+    json.s = value;
+    return json;
+}
+
+static void monk_put(Json& object, const std::string& key, Json value) {
+    for (auto& kv : object.o) {
+        if (kv.first == key) {
+            kv.second = std::move(value);
+            return;
+        }
+    }
+    object.o.push_back({key, std::move(value)});
+}
+
+static Json& monk_object(Json& parent, const std::string& key) {
+    for (auto& kv : parent.o)
+        if (kv.first == key) return kv.second;
+    Json created;
+    created.type = Json::Obj;
+    parent.o.push_back({key, std::move(created)});
+    return parent.o.back().second;
+}
+
+void Simulation::ensure_monk_rites() {
+    if (!mechanics.has("monk") || !mechanics.has("research")) return;
+    Json& monk = monk_object(mechanics, "monk");
+    if (!monk.has("conversion_range")) monk_put(monk, "conversion_range", monk_num(9));
+    if (!monk.has("heal_range")) monk_put(monk, "heal_range", monk_num(4));
+    if (!monk.has("heal_per_second")) monk_put(monk, "heal_per_second", monk_num(2.5));
+    if (!monk.has("faith_recharge_seconds")) monk_put(monk, "faith_recharge_seconds", monk_num(62));
+    if (!monk.has("conversion_interval")) monk_put(monk, "conversion_interval", monk_num(1.25));
+    if (!monk.has("conversion_chance")) monk_put(monk, "conversion_chance", monk_num(0.38));
+    Json& research = monk_object(mechanics, "research");
+    if (!research.has("sanctity")) {
+        Json sanctity;
+        sanctity.type = Json::Obj;
+        monk_put(sanctity, "time", monk_num(60));
+        Json cost;
+        cost.type = Json::Obj;
+        monk_put(cost, "gold", monk_num(175));
+        monk_put(sanctity, "cost", std::move(cost));
+        monk_put(sanctity, "requires_age", monk_str("castle"));
+        monk_put(sanctity, "building", monk_str("monastery"));
+        monk_put(sanctity, "hp_bonus", monk_num(15));
+        monk_put(sanctity, "aztec_hp_bonus", monk_num(20));
+        monk_put(research, "sanctity", std::move(sanctity));
+    }
+}
+
+double Simulation::monk_max_hp(int owner) const {
+    double hp = mechanics.has("monk") ? mechanics["monk"].num("hp", 30) : 30;
+    if (owner >= 0 && owner < static_cast<int>(players.size()) && players[owner].techs.count("sanctity")) {
+        const Json& sanctity = mechanics["research"]["sanctity"];
+        hp += players[owner].civ == "aztecs" ? sanctity.num("aztec_hp_bonus", 20) : sanctity.num("hp_bonus", 15);
+    }
+    return hp;
+}
+
+static bool monk_ship_or_siege(const std::string& kind) {
+    return kind == "fishing_ship" || kind == "transport_ship" || kind == "galley" || kind == "fire_ship" ||
+           kind == "demolition_ship" || kind == "cannon_galleon" || kind == "ram" || kind == "mangonel" ||
+           kind == "scorpion" || kind == "trebuchet" || kind == "bombard_cannon" || kind == "siege_tower";
+}
+
+static bool monk_can_convert_kind(const std::string& kind) {
+    if (kind == "monk" || kind == "wolf" || kind == "sheep") return false;
+    if (kind == "ram" || kind == "mangonel" || kind == "scorpion" || kind == "trebuchet" ||
+        kind == "bombard_cannon" || kind == "siege_tower")
+        return false;
+    return true;
+}
+
+static void monk_conversion_window(const std::string& kind, int& min_ci, int& max_ci, int& resistance) {
+    min_ci = 5;
+    max_ci = 9;
+    resistance = 1;
+    if (kind == "scout" || kind == "eagle_scout" || kind == "camel_scout") {
+        min_ci = 8;
+        max_ci = 10;
+        resistance = 2;
+    } else if (kind == "fishing_ship" || kind == "transport_ship" || kind == "galley" || kind == "fire_ship" ||
+               kind == "demolition_ship" || kind == "cannon_galleon") {
+        min_ci = 7;
+        max_ci = 11;
+    }
+}
+
 bool Simulation::queue_monk_impl(int player) {
     if (!mechanics.has("monk")) return false;
     const Json& spec = mechanics["monk"];
@@ -3488,9 +3595,10 @@ void Simulation::spawn_monk(int player) {
     u.id = next_entity_id++;
     u.kind = "monk";
     u.position = spot;
-    u.hp = u.max_hp = spec["hp"].n;
+    u.hp = u.max_hp = monk_max_hp(player);
     u.owner = player;
     u.mode = "idle";
+    u.faith = 1;
     int id = u.id;
     units.set(id, std::move(u));
     record("unit_trained", sid("unit", id));
@@ -3507,7 +3615,230 @@ void Simulation::drop_monk_relic(const Unit& monk) {
     }
 }
 
+void Simulation::monk_rites(Unit& unit, double dt) {
+    if (unit.kind != "monk" || unit.hp <= 0 || unit.owner <= 0) return;
+    for (int id : world.resources.order) {
+        const ResourceNode* relic = world.resources.get(id);
+        if (relic && relic->kind == "relic" && relic->mode == "carried" && relic->target_id == unit.id) return;
+    }
+    const double heal_range = mechanics["monk"].num("heal_range", 4);
+    const double convert_range = mechanics["monk"].num("conversion_range", 9);
+    const double heal_rate = mechanics["monk"].num("heal_per_second", 2.5);
+    const double interval = mechanics["monk"].num("conversion_interval", 1.25);
+    const double chance = mechanics["monk"].num("conversion_chance", 0.38);
+    const double speed = mechanics["monk"].num("speed", 0.7);
+
+    auto allied = [&](int other) { return other == unit.owner; };
+    auto hostile = [&](int other) { return other > 0 && other != unit.owner; };
+    auto seen = [&](Point pos) {
+        if (!fog_enabled || unit.owner >= static_cast<int>(players.size())) return true;
+        if (players[unit.owner].fog.visible.empty()) return true;
+        return players[unit.owner].fog.is_visible(pos);
+    };
+    auto clear_task = [&]() {
+        unit.mode = "idle";
+        unit.target = -1;
+        unit.path.clear();
+        unit.convert_clock = 0;
+        unit.convert_ci = 0;
+    };
+
+    auto heal_hp = [&](int id, double& hp, double max_hp, Point pos, int owner, const std::string& kind) {
+        if (!allied(owner) || id == unit.id || hp <= 0 || hp + 1e-9 >= max_hp) return false;
+        if (monk_ship_or_siege(kind)) return false;
+        return dist(unit.position, pos) <= heal_range && seen(pos);
+    };
+
+    if (unit.mode == "heal") {
+        double* hp = nullptr;
+        double max_hp = 0;
+        Point pos{};
+        int owner = 0;
+        std::string kind;
+        if (Villager* villager = villagers.get(unit.target)) {
+            hp = &villager->hp;
+            max_hp = villager->max_hp;
+            pos = villager->position;
+            owner = villager->owner;
+            kind = "villager";
+            if (villager->mode == VMode::Garrison || villager->mode == VMode::Aboard) hp = nullptr;
+        } else if (Unit* other = units.get(unit.target)) {
+            hp = &other->hp;
+            max_hp = other->max_hp;
+            pos = other->position;
+            owner = other->owner;
+            kind = other->kind;
+            if (other->mode == "aboard") hp = nullptr;
+        }
+        if (!hp || !heal_hp(unit.target, *hp, max_hp, pos, owner, kind)) {
+            clear_task();
+        } else {
+            int others = 0;
+            for (int id : units.order) {
+                const Unit* monk = units.get(id);
+                if (monk && monk->id != unit.id && monk->kind == "monk" && monk->hp > 0 && monk->owner == unit.owner &&
+                    monk->mode == "heal" && monk->target == unit.target)
+                    ++others;
+            }
+            const double rate = others == 0 ? heal_rate : heal_rate * 0.5;
+            *hp = std::min(max_hp, *hp + rate * dt);
+            return;
+        }
+    }
+
+    auto finish_conversion = [&](int target_id) {
+        if (Villager* villager = villagers.get(target_id)) {
+            villager->owner = unit.owner;
+            villager->mode = VMode::Idle;
+            villager->target_id = -1;
+            villager->path.clear();
+        } else if (Unit* converted = units.get(target_id)) {
+            converted->owner = unit.owner;
+            converted->mode = "idle";
+            converted->target = -1;
+            converted->path.clear();
+            converted->convert_clock = 0;
+            converted->convert_ci = 0;
+        } else {
+            return;
+        }
+        for (int id : units.order) {
+            Unit* monk = units.get(id);
+            if (!monk || monk->kind != "monk" || monk->mode != "convert" || monk->target != target_id) continue;
+            monk->faith = 0;
+            monk->mode = "idle";
+            monk->target = -1;
+            monk->path.clear();
+            monk->convert_clock = 0;
+            monk->convert_ci = 0;
+        }
+        record("unit_converted", sid("unit", target_id));
+    };
+
+    if (unit.mode == "convert") {
+        Point pos{};
+        int owner = 0;
+        std::string kind;
+        bool alive = false;
+        if (const Villager* villager = villagers.get(unit.target)) {
+            pos = villager->position;
+            owner = villager->owner;
+            kind = "villager";
+            alive = villager->hp > 0 && villager->mode != VMode::Garrison && villager->mode != VMode::Aboard;
+        } else if (const Unit* other = units.get(unit.target)) {
+            pos = other->position;
+            owner = other->owner;
+            kind = other->kind;
+            alive = other->hp > 0 && other->mode != "aboard";
+        }
+        if (!alive || !hostile(owner) || !monk_can_convert_kind(kind) || !seen(pos) || unit.faith < 1.0 - 1e-9) {
+            clear_task();
+        } else if (dist(unit.position, pos) > convert_range) {
+            if (unit.path.empty()) unit.path = find_path(world, unit.position, {tile_of(pos)});
+            if (!unit.path.empty()) move_path(unit.position, unit.path, speed, dt);
+            return;
+        } else {
+            unit.path.clear();
+            unit.convert_clock += dt;
+            int min_ci = 5, max_ci = 9, resistance = 1;
+            monk_conversion_window(kind, min_ci, max_ci, resistance);
+            while (unit.convert_clock + 1e-9 >= interval) {
+                unit.convert_clock -= interval;
+                ++unit.convert_ci;
+                if (unit.convert_ci < min_ci) continue;
+                const bool guaranteed = unit.convert_ci >= max_ci;
+                if (guaranteed || rng.random() < chance / std::max(1, resistance)) {
+                    finish_conversion(unit.target);
+                    return;
+                }
+            }
+            return;
+        }
+    }
+
+    int heal_id = -1;
+    double heal_dist = 1e9;
+    bool heal_taken = true;
+    auto consider_heal = [&](int id, double hp, double max_hp, Point pos, int owner, const std::string& kind, bool blocked) {
+        if (blocked || !allied(owner) || id == unit.id || hp <= 0 || hp + 1e-9 >= max_hp) return;
+        if (monk_ship_or_siege(kind) || !seen(pos)) return;
+        const double d = dist(unit.position, pos);
+        if (d > heal_range + 4) return;
+        bool taken = false;
+        for (int other_id : units.order) {
+            const Unit* monk = units.get(other_id);
+            if (monk && monk->id != unit.id && monk->kind == "monk" && monk->hp > 0 && monk->owner == unit.owner &&
+                monk->mode == "heal" && monk->target == id)
+                taken = true;
+        }
+        if (heal_id < 0 || (heal_taken && !taken) || (heal_taken == taken && d < heal_dist)) {
+            heal_id = id;
+            heal_dist = d;
+            heal_taken = taken;
+        }
+    };
+    for (int id : villagers.order) {
+        const Villager* villager = villagers.get(id);
+        if (!villager) continue;
+        consider_heal(villager->id, villager->hp, villager->max_hp, villager->position, villager->owner, "villager",
+                      villager->mode == VMode::Garrison || villager->mode == VMode::Aboard);
+    }
+    for (int id : units.order) {
+        const Unit* other = units.get(id);
+        if (!other) continue;
+        consider_heal(other->id, other->hp, other->max_hp, other->position, other->owner, other->kind, other->mode == "aboard");
+    }
+    if (heal_id >= 0 && !heal_taken) {
+        unit.mode = "heal";
+        unit.target = heal_id;
+        Point pos{};
+        if (const Villager* villager = villagers.get(heal_id)) pos = villager->position;
+        else if (const Unit* other = units.get(heal_id)) pos = other->position;
+        if (dist(unit.position, pos) > heal_range) {
+            if (unit.path.empty()) unit.path = find_path(world, unit.position, {tile_of(pos)});
+            if (!unit.path.empty()) move_path(unit.position, unit.path, speed, dt);
+        }
+        return;
+    }
+
+    if (unit.faith < 1.0 - 1e-9) return;
+    int convert_id = -1;
+    double convert_dist = 1e9;
+    std::string convert_kind;
+    Point convert_pos{};
+    auto consider_convert = [&](int id, Point pos, int owner, const std::string& kind, bool alive) {
+        if (!alive || !hostile(owner) || !monk_can_convert_kind(kind) || !seen(pos)) return;
+        const double d = dist(unit.position, pos);
+        if (d > convert_range || d >= convert_dist) return;
+        convert_id = id;
+        convert_dist = d;
+        convert_kind = kind;
+        convert_pos = pos;
+    };
+    for (int id : villagers.order) {
+        const Villager* villager = villagers.get(id);
+        if (!villager) continue;
+        consider_convert(villager->id, villager->position, villager->owner, "villager",
+                         villager->hp > 0 && villager->mode != VMode::Garrison && villager->mode != VMode::Aboard);
+    }
+    for (int id : units.order) {
+        const Unit* other = units.get(id);
+        if (!other) continue;
+        consider_convert(other->id, other->position, other->owner, other->kind, other->hp > 0 && other->mode != "aboard");
+    }
+    if (convert_id < 0) return;
+    unit.mode = "convert";
+    unit.target = convert_id;
+    unit.convert_clock = 0;
+    unit.convert_ci = 0;
+    unit.path.clear();
+    (void)convert_kind;
+    (void)convert_pos;
+}
+
 void Simulation::monk_ai(Unit& unit, double dt) {
+    const double recharge = mechanics["monk"].num("faith_recharge_seconds", 62.0);
+    if (recharge > 0) unit.faith = std::min(1.0, unit.faith + dt / recharge);
     double speed = mechanics["monk"]["speed"].n;
     auto carried_of = [&]() -> ResourceNode* {
         for (int id : world.resources.order) {
@@ -3612,6 +3943,7 @@ void Simulation::monk_ai(Unit& unit, double dt) {
             carried->position = unit.position;
         }
     }
+    if (unit.mode != "fetch" && unit.mode != "return") monk_rites(unit, dt);
 }
 
 // v14 (17 Nov 2026): grid of standing villagers (1-tile cells), rebuilt once per tick.

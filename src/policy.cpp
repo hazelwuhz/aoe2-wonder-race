@@ -3661,6 +3661,7 @@ void Policy::relic_monks(Simulation& sim) {
         if (b && b->owner == player && b->kind == "monastery" && b->complete()) monastery = b;
     }
     if (!monastery) return;
+    if (pl(sim).age == "castle" || pl(sim).age == "imperial") research_if_ready(sim, "sanctity", player);
     // Fog uses the same known-node list as villager gathering. An unseen relic
     // is not a destination, and it does not justify training a monk.
     auto seen_relic = [&](const ResourceNode& node) {

@@ -188,6 +188,9 @@ struct Unit {
     std::unordered_set<int> water_scout_attempts;
     Point unload_stuck_at;          // v11: where a sailing transport last made progress
     double unload_stuck_s = 0;      // v11: seconds without progress toward sail_to
+    double faith = 1;               // monk conversion faith, 1 = ready
+    double convert_clock = 0;       // seconds accumulated toward the next 1.25 s conversion interval
+    int convert_ci = 0;             // completed conversion intervals on the current target
 };
 
 struct ProdItem {

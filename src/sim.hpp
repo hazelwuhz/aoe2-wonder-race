@@ -471,6 +471,9 @@ private:
     void monk_ai(Unit& u, double dt);
     void drop_monk_relic(const Unit& monk);
     void spawn_monk(int player);
+    void ensure_monk_rites();
+    double monk_max_hp(int owner) const;
+    void monk_rites(Unit& unit, double dt);
     void scout_ai(Unit& u, double dt);
     void wolf_ai(Unit& u, double dt);
     void advance_tc_arrows(double dt);
