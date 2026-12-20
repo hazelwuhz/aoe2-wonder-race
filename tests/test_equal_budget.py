@@ -30,8 +30,9 @@ class PlanTests(unittest.TestCase):
                 for algo, (family, _) in eb.ALGORITHMS.items():
                     plan = eb.plan_trial(algo, g, t)
                     if family == "planner":
-                        self.assertFalse(plan.budget_usable)
-                        self.assertEqual(plan.budgeted_games, t)
+                        # a configuration per T games; whether the space fills it is decided per trial
+                        self.assertEqual(plan.native, {"configs_per_trial": g // t})
+                        self.assertEqual(plan.budgeted_games, g)
                     else:
                         self.assertTrue(plan.budget_usable)
                         self.assertEqual(plan.budgeted_games, g, algo)
@@ -63,9 +64,29 @@ class PlanTests(unittest.TestCase):
 
     def test_same_number_of_trials_for_everyone(self):
         for algo in eb.ALGORITHMS:
-            self.assertEqual(len(eb.hyperparameters(algo, 4)), 4)
+            self.assertEqual(len(eb.hyperparameters(algo, 4, 25)), 4)
         with self.assertRaises(eb.BudgetError):
-            eb.hyperparameters("plan_mcts", 5)
+            eb.hyperparameters("rl_q_lin", 5)
+
+    def test_planner_trials_search_settings_without_repeats(self):
+        trials = eb.hyperparameters("plan_mcts", 4, 25)
+        configs = [c for t in trials for c in t["configs"]]
+        self.assertEqual(len(configs), 100)
+        self.assertEqual(len({json.dumps(c, sort_keys=True) for c in configs}), 100)
+        self.assertEqual(configs[0], eb.PLANNER_DEFAULTS["plan_mcts"])
+        self.assertEqual(len(eb.planner_configs("plan_mcts")), 1 + 3 * 3 * 4 * 3 * 2)
+        small = eb.hyperparameters("plan_sampled_successors", 4, 25)  # 24 configurations in all
+        self.assertEqual([len(t["configs"]) for t in small], [6, 6, 6, 6])
+        plan = eb.planner_plan(eb.plan_trial("plan_sampled_successors", 100, 4), small[0])
+        self.assertEqual((plan.expected_select, plan.budget_usable), (24, False))
+        plan = eb.planner_plan(eb.plan_trial("plan_mcts", 100, 4), trials[0])
+        self.assertEqual((plan.expected_select, plan.budget_usable), (100, True))
+
+    def test_mcts_settings_reach_the_engine(self):
+        args = eb._planner_args(eb.plan_trial("plan_mcts", 36, 4),
+                                {"sims": 16, "mcts_c": 1.0, "lookahead": 60, "depth": 2, "interval": 30})
+        self.assertEqual(args, ["--sims", "16", "--mcts-c", "1.0", "--lookahead", "60", "--depth", "2",
+                                "--interval", "30"])
 
 
 class LedgerTests(unittest.TestCase):
@@ -99,19 +120,27 @@ class LedgerTests(unittest.TestCase):
 
 
 class SelectionAndRankingTests(unittest.TestCase):
-    def test_selection_uses_training_fitness_and_breaks_ties_low(self):
-        self.assertEqual(eb.select_trial([(0, 1.2), (1, 1.5), (2, 1.5)]), 1)
+    @staticmethod
+    def m(*wonders, ages=None):
+        games = [eb.EvalGame("m#0", 0, "generic", w, 3 if w else (ages or 2), False) for w in wonders]
+        return eb.game_metrics(games, 7200)
+
+    def test_selection_uses_wonders_then_time_and_breaks_ties_low(self):
+        scores = [(0, self.m(3000, None)), (1, self.m(4000, 4100)), (2, self.m(4000, 4100))]
+        self.assertEqual(eb.select_trial(scores), 1)            # more Wonders beats a faster single one
+        self.assertEqual(eb.select_trial([(0, self.m(3500, 3600)), (1, self.m(3000, 3200))]), 1)
+
+    def test_progress_breaks_ties_only_without_wonders(self):
+        self.assertEqual(eb.select_trial([(0, self.m(None, None, ages=1)), (1, self.m(None, None, ages=2))]), 1)
 
     def test_evaluation_results_cannot_choose_the_trial(self):
-        # select_trial only sees (index, training fitness); a trial that would do better on
-        # the evaluation maps but worse on the training maps is not picked.
-        train_scores = [(0, 1.40), (1, 1.30)]
-        eval_scores_if_leaked = {0: 1.1, 1: 1.9}
+        # select_trial only sees (index, training-map metrics); a trial that would do better
+        # on the evaluation maps but worse on the training maps is not picked.
+        train_scores = [(0, self.m(3000, 3100)), (1, self.m(3000, None))]
         self.assertEqual(eb.select_trial(train_scores), 0)
-        self.assertNotEqual(eb.select_trial(train_scores), max(eval_scores_if_leaked, key=eval_scores_if_leaked.get))
 
     def test_ranking_counts_wonders_then_censored_median(self):
-        g = lambda w: eb.EvalGame("m#0", 0, "generic", w, 1.0, "imperial", False)  # noqa: E731
+        g = lambda w: eb.EvalGame("m#0", 0, "generic", w, 3, False)  # noqa: E731
         s = {
             "a": eb.summarize_eval([g(3000), g(None)], 7200),   # 1 Wonder, median (3000+7200)/2
             "b": eb.summarize_eval([g(4000), g(4100)], 7200),   # 2 Wonders
@@ -122,7 +151,7 @@ class SelectionAndRankingTests(unittest.TestCase):
         self.assertEqual(eb.survivors(["b", "c", "a"]), ["b", "c"])
 
     def test_failed_games_never_count_as_wonders(self):
-        s = eb.summarize_eval([eb.EvalGame("m#0", 0, "generic", 3000, 1.5, "imperial", True)], 7200)
+        s = eb.summarize_eval([eb.EvalGame("m#0", 0, "generic", 3000, 3, True)], 7200)
         self.assertEqual((s["wonders"], s["failed"], s["censored_median_s"]), (0, 1, 7200))
 
 
@@ -165,9 +194,11 @@ class EngineCallTests(unittest.TestCase):
     def test_resume_rebuilds_a_finished_trial_and_rechecks_its_ledger(self):
         with tempfile.TemporaryDirectory() as d:
             work = Path(d)
-            rl_out = {"selection": {"fitness": 1.25, "games": [{}] * 4},
-                      "evals": [{"fitness": 1.9, "games": [
-                          {"map": "oasis#0", "seed": 0, "civ": "franks", "wonder": 3500, "fitness": 1.51, "age": 3}]}]}
+            sel_games = [{"map": "arabia#0", "seed": 0, "civ": "generic", "wonder": w, "age": 3}
+                         for w in (3000, 3100, None, 3300)]
+            rl_out = {"selection": {"games": sel_games},
+                      "evals": [{"games": [
+                          {"map": "oasis#0", "seed": 0, "civ": "franks", "wonder": 3500, "age": 3}]}]}
             engine, _ = self.fake_engine(work, {"rl_train": ledger(32, 4, 1)}, {"rl_train": json.dumps(rl_out)})
             plan = eb.plan_trial("rl_q_lin", 36, 4)
             train, evals = [("arabia#0", 0, "generic")] * 4, [("oasis#0", 0, "franks")]
@@ -178,7 +209,7 @@ class EngineCallTests(unittest.TestCase):
             self.assertEqual(list(done), [(1, "rl_q_lin", 0)])
             self.assertEqual(eb.load_finished_trials(trials, 100), {})
             back = eb.resume_trial(engine, plan, done[(1, "rl_q_lin", 0)], evals)
-            self.assertEqual(back.selection_fitness, 1.25)
+            self.assertEqual((back.selection["wonders"], back.selection["censored_median_s"]), (3, 3200.0))
             self.assertEqual(back.eval_games[0].wonder_s, 3500)
             moved = dict(done[(1, "rl_q_lin", 0)])
             moved["artifacts"] = {"rl": "/elsewhere/rl_q_lin_t0.rl.json"}
@@ -191,16 +222,38 @@ class EngineCallTests(unittest.TestCase):
     def test_rl_trial_reads_selection_not_evaluation(self):
         with tempfile.TemporaryDirectory() as d:
             work = Path(d)
-            rl_out = {"selection": {"fitness": 1.25, "games": [{}] * 4},
-                      "evals": [{"fitness": 1.9, "games": [
-                          {"map": "oasis#0", "seed": 0, "civ": "franks", "wonder": 3500, "fitness": 1.51, "age": 3}]}]}
+            sel_games = [{"map": "arabia#0", "seed": 0, "civ": "generic", "wonder": w, "age": 3}
+                         for w in (3000, 3100, None, 3300)]
+            rl_out = {"selection": {"games": sel_games},
+                      "evals": [{"games": [
+                          {"map": "oasis#0", "seed": 0, "civ": "franks", "wonder": 3500, "age": 3}]}]}
             engine, runner = self.fake_engine(work, {"rl_train": ledger(32, 4, 1)}, {"rl_train": json.dumps(rl_out)})
             plan = eb.plan_trial("rl_q_lin", 36, 4)
             train = [("arabia#0", 0, "generic")] * 4
             res = eb.run_trial(engine, plan, {"lr": 0.02, "eps": 0.1}, 0, train, [("oasis#0", 0, "franks")])
-            self.assertEqual(res.selection_fitness, 1.25)
+            self.assertEqual((res.selection["wonders"], res.selection["n"]), (3, 4))
             self.assertEqual(runner.caps, [36])
             self.assertEqual(res.eval_games[0].wonder_s, 3500)
+
+    def test_planner_trial_plays_each_configuration_and_keeps_the_best(self):
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d)
+            games = [{"map": "arabia#0", "seed": 0, "civ": "generic", "wonder": 3000, "age": "imperial",
+                      "status": "played"}] * 4
+            engine, runner = self.fake_engine(work, {"macroeval": ledger(0, 4, 0)},
+                                              {"macroeval": json.dumps({"algos": {"mcts": {"games": games}}})})
+            plan = eb.plan_trial("plan_mcts", 8, 4)            # 2 configurations of 4 games
+            hp = eb.hyperparameters("plan_mcts", 4, plan.native["configs_per_trial"])[0]
+            res = eb.run_trial(engine, plan, hp, 0, [("arabia#0", 0, "generic")] * 4, [])
+            self.assertEqual(len(hp["configs"]), 2)
+            self.assertEqual(runner.caps, [4, 4])
+            self.assertEqual(res.ledger["games"]["select"], 8)
+            self.assertEqual(res.chosen_hp, hp["configs"][0])  # tie goes to the first
+            self.assertTrue(res.plan.budget_usable)
+            row = res.row()
+            self.assertEqual(row["chosen_hp"], eb.PLANNER_DEFAULTS["plan_mcts"])
+            back = eb.resume_trial(engine, plan, {"round": 1, **row}, [])
+            self.assertEqual(back.chosen_hp, res.chosen_hp)
 
     def test_trial_with_wrong_game_count_stops(self):
         with tempfile.TemporaryDirectory() as d:

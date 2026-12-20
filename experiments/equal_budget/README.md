@@ -23,8 +23,9 @@ adds a new runner instead of patching it.
   policy, used to choose between trials, come out of the same `G`.
 * CPU-seconds are measured for every trial (the engine process and its threads) and
   logged. They are not a cap.
-* Trials are chosen by mean fitness on the training maps only. Evaluation maps rank
-  algorithms; they never choose a trial.
+* Trials are chosen on the training maps only, and algorithms are ranked on the
+  evaluation maps, both by game metrics (see "How trials are chosen and algorithms
+  ranked"). Evaluation maps never choose a trial.
 
 ## How it is enforced
 
@@ -63,14 +64,46 @@ other than 7,200 seconds.
 | parameter search: `ps_cem`, `ps_hill`, `ps_spsa`, `ps_diag_nes` | `transfer` | start vector + 8 candidates per generation, each on all T tasks: G = T(1 + 8k) |
 | reinforcement and imitation learning: `rl_*`, `il_*` | `rl_train` | G − T training episodes, then the final policy on the T tasks |
 | actor-critic MCTS: `plan_acmcts` | `macroeval --method acmcts` | G − T actor training episodes, then the planner on the T tasks |
-| planners without training: `plan_mcts`, `plan_sampled_successors` | `macroeval` | T games (one per training task) |
+| planners without training: `plan_mcts`, `plan_sampled_successors` | `macroeval` | G / T configurations of the planner's own settings, each on the T tasks |
 
 So G must be T(1 + 8k); `--plan-only` prints the plan and refuses any other value.
 With the tournament's 16 training maps that means 144, 272, 400, … games per trial.
 
-The two planners without training are deterministic for a given task, so more games
-on the same tasks would replay the same games. They use T of their G games, and the
-round summary lists them under `budget_not_usable` rather than claiming they spent G.
+The two planners without training are deterministic for a given task, so replaying
+them would repeat the same games. They spend G on a search over their own settings
+instead (`PLANNER_SPACES` in the runner): each configuration is played once on the T
+training maps, a trial tries G / T configurations, the K trials never repeat one, and
+the engine default comes first. For MCTS the space is simulations {16, 32, 64},
+exploration constant c {0.1, 0.3, 1.0}, lookahead {60, 120, 240, 360} s, tree depth
+{2, 3, 4} and decision interval {20, 30} s (216 combinations plus the default), the
+settings named in issues #23 and #60. `macroeval` now takes `--mcts-c`,
+`--lookahead`, `--depth` and `--interval`; before, it used only `--sims`. Sampled
+successors has 24 combinations, too few to fill a budget of 25 per trial, so it is
+listed under `budget_not_usable` with the games it could use.
+
+Variants that are separate algorithms (progressive widening, double progressive
+widening, POMCP, DESPOT) are not on `main` and are not covered here.
+
+## How trials are chosen and algorithms ranked
+
+No fitness score is used. For a trial's games on the training maps, and for an
+algorithm's games on the evaluation maps, the comparison is, in order:
+
+1. more Wonders finished within 2 hours (7,200 s);
+2. faster median Wonder time, unfinished games counted at 7,200 s;
+3. faster mean Wonder time on the same terms;
+4. only if all of that ties: further average age reached, then earlier Imperial,
+   Castle and Feudal times (unreached counted at 7,200 s).
+
+Ties after that go to the lower trial index (or the algorithm name). The summary
+reports, per trial and per algorithm, Wonders and rate, median and mean Wonder time
+among finishers and censored, and age-up counts and times.
+
+Two places still use the engine's fitness score internally, and this runner does not
+change them: the parameter searches (`transfer`) keep the candidate with the best mean
+fitness over the training maps, and `rl_train --reward-mode combined` adds the fitness
+of the finished game to the last reward. A Wonder-time objective for `transfer` and a
+reward without that term are proposed in the pull request, not made here.
 
 ## The iteration floor
 
@@ -140,7 +173,7 @@ algorithm's games and iterations without playing.
 `disjoint_seed0_split.json` is a copy of `experiments/tournament_24_seed0/disjoint_seed0_split.json`
 from branch `results/tournament-24-seed0` (the 24-algorithm tournament's rounds).
 Output: `trials.jsonl` (one row per trial: games by phase, horizons, CPU-seconds,
-wall seconds, training fitness) and `summary.json` (per round: the equality check,
+wall seconds, the training-map game metrics and the chosen setting) and `summary.json` (per round: the equality check,
 the chosen trial, the ranking and every evaluation game).
 
 Tests: `python3 -m unittest tests.test_equal_budget` (no engine needed) and

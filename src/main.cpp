@@ -186,6 +186,7 @@ static void print_summary(const Simulation& sim) {
 static void usage() {
     std::cerr << "usage: aoe2sim prior|boom|mcts|hill|cem|ac|draws|wonder|wondersearch|mapcheck --seed N --seconds S --tick T --legacy 0|1\n";
     std::cerr << "       mcts also takes --sims N --interval S --lookahead S --depth N\n";
+    std::cerr << "       macroeval mcts/acmcts also take --mcts-c C --lookahead S --depth N, and --interval S for every method\n";
     std::cerr << "       prior, boom, hill, cem, mcts, and ac take --wonder: wonder_race, 3600 s unless --seconds is set, do not stop at Imperial\n";
     std::cerr << "       wonder, prior, boom, mcts, ac, hill, cem, and wondersearch take --map name\n";
     std::cerr << "       wonder writes one start-vector wonder_race game; --out path.json\n";
@@ -1532,11 +1533,17 @@ static void apply_micro(Policy& dst, const double* x) {
     dst.idle_rule = t.idle_rule;
 }
 
+// macroeval MCTS settings (defaults are Mcts's own: c 0.3, lookahead 240 s, depth 3) and
+// the macro decision interval (20 s unless --interval is given to macroeval).
+static double g_mcts_c = 0.3;
+static double g_mcts_lookahead = 240;
+static int g_mcts_depth = 3;
+static double g_macro_interval = 20;
 static MacroEnv make_macro_env(const Task& t, double horizon) {
     default_civ() = t.civ;
     MacroEnv env(t.seed, horizon, 0.5, g_play_legacy, MECH, t.map == "gen" ? "" : t.map, 1);
     env.enable_wonder(horizon);
-    env.interval = 20;
+    env.interval = g_macro_interval;
     env.pol.landing_rule = g_landing_rule;
     return env;
 }
@@ -1683,6 +1690,9 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             });
         }
         Mcts search(g_mcts_sims, static_cast<uint32_t>(task.seed));
+        search.c = g_mcts_c;
+        search.lookahead = g_mcts_lookahead;
+        search.max_depth = g_mcts_depth;
         std::ostringstream snaps;
         snaps << std::setprecision(8);
         double next_snap = g_snap_every;
@@ -1938,7 +1948,8 @@ static int run_command(int argc, char** argv) {
     int legacy = (cmd == "prior" || cmd == "wonder") ? 1 : 0;
     int sims = 4, depth = 3, rng_seed = 0, wonder_mode = 0, eval_only = 0, episodes = 4, players = 1;
     bool seconds_set = false;
-    double interval = 30, lookahead = 240;
+    double interval = 30, lookahead = 240, mcts_c = 0.3;
+    bool interval_set = false, lookahead_set = false, depth_set = false;
     std::string search_method = "all";
     std::string events_path;
     std::string map_name;
@@ -1965,9 +1976,10 @@ static int run_command(int argc, char** argv) {
         else if (a == "--legacy") legacy = std::stoi(need("--legacy"));
         else if (a == "--events") events_path = need("--events");
         else if (a == "--sims") sims = std::stoi(need("--sims"));
-        else if (a == "--interval") interval = std::stod(need("--interval"));
-        else if (a == "--lookahead") lookahead = std::stod(need("--lookahead"));
-        else if (a == "--depth") depth = std::stoi(need("--depth"));
+        else if (a == "--interval") { interval = std::stod(need("--interval")); interval_set = true; }
+        else if (a == "--lookahead") { lookahead = std::stod(need("--lookahead")); lookahead_set = true; }
+        else if (a == "--depth") { depth = std::stoi(need("--depth")); depth_set = true; }
+        else if (a == "--mcts-c") mcts_c = std::stod(need("--mcts-c"));
         else if (a == "--rng") rng_seed = std::stoi(need("--rng"));
         else if (a == "--out") events_path = need("--out");
         else if (a == "--snapshot") set_snapshot_path(need("--snapshot"));
@@ -2414,6 +2426,14 @@ static int run_command(int argc, char** argv) {
         if (!train_spec.empty()) train = parse_tasks(train_spec);
         double horizon = seconds_set ? seconds : 3600;
         g_mcts_sims = sims;
+        if (!(mcts_c > 0) || !(lookahead > 0) || depth < 1 || !(interval > 0) || sims < 0) {
+            std::cerr << "--mcts-c, --lookahead and --interval must be positive, --depth at least 1, --sims not negative\n";
+            return 1;
+        }
+        g_mcts_c = mcts_c;
+        if (lookahead_set) g_mcts_lookahead = lookahead;
+        if (depth_set) g_mcts_depth = depth;
+        if (interval_set) g_macro_interval = interval;
         if (g_successor_samples < 1 || g_sample_depth < 1) {
             std::cerr << "--successor-samples and --sample-depth must be positive\n";
             return 1;

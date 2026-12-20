@@ -764,6 +764,39 @@ struct RoundResult {
     EpResult res;
 };
 
+// Game outcomes of one batch of training episodes (episode i of the batch played
+// train[(first + i) % train.size()]), so learning curves can be read as Wonder and
+// age times instead of the fitness score.
+static JV training_games(const std::vector<RoundResult>& rounds, const std::vector<Task>& train, int first) {
+    JV out = JV::array();
+    for (size_t i = 0; i < rounds.size(); ++i) {
+        const Task& t = train[(first + i) % train.size()];
+        const EpResult& r = rounds[i].res;
+        JV g;
+        g["map"] = t.map;
+        g["seed"] = t.seed;
+        g["civ"] = t.civ;
+        g["wonder"] = r.wonder >= 0 ? JV(r.wonder) : JV(nullptr);
+        g["wonder_prog"] = r.wonder_prog;
+        g["age"] = r.age;
+        g["feudal_at"] = r.age_at[0] >= 0 ? JV(r.age_at[0]) : JV(nullptr);
+        g["castle_at"] = r.age_at[1] >= 0 ? JV(r.age_at[1]) : JV(nullptr);
+        g["imperial_at"] = r.age_at[2] >= 0 ? JV(r.age_at[2]) : JV(nullptr);
+        int noop = r.action_counts.empty() ? 0 : r.action_counts[0];
+        int total = 0;
+        for (int c : r.action_counts) total += c;
+        int top = 0;
+        for (size_t a = 1; a < r.action_counts.size(); ++a)
+            if (r.action_counts[a] > r.action_counts[top]) top = static_cast<int>(a);
+        g["decisions"] = total;
+        g["noop_decisions"] = noop;
+        g["top_action"] = top;
+        g["top_action_decisions"] = r.action_counts.empty() ? 0 : r.action_counts[top];
+        out.push_back(g);
+    }
+    return out;
+}
+
 static std::vector<RoundResult>
 run_round(const std::vector<Task>& train, int done, int nb, PolicyType kind,
           const Params& params, double eps, bool record, const std::string& reward_mode,
@@ -1148,6 +1181,7 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
         mean_ret /= nb; mean_fit /= nb;
         done += nb;
         JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; cp["mean_fitness"] = mean_fit;
+        cp["games"] = training_games(rounds, train, done - nb);
         curve.push_back(cp);
 
         double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -1245,6 +1279,7 @@ static JV run_dyna_q(const std::vector<Task>& train, const std::vector<Task>& te
         point["mean_return"] = mean_return / batch;
         point["mean_fitness"] = mean_fitness / batch;
         point["model_pairs"] = static_cast<int>(keys.size());
+        point["games"] = training_games(rounds, train, done - batch);
         point["planning_updates"] = planning_updates;
         curve.push_back(point);
     }
@@ -1335,6 +1370,7 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
         mean_ret /= nb; mean_fit /= nb;
         done += nb;
         JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; cp["mean_fitness"] = mean_fit;
+        cp["games"] = training_games(rounds, train, done - nb);
         curve.push_back(cp);
 
         double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -1446,6 +1482,7 @@ static JV run_prioritized_replay(const std::vector<Task>& train, const std::vect
         point["mean_return"] = mean_return / batch;
         point["mean_fitness"] = mean_fitness / batch;
         point["replay_size"] = static_cast<int>(replay.size());
+        point["games"] = training_games(trajectories, train, done - batch);
         point["replay_updates"] = updates;
         curve.push_back(point);
     }
@@ -1828,6 +1865,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
         mean_ret /= nb; mean_fit /= nb;
         done += nb;
         JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; cp["mean_fitness"] = mean_fit;
+        cp["games"] = training_games(rounds, train, done - nb);
         curve.push_back(cp);
 
         double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();

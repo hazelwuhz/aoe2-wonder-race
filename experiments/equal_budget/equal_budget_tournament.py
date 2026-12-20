@@ -28,28 +28,26 @@ This one replaces the CPU cap with a game budget:
 How each family spends G games (T = number of training tasks):
 
 * Parameter search (``transfer``): the start vector and 8 candidates per generation,
-  each played on all T tasks: G = T * (1 + 8k), k generations. The trial's score is
-  the mean fitness of the best vector on the T tasks, measured during the search.
+  each played on all T tasks: G = T * (1 + 8k), k generations. The trial is scored on
+  the best vector's games on the T tasks (the search itself still optimises the
+  engine's internal score; see the README).
 * Reinforcement and imitation learning (``rl_train``): G - T training episodes, then
   the greedy final policy on the T tasks (``--select-key``) for the trial's score.
 * Actor-critic MCTS (``macroeval --method acmcts``): G - T actor training episodes,
   then the planner on the T tasks for the trial's score.
-* Planners without training (``macroeval`` mcts, sampled_successors): one game per
-  training task, T in all. These planners are deterministic for a given task, so
-  more games on the same tasks would repeat the same games. The summary reports this
-  as "budget not usable" instead of hiding it.
+* Planners without training (``macroeval`` mcts, sampled_successors): they are
+  deterministic for a given task, so instead of replaying the same games they spend
+  G on a search over their own settings (``PLANNER_SPACES``): each configuration is
+  played once on the T tasks, so a trial tries G / T configurations, and the K trials
+  never repeat one. A space too small to fill the budget is reported as
+  "budget not usable".
 
-Fitness of one game with horizon H (src/main.cpp): 1 + (H - t)/H when the Wonder
-finishes at t, otherwise 0.999 * (age progress)/4. The trial with the highest mean
-training fitness is kept (ties: the lower trial index). Evaluation games never
-choose a trial.
-
-Ranking (as in the committed tournament summaries): Wonders finished within the
-horizon on the evaluation games, more is better, then the median Wonder time with
-unfinished games counted at the horizon, then the mean evaluation fitness (progress
-toward the Wonder, which separates algorithms that finish none), then the algorithm
-name. The top half,
-rounded up, advance.
+Trials and algorithms are compared on game metrics, not on a fitness score: more
+Wonders finished within the horizon, then a faster median Wonder time with unfinished
+games counted at the horizon, then a faster mean on the same terms; only when those
+tie, the furthest and earliest age-ups. Trials are chosen on the training maps
+(ties: the lower trial index). Evaluation games never choose a trial; they rank the
+algorithms, and the top half, rounded up, advance.
 """
 from __future__ import annotations
 
@@ -140,12 +138,25 @@ HP_GRIDS: dict[str, list[dict[str, Any]]] = {
     "il_dagger": _PG_GRID,
     "plan_acmcts": [{"sims": 4, "ac_lr": 0.03}, {"sims": 8, "ac_lr": 0.01},
                     {"sims": 2, "ac_lr": 0.1}, {"sims": 16, "ac_lr": 0.03}],
-    "plan_mcts": [{"sims": 4}, {"sims": 8}, {"sims": 2}, {"sims": 16}],
-    "plan_sampled_successors": [{"successor_samples": 1, "sample_depth": 2}, {"successor_samples": 2, "sample_depth": 1},
-                                {"successor_samples": 1, "sample_depth": 1}, {"successor_samples": 3, "sample_depth": 1}],
 }
 
 VECTOR_RNG = 7100  # same search seed in every trial, so trials differ only in hyperparameters
+
+# Planners without training spend their budget on a search over their own settings: each
+# configuration is played once on every training map (T games), so a trial of G games
+# tries G / T configurations. MCTS settings follow the MCTS rows of issues #23 and #60
+# (simulations, exploration constant c, lookahead, tree depth, decision interval).
+# Simulations start at 16 because the root has 15 to 45 legal actions and each
+# simulation expands one untried action, so fewer never reach the UCB choice. The engine default comes first in trial 0.
+PLANNER_DEFAULTS: dict[str, dict[str, Any]] = {
+    "plan_mcts": {"sims": 4, "mcts_c": 0.3, "lookahead": 240, "depth": 3, "interval": 20},
+    "plan_sampled_successors": {"successor_samples": 1, "sample_depth": 2, "interval": 20},
+}
+PLANNER_SPACES: dict[str, dict[str, list[Any]]] = {
+    "plan_mcts": {"sims": [16, 32, 64], "mcts_c": [0.1, 0.3, 1.0], "lookahead": [60, 120, 240, 360],
+                  "depth": [2, 3, 4], "interval": [20, 30]},
+    "plan_sampled_successors": {"successor_samples": [1, 2, 3, 4], "sample_depth": [1, 2, 3], "interval": [20, 30]},
+}
 
 
 class BudgetError(RuntimeError):
@@ -192,7 +203,8 @@ def plan_trial(algo: str, games_per_trial: int, n_train: int) -> TrialPlan:
             raise BudgetError(f"{algo}: {g} games leaves no training episodes after {t} selection games")
         return TrialPlan(algo, family, engine, g, t, {"episodes": g - t}, g - t, t, True, (g - t) // t)
     if family == "planner":
-        return TrialPlan(algo, family, engine, g, t, {}, 0, t, False)
+        per = g // t
+        return TrialPlan(algo, family, engine, g, t, {"configs_per_trial": per}, 0, per * t, g == per * t)
     raise BudgetError(f"unknown family {family}")
 
 
@@ -202,6 +214,7 @@ def valid_budgets(n_train: int, limit: int = 8) -> list[int]:
 
 
 DEFAULT_MIN_ITERATIONS = 3
+DEFAULT_TRIALS = 4
 
 
 def iteration_floor(algo: str, n_train: int, min_iterations: int) -> int:
@@ -230,13 +243,13 @@ def smallest_budget(algos: list[str], n_train: int, min_iterations: int, limit: 
             plans = [plan_trial(a, g, n_train) for a in algos]
         except BudgetError:
             continue
-        if all(p.iterations >= min_iterations for p in plans if p.budget_usable):
+        if all(p.iterations >= min_iterations for p in plans if p.family != "planner"):
             return g
     raise BudgetError(f"no budget up to {limit} games meets the floor of {min_iterations} iterations")
 
 
 def check_iteration_floor(plans: list[TrialPlan], min_iterations: int) -> None:
-    short = [f"{p.algo} ({p.iterations})" for p in plans if p.budget_usable and p.iterations < min_iterations]
+    short = [f"{p.algo} ({p.iterations})" for p in plans if p.family != "planner" and p.iterations < min_iterations]
     if short:
         need = smallest_budget([p.algo for p in plans], plans[0].train_tasks, min_iterations)
         raise BudgetError(f"{plans[0].games_per_trial} games per trial gives fewer than {min_iterations} "
@@ -251,6 +264,8 @@ def full_grid_trials(algos: list[str]) -> int:
     grids of different lengths are refused rather than silently cut or overrun.
     """
     sizes = {a: len(HP_GRIDS[a]) for a in algos if a in HP_GRIDS}
+    if not sizes:
+        return DEFAULT_TRIALS
     if len(set(sizes.values())) > 1:
         raise BudgetError("hyperparameter grids differ in length "
                           f"({', '.join(f'{a} {n}' for a, n in sorted(sizes.items()))}); give every "
@@ -258,7 +273,30 @@ def full_grid_trials(algos: list[str]) -> int:
     return max(sizes.values())
 
 
-def hyperparameters(algo: str, trials: int) -> list[dict[str, Any]]:
+def planner_configs(algo: str) -> list[dict[str, Any]]:
+    """Every configuration of a planner's space, engine default first, the rest in a fixed
+    shuffled order so that any prefix covers the space evenly."""
+    import itertools
+    import random
+    space = PLANNER_SPACES[algo]
+    default = dict(PLANNER_DEFAULTS[algo])
+    rest = [dict(zip(space, values)) for values in itertools.product(*space.values())]
+    rest = [c for c in rest if c != default]
+    random.Random(VECTOR_RNG).shuffle(rest)
+    return [default] + rest
+
+
+def planner_trials(algo: str, trials: int, configs_per_trial: int) -> list[dict[str, Any]]:
+    """Split the planner's configurations over the trials without repeats. A trial gets
+    configs_per_trial of them, or fewer when the space is too small to fill every trial."""
+    configs = planner_configs(algo)
+    per = min(configs_per_trial, math.ceil(len(configs) / trials))
+    return [{"configs": configs[k * per:(k + 1) * per]} for k in range(trials)]
+
+
+def hyperparameters(algo: str, trials: int, configs_per_trial: int | None = None) -> list[dict[str, Any]]:
+    if algo in PLANNER_SPACES:
+        return planner_trials(algo, trials, configs_per_trial or 1)
     grid = HP_GRIDS[algo]
     if trials > len(grid):
         raise BudgetError(f"{algo} has {len(grid)} hyperparameter settings; {trials} trials requested")
@@ -273,13 +311,84 @@ def task_spec(tasks: list[Task]) -> str:
 
 @dataclass
 class EvalGame:
+    """One game's outcome in game terms (times in game seconds; None when not reached)."""
     map: str
     seed: int
     civ: str
     wonder_s: float | None
-    fitness: float
-    age: Any
+    age: int            # furthest age reached: 0 Dark, 1 Feudal, 2 Castle, 3 Imperial
     failed: bool
+    feudal_s: float | None = None
+    castle_s: float | None = None
+    imperial_s: float | None = None
+
+
+_AGES = {"dark": 0, "feudal": 1, "castle": 2, "imperial": 3}
+
+
+def _age(value: Any) -> int:
+    if isinstance(value, str):
+        return _AGES.get(value.lower(), 0)
+    return int(value or 0)
+
+
+def _t(value: Any) -> float | None:
+    return None if value is None or (isinstance(value, (int, float)) and value < 0) else float(value)
+
+
+def game_from_engine(g: dict[str, Any]) -> EvalGame:
+    """Normalise a game record from transfer/evalvecs/macroeval or rl_train."""
+    failed = bool(g.get("failed", False)) or g.get("status", "played") != "played"
+    return EvalGame(g.get("map", "?"), int(g.get("seed", 0)), g.get("civ", "?"), _t(g.get("wonder")),
+                    _age(g.get("age")), failed,
+                    _t(g.get("feudal_at", g.get("feudal"))), _t(g.get("castle_at", g.get("castle"))),
+                    _t(g.get("imperial_at", g.get("imperial"))))
+
+
+def game_metrics(games: list[EvalGame], horizon: float) -> dict[str, Any]:
+    """Wonder Race eco-mode metrics: Wonders finished within the horizon and their times.
+
+    Unfinished games count at the horizon in the censored median and mean. Age times are
+    reported with how many games reached that age.
+    """
+    ok = [g for g in games if not g.failed]
+    finished = [g.wonder_s for g in ok if g.wonder_s is not None and g.wonder_s <= horizon]
+    censored = [g.wonder_s if (not g.failed and g.wonder_s is not None and g.wonder_s <= horizon) else horizon
+                for g in games]
+
+    def age_stats(attr: str) -> tuple[int, float | None, float]:
+        times = [getattr(g, attr) for g in ok if getattr(g, attr) is not None]
+        cens = [getattr(g, attr) if (not g.failed and getattr(g, attr) is not None) else horizon for g in games]
+        return len(times), (round(statistics.median(times), 1) if times else None), (statistics.mean(cens) if cens else horizon)
+
+    out: dict[str, Any] = {
+        "n": len(games),
+        "failed": len(games) - len(ok),
+        "wonders": len(finished),
+        "wonder_rate": round(len(finished) / len(games), 4) if games else None,
+        "wonder_median_s": round(statistics.median(finished), 1) if finished else None,
+        "wonder_mean_s": round(statistics.mean(finished), 1) if finished else None,
+        "censored_median_s": round(statistics.median(censored), 1) if censored else None,
+        "censored_mean_s": round(statistics.mean(censored), 1) if censored else None,
+        "mean_age": round(statistics.mean([g.age for g in ok]), 3) if ok else 0.0,
+    }
+    for attr, name in (("feudal_s", "feudal"), ("castle_s", "castle"), ("imperial_s", "imperial")):
+        n, med, cens = age_stats(attr)
+        out[f"{name}_reached"] = n
+        out[f"{name}_median_s"] = med
+        out[f"{name}_censored_mean_s"] = round(cens, 1)
+    return out
+
+
+def metric_key(m: dict[str, Any]) -> tuple:
+    """Smaller is better: more Wonders, then faster censored median and mean Wonder time;
+    only when Wonder counts and times tie, further and earlier age-ups."""
+    inf = math.inf
+    return (-m["wonders"],
+            m["censored_median_s"] if m["censored_median_s"] is not None else inf,
+            m["censored_mean_s"] if m["censored_mean_s"] is not None else inf,
+            -m["mean_age"],
+            m["imperial_censored_mean_s"], m["castle_censored_mean_s"], m["feudal_censored_mean_s"])
 
 
 @dataclass
@@ -288,13 +397,18 @@ class TrialResult:
     trial: int
     hp: dict[str, Any]
     plan: TrialPlan
-    selection_fitness: float
-    selection_games: int
+    selection: dict[str, Any]          # game_metrics of the selection games on the training maps
+    selection_games: list[EvalGame]
     ledger: dict[str, Any]
     cpu_s: float
     wall_s: float
     eval_games: list[EvalGame] = field(default_factory=list)
     artifacts: dict[str, str] = field(default_factory=dict)
+    best_hp: dict[str, Any] | None = None  # planners: the configuration chosen inside the trial
+
+    @property
+    def chosen_hp(self) -> dict[str, Any]:
+        return self.best_hp if self.best_hp is not None else self.hp
 
     def row(self) -> dict[str, Any]:
         lg = self.ledger["games"]
@@ -302,13 +416,15 @@ class TrialResult:
             "algo": self.algo, "trial": self.trial, "hp": self.hp,
             "family": self.plan.family, "engine_name": self.plan.engine_name,
             "games_per_trial_budget": self.plan.games_per_trial,
+            "train_tasks": self.plan.train_tasks,
             "train_games": lg["train"], "select_games": lg["select"],
             "budgeted_games_played": lg["train"] + lg["select"],
             "eval_games": lg["eval"], "replay_games": lg["replay"],
             "budget_usable": self.plan.budget_usable,
             "iterations": self.plan.iterations,
             "horizon_s": self.ledger["horizon_s"],
-            "selection_fitness_mean": self.selection_fitness,
+            "selection": self.selection,
+            "chosen_hp": self.chosen_hp,
             "cpu_s": round(self.cpu_s, 2), "wall_s": round(self.wall_s, 2),
             "artifacts": self.artifacts,
         }
@@ -350,38 +466,23 @@ def merge_ledgers(*ledgers: dict[str, Any]) -> dict[str, Any]:
     return {"version": "game-ledger-1", "games": games, "horizon_s": spans, "refused": refused}
 
 
-def select_trial(scores: list[tuple[int, float]]) -> int:
-    """Index of the trial with the highest training-map fitness; ties go to the lower index.
+def select_trial(scores: list[tuple[int, dict[str, Any]]]) -> int:
+    """Index of the trial whose selection games on the training maps did best by
+    metric_key (Wonders, then Wonder time); ties go to the lower index.
 
-    Takes only (trial index, selection fitness) so evaluation results cannot leak in.
+    Takes only (trial index, training-map metrics) so evaluation results cannot leak in.
     """
     if not scores:
         raise ValueError("no trials")
-    return min(scores, key=lambda s: (-s[1], s[0]))[0]
+    return min(scores, key=lambda s: (metric_key(s[1]), s[0]))[0]
 
 
 def summarize_eval(games: list[EvalGame], horizon: float) -> dict[str, Any]:
-    finished = [g.wonder_s for g in games if not g.failed and g.wonder_s is not None and g.wonder_s <= horizon]
-    censored = [g.wonder_s if (not g.failed and g.wonder_s is not None and g.wonder_s <= horizon) else horizon
-                for g in games]
-    return {
-        "n": len(games),
-        "failed": sum(g.failed for g in games),
-        "wonders": len(finished),
-        "wonder_rate": round(len(finished) / len(games), 4) if games else None,
-        "wonder_median_s": round(statistics.median(finished), 1) if finished else None,
-        "censored_median_s": round(statistics.median(censored), 1) if censored else None,
-        "fitness_mean": round(sum(g.fitness for g in games if not g.failed) / len(games), 4) if games else None,
-        "per_game": [g.__dict__ for g in games],
-    }
+    return {**game_metrics(games, horizon), "per_game": [g.__dict__ for g in games]}
 
 
 def rank_algorithms(summaries: dict[str, dict[str, Any]]) -> list[str]:
-    def key(a: str):
-        s = summaries[a]
-        med = s["censored_median_s"] if s["censored_median_s"] is not None else math.inf
-        return (-s["wonders"], med, -(s["fitness_mean"] or 0.0), a)
-    return sorted(summaries, key=key)
+    return sorted(summaries, key=lambda a: (metric_key(summaries[a]), a))
 
 
 def survivors(ranking: list[str]) -> list[str]:
@@ -396,11 +497,12 @@ def equal_budget_check(rows: list[dict[str, Any]], trials: int, games_per_trial:
         p = per.setdefault(r["algo"], {"trials": 0, "budgeted_games": 0, "train_games": 0, "select_games": 0,
                                        "eval_games": 0, "replay_games": 0, "cpu_s": 0.0,
                                        "budget_usable": r["budget_usable"], "settings": [],
-                                       "iterations_min": None})
+                                       "iterations_min": None, "family": r.get("family")})
         p["trials"] += 1
-        if r.get("hp") not in p["settings"]:
-            p["settings"].append(r.get("hp"))
-        if r["budget_usable"] and "iterations" in r:
+        for setting in (r.get("hp") or {}).get("configs", [r.get("hp")]):
+            if setting not in p["settings"]:
+                p["settings"].append(setting)
+        if r["budget_usable"] and "iterations" in r and r.get("family") != "planner":
             it = r["iterations"]
             p["iterations_min"] = it if p["iterations_min"] is None else min(p["iterations_min"], it)
         p["budgeted_games"] += r["budgeted_games_played"]
@@ -409,11 +511,20 @@ def equal_budget_check(rows: list[dict[str, Any]], trials: int, games_per_trial:
         p["cpu_s"] = round(p["cpu_s"] + r["cpu_s"], 2)
     budget = trials * games_per_trial
     trainable = {a: p for a, p in per.items() if p["budget_usable"]}
-    explored = {a: len(p["settings"]) >= len(HP_GRIDS.get(a, [])) for a, p in per.items()}
+    def wanted(a: str) -> int:
+        if a in PLANNER_SPACES:  # as many configurations as the budget pays for, at most the whole space
+            return min(len(planner_configs(a)), trials * max(1, games_per_trial // rows_train_tasks(a)))
+        return len(HP_GRIDS.get(a, []))
+
+    def rows_train_tasks(a: str) -> int:
+        r = next(r for r in rows if r["algo"] == a)
+        return int(r.get("train_tasks") or 1)
+
+    explored = {a: len(p["settings"]) >= wanted(a) for a, p in per.items()}
     floor_met = None
     if min_iterations is not None:
         floor_met = all(p["iterations_min"] is not None and p["iterations_min"] >= min_iterations
-                        for p in trainable.values())
+                        for p in trainable.values() if p["family"] != "planner")
     return {
         "trials_per_algorithm": trials,
         "games_per_trial": games_per_trial,
@@ -463,17 +574,46 @@ class Engine:
 
 
 def _vector_games(rows: list[dict[str, Any]]) -> list[EvalGame]:
-    return [EvalGame(g["map"], int(g["seed"]), g["civ"], g.get("wonder"), float(g["fitness"]),
-                     g.get("age"), g.get("status") != "played") for g in rows]
+    return [game_from_engine(g) for g in rows]
 
 
-def _rl_games(rows: list[dict[str, Any]]) -> list[EvalGame]:
-    return [EvalGame(g["map"], int(g["seed"]), g["civ"], g.get("wonder"), float(g["fitness"]),
-                     g.get("age"), bool(g.get("failed", False))) for g in rows]
+_rl_games = _vector_games
 
 
-def _mean(xs: list[float]) -> float:
-    return sum(xs) / len(xs)
+def trial_selection(plan: TrialPlan, hp: dict[str, Any], artifacts: dict[str, str], horizon: float
+                    ) -> tuple[dict[str, Any] | None, list[EvalGame]]:
+    """(chosen planner configuration or None, selection games) read back from a trial's files."""
+    if plan.family == "vector":
+        return None, _vector_games(json.loads(Path(artifacts["transfer"]).read_text())["train"]["best"])
+    if plan.family == "rl":
+        return None, _rl_games(json.loads(Path(artifacts["rl"]).read_text())["selection"]["games"])
+    if plan.family == "acmcts":
+        d = json.loads(Path(artifacts["select"]).read_text())
+        return None, _vector_games(d["algos"][plan.engine_name]["games"])
+    best: tuple | None = None
+    for i, cfg in enumerate(hp["configs"]):
+        d = json.loads(Path(artifacts[f"select_{i}"]).read_text())
+        games = _vector_games(d["algos"][plan.engine_name]["games"])
+        key = (metric_key(game_metrics(games, horizon)), i)
+        if best is None or key < best[0]:
+            best = (key, cfg, games)
+    assert best is not None
+    return best[1], best[2]
+
+
+def _result(plan: TrialPlan, trial: int, hp: dict[str, Any], ledger: dict[str, Any], cpu: float, wall: float,
+            artifacts: dict[str, str], horizon: float, eval_games: list[EvalGame] | None = None) -> TrialResult:
+    best_hp, games = trial_selection(plan, hp, artifacts, horizon)
+    return TrialResult(plan.algo, trial, hp, plan, game_metrics(games, horizon), games, ledger, cpu, wall,
+                       eval_games=eval_games or [], artifacts=artifacts, best_hp=best_hp)
+
+
+def planner_plan(plan: TrialPlan, hp: dict[str, Any]) -> TrialPlan:
+    """The planner plan for one trial: its configurations times the training maps."""
+    import dataclasses
+    n = len(hp["configs"]) * plan.train_tasks
+    return dataclasses.replace(plan, expected_select=n, budget_usable=n == plan.games_per_trial,
+                               iterations=len(hp["configs"]))
 
 
 def run_trial(engine: Engine, plan: TrialPlan, hp: dict[str, Any], trial: int,
@@ -490,11 +630,9 @@ def run_trial(engine: Engine, plan: TrialPlan, hp: dict[str, Any], trial: int,
         ledger, cpu, wall = engine.run(args, tag, cap=plan.budgeted_games)
         check_ledger(ledger, plan, engine.horizon, eval_games=0)
         d = json.loads(out.read_text())
-        best = d["train"]["best"]
         vec = engine.work / f"{tag}.vec"
         vec.write_text(" ".join(f"{float(x):.10g}" for x in d["best_vector"]) + "\n")
-        return TrialResult(plan.algo, trial, hp, plan, _mean([g["fitness"] for g in best]), len(best),
-                           ledger, cpu, wall, artifacts={"vector": str(vec), "transfer": str(out)})
+        return _result(plan, trial, hp, ledger, cpu, wall, {"vector": str(vec), "transfer": str(out)}, engine.horizon)
     if plan.family == "rl":
         tasks = engine.work / f"{tag}.tasks.json"
         tasks.write_text(json.dumps({
@@ -517,25 +655,34 @@ def run_trial(engine: Engine, plan: TrialPlan, hp: dict[str, Any], trial: int,
         # tasks once in the same run; those games never choose the trial.
         check_ledger(ledger, plan, engine.horizon, eval_games=len(evals))
         d = json.loads(out.read_text())
-        sel = d["selection"]
         final = d.get("evaluation") or d["evals"][-1]
-        return TrialResult(plan.algo, trial, hp, plan, float(sel["fitness"]), len(sel["games"]), ledger, cpu, wall,
-                           eval_games=_rl_games(final["games"]), artifacts={"rl": str(out)})
-    if plan.family in ("acmcts", "planner"):
+        return _result(plan, trial, hp, ledger, cpu, wall, {"rl": str(out)}, engine.horizon,
+                       eval_games=_rl_games(final["games"]))
+    if plan.family == "acmcts":
         out = engine.work / f"{tag}.select.json"
+        ac = engine.work / f"{tag}.actor.json"
         args = ["macroeval", "--method", plan.engine_name, "--train", task_spec(train), "--tasks", task_spec(train),
-                "--seconds", str(engine.horizon), "--threads", str(engine.threads), "--out", str(out), *common]
-        args += _planner_args(plan, hp)
-        artifacts = {"select": str(out)}
-        if plan.family == "acmcts":
-            ac = engine.work / f"{tag}.actor.json"
-            args += ["--episodes", str(plan.native["episodes"]), "--ac-out", str(ac)]
-            artifacts["actor"] = str(ac)
+                "--seconds", str(engine.horizon), "--threads", str(engine.threads), "--out", str(out), *common,
+                *_planner_args(plan, hp), "--episodes", str(plan.native["episodes"]), "--ac-out", str(ac)]
         ledger, cpu, wall = engine.run(args, tag, ledger_phase="select", cap=plan.budgeted_games)
         check_ledger(ledger, plan, engine.horizon, eval_games=0)
-        games = json.loads(out.read_text())["algos"][plan.engine_name]["games"]
-        return TrialResult(plan.algo, trial, hp, plan, _mean([g["fitness"] for g in games]), len(games),
-                           ledger, cpu, wall, artifacts=artifacts)
+        return _result(plan, trial, hp, ledger, cpu, wall, {"select": str(out), "actor": str(ac)}, engine.horizon)
+    if plan.family == "planner":
+        tplan = planner_plan(plan, hp)
+        ledgers, cpu, wall, artifacts = [], 0.0, 0.0, {}
+        for i, cfg in enumerate(hp["configs"]):
+            out = engine.work / f"{tag}_c{i}.select.json"
+            args = ["macroeval", "--method", plan.engine_name, "--train", task_spec(train), "--tasks", task_spec(train),
+                    "--seconds", str(engine.horizon), "--threads", str(engine.threads), "--out", str(out), *common,
+                    *_planner_args(plan, cfg)]
+            lg, c, w = engine.run(args, f"{tag}_c{i}", ledger_phase="select", cap=plan.train_tasks)
+            ledgers.append(lg)
+            cpu, wall = cpu + c, wall + w
+            artifacts[f"select_{i}"] = str(out)
+        ledger = merge_ledgers(*ledgers)
+        (engine.work / f"{tag}.ledger.json").write_text(json.dumps(ledger))
+        check_ledger(ledger, tplan, engine.horizon, eval_games=0)
+        return _result(tplan, trial, hp, ledger, cpu, wall, artifacts, engine.horizon)
     raise BudgetError(f"unknown family {plan.family}")
 
 
@@ -546,6 +693,8 @@ def resume_trial(engine: Engine, plan: TrialPlan, row: dict[str, Any], evals: li
     held to the same game count as a fresh one.
     """
     tag = f"{plan.algo}_t{row['trial']}"
+    if plan.family == "planner":
+        plan = planner_plan(plan, row["hp"])
     ledger = json.loads((engine.work / f"{tag}.ledger.json").read_text())
     check_ledger(ledger, plan, engine.horizon, eval_games=len(evals) if plan.family == "rl" else 0)
     artifacts = dict(row.get("artifacts") or {})
@@ -559,9 +708,8 @@ def resume_trial(engine: Engine, plan: TrialPlan, row: dict[str, Any], evals: li
     if plan.family == "rl":
         d = json.loads(Path(artifacts["rl"]).read_text())
         eval_games = _rl_games((d.get("evaluation") or d["evals"][-1])["games"])
-    return TrialResult(plan.algo, int(row["trial"]), dict(row["hp"]), plan, float(row["selection_fitness_mean"]),
-                       int(row["select_games"]) if plan.family != "vector" else 0, ledger,
-                       float(row["cpu_s"]), float(row["wall_s"]), eval_games=eval_games, artifacts=artifacts)
+    return _result(plan, int(row["trial"]), dict(row["hp"]), ledger, float(row["cpu_s"]), float(row["wall_s"]),
+                   artifacts, engine.horizon, eval_games=eval_games)
 
 
 def load_finished_trials(path: Path, games_per_trial: int) -> dict[tuple[int, str, int], dict[str, Any]]:
@@ -588,6 +736,14 @@ def _planner_args(plan: TrialPlan, hp: dict[str, Any]) -> list[str]:
         args += ["--successor-samples", str(hp["successor_samples"])]
     if "sample_depth" in hp:
         args += ["--sample-depth", str(hp["sample_depth"])]
+    if "mcts_c" in hp:
+        args += ["--mcts-c", str(hp["mcts_c"])]
+    if "lookahead" in hp:
+        args += ["--lookahead", str(hp["lookahead"])]
+    if "depth" in hp:
+        args += ["--depth", str(hp["depth"])]
+    if "interval" in hp:
+        args += ["--interval", str(hp["interval"])]
     return args
 
 
@@ -607,7 +763,7 @@ def evaluate_selected(engine: Engine, result: TrialResult, train: list[Task], ev
         out = engine.work / f"{tag}.json"
         args = ["macroeval", "--method", plan.engine_name, "--train", task_spec(train), "--tasks", task_spec(evals),
                 "--seconds", str(engine.horizon), "--threads", str(engine.threads), "--out", str(out), "--reach", "fixed"]
-        args += _planner_args(plan, result.hp)
+        args += _planner_args(plan, result.chosen_hp)
         if plan.family == "acmcts":
             args += ["--ac-in", result.artifacts["actor"]]
         ledger, cpu, _ = engine.run(args, tag, ledger_phase="eval")
@@ -653,7 +809,7 @@ def run_tournament(engine: Engine, algos: list[str], rounds: list[dict[str, list
         rows, evals_by_algo, chosen = [], {}, {}
         for a in remaining:
             results = []
-            for ti, hp in enumerate(hyperparameters(a, trials)):
+            for ti, hp in enumerate(hyperparameters(a, trials, plans[a].native.get("configs_per_trial"))):
                 old = finished.get((ri, a, ti))
                 if old is not None and old.get("hp") == hp:
                     res = resume_trial(engine, plans[a], old, evals)
@@ -667,12 +823,13 @@ def run_tournament(engine: Engine, algos: list[str], rounds: list[dict[str, list
                 rows.append(row)
                 with trials_path.open("a") as f:
                     f.write(json.dumps(row) + "\n")
-                log(f"round {ri} {a} trial {ti} {hp}: budgeted games {row['budgeted_games_played']} "
-                    f"(train {row['train_games']}, select {row['select_games']}), "
-                    f"selection fitness {res.selection_fitness:.4f}, cpu {res.cpu_s:.1f} s")
-            pick = select_trial([(r.trial, r.selection_fitness) for r in results])
+                sel = res.selection
+                log(f"round {ri} {a} trial {ti} {res.chosen_hp}: budgeted games {row['budgeted_games_played']} "
+                    f"(train {row['train_games']}, select {row['select_games']}), training-map Wonders "
+                    f"{sel['wonders']}/{sel['n']}, censored median {sel['censored_median_s']} s, cpu {res.cpu_s:.1f} s")
+            pick = select_trial([(r.trial, r.selection) for r in results])
             games, ev_ledger, ev_cpu = evaluate_selected(engine, results[pick], train, evals)
-            chosen[a] = {"trial": pick, "hp": results[pick].hp, "eval_cpu_s": round(ev_cpu, 2),
+            chosen[a] = {"trial": pick, "hp": results[pick].chosen_hp, "eval_cpu_s": round(ev_cpu, 2),
                          "eval_ledger_games": ev_ledger["games"]}
             evals_by_algo[a] = summarize_eval(games, engine.horizon)
         ranking = rank_algorithms(evals_by_algo)
@@ -748,8 +905,8 @@ def main(argv: list[str] | None = None) -> int:
             args.games_per_trial = smallest_budget(algos, n_train, args.min_iterations)
         plans = [plan_trial(a, args.games_per_trial, n_train) for a in algos]
         check_iteration_floor(plans, args.min_iterations)
-        for a in algos:
-            hyperparameters(a, args.trials)
+        for p in plans:
+            hyperparameters(p.algo, args.trials, p.native.get("configs_per_trial"))
     except BudgetError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

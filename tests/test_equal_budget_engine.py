@@ -92,6 +92,31 @@ class LedgerEngineTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(lg["games"], {"train": 8, "select": 2, "eval": 0, "replay": 0, "other": 0})
 
+    def test_macroeval_mcts_settings_are_used(self):
+        def play(extra, name):
+            rc, _ = self.run_engine(["macroeval", "--method", "mcts", "--train", "arabia#0@0:generic",
+                                     "--tasks", "arabia#0@0:generic", "--sims", "4", "--seconds", H,
+                                     "--threads", "1", "--reach", "fixed", "--out", f"{name}.json", *extra], name)
+            self.assertEqual(rc, 0, name)
+            return json.loads((self.dir / f"{name}.json").read_text())["algos"]["mcts"]["games"][0]
+        default = play([], "mdef")
+        explicit = play(["--mcts-c", "0.3", "--lookahead", "240", "--depth", "3", "--interval", "20"], "mexp")
+        other = play(["--mcts-c", "1.0", "--lookahead", "60", "--depth", "2"], "malt")
+        self.assertEqual(default["commands"], explicit["commands"])  # the defaults are the engine's own
+        self.assertNotEqual(default["commands"], other["commands"])  # and the settings change the game
+        p = subprocess.run([ENGINE, "macroeval", "--method", "mcts", "--tasks", "arabia#0@0:generic",
+                            "--mcts-c", "0", "--out", str(self.dir / "bad.json")], env=self.env, capture_output=True)
+        self.assertNotEqual(p.returncode, 0)
+
+    def test_rl_train_logs_every_training_game(self):
+        rc, _ = self.run_engine(["rl_train", "--algo", "ac_gae", "--tasks", "tasks.json", "--test-key", "eval",
+                                 "--episodes", "4", "--workers", "2", "--horizon", H, "--out", "games.json"], "games")
+        self.assertEqual(rc, 0)
+        curve = json.loads((self.dir / "games.json").read_text())["train_curve"]
+        games = [g for point in curve for g in point["games"]]
+        self.assertEqual([g["map"] for g in games], ["arabia#0", "acropolis#0", "arabia#0", "acropolis#0"])
+        self.assertTrue(all("noop_decisions" in g and "wonder" in g for g in games))
+
     def test_bad_ledger_options(self):
         p = subprocess.run([ENGINE, "transfer", "--ledger-train-cap", "0"], env=self.env, capture_output=True)
         self.assertEqual(p.returncode, 2)
