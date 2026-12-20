@@ -233,7 +233,6 @@ struct EpResult {
     double vtime_idle    = 0;
     // Action frequency: count[a] = times action a was chosen this episode
     std::vector<int> action_counts;
-    double fitness_val = 0;
     double wall_s      = 0;
 };
 
@@ -264,21 +263,6 @@ static int agg_state(const std::vector<double>& phi) {
     else if (age == 2) afford = (food >= 1000 && gold >= 800) ? 1 : 0;
     int idle = (phi[25] > 0.0) ? 1 : 0;
     return (((age * 7 + vil) * 2 + afford) * 6 + tbin) * 2 + idle;
-}
-
-// --------------------------------------------------------------------- fitness
-static double compute_fitness(const EpResult& r) {
-    if (r.wonder >= 0) return 1.0 + (H - r.wonder) / H;
-    int    st   = r.age;
-    double food = r.stock[0], wood = r.stock[1], gold = r.stock[2], stone = r.stock[3];
-    auto   have = [](double v, double need) { return std::min(v, need); };
-    double frac = 0;
-    if      (st == 0) frac = have(food, 500) / 500.0;
-    else if (st == 1) frac = (have(food, 800) + have(gold, 200)) / 1000.0;
-    else if (st == 2) frac = (have(food, 1000) + have(gold, 800)) / 1800.0;
-    else              frac = 0.5 * (have(wood, 1000) + have(gold, 1000) + have(stone, 1000)) / 3000.0
-                             + 0.5 * r.wonder_prog;
-    return 0.999 * (st + frac) / 4.0;
 }
 
 // --------------------------------------------------------------------- potential function
@@ -578,7 +562,6 @@ static EpResult extract_result(const MacroEnv& env, double wall) {
 
     if (env.sim.measure_gathering) r.telemetry = evaluation_telemetry(env.sim, env.horizon);
     r.wall_s     = wall;
-    r.fitness_val = compute_fitness(r);
     return r;
 }
 
@@ -729,7 +712,7 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
         if (act >= 0 && act < A) act_counts[act]++;
         double r = env->step(act);
         if (record) {
-            double step_r = (reward_mode == "fitness") ? 0.0 : r;
+            double step_r = r;
             Step step{std::move(phi), std::move(legal), prior, act, step_r, time};
             if (with_scores) {
                 const std::vector<double>* values =
@@ -748,9 +731,6 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
     EpResult res = extract_result(*env, wall);
     res.action_counts = act_counts;
 
-    if (record && !traj.empty() && (reward_mode == "fitness" || reward_mode == "combined"))
-        traj.back().reward += res.fitness_val;
-
     return {traj, res};
 }
 
@@ -758,6 +738,24 @@ struct RoundResult {
     std::vector<Step> traj;
     EpResult res;
 };
+
+
+static void batch_wonder_stats(const std::vector<RoundResult>& rounds, double& rate, double& censored_mean) {
+    const int n = static_cast<int>(rounds.size());
+    int wonders = 0;
+    double sum = 0;
+    for (const auto& rr : rounds) {
+        if (rr.res.wonder >= 0) {
+            ++wonders;
+            sum += rr.res.wonder;
+        } else {
+            sum += H;
+        }
+    }
+    rate = n ? static_cast<double>(wonders) / n : 0.0;
+    censored_mean = n ? sum / n : H;
+}
+
 
 static std::vector<RoundResult>
 run_round(const std::vector<Task>& train, int done, int nb, PolicyType kind,
@@ -868,7 +866,6 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
         done += nb;
     }
 
-    double sum_fit = 0;
     int n_wonder = 0, n_castle = 0, n_imperial = 0;
     double sum_wt = 0;
     int n_wt = 0;
@@ -876,7 +873,6 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
 
     for (int i = 0; i < n; i++) {
         const auto& r = all_res[i].res;
-        sum_fit += r.fitness_val;
         if (r.wonder >= 0) { n_wonder++; sum_wt += r.wonder; n_wt++; }
         if (r.age >= 2) n_castle++;
         if (r.age >= 3) n_imperial++;
@@ -886,7 +882,6 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
         g["map"]             = test[i].map;
         g["seed"]            = test[i].seed;
         g["civ"]             = test[i].civ;
-        g["fitness"]         = r.fitness_val;
         g["wonder"]          = (r.wonder >= 0) ? JV(r.wonder) : JV(nullptr);
         g["wonder_prog"]     = r.wonder_prog;
         g["age"]             = r.age;
@@ -921,7 +916,6 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
             JV decisions = JV::array();
             JV final_outcome;
             final_outcome["wonder"] = (r.wonder >= 0) ? JV(r.wonder) : JV(nullptr);
-            final_outcome["fitness"] = r.fitness_val;
             final_outcome["age"] = r.age;
             for (const auto& step : all_res[i].traj) {
                 JV row;
@@ -968,9 +962,15 @@ static JV evaluate(const std::vector<Task>& test, PolicyType kind, const Params&
     }
 
     JV ev;
-    ev["fitness"]       = sum_fit / n;
     ev["wonder_rate"]   = static_cast<double>(n_wonder) / n;
     ev["wonder_time"]   = n_wt > 0 ? JV(sum_wt / n_wt) : JV(nullptr);
+    ev["wonder_time_omits_unfinished"] = true;
+    double censored_sum = 0;
+    for (int i = 0; i < n; i++) {
+        const double w = all_res[i].res.wonder;
+        censored_sum += w >= 0 ? w : H;
+    }
+    ev["wonder_time_censored"] = n ? censored_sum / n : H;
     ev["castle_rate"]   = static_cast<double>(n_castle) / n;
     ev["imperial_rate"] = static_cast<double>(n_imperial) / n;
     ev["checkpoint"]    = checkpoint;
@@ -1000,7 +1000,7 @@ static JV run_imitation(const std::string& algo, const std::vector<Task>& train,
         const bool learner_states = algo == "dagger" && done > 0;
         auto demonstrations = run_round(train, done, count,
                                         learner_states ? PolicyType::Softmax : PolicyType::Prior,
-                                        behavior, 0.0, true, "fitness", 7);
+                                        behavior, 0.0, true, "cpp", 7);
         for (const auto& match : demonstrations) {
             for (auto step : match.traj) {
                 if (learner_states) step.action = step.prior_action;
@@ -1101,18 +1101,20 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
             }
         }
 
-        double mean_ret = 0, mean_fit = 0;
+        double mean_ret = 0, wonder_rate = 0, censored_mean = 0;
         for (auto& rr : rounds) {
             double ret = 0; for (auto& st : rr.traj) ret += st.reward;
-            mean_ret += ret; mean_fit += rr.res.fitness_val;
+            mean_ret += ret;
         }
-        mean_ret /= nb; mean_fit /= nb;
+        mean_ret /= nb;
+        batch_wonder_stats(rounds, wonder_rate, censored_mean);
         done += nb;
-        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; cp["mean_fitness"] = mean_fit;
+        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret;
+        cp["wonder_rate"] = wonder_rate; cp["wonder_time_censored"] = censored_mean;
         curve.push_back(cp);
 
         double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        std::cout << "q_tab ep " << done << " ret " << mean_ret << " fit " << mean_fit
+        std::cout << "q_tab ep " << done << " ret " << mean_ret << " wonder_rate " << wonder_rate << " censored_mean_s " << censored_mean
                   << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
 
         if (ckpts.count(done)) {
@@ -1121,7 +1123,7 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
             ev["episodes"]     = done;
             ev["train_wall_s"] = wall;
             log.push_back(ev);
-            std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
+            std::cout << "  eval: wonder_rate " << ev["wonder_rate"].d_ << " censored_mean_s " << ev["wonder_time_censored"].d_ << "\n" << std::flush;
         }
     }
 
@@ -1172,9 +1174,9 @@ static JV run_dyna_q(const std::vector<Task>& train, const std::vector<Task>& te
         behavior.Q = q;
         auto rounds = run_round(train, done, batch, PolicyType::QTab, behavior,
                                 epsilon, true, reward_mode, 7);
-        double mean_return = 0, mean_fitness = 0;
+        double mean_return = 0, wonder_rate = 0, censored_mean = 0;
+        batch_wonder_stats(rounds, wonder_rate, censored_mean);
         for (const auto& match : rounds) {
-            mean_fitness += match.res.fitness_val;
             for (size_t t = 0; t < match.traj.size(); ++t) {
                 const auto& step = match.traj[t];
                 const int state = agg_state(step.phi);
@@ -1204,7 +1206,8 @@ static JV run_dyna_q(const std::vector<Task>& train, const std::vector<Task>& te
         JV point;
         point["episodes"] = done;
         point["mean_return"] = mean_return / batch;
-        point["mean_fitness"] = mean_fitness / batch;
+        point["wonder_rate"] = wonder_rate;
+        point["wonder_time_censored"] = censored_mean;
         point["model_pairs"] = static_cast<int>(keys.size());
         point["planning_updates"] = planning_updates;
         curve.push_back(point);
@@ -1288,18 +1291,20 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
             }
         }
 
-        double mean_ret = 0, mean_fit = 0;
+        double mean_ret = 0, wonder_rate = 0, censored_mean = 0;
         for (auto& rr : rounds) {
             double ret = 0; for (auto& st : rr.traj) ret += st.reward;
-            mean_ret += ret; mean_fit += rr.res.fitness_val;
+            mean_ret += ret;
         }
-        mean_ret /= nb; mean_fit /= nb;
+        mean_ret /= nb;
+        batch_wonder_stats(rounds, wonder_rate, censored_mean);
         done += nb;
-        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; cp["mean_fitness"] = mean_fit;
+        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret;
+        cp["wonder_rate"] = wonder_rate; cp["wonder_time_censored"] = censored_mean;
         curve.push_back(cp);
 
         double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        std::cout << algo << " ep " << done << " ret " << mean_ret << " fit " << mean_fit
+        std::cout << algo << " ep " << done << " ret " << mean_ret << " wonder_rate " << wonder_rate << " censored_mean_s " << censored_mean
                   << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
 
         if (ckpts.count(done)) {
@@ -1307,7 +1312,7 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
             JV ev = evaluate(test, PolicyType::QLin, ep, workers, algo + "@" + std::to_string(done), done);
             ev["episodes"] = done; ev["train_wall_s"] = wall;
             log.push_back(ev);
-            std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
+            std::cout << "  eval: wonder_rate " << ev["wonder_rate"].d_ << " censored_mean_s " << ev["wonder_time_censored"].d_ << "\n" << std::flush;
         }
     }
 
@@ -1366,9 +1371,9 @@ static JV run_prioritized_replay(const std::vector<Task>& train, const std::vect
         behavior.W = weights;
         const auto trajectories = run_round(train, done, batch, PolicyType::QLin,
                                             behavior, epsilon, true, reward_mode, 7);
-        double mean_return = 0, mean_fitness = 0;
+        double mean_return = 0, wonder_rate = 0, censored_mean = 0;
+        batch_wonder_stats(trajectories, wonder_rate, censored_mean);
         for (const auto& match : trajectories) {
-            mean_fitness += match.res.fitness_val;
             for (size_t t = 0; t < match.traj.size(); ++t) {
                 const auto& step = match.traj[t];
                 mean_return += step.reward;
@@ -1405,7 +1410,8 @@ static JV run_prioritized_replay(const std::vector<Task>& train, const std::vect
         JV point;
         point["episodes"] = done;
         point["mean_return"] = mean_return / batch;
-        point["mean_fitness"] = mean_fitness / batch;
+        point["wonder_rate"] = wonder_rate;
+        point["wonder_time_censored"] = censored_mean;
         point["replay_size"] = static_cast<int>(replay.size());
         point["replay_updates"] = updates;
         curve.push_back(point);
@@ -1781,18 +1787,20 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
             beta += 0.03 * gb * n_inv;
         }
 
-        double mean_ret = 0, mean_fit = 0;
+        double mean_ret = 0, wonder_rate = 0, censored_mean = 0;
         for (auto& rr : rounds) {
             double ret = 0; for (auto& st : rr.traj) ret += st.reward;
-            mean_ret += ret; mean_fit += rr.res.fitness_val;
+            mean_ret += ret;
         }
-        mean_ret /= nb; mean_fit /= nb;
+        mean_ret /= nb;
+        batch_wonder_stats(rounds, wonder_rate, censored_mean);
         done += nb;
-        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; cp["mean_fitness"] = mean_fit;
+        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret;
+        cp["wonder_rate"] = wonder_rate; cp["wonder_time_censored"] = censored_mean;
         curve.push_back(cp);
 
         double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        std::cout << algo << " ep " << done << " ret " << mean_ret << " fit " << mean_fit
+        std::cout << algo << " ep " << done << " ret " << mean_ret << " wonder_rate " << wonder_rate << " censored_mean_s " << censored_mean
                   << " beta " << beta << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
 
         if (ckpts.count(done)) {
@@ -1800,7 +1808,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
             JV ev = evaluate(test, PolicyType::Softmax, ep, workers, algo + "@" + std::to_string(done), done);
             ev["episodes"] = done; ev["train_wall_s"] = wall;
             log.push_back(ev);
-            std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
+            std::cout << "  eval: wonder_rate " << ev["wonder_rate"].d_ << " censored_mean_s " << ev["wonder_time_censored"].d_ << "\n" << std::flush;
         }
     }
 
@@ -1850,7 +1858,7 @@ int run_rl_train(int argc, char** argv) {
     std::string out_path    = "";
     std::string tasks_path  = AOE2_REVISED_DIR "/../aoe2_cpp/results_v5/tasks_rand1.json";
     std::string test_key    = "test_fast";
-    std::string reward_mode = "combined";
+    std::string reward_mode = "cpp";
     std::string potential   = AOE2_REVISED_DIR "/../aoe2_cpp/results_v6/potential_coef.json";
     int    episodes  = 128;
     int    workers   = 8;
@@ -1906,7 +1914,7 @@ int run_rl_train(int argc, char** argv) {
                   << "  --planning-seed N   Dyna-Q model sampling seed (default 7100)\n"
                   << "  --replay-seed N --replay-capacity N --replay-warmup N --replay-updates N\n"
                   << "  --priority-alpha X --importance-beta X   prioritized replay settings\n"
-                  << "  --reward-mode   cpp|fitness|combined (default combined)\n"
+                  << "  --reward-mode   cpp (default cpp). fitness and combined are rejected.\n"
                   << "  --tasks FILE    task JSON\n"
                   << "  --observations v1|v2|v2_priority|v3|v3_priority (default v1)\n"
                   << "  --trace-inputs   record legal actions, the choice, and model scores at each eval decision\n"
@@ -1924,6 +1932,10 @@ int run_rl_train(int argc, char** argv) {
     }
 
     if (!eps_supplied && (algo == "fqi_trees" || algo == "lspi")) eps = 0.3;
+    if (reward_mode != "cpp") {
+        std::cerr << "--reward-mode must be cpp. fitness and combined added a made-up terminal score.\n";
+        return 1;
+    }
     if (!(eps >= 0.0 && eps <= 1.0)) {
         std::cerr << "--eps must be between 0 and 1\n";
         return 1;
