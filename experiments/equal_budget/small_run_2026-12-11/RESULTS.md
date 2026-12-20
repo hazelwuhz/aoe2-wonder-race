@@ -1,5 +1,10 @@
 # Small equal-budget run, 11 Dec 2026 (issue #136)
 
+> Note (20 Dec 2026): this record was written with the engine's fitness score, which
+> the runner no longer uses to pick or rank. Its Wonder times per game below stand;
+> read the fitness columns as history only. The floor run in `../floor_run_2026-12-18/`
+> is reported in Wonders and Wonder time.
+
 This is a test of the equal-game-budget mode, not a tournament result. It checks that
 every algorithm gets the same number of hyperparameter trials and the same number of
 full-length games, and that the engine's own game ledger agrees with the plan.

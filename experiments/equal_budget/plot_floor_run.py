@@ -83,10 +83,10 @@ def plot_search_curves(run: Path, out: Path):
     axes[0].legend(frameon=False, fontsize=9, title="Search step size", title_fontsize=9)
     fig.suptitle("CEM and SPSA: Wonder time of the best settings found so far (all 4 Wonders finished at every point)",
                  color=TEXT, fontsize=12, x=0.01, ha="left")
-    fig.text(0.01, 0.005, "Every candidate is played on the same 4 training maps, each a full 2-hour game. Lower is faster. "
+    fig.text(0.01, 0.005, "Every candidate is played on the same 4 training maps, each a full 2-hour game. Lower is faster.\n"
              "CEM step 0.12 rises: the search keeps the candidate with the best engine score, whose median Wonder time is slower.",
              color=TEXT2, fontsize=8)
-    fig.tight_layout(rect=(0, 0.03, 1, 0.95))
+    fig.tight_layout(rect=(0, 0.06, 1, 0.95))
     fig.savefig(out / "1_cem_spsa_wonder_time_by_round.png", dpi=150)
     plt.close(fig)
 
@@ -223,15 +223,20 @@ def plot_rl_curves(rerun: Path, out: Path, action_names: list[str] | None = None
         ax2 = axes[1][ci]
         ax2.plot([e for e, _, _ in noop], [v for _, v, _ in noop], color=TEXT2, linewidth=1.5)
         ax2.set_ylim(0, 115)
-        last = None
-        for e, v, top in noop:  # name the action each time a new one takes over nearly every turn
-            if v >= 99 and top != last:
+        named, start_e = [], None
+        for e, v, top in noop:  # name the actions that take over nearly every turn, once each
+            if v >= 99:
                 name = (action_names[top] if action_names and top < len(action_names) else str(top))
                 name = "do nothing" if name == "noop" else name.replace("_", " ")
-                ax2.annotate(name, (e, v), xytext=(0, 4), textcoords="offset points", fontsize=7.5, color=TEXT)
-                last = top
-            elif v < 99:
-                last = None
+                if name not in named:
+                    named.append(name)
+                    start_e = start_e if start_e is not None else e
+        if named:
+            ax2.text(0.02, 0.97, "takes every turn: " + ", then ".join(named[:3]) + (" ..." if len(named) > 3 else ""),
+                     transform=ax2.transAxes, fontsize=7.5, color=TEXT, va="top")
+        if key.startswith("q_lin"):
+            ax2.text(0.02, 0.03, "Training games explore at random 10% of the time;\nthe final policy picks 'do nothing' every turn.",
+                     transform=ax2.transAxes, fontsize=7.5, color=TEXT)
         ax2.set_xlabel("Training game", color=TEXT2, fontsize=9)
         style(ax2)
     axes[0][0].set_ylabel("Wonder time (min); 120 = not finished\ndashed: start settings on that map", color=TEXT2, fontsize=9)
@@ -245,20 +250,66 @@ def plot_rl_curves(rerun: Path, out: Path, action_names: list[str] | None = None
     plt.close(fig)
 
 
-def plot_evaluation(run: Path, out: Path, start_eval: Path | None):
-    """Held-out maps: each chosen setting's Wonder time per map, against the start settings."""
+def new_rule_picks(run: Path) -> dict[str, int]:
+    """Trial each algorithm would keep under the game-metric rule (most Wonders on the
+    training maps, then lowest censored median, then lowest censored mean, then lower index)."""
+    rows = [json.loads(line) for line in (run / "trials.jsonl").read_text().splitlines() if line.strip()]
+    picks = {}
+    for a in dict.fromkeys(r["algo"] for r in rows):
+        scored = []
+        for r in (r for r in rows if r["algo"] == a):
+            ts = [g.get("wonder") for g in selection_games(run, r)]
+            c = censored([t if t is not None and t <= H else None for t in ts])
+            scored.append((-sum(t is not None and t <= H for t in ts), statistics.median(c), statistics.mean(c), r["trial"]))
+        picks[a] = min(scored)[3]
+    return picks
+
+
+def eval_games_for(run: Path, extra: Path | None, algo: str, trial: int, family: str, engine: str):
+    w = run / "work"
+    if family == "rl":
+        d = json.loads((w / f"{algo}_t{trial}.rl.json").read_text())
+        return [{"map": g["map"], "wonder_s": g.get("wonder")} for g in (d.get("evaluation") or d["evals"][-1])["games"]]
+    for base in [w] + ([extra] if extra else []):
+        f = base / f"{algo}_t{trial}_eval.jsonl"
+        if f.exists():
+            return [{"map": json.loads(l)["game"]["map"], "wonder_s": json.loads(l)["game"].get("wonder")}
+                    for l in f.read_text().splitlines() if l.strip()]
+        f = base / f"{algo}_t{trial}_eval.json"
+        if f.exists() and f.stat().st_size:
+            return [{"map": g["map"], "wonder_s": g.get("wonder")} for g in json.loads(f.read_text())["algos"][engine]["games"]]
+    return None
+
+
+def plot_evaluation(run: Path, out: Path, start_eval: Path | None, extra: Path | None = None):
+    """Held-out maps: Wonder time per map of the setting the game-metric rule picks, against the start settings."""
     s = json.loads((run / "summary.json").read_text())["rounds"][0]
-    order = [r["algo"] for r in s["ranking"]]
-    maps = [g["map"] for g in s["eval_games"][order[0]]]
+    rows = [json.loads(line) for line in (run / "trials.jsonl").read_text().splitlines() if line.strip()]
+    info = {r["algo"]: (r["family"], r["engine_name"]) for r in rows}
+    picks = new_rule_picks(run)
+    old = {a: c["trial"] for a, c in s["chosen_trial"].items()}
+    results = {}
+    for a, t in picks.items():
+        games = eval_games_for(run, extra, a, t, *info[a])
+        if games is None:  # held-out games of the new pick not played: fall back to the old pick, marked
+            games, t = s["eval_games"][a], old[a]
+        results[a] = (t, games)
+
+    def key(a):
+        ts = [g["wonder_s"] for g in results[a][1]]
+        c = censored(ts)
+        return (-sum(x is not None for x in ts), statistics.median(c), statistics.mean(c), a)
+    order = sorted(results, key=key)
+    maps = [g["map"] for g in results[order[0]][1]]
     start = {}
     if start_eval and start_eval.exists():
         for line in start_eval.read_text().splitlines():
             g = json.loads(line)["game"]
             start[g["map"]] = g.get("wonder")
     colors = dict(zip(maps, [BLUE, ORANGE, AQUA, VIOLET]))
-    fig, ax = plt.subplots(figsize=(11, 4.8))
+    fig, ax = plt.subplots(figsize=(11, 5.0))
     for ai, a in enumerate(order):
-        games = s["eval_games"][a]
+        t, games = results[a]
         for gi, g in enumerate(games):
             w = g.get("wonder_s")
             y = 120 if w is None else w / 60
@@ -267,7 +318,8 @@ def plot_evaluation(run: Path, out: Path, start_eval: Path | None):
         n = sum(g.get("wonder_s") is not None for g in games)
         med = statistics.median(censored([g.get("wonder_s") for g in games])) / 60
         ax.plot([ai - 0.3, ai + 0.3], [med, med], color=TEXT, linewidth=2)
-        ax.text(ai, 128, f"{n}/4 Wonders\nmedian {med:.1f}", ha="center", va="bottom", fontsize=8, color=TEXT)
+        changed = " (new pick)" if t != old[a] else ""
+        ax.text(ai, 128, f"{n}/4 Wonders\nmedian {med:.1f}{changed}", ha="center", va="bottom", fontsize=8, color=TEXT)
     if start:
         med = statistics.median(censored(list(start.values()))) / 60
         ax.axhline(med, color=TEXT2, linewidth=1, linestyle=(0, (4, 3)))
@@ -277,11 +329,11 @@ def plot_evaluation(run: Path, out: Path, start_eval: Path | None):
     ax.legend(frameon=False, fontsize=8, ncol=4, loc="upper left", bbox_to_anchor=(0, -0.08))
     ax.set_xticks(range(len(order)))
     ax.set_xticklabels([NICE[a] for a in order], fontsize=9)
-    ax.set_ylim(135, 35)
+    ax.set_ylim(137, 35)
     ax.set_ylabel("Wonder time on held-out maps (min)\nX at 120 = not finished", color=TEXT2, fontsize=9)
     style(ax)
-    ax.set_title("Held-out maps (one game each): Wonders finished and Wonder time of each algorithm's chosen setting",
-                 color=TEXT, fontsize=12, loc="left")
+    ax.set_title("Held-out maps (one game each): each algorithm's setting picked by Wonders, then Wonder time, on the training maps",
+                 color=TEXT, fontsize=11, loc="left")
     fig.tight_layout()
     fig.savefig(out / "5_heldout_maps.png", dpi=150)
     plt.close(fig)
@@ -294,6 +346,7 @@ def main():
     ap.add_argument("--start-eval", type=Path)
     ap.add_argument("--rl-rerun", type=Path)
     ap.add_argument("--actions", type=Path, help="macro_actions.json, to name actions")
+    ap.add_argument("--extra-eval", type=Path, help="folder with held-out games of picks the run did not evaluate")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     plot_search_curves(a.run, a.out)
@@ -302,7 +355,7 @@ def main():
     if a.rl_rerun:
         names = json.loads(a.actions.read_text()) if a.actions else None
         plot_rl_curves(a.rl_rerun, a.out, names)
-    plot_evaluation(a.run, a.out, a.start_eval)
+    plot_evaluation(a.run, a.out, a.start_eval, a.extra_eval)
 
 
 if __name__ == "__main__":
