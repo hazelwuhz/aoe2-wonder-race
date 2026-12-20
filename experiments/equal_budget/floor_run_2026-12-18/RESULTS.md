@@ -37,9 +37,13 @@ below is not a tournament result.
   4 × (1 + 8 × 3) = 100 games, a learner needs 4 × (1 + 3) = 16. So G = 100 for everyone.
 - At G = 100: CEM and SPSA get exactly 3 generations of 8 candidates; linear Q,
   actor-critic and AC-MCTS get 96 training games (24 passes over the 4 maps) and 4
-  selection games. Plain MCTS has nothing to train and uses 4 of its 100 games.
-- Budget check in `summary.json`: equal_trials true, equal_games_trainable true,
-  all_settings_explored true, iteration_floor_met true, budget_not_usable [plan_mcts].
+  selection games. This run predates the MCTS settings search: plain MCTS varied only
+  its simulation count (2, 4, 8, 16) and used 4 of its 100 games per trial. The runner
+  in this pull request would spend all 100 on 25 MCTS settings per trial; that search
+  has not been run at full length.
+- Budget check in `summary.json` (written by the runner as it was on 18 Dec):
+  equal_trials true, equal_games_trainable true, all_settings_explored true,
+  iteration_floor_met true, budget_not_usable [plan_mcts].
 
 ## Each setting on the training maps
 
