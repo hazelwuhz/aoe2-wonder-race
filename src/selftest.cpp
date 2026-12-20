@@ -3288,6 +3288,112 @@ static int test_monk_known_relics(const std::string& mechanics) {
     return 0;
 }
 
+static int test_monk_rites(const std::string& mechanics) {
+    auto make = [&](const std::string& civ) {
+        Simulation sim(3, 0.5, 64, 2, "none", 0, false, false, mechanics);
+        sim.world.resources = {};
+        sim.units = {};
+        sim.players[1].age = "castle";
+        sim.players[1].civ = civ;
+        sim.players[2].age = "castle";
+        sim.players[1].stock[2] = 1000;
+        Building monastery;
+        monastery.id = sim.next_entity_id++;
+        monastery.kind = "monastery";
+        monastery.owner = 1;
+        monastery.position = {8, 8};
+        monastery.width = monastery.height = 3;
+        monastery.progress = 1;
+        monastery.hp = 2100;
+        sim.world.buildings.set(monastery.id, monastery);
+        sim.world.invalidate();
+        return sim;
+    };
+    auto add_monk = [](Simulation& sim, int owner, Point at) {
+        Unit monk;
+        monk.id = sim.next_entity_id++;
+        monk.kind = "monk";
+        monk.owner = owner;
+        monk.position = at;
+        monk.hp = monk.max_hp = 30;
+        monk.mode = "idle";
+        monk.faith = 1;
+        sim.units.set(monk.id, monk);
+        return monk.id;
+    };
+
+    Simulation heal = make("generic");
+    add_monk(heal, 1, {20, 20});
+    Villager* hurt = heal.villagers.get(heal.villagers.order.front());
+    if (!hurt) return 1;
+    hurt->position = {21, 20};
+    hurt->hp = 10;
+    hurt->max_hp = 25;
+    for (int i = 0; i < 8; ++i) heal.step();
+    hurt = heal.villagers.get(hurt->id);
+    if (!hurt || hurt->hp < 14.9) {
+        std::cerr << "one monk did not heal at 2.5 HP per second\n";
+        return 1;
+    }
+
+    Simulation convert = make("generic");
+    add_monk(convert, 1, {20, 20});
+    Unit victim;
+    victim.id = convert.next_entity_id++;
+    victim.kind = "knight";
+    victim.owner = 2;
+    victim.position = {24, 20};
+    victim.hp = victim.max_hp = 100;
+    victim.mode = "idle";
+    const int victim_id = victim.id;
+    convert.units.set(victim_id, victim);
+    for (int i = 0; i < 30; ++i) convert.step();
+    const Unit* taken = convert.units.get(victim_id);
+    if (!taken || taken->owner != 1) {
+        std::cerr << "a monk did not convert a knight within the maximum conversion time\n";
+        return 1;
+    }
+
+    Simulation clergy = make("generic");
+    add_monk(clergy, 1, {20, 20});
+    const int enemy_monk = add_monk(clergy, 2, {23, 20});
+    for (int i = 0; i < 30; ++i) clergy.step();
+    const Unit* still = clergy.units.get(enemy_monk);
+    if (!still || still->owner != 2) {
+        std::cerr << "a monk converted another monk without Atonement\n";
+        return 1;
+    }
+
+    Simulation faith = make("generic");
+    if (!faith.queue_research("sanctity", 1)) {
+        std::cerr << "Sanctity could not be researched at a Castle Age monastery\n";
+        return 1;
+    }
+    const int blessed = add_monk(faith, 1, {20, 20});
+    for (int i = 0; i < 130 && faith.players[1].techs.count("sanctity") == 0; ++i) faith.step();
+    const Unit* monk = faith.units.get(blessed);
+    if (faith.players[1].techs.count("sanctity") == 0 || !monk || monk->max_hp != 45 || monk->hp != 45) {
+        std::cerr << "Sanctity did not raise monk hit points from 30 to 45\n";
+        return 1;
+    }
+
+    Simulation aztec = make("aztecs");
+    const int aztec_monk = add_monk(aztec, 1, {20, 20});
+    if (!aztec.queue_research("sanctity", 1)) {
+        std::cerr << "Aztec Sanctity could not be researched\n";
+        return 1;
+    }
+    for (int i = 0; i < 130 && aztec.players[1].techs.count("sanctity") == 0; ++i) aztec.step();
+    const Unit* risen = aztec.units.get(aztec_monk);
+    if (!risen || risen->max_hp != 50 || risen->hp != 50) {
+        std::cerr << "Aztec Sanctity did not raise monk hit points to 50\n";
+        return 1;
+    }
+
+    std::cout << "monks convert, heal, and gain Sanctity hit points\n";
+    return 0;
+}
+
 static int test_fishing_ship_known_fish(const std::string& mechanics) {
     auto blank = [&](bool fog) {
         Simulation sim(1, 0.5, 64, 1, "none", 0, fog, false, mechanics);
@@ -6881,6 +6987,7 @@ int main(int argc, char** argv) {
     if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
     if (cmd == "relic-monk-housing" && argc == 3) return test_relic_monk_housing(argv[2]);
     if (cmd == "monk-known-relic" && argc == 3) return test_monk_known_relics(argv[2]);
+    if (cmd == "monk-rites" && argc == 3) return test_monk_rites(argv[2]);
     if (cmd == "buy-age-building-wood" && argc == 3) return test_buy_age_building_wood(argv[2]);
     if (cmd == "ice-import" && argc == 3) return test_ice_import(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
