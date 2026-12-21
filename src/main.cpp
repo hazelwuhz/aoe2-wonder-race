@@ -1938,7 +1938,13 @@ static int run_command(int argc, char** argv) {
         else if (a == "--micro") vector_path = need("--micro");
         else if (a == "--reach") g_play_legacy = need("--reach") == "legacy";
         else if (a == "--train-all-maps") g_train_exclude_slow = false;
-        else if (a == "--agg") g_agg = need("--agg");
+        else if (a == "--agg") {
+            g_agg = need("--agg");
+            if (g_agg != "mean") {
+                std::cerr << "--agg must be mean; cvar25 ranked the old fitness score\n";
+                return 1;
+            }
+        }
         else if (a == "--tag") g_tag = need("--tag");
         else if (a == "--snap-every") {
             const std::string value = need("--snap-every");

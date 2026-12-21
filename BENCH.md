@@ -152,9 +152,9 @@ top two candidates. The ES update uses logarithmic rank weights from Equation
 a natural-gradient step for the mean (rate 0.2) and each coordinate's log
 standard deviation (rate 0.1 with a Gaussian Fisher factor of 1/2). The
 separate learned scales make this a diagonal Gaussian strategy. The existing
-`reinforce` option uses standardized absolute fitness as the update weight.
+`reinforce` option uses the standardized Wonder ordering key as the update weight.
 
-The CLI reports candidate counts, the incumbent fitness at each generation,
+The CLI reports candidate counts, the incumbent Wonder rank at each generation,
 the selected vector, both policies' results on each map, and wall time for
 the invocation. Record the command alongside the JSON to retain the search
 step and the identity of the starting vector. The older solo tournament had
@@ -405,7 +405,7 @@ number of updates. The model is initialized anew for each invocation.
 test --episodes 128 --workers 2 --horizon 3600 --gamma 0.99 --out replay.json`
 retains a linear Q function and replay buffer across the training matches,
 then freezes the learned weights for test-map evaluation. The output includes
-the checkpoint, training return and fitness, replay size and update counts.
+the checkpoint, training return, Wonder completion rate, censored mean Wonder time, replay size and update counts.
 
 Use `--replay-seed`, `--replay-capacity`, `--replay-warmup`,
 `--replay-updates`, `--priority-alpha`, and `--importance-beta` to record
@@ -460,7 +460,7 @@ AOE_REAL_MAP_CACHE=/path/to/editor-maps.json \
 ```
 
 All candidates play every training task. The initial vector also plays those
-tasks, and the best observed vector is chosen solely by mean training fitness.
+tasks, and the best observed vector is chosen by finished Wonders, then censored median Wonder time, then censored mean Wonder time.
 After training, both the initial and selected vectors play the test tasks.
 The JSON records all candidates, per-match outputs, actual child process CPU
 time, elapsed time, and the binary hash. A failed or missing match aborts the

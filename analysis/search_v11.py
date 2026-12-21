@@ -5,13 +5,13 @@ Protocol (split_v11.json, written by `split`): maps are split by map, so no test
   train: 8 named maps (land 3, water 2, nomad 2, mixed 1) x 1 seed + 4 generator seeds = 12 games
   test : the other 12 named maps x 2 seeds + 6 generator seeds = 30 games, all of them (no "fast" subset)
   civilizations drawn at random from all 10 (Huns and Khmer included), in train and in test.
-Every game is a 1-hour Wonder race played by `aoe2sim evalvecs` (C++). Fitness F as in main.cpp.
+Every game is a 1-hour Wonder race played by `aoe2sim evalvecs` (C++). Candidates are ranked by finished Wonders, then censored median and mean Wonder time.
 
 Commands
   split                 write results_v11/split_v11.json
   bench                 start vector and all-fixes vector on train + test (+ every civ on the generator test seeds)
   rank                  one coordinate at a time, +/- delta (fraction of range), on the 6-game screen subset of the
-                        training games; records every metric (fitness, age times, Wonder, gathered, explored, idle,
+                        training games; records every metric (Wonder, age times, gathered, explored, idle,
                         refusals) per move -> results_v11/rank_v11.json
   hill                  (1+lambda) hill climbing on B coordinates per step; --select topk|weighted|thompson|uniform|all
                         topk     : cycle through the top coordinates of rank_v11 in blocks of B
@@ -39,6 +39,8 @@ import sys
 import time
 
 import numpy as np
+
+from wonder_outcomes import row_scores, wonder_order, wonder_rank
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -92,8 +94,10 @@ class Engine:
         with open(vf, "w") as f:
             for v in vecs:
                 f.write(" ".join(repr(float(a)) for a in v) + "\n")
-        cut = train and self.sur is not None
-        secs = str(self.sur.T + 1) if cut else "3600"  # T + 1: the snapshot at T is taken inside the game loop
+        if self.sur is not None:
+            raise ValueError("surrogate fitness rewards are rejected")
+        cut = False
+        secs = "3600"
         cmd = [BIN, "evalvecs", "--vectors", vf, "--tasks", spec(tasks), "--seconds", secs, "--threads", str(self.threads),
                "--snap-every", "600", "--reach", "fixed", "--out", of]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -101,9 +105,6 @@ class Engine:
         for line in open(of):
             r = json.loads(line)
             g = r["game"]
-            if cut:
-                g["fitness_at_cut"] = g["fitness"]
-                g["fitness"] = self.sur.fitness(g, tasks[r["task"]])
             games[r["cand"]][r["task"]] = g
             self.cpu += g["wall"]
             if train:
@@ -111,8 +112,8 @@ class Engine:
                 self.train_cost += self.sur.T / 3600.0 if cut else 1.0
                 self.train_sim += g.get("end_time", 3600.0)
                 self.train_cpu += g["wall"]
-            slim = {k: g.get(k) for k in ("map", "seed", "civ", "fitness", "feudal", "castle", "imperial", "wonder", "age", "gathered", "wall",
-                                          "end_time", "fitness_at_cut")}
+            slim = {k: g.get(k) for k in ("map", "seed", "civ", "feudal", "castle", "imperial", "wonder", "age", "gathered", "wall",
+                                          "end_time")}
             self.log.write(json.dumps({"tag": tag, "cand": r["cand"], **slim}) + "\n")
         self.log.flush()
         os.remove(vf)
@@ -121,13 +122,16 @@ class Engine:
 
 
 def fit_matrix(games):
-    return np.array([[g["fitness"] for g in row] for row in games])
+    return np.array(row_scores(games, 3600))
 
 
 def summarize(games_row):
-    f = [g["fitness"] for g in games_row]
+    rank = wonder_rank(games_row, 3600)
     w = [g["wonder"] for g in games_row if g.get("wonder") is not None]
-    return {"fitness": float(np.mean(f)), "wonders": len(w), "games": len(f), "wonder_time_mean": float(np.mean(w)) if w else None,
+    return {"wonder_order": wonder_order(games_row, 3600), "wonders": rank["wonders"], "games": rank["games"],
+            "wonder_rate": rank["wonders"] / rank["games"] if rank["games"] else 0.0,
+            "censored_median": rank["censored_median"], "censored_mean": rank["censored_mean"],
+            "wonder_time_mean": float(np.mean(w)) if w else None,
             "castle": sum(g.get("castle") is not None for g in games_row), "imperial": sum(g.get("imperial") is not None for g in games_row)}
 
 
@@ -167,7 +171,7 @@ def cmd_bench(a):
     for name, part in (("train", s["train"]), ("test", s["test"])):
         g = eng.play([x0, xf], part, "bench:" + name, train=False)
         out[name] = {"start": summarize(g[0]), "all_fixes": summarize(g[1]),
-                     "per_game": [{**{k: t[k] for k in ("map", "seed", "civ")}, "start": g[0][i]["fitness"], "all_fixes": g[1][i]["fitness"],
+                     "per_game": [{**{k: t[k] for k in ("map", "seed", "civ")},
                                    "start_wonder": g[0][i].get("wonder"), "all_fixes_wonder": g[1][i].get("wonder")} for i, t in enumerate(part)]}
     civ_tasks = [{"map": "gen", "seed": t["seed"], "civ": c} for t in s["test"] if t["map"] == "gen" for c in CIVS]
     g = eng.play([x0, xf], civ_tasks, "bench:civ", train=False)
@@ -179,13 +183,14 @@ def cmd_bench(a):
     out["cpu_s"] = eng.cpu
     json.dump(out, open(os.path.join(OUT, "search", "bench.json"), "w"), indent=1)
     for name in ("train", "test"):
-        print(name, {k: (round(v["fitness"], 3), v["wonders"], v["games"]) for k, v in out[name].items() if k != "per_game"})
+        print(name, {k: (v["wonders"], v["games"], round(v["censored_median"], 1), round(v["censored_mean"], 1))
+                     for k, v in out[name].items() if k != "per_game"})
     for c, d in out["civ"].items():
-        print("civ", c, {v: (round(r["fitness"], 3), r["wonders"]) for v, r in d.items()})
+        print("civ", c, {v: (r["wonders"], round(r["censored_mean"], 1)) for v, r in d.items()})
 
 
 # ------------------------------------------------------------------------------------------------ rank (all metrics)
-METRICS = ("fitness", "wonder_done", "wonder_s", "feudal_s", "castle_s", "imperial_s", "food", "wood", "gold", "stone", "explored", "idle_per_villager", "refused")
+METRICS = ("wonder_done", "wonder_s", "feudal_s", "castle_s", "imperial_s", "food", "wood", "gold", "stone", "explored", "idle_per_villager", "refused")
 
 
 def game_metrics(g):
@@ -193,7 +198,7 @@ def game_metrics(g):
     sent = sum(v[0] for v in g.get("commands", {}).values()) or 1
     acc = sum(v[1] for v in g.get("commands", {}).values())
     big = 3600 * 1.25  # unfinished stages count as 4,500 s (time metrics are lower = better)
-    return {"fitness": g["fitness"], "wonder_done": float(g.get("wonder") is not None),
+    return {"wonder_done": float(g.get("wonder") is not None),
             "wonder_s": g["wonder"] if g.get("wonder") is not None else big,
             "feudal_s": g["feudal"] if g.get("feudal") is not None else big,
             "castle_s": g["castle"] if g.get("castle") is not None else big,
@@ -235,7 +240,7 @@ def cmd_rank(a):
         for m in METRICS:
             vals = [c[side][m] - base[m] for side in ("up", "down") if side in c]
             c["effect_" + m] = max(vals, key=abs) if vals else 0.0
-        c["sensitivity"] = max(abs(c["effect_fitness"]), 0.0)
+        c["sensitivity"] = max(abs(c["effect_wonder_done"]), abs(c["effect_wonder_s"]))
     json.dump({"tasks": tasks, "base": base, "coords": coords, "cpu_s": eng.cpu}, open(os.path.join(OUT, "rank_v11.json"), "w"), indent=1)
     print("wrote rank_v11.json", f"cpu {eng.cpu:.0f}s")
 
@@ -324,7 +329,8 @@ def checkpoint(eng, s, u, label, curve, extra=None):
     pt = {"label": label, "train_games": eng.train_games, "train_cost_fge": eng.train_cost, "train_sim_s": eng.train_sim, "train_cpu_s": eng.train_cpu,
           "cpu_s": eng.cpu, "train": summarize(tr), "test": summarize(g), **(extra or {})}
     curve.append(pt)
-    print(f"[{label}] games {eng.train_games} train {pt['train']['fitness']:.3f} test {pt['test']['fitness']:.3f} W {pt['test']['wonders']}/{pt['test']['games']}", flush=True)
+    print(f"[{label}] games {eng.train_games} train W {pt['train']['wonders']}/{pt['train']['games']} "
+          f"test W {pt['test']['wonders']}/{pt['test']['games']} censored_mean_s {pt['test']['censored_mean']:.1f}", flush=True)
     return pt
 
 
@@ -334,11 +340,8 @@ def run_search(a):
     schedule_sfx = f"_{a.step_schedule}" if getattr(a, "step_schedule", "fixed") != "fixed" else ""
     name = a.name or f"{a.cmd}_{a.select}_b{a.block}" + (f"_rs{a.random_start}" if a.random_start is not None else "") + schedule_sfx
     sur = None
-    if a.reward.startswith("surrogate:"):
-        # Surrogate reward (17 Nov 2026, Q6): training games stop at T and are scored by the value model of
-        # surrogate_v11.py (fitted on full v11 games of the same 12 training games). Test games are always full.
-        import surrogate_v11
-        sur = surrogate_v11.Surrogate(int(a.reward.split(":")[1]))
+    if a.reward != "full":
+        raise ValueError("--reward must be full; surrogate fitness rewards are rejected")
     eng = Engine(os.path.join(OUT, "search", name), a.threads, sur)
     u = start_point(a, rng)
     sel = Selector(a.select, a.block, rng)
@@ -359,7 +362,7 @@ def run_search(a):
         train_pool = [g for i, g in enumerate(train_pool) if i not in idx]
 
     def val_score(uu):
-        return float(fit_matrix(eng.play([sd.from_unit(uu)], val_games, f"{name}:val")).mean())
+        return float(fit_matrix(eng.play([sd.from_unit(uu)], val_games, f"{name}:val"))[0])
 
     best_u = u.copy()
     best_val = val_score(u) if val_games else None
@@ -397,7 +400,7 @@ def run_search(a):
                         break
                     noop_skipped_total += 1
                 cands.append(v)
-            F = fit_matrix(eng.play([sd.from_unit(u)] + [sd.from_unit(v) for v in cands], mb, f"{name}:g{gen}")).mean(axis=1)
+            F = fit_matrix(eng.play([sd.from_unit(u)] + [sd.from_unit(v) for v in cands], mb, f"{name}:g{gen}"))
             j = int(np.argmax(F[1:]))
             ok = F[1 + j] > F[0] + max(1e-12, a.accept_margin)
             if ok:
@@ -414,7 +417,7 @@ def run_search(a):
                     hj_failed_gens = 0
                     u_pat = np.clip(u + (u - u_save), 0, 1)
                     if not np.allclose(sd.effective(sd.from_unit(u_pat)), sd.effective(sd.from_unit(u))):
-                        F_pat = fit_matrix(eng.play([sd.from_unit(u_pat)], mb, f"{name}:g{gen}p")).mean(axis=1)
+                        F_pat = fit_matrix(eng.play([sd.from_unit(u_pat)], mb, f"{name}:g{gen}p"))
                         if F_pat[0] > F[1 + j]:
                             u = u_pat
             else:
@@ -446,7 +449,7 @@ def run_search(a):
                 v = u.copy() if a.random_start is None else u.copy()
                 v[C] = np.clip(v[C] + rng.normal(0, step * 3, len(C)), 0, 1)
                 cands.append(v)
-            F = fit_matrix(eng.play([sd.from_unit(u)] + [sd.from_unit(v) for v in cands], mb, f"{name}:g{gen}")).mean(axis=1)
+            F = fit_matrix(eng.play([sd.from_unit(u)] + [sd.from_unit(v) for v in cands], mb, f"{name}:g{gen}"))
             j = int(np.argmax(F[1:]))
             if F[1 + j] > F[0] + 1e-12:
                 u = cands[j]
@@ -457,7 +460,7 @@ def run_search(a):
                 # Elitist CEM (17 Nov 2026, --cem-elitist): the incumbent is played on the same minibatch and competes with the
                 # population, so a generation whose candidates are all worse leaves the incumbent (and the mean) in place.
                 pop = [u.copy()] + pop
-            F = fit_matrix(eng.play([sd.from_unit(v) for v in pop], mb, f"{name}:g{gen}")).mean(axis=1)
+            F = fit_matrix(eng.play([sd.from_unit(v) for v in pop], mb, f"{name}:g{gen}"))
             elite = np.argsort(-F)[:max(2, a.lam // 4)]
             E = np.array([pop[i] for i in elite])
             mu = 0.7 * E.mean(axis=0) + 0.3 * mu
@@ -470,7 +473,7 @@ def run_search(a):
             delta[C] = rng.choice([-1.0, 1.0], len(C))
             c = a.step
             plus, minus = np.clip(u + c * delta, 0, 1), np.clip(u - c * delta, 0, 1)
-            F = fit_matrix(eng.play([sd.from_unit(plus), sd.from_unit(minus)], mb, f"{name}:g{gen}")).mean(axis=1)
+            F = fit_matrix(eng.play([sd.from_unit(plus), sd.from_unit(minus)], mb, f"{name}:g{gen}"))
             g_hat = (F[0] - F[1]) / (2 * c) * delta
             lr = 0.1 * a.lr / (1 + gen) ** 0.602
             u = np.clip(u + np.clip(lr * g_hat, -0.03, 0.03), 0, 1)  # at most 3% of a range per step
@@ -484,7 +487,7 @@ def run_search(a):
                     v = u.copy()
                     v[i] = np.clip(u[i] + sgn * h, 0, 1)
                     vecs.append(sd.from_unit(v))
-            F = fit_matrix(eng.play(vecs, mb, f"{name}:g{gen}")).mean(axis=1)
+            F = fit_matrix(eng.play(vecs, mb, f"{name}:g{gen}"))
             g = np.array([(F[2 * j] - F[2 * j + 1]) / (2 * hs[j]) for j in range(len(C))])
             nrm = np.linalg.norm(g)
             if nrm > 1e-12:
@@ -547,7 +550,8 @@ def run_phase(a):
         pt = {"label": label, "train_games": eng.train_games, "train_cost_fge": eng.train_cost, "train_sim_s": eng.train_sim, "train_cpu_s": eng.train_cpu,
           "cpu_s": eng.cpu, "train": summarize(tr), "test": summarize(g), **(extra or {})}
         curve.append(pt)
-        print(f"[{label}] games {eng.train_games} train {pt['train']['fitness']:.3f} test {pt['test']['fitness']:.3f} W {pt['test']['wonders']}/{pt['test']['games']}", flush=True)
+        print(f"[{label}] games {eng.train_games} train W {pt['train']['wonders']}/{pt['train']['games']} "
+          f"test W {pt['test']['wonders']}/{pt['test']['games']} censored_mean_s {pt['test']['censored_mean']:.1f}", flush=True)
 
     check("start")
     marks = [int(a.budget * f) for f in (0.5,)]
@@ -561,7 +565,7 @@ def run_phase(a):
             v = u.copy()
             v[C] = np.clip(v[C] + rng.normal(0, a.step, len(C)), 0, 1)
             cands.append(v)
-        F = fit_matrix(eng.play([vec(u)] + [vec(v) for v in cands], mb, f"{name}:g{gen}")).mean(axis=1)
+        F = fit_matrix(eng.play([vec(u)] + [vec(v) for v in cands], mb, f"{name}:g{gen}"))
         j = int(np.argmax(F[1:]))
         if F[1 + j] > F[0] + 1e-12:
             u = cands[j]
@@ -616,7 +620,7 @@ def main():
     p.add_argument("--ts-prior", dest="ts_prior", type=float, default=None, help="thompson: informative prior strength S")
     p.add_argument("--cem-elitist", dest="cem_elitist", action="store_true", help="cem: the incumbent competes with each generation")
     p.add_argument("--start-from", dest="start_from", default="start", choices=["start", "fixes"], help="starting vector")
-    p.add_argument("--reward", default="full", help="full | surrogate:T (training games stop at T s, scored by surrogate_v11's model)")
+    p.add_argument("--reward", default="full", help="full only; surrogate fitness rewards are rejected")
     p.add_argument("--seed", type=int, default=5)
     p.add_argument("--name", default="")
     a = p.parse_args()

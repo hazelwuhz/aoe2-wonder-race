@@ -23,6 +23,8 @@ import time
 
 import numpy as np
 
+from wonder_outcomes import wonder_order, wonder_rank
+
 class PolicyBounds:
     """Bounds reported by the executable that evaluates the policy vectors."""
 
@@ -174,8 +176,8 @@ def evaluate(binary, vectors, tasks, seconds, threads):
             expected = tasks[t]
             if (game["map"], game["seed"], game["civ"]) != (expected["map"], expected["seed"], expected["civ"]):
                 raise ValueError("Engine returned a different map, seed, or civilization")
-            if game.get("status") != "played" or not math.isfinite(float(game["fitness"])):
-                raise ValueError("Engine returned a failed match or invalid fitness")
+            if game.get("status") != "played":
+                raise ValueError("Engine returned a failed match")
             games[c][t] = game
         if any(game is None for row in games for game in row):
             raise ValueError("Engine omitted a requested match")
@@ -227,23 +229,27 @@ def main():
                  if args.method == "cma_es" else
                  IsotropicES(space.to_unit(start), args.sigma, args.population, rng, args.learning_rate))
     start_games, wall, cpu = evaluate(args.binary, [start], train, args.seconds, args.threads)
-    best, best_score = start.copy(), float(np.mean([g["fitness"] for g in start_games[0]]))
+    best, best_score = start.copy(), wonder_order(start_games[0], args.seconds)
+    best_games = start_games[0]
     history = []
     train_wall, train_cpu = wall, cpu
     for generation in range(args.generations):
         proposed, steps, inverse = optimizer.ask()
         decoded = np.array([space.from_unit(x) for x in proposed])
         games, wall, cpu = evaluate(args.binary, decoded, train, args.seconds, args.threads)
-        scores = np.array([np.mean([g["fitness"] for g in row]) for row in games])
+        scores = np.array([wonder_order(row, args.seconds) for row in games])
         winner = int(np.argmax(scores))
         if scores[winner] > best_score:
             best, best_score = decoded[winner].copy(), float(scores[winner])
+            best_games = games[winner]
         optimizer.tell(steps, inverse, scores)
         train_wall += wall
         train_cpu += cpu
         history.append({"generation": generation + 1, "vectors": decoded.tolist(),
                         "scores": scores.tolist(), "games": games,
-                        "incumbent_fitness": best_score, "sigma": optimizer.sigma,
+                        "incumbent_wonder_order": best_score,
+                        "incumbent_wonder_rank": wonder_rank(best_games, args.seconds),
+                        "sigma": optimizer.sigma,
                         "wall_s": wall, "cpu_s": cpu})
     heldout, test_wall, test_cpu = evaluate(args.binary, [start, best], test, args.eval_seconds, args.threads)
     out = {"algorithm": args.method, "learning_rate": args.learning_rate if args.method == "isotropic_es" else None,
@@ -251,7 +257,8 @@ def main():
            "policy_bounds": space.data,
            "split": split, "seed": args.seed, "sigma_initial": args.sigma, "population": args.population,
            "generations": args.generations, "train_seconds": args.seconds, "test_seconds": args.eval_seconds,
-           "start_vector": start.tolist(), "best_vector": best.tolist(), "train_fitness": best_score,
+           "start_vector": start.tolist(), "best_vector": best.tolist(),
+           "train_wonder_order": best_score, "train_wonder_rank": wonder_rank(best_games, args.seconds),
            "train_wall_s": train_wall, "train_cpu_s": train_cpu, "history": history,
            "test_start": heldout[0], "test_best": heldout[1], "test_wall_s": test_wall, "test_cpu_s": test_cpu}
     Path(args.out).write_text(json.dumps(out, indent=2) + "\n")
