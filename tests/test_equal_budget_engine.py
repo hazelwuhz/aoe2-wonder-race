@@ -117,6 +117,15 @@ class LedgerEngineTests(unittest.TestCase):
         self.assertEqual([g["map"] for g in games], ["arabia#0", "acropolis#0", "arabia#0", "acropolis#0"])
         self.assertTrue(all("noop_decisions" in g and "wonder" in g for g in games))
 
+    def test_transfer_wonder_objective(self):
+        rc, _ = self.run_engine(["transfer", "--method", "cem", "--train", TRAIN, "--budget", "8", "--rng", "1",
+                                 "--seconds", H, "--threads", "4", "--reach", "fixed", "--objective", "wonders",
+                                 "--out", "obj.json"], "obj")
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads((self.dir / "obj.json").read_text())["objective"], "wonders")
+        p = subprocess.run([ENGINE, "transfer", "--objective", "speed"], env=self.env, capture_output=True)
+        self.assertNotEqual(p.returncode, 0)
+
     def test_bad_ledger_options(self):
         p = subprocess.run([ENGINE, "transfer", "--ledger-train-cap", "0"], env=self.env, capture_output=True)
         self.assertEqual(p.returncode, 2)

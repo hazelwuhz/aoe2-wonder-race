@@ -652,6 +652,13 @@ static double g_step = 0.04;  // transfer: start the search here instead of the 
 // (villagers can stall off-centre and be re-tasked every tick); false is the fixed engine.
 static bool g_play_legacy = true;
 static std::string g_agg = "mean";
+// Search objective for the parameter searches (transfer --objective):
+//   fitness  the engine's fitness score averaged over the training tasks (the old default)
+//   wonders  Wonder Race outcomes: Wonders finished within the horizon first, then a faster
+//            median Wonder time with unfinished games counted at the horizon, then a faster
+//            mean on the same terms; age reached only separates candidates with no Wonder.
+static std::string g_objective = "fitness";
+static double g_objective_horizon = 7200;
 
 static int age_stage(const std::string& a) { return a == "dark" ? 0 : a == "feudal" ? 1 : a == "castle" ? 2 : 3; }
 
@@ -1065,7 +1072,36 @@ static double plain_mean(const std::vector<GameOut>& row) {
 
 // Training aggregate over tasks: "mean", or "cvar25" = 0.5 * mean + 0.5 * mean of the worst
 // quarter of tasks (at least one), which rewards vectors that hold up on every map.
+static int age_index(const std::string& age) {
+    return age == "imperial" ? 3 : age == "castle" ? 2 : age == "feudal" ? 1 : 0;
+}
+
+// One number that orders candidates as the Wonder Race outcome rule does, so CEM, SPSA,
+// hill climbing and ES can keep using a scalar: the Wonder count is the integer part;
+// the censored median and mean Wonder times fill the fraction (median first); age
+// reached adds less than any one second of Wonder time.
+static double wonder_objective(const std::vector<GameOut>& row) {
+    if (row.empty()) return 0;
+    const double H = g_objective_horizon;
+    std::vector<double> t;
+    int wonders = 0;
+    double ages = 0;
+    for (auto& g : row) {
+        const bool done = !g.failed && g.wonder >= 0 && g.wonder <= H;
+        wonders += done;
+        t.push_back(done ? g.wonder : H);
+        ages += g.failed ? 0 : age_index(g.age);
+    }
+    std::vector<double> sorted = t;
+    std::sort(sorted.begin(), sorted.end());
+    const size_t n = sorted.size();
+    const double median = n % 2 ? sorted[n / 2] : 0.5 * (sorted[n / 2 - 1] + sorted[n / 2]);
+    const double mean = std::accumulate(t.begin(), t.end(), 0.0) / n;
+    return wonders + 0.9 * (1.0 - median / H) + 0.09 * (1.0 - mean / H) / H + 1e-9 * ages / (3.0 * n);
+}
+
 static double mean_fit(const std::vector<GameOut>& row) {
+    if (g_objective == "wonders") return wonder_objective(row);
     if (g_agg != "cvar25" || row.empty()) return plain_mean(row);
     std::vector<double> f;
     for (auto& g : row) f.push_back(g.fitness);
@@ -1374,6 +1410,7 @@ static int run_transfer(const std::string& method, const std::string& coords, co
     std::vector<int> active = coord_set(coords);
     Vec start = search_start_vector();
     SearchLog log;
+    g_objective_horizon = horizon;
     try {
         ledger::PhaseScope phase(ledger::Train);
         log = run_multimap(method, active, train, horizon, budget, rng_seed, start);
@@ -1470,7 +1507,7 @@ static int run_transfer(const std::string& method, const std::string& coords, co
     for (size_t t = 0; t < civ_tasks.size(); ++t) { if (t) o << ","; json_game(o, civ_tasks[t], ce[0][t]); }
     o << "],\"best\":[";
     for (size_t t = 0; t < civ_tasks.size(); ++t) { if (t) o << ","; json_game(o, civ_tasks[t], ce[1][t]); }
-    o << "]},\"agg\":\"" << g_agg << "\",\"train_tasks\":[";
+    o << "]},\"agg\":\"" << g_agg << "\",\"objective\":\"" << g_objective << "\",\"train_tasks\":[";
     for (size_t t = 0; t < train.size(); ++t) o << (t ? "," : "") << "\"" << train[t].map << "@" << train[t].seed << ":" << train[t].civ << "\"";
     o << "]}\n";
     o.close();
@@ -2015,6 +2052,11 @@ static int run_command(int argc, char** argv) {
         else if (a == "--reach") g_play_legacy = need("--reach") == "legacy";
         else if (a == "--train-all-maps") g_train_exclude_slow = false;
         else if (a == "--agg") g_agg = need("--agg");
+        else if (a == "--objective") {
+            g_objective = need("--objective");
+            if (g_objective != "fitness" && g_objective != "wonders")
+                throw std::runtime_error("--objective must be fitness or wonders");
+        }
         else if (a == "--tag") g_tag = need("--tag");
         else if (a == "--snap-every") {
             const std::string value = need("--snap-every");

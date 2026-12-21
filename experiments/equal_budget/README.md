@@ -99,11 +99,20 @@ Ties after that go to the lower trial index (or the algorithm name). The summary
 reports, per trial and per algorithm, Wonders and rate, median and mean Wonder time
 among finishers and censored, and age-up counts and times.
 
-Two places still use the engine's fitness score internally, and this runner does not
-change them: the parameter searches (`transfer`) keep the candidate with the best mean
-fitness over the training maps, and `rl_train --reward-mode combined` adds the fitness
-of the finished game to the last reward. A Wonder-time objective for `transfer` and a
-reward without that term are proposed in the pull request, not made here.
+Training uses no fitness score either:
+
+* The parameter searches run with `transfer --objective wonders`: a candidate's score
+  orders candidates the same way (more Wonders, then faster censored median, then
+  faster censored mean; age reached only among candidates with no Wonder). The number
+  is the Wonder count plus a fraction made from those times, so CEM, SPSA, hill
+  climbing and ES can still use it. `--objective fitness` keeps the old behaviour and
+  stays the engine default, so earlier results reproduce.
+* The learners run with `rl_train --reward-mode cpp`: only the engine's per-decision
+  reward, without the fitness term that the default `combined` mode adds to the last
+  step. That per-decision reward is the engine's own progress measure (age-ups, and at
+  the end a utility of economy, technology and exploration); replacing it with a reward
+  built only from Wonder time is a separate decision.
+* `rl_train` still reports a `fitness` field in its JSON, which this runner ignores.
 
 ## The iteration floor
 

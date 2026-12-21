@@ -235,6 +235,29 @@ class EngineCallTests(unittest.TestCase):
             self.assertEqual(runner.caps, [36])
             self.assertEqual(res.eval_games[0].wonder_s, 3500)
 
+    def test_training_uses_no_fitness(self):
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d)
+            seen = []
+            games = [{"map": "arabia#0", "seed": 0, "civ": "generic", "wonder": 3000, "age": 3}] * 4
+            outs = {"transfer": json.dumps({"train": {"best": games}, "best_vector": [0.0] * 119}),
+                    "rl_train": json.dumps({"selection": {"games": games}, "evals": [{"games": games[:1]}]})}
+            engine, runner = self.fake_engine(work, {"transfer": ledger(36, 0, 0, replay=8),
+                                                     "rl_train": ledger(32, 4, 1)}, outs)
+            inner = engine.runner
+
+            def spy(cmd, **kw):
+                seen.append(cmd)
+                return inner(cmd, **kw)
+            engine.runner = spy
+            train = [("arabia#0", 0, "generic")] * 4
+            eb.run_trial(engine, eb.plan_trial("ps_cem", 36, 4), {"step": 0.08}, 0, train, [])
+            eb.run_trial(engine, eb.plan_trial("rl_q_lin", 36, 4), {"lr": 0.02, "eps": 0.1}, 0, train,
+                         [("oasis#0", 0, "franks")])
+            t, r = seen
+            self.assertEqual(t[t.index("--objective") + 1], "wonders")
+            self.assertEqual(r[r.index("--reward-mode") + 1], "cpp")
+
     def test_planner_trial_plays_each_configuration_and_keeps_the_best(self):
         with tempfile.TemporaryDirectory() as d:
             work = Path(d)

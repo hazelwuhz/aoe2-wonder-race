@@ -29,8 +29,8 @@ How each family spends G games (T = number of training tasks):
 
 * Parameter search (``transfer``): the start vector and 8 candidates per generation,
   each played on all T tasks: G = T * (1 + 8k), k generations. The trial is scored on
-  the best vector's games on the T tasks (the search itself still optimises the
-  engine's internal score; see the README).
+  the best vector's games on the T tasks. The search compares candidates by Wonders
+  and Wonder time too (``transfer --objective wonders``).
 * Reinforcement and imitation learning (``rl_train``): G - T training episodes, then
   the greedy final policy on the T tasks (``--select-key``) for the trial's score.
 * Actor-critic MCTS (``macroeval --method acmcts``): G - T actor training episodes,
@@ -141,6 +141,13 @@ HP_GRIDS: dict[str, list[dict[str, Any]]] = {
 }
 
 VECTOR_RNG = 7100  # same search seed in every trial, so trials differ only in hyperparameters
+
+# No fitness score in training either: the parameter searches compare candidates by
+# Wonders finished, then censored median and mean Wonder time (transfer --objective
+# wonders), and the learners get only the engine's per-decision reward, without the
+# fitness term that rl_train's default "combined" mode adds to the last step.
+SEARCH_OBJECTIVE = "wonders"
+RL_REWARD_MODE = "cpp"
 
 # Planners without training spend their budget on a search over their own settings: each
 # configuration is played once on every training map (T games), so a trial of G games
@@ -626,6 +633,7 @@ def run_trial(engine: Engine, plan: TrialPlan, hp: dict[str, Any], trial: int,
         args = ["transfer", "--method", plan.engine_name, "--coords", "all", "--train", task_spec(train),
                 "--budget", str(plan.native["budget_candidates"]), "--step", str(hp["step"]),
                 "--rng", str(VECTOR_RNG), "--seconds", str(engine.horizon), "--threads", str(engine.threads),
+                "--objective", SEARCH_OBJECTIVE,
                 "--out", str(out), *common]
         ledger, cpu, wall = engine.run(args, tag, cap=plan.budgeted_games)
         check_ledger(ledger, plan, engine.horizon, eval_games=0)
@@ -643,7 +651,7 @@ def run_trial(engine: Engine, plan: TrialPlan, hp: dict[str, Any], trial: int,
         args = ["rl_train", "--algo", plan.engine_name, "--tasks", str(tasks), "--test-key", "eval",
                 "--select-key", "train", "--final-eval-only", "--episodes", str(plan.native["episodes"]),
                 "--workers", str(engine.threads), "--horizon", str(engine.horizon),
-                "--reward-mode", "combined", "--out", str(out)]
+                "--reward-mode", RL_REWARD_MODE, "--out", str(out)]
         if "lr" in hp:
             args += ["--lr", str(hp["lr"])]
         if "eps" in hp:
