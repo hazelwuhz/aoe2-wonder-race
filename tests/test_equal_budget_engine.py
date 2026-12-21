@@ -126,6 +126,27 @@ class LedgerEngineTests(unittest.TestCase):
         p = subprocess.run([ENGINE, "transfer", "--objective", "speed"], env=self.env, capture_output=True)
         self.assertNotEqual(p.returncode, 0)
 
+    def test_no_fitness_unless_legacy(self):
+        def game(extra, name):
+            rc, _ = self.run_engine(["macroeval", "--method", "prior", "--train", "arabia#0@0:generic",
+                                     "--tasks", "arabia#0@0:generic", "--seconds", H, "--threads", "1",
+                                     "--reach", "fixed", "--out", f"{name}.json", *extra], name)
+            self.assertEqual(rc, 0, name)
+            return json.loads((self.dir / f"{name}.json").read_text())["algos"]["prior"]["games"][0]
+        self.assertNotIn("fitness", game([], "plain"))
+        self.assertIn("fitness", game(["--legacy-fitness"], "legacy"))
+        for args in (["transfer", "--objective", "fitness"],
+                     ["rl_train", "--algo", "q_lin", "--tasks", str(self.dir / "tasks.json"), "--reward-mode", "combined"]):
+            p = subprocess.run([ENGINE, *args], env=self.env, capture_output=True, text=True)
+            self.assertNotEqual(p.returncode, 0, args)
+            self.assertIn("--legacy-fitness", p.stderr, args)
+        rc, _ = self.run_engine(["rl_train", "--algo", "q_lin", "--tasks", "tasks.json", "--test-key", "eval",
+                                 "--episodes", "2", "--workers", "2", "--horizon", H, "--out", "rlplain.json"], "rlplain")
+        self.assertEqual(rc, 0)
+        out = json.loads((self.dir / "rlplain.json").read_text())
+        self.assertEqual(out["reward_mode"], "cpp")
+        self.assertNotIn("fitness", json.dumps(out))
+
     def test_bad_ledger_options(self):
         p = subprocess.run([ENGINE, "transfer", "--ledger-train-cap", "0"], env=self.env, capture_output=True)
         self.assertEqual(p.returncode, 2)

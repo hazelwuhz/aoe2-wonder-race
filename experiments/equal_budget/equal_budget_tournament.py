@@ -145,7 +145,8 @@ VECTOR_RNG = 7100  # same search seed in every trial, so trials differ only in h
 # No fitness score in training either: the parameter searches compare candidates by
 # Wonders finished, then censored median and mean Wonder time (transfer --objective
 # wonders), and the learners get only the engine's per-decision reward, without the
-# fitness term that rl_train's default "combined" mode adds to the last step.
+# fitness term of rl_train's old "combined" mode. Both are the engine defaults now; the
+# runner passes them anyway so a build with other defaults cannot change the experiment.
 SEARCH_OBJECTIVE = "wonders"
 RL_REWARD_MODE = "cpp"
 

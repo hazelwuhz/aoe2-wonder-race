@@ -7,6 +7,7 @@
 #include "snapshot.hpp"
 #include "sha256.hpp"
 #include "game_ledger.hpp"
+#include "scoring_mode.hpp"
 
 #include <algorithm>
 #include <array>
@@ -653,11 +654,18 @@ static double g_step = 0.04;  // transfer: start the search here instead of the 
 static bool g_play_legacy = true;
 static std::string g_agg = "mean";
 // Search objective for the parameter searches (transfer --objective):
-//   fitness  the engine's fitness score averaged over the training tasks (the old default)
-//   wonders  Wonder Race outcomes: Wonders finished within the horizon first, then a faster
-//            median Wonder time with unfinished games counted at the horizon, then a faster
-//            mean on the same terms; age reached only separates candidates with no Wonder.
-static std::string g_objective = "fitness";
+//   wonders  (default) Wonder Race outcomes: Wonders finished within the horizon first, then
+//            a faster median Wonder time with unfinished games counted at the horizon, then
+//            a faster mean on the same terms; age reached only separates candidates with no
+//            Wonder.
+//   fitness  the old fitness score averaged over the training tasks; only with
+//            --legacy-fitness, which is also its default there.
+static std::string g_objective;  // empty: the default for the scoring mode
+static const std::string& search_objective() {
+    static const std::string wonders = "wonders", fitness = "fitness";
+    if (!g_objective.empty()) return g_objective;
+    return aoe::scoring::legacy_fitness() ? fitness : wonders;
+}
 static double g_objective_horizon = 7200;
 
 static int age_stage(const std::string& a) { return a == "dark" ? 0 : a == "feudal" ? 1 : a == "castle" ? 2 : 3; }
@@ -950,8 +958,9 @@ static void score_and_log(const Task& task, const double* x, Simulation& sim, do
         std::ostringstream line;
         line << std::setprecision(10) << "{\"tag\":\"" << g_tag << "\",\"map\":\"" << task.map << "\",\"class\":\"" << map_class(task.map)
          << "\",\"seed\":" << task.seed << ",\"civ\":\"" << task.civ << "\",\"horizon\":" << horizon << ",\"feudal\":" << g.feudal
-         << ",\"castle\":" << g.castle << ",\"imperial\":" << g.imperial << ",\"wonder\":" << g.wonder << ",\"end_time\":" << g.end_time
-         << ",\"fitness\":" << g.fitness << ",\"algo\":\"" << algo << "\",\"vector\":[";
+         << ",\"castle\":" << g.castle << ",\"imperial\":" << g.imperial << ",\"wonder\":" << g.wonder << ",\"end_time\":" << g.end_time;
+        if (aoe::scoring::legacy_fitness()) line << ",\"fitness\":" << g.fitness;
+        line << ",\"algo\":\"" << algo << "\",\"vector\":[";
         for (int i = 0; i < NCOORD; ++i) line << (i ? "," : "") << x[i];
         line << "],\"commands\":";
         commands_json(line, g.commands);
@@ -1101,7 +1110,7 @@ static double wonder_objective(const std::vector<GameOut>& row) {
 }
 
 static double mean_fit(const std::vector<GameOut>& row) {
-    if (g_objective == "wonders") return wonder_objective(row);
+    if (search_objective() == "wonders") return wonder_objective(row);
     if (g_agg != "cvar25" || row.empty()) return plain_mean(row);
     std::vector<double> f;
     for (auto& g : row) f.push_back(g.fitness);
@@ -1365,8 +1374,9 @@ static bool json_game(std::ostream& o, const Task& t, const GameOut& g) {
         else o << v;
     };
     o << "{\"map\":\"" << t.map << "\",\"class\":\"" << map_class(t.map) << "\",\"seed\":" << t.seed << ",\"civ\":\"" << t.civ
-      << "\",\"status\":\"" << (g.failed ? "failed" : "played") << "\",\"end_time\":" << g.end_time << ",\"fitness\":" << g.fitness
-      << ",\"wonder\":";
+      << "\",\"status\":\"" << (g.failed ? "failed" : "played") << "\",\"end_time\":" << g.end_time;
+    if (aoe::scoring::legacy_fitness()) o << ",\"fitness\":" << g.fitness;
+    o << ",\"wonder\":";
     num(g.wonder);
     o << ",\"feudal\":";
     num(g.feudal);
@@ -1464,9 +1474,24 @@ static int run_transfer(const std::string& method, const std::string& coords, co
     bool failed = false;
     for (const auto* batch : {&tr, &te, &ce})
         for (const auto& row : *batch) failed |= has_failed_matches(row);
-    const auto print_fitness = [](const std::vector<GameOut>& games) {
-        if (has_failed_matches(games)) std::cout << "unavailable";
-        else std::cout << mean_fit(games);
+    const auto print_fitness = [&](const std::vector<GameOut>& games) {
+        if (has_failed_matches(games)) {
+            std::cout << "unavailable";
+        } else if (aoe::scoring::legacy_fitness()) {
+            std::cout << mean_fit(games);
+        } else {
+            int wonders = 0;
+            std::vector<double> t;
+            for (const auto& g : games) {
+                const bool done = g.wonder >= 0 && g.wonder <= horizon;
+                wonders += done;
+                t.push_back(done ? g.wonder : horizon);
+            }
+            std::sort(t.begin(), t.end());
+            const size_t n = t.size();
+            const double median = n == 0 ? horizon : (n % 2 ? t[n / 2] : 0.5 * (t[n / 2 - 1] + t[n / 2]));
+            std::cout << "wonders " << wonders << "/" << n << " censored_median_s " << median;
+        }
     };
     std::cout << "train start ";
     print_fitness(tr[0]);
@@ -1483,8 +1508,10 @@ static int run_transfer(const std::string& method, const std::string& coords, co
     for (size_t t = 0; t < test.size(); ++t) {
         std::cout << "test_task " << test[t].map << "@" << test[t].seed << " " << map_class(test[t].map);
         if (te[0][t].failed || te[1][t].failed) std::cout << " failed\n";
-        else std::cout << " start " << te[0][t].fitness << " best " << te[1][t].fitness
-                       << " wonder " << te[0][t].wonder << " -> " << te[1][t].wonder << '\n';
+        else if (aoe::scoring::legacy_fitness())
+            std::cout << " start " << te[0][t].fitness << " best " << te[1][t].fitness
+                      << " wonder " << te[0][t].wonder << " -> " << te[1][t].wonder << '\n';
+        else std::cout << " wonder " << te[0][t].wonder << " -> " << te[1][t].wonder << '\n';
     }
     if (out_path.empty()) return failed ? 1 : 0;
     std::ofstream o(out_path);
@@ -1507,7 +1534,7 @@ static int run_transfer(const std::string& method, const std::string& coords, co
     for (size_t t = 0; t < civ_tasks.size(); ++t) { if (t) o << ","; json_game(o, civ_tasks[t], ce[0][t]); }
     o << "],\"best\":[";
     for (size_t t = 0; t < civ_tasks.size(); ++t) { if (t) o << ","; json_game(o, civ_tasks[t], ce[1][t]); }
-    o << "]},\"agg\":\"" << g_agg << "\",\"objective\":\"" << g_objective << "\",\"train_tasks\":[";
+    o << "]},\"agg\":\"" << g_agg << "\",\"objective\":\"" << search_objective() << "\",\"train_tasks\":[";
     for (size_t t = 0; t < train.size(); ++t) o << (t ? "," : "") << "\"" << train[t].map << "@" << train[t].seed << ":" << train[t].civ << "\"";
     o << "]}\n";
     o.close();
@@ -1912,8 +1939,9 @@ static void run_ac(int seed, double seconds, double tick, int legacy, std::vecto
 
 static int run_command(int argc, char** argv);
 
-// Strips the game-ledger options (accepted by every command), runs the command, then
-// writes the ledger. Options:
+// Strips the options accepted by every command, runs the command, then writes the
+// ledger. Options:
+//   --legacy-fitness         use and report the old fitness score (see scoring_mode.hpp)
 //   --ledger-out FILE        write the game ledger JSON here when the command ends
 //   --ledger-train-cap N     refuse train + select games beyond N
 //   --ledger-phase P         phase for games the command does not label itself
@@ -1923,6 +1951,10 @@ static int run_with_ledger(int argc, char** argv) {
     std::string ledger_out;
     for (int i = 0; i < argc; ++i) {
         std::string a = argv[i];
+        if (a == "--legacy-fitness") {
+            aoe::scoring::legacy_fitness() = true;
+            continue;
+        }
         if (a == "--ledger-out" || a == "--ledger-train-cap" || a == "--ledger-phase") {
             if (i + 1 >= argc) {
                 std::cerr << a << " needs a value\n";
@@ -2056,6 +2088,8 @@ static int run_command(int argc, char** argv) {
             g_objective = need("--objective");
             if (g_objective != "fitness" && g_objective != "wonders")
                 throw std::runtime_error("--objective must be fitness or wonders");
+            if (g_objective == "fitness" && !aoe::scoring::legacy_fitness())
+                throw std::runtime_error("--objective fitness needs --legacy-fitness");
         }
         else if (a == "--tag") g_tag = need("--tag");
         else if (a == "--snap-every") {

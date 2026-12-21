@@ -5,6 +5,7 @@
 #include "action_trace.hpp"
 #include "checked_workers.hpp"
 #include "game_ledger.hpp"
+#include "scoring_mode.hpp"
 #include "json.hpp"
 #include "policy.hpp"
 
@@ -764,6 +765,16 @@ struct RoundResult {
     EpResult res;
 };
 
+// Progress printed after each training batch: mean fitness with --legacy-fitness,
+// otherwise the batch's Wonders finished.
+static double batch_progress(const std::vector<RoundResult>& rounds, double mean_fit) {
+    if (aoe::scoring::legacy_fitness()) return mean_fit;
+    int wonders = 0;
+    for (const auto& rr : rounds) wonders += rr.res.wonder >= 0;
+    return wonders;
+}
+static const char* progress_label() { return aoe::scoring::legacy_fitness() ? " fit " : " wonders "; }
+
 // Game outcomes of one batch of training episodes (episode i of the batch played
 // train[(first + i) % train.size()]), so learning curves can be read as Wonder and
 // age times instead of the fitness score.
@@ -958,7 +969,7 @@ static JV evaluate_on(const std::vector<Task>& test, PolicyType kind, const Para
         g["map"]             = test[i].map;
         g["seed"]            = test[i].seed;
         g["civ"]             = test[i].civ;
-        g["fitness"]         = r.fitness_val;
+        if (aoe::scoring::legacy_fitness()) g["fitness"] = r.fitness_val;
         g["wonder"]          = (r.wonder >= 0) ? JV(r.wonder) : JV(nullptr);
         g["wonder_prog"]     = r.wonder_prog;
         g["age"]             = r.age;
@@ -993,7 +1004,7 @@ static JV evaluate_on(const std::vector<Task>& test, PolicyType kind, const Para
             JV decisions = JV::array();
             JV final_outcome;
             final_outcome["wonder"] = (r.wonder >= 0) ? JV(r.wonder) : JV(nullptr);
-            final_outcome["fitness"] = r.fitness_val;
+            if (aoe::scoring::legacy_fitness()) final_outcome["fitness"] = r.fitness_val;
             final_outcome["age"] = r.age;
             for (const auto& step : all_res[i].traj) {
                 JV row;
@@ -1040,7 +1051,7 @@ static JV evaluate_on(const std::vector<Task>& test, PolicyType kind, const Para
     }
 
     JV ev;
-    ev["fitness"]       = sum_fit / n;
+    if (aoe::scoring::legacy_fitness()) ev["fitness"] = sum_fit / n;
     ev["wonder_rate"]   = static_cast<double>(n_wonder) / n;
     ev["wonder_time"]   = n_wt > 0 ? JV(sum_wt / n_wt) : JV(nullptr);
     ev["castle_rate"]   = static_cast<double>(n_castle) / n;
@@ -1072,7 +1083,7 @@ static JV run_imitation(const std::string& algo, const std::vector<Task>& train,
         const bool learner_states = algo == "dagger" && done > 0;
         auto demonstrations = run_round(train, done, count,
                                         learner_states ? PolicyType::Softmax : PolicyType::Prior,
-                                        behavior, 0.0, true, "fitness", 7);
+                                        behavior, 0.0, true, "cpp", 7);  // rewards are not used here
         for (const auto& match : demonstrations) {
             for (auto step : match.traj) {
                 if (learner_states) step.action = step.prior_action;
@@ -1180,12 +1191,12 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
         }
         mean_ret /= nb; mean_fit /= nb;
         done += nb;
-        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; cp["mean_fitness"] = mean_fit;
+        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; if (aoe::scoring::legacy_fitness()) cp["mean_fitness"] = mean_fit;
         cp["games"] = training_games(rounds, train, done - nb);
         curve.push_back(cp);
 
         double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        std::cout << "q_tab ep " << done << " ret " << mean_ret << " fit " << mean_fit
+        std::cout << "q_tab ep " << done << " ret " << mean_ret << progress_label() << batch_progress(rounds, mean_fit)
                   << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
 
         if (ckpts.count(done) && want_checkpoint_eval(done)) {
@@ -1194,7 +1205,7 @@ static JV run_q_tab(const std::vector<Task>& train, const std::vector<Task>& tes
             ev["episodes"]     = done;
             ev["train_wall_s"] = wall;
             log.push_back(ev);
-            std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
+            std::cout << "  eval: wonders " << ev["wonder_rate"].d_ << "\n" << std::flush;
         }
     }
 
@@ -1277,7 +1288,7 @@ static JV run_dyna_q(const std::vector<Task>& train, const std::vector<Task>& te
         JV point;
         point["episodes"] = done;
         point["mean_return"] = mean_return / batch;
-        point["mean_fitness"] = mean_fitness / batch;
+        if (aoe::scoring::legacy_fitness()) point["mean_fitness"] = mean_fitness / batch;
         point["model_pairs"] = static_cast<int>(keys.size());
         point["games"] = training_games(rounds, train, done - batch);
         point["planning_updates"] = planning_updates;
@@ -1369,12 +1380,12 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
         }
         mean_ret /= nb; mean_fit /= nb;
         done += nb;
-        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; cp["mean_fitness"] = mean_fit;
+        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; if (aoe::scoring::legacy_fitness()) cp["mean_fitness"] = mean_fit;
         cp["games"] = training_games(rounds, train, done - nb);
         curve.push_back(cp);
 
         double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        std::cout << algo << " ep " << done << " ret " << mean_ret << " fit " << mean_fit
+        std::cout << algo << " ep " << done << " ret " << mean_ret << progress_label() << batch_progress(rounds, mean_fit)
                   << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
 
         if (ckpts.count(done) && want_checkpoint_eval(done)) {
@@ -1382,7 +1393,7 @@ static JV run_lin(const std::string& algo, const std::vector<Task>& train,
             JV ev = evaluate(test, PolicyType::QLin, ep, workers, algo + "@" + std::to_string(done), done);
             ev["episodes"] = done; ev["train_wall_s"] = wall;
             log.push_back(ev);
-            std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
+            std::cout << "  eval: wonders " << ev["wonder_rate"].d_ << "\n" << std::flush;
         }
     }
 
@@ -1480,7 +1491,7 @@ static JV run_prioritized_replay(const std::vector<Task>& train, const std::vect
         JV point;
         point["episodes"] = done;
         point["mean_return"] = mean_return / batch;
-        point["mean_fitness"] = mean_fitness / batch;
+        if (aoe::scoring::legacy_fitness()) point["mean_fitness"] = mean_fitness / batch;
         point["replay_size"] = static_cast<int>(replay.size());
         point["games"] = training_games(trajectories, train, done - batch);
         point["replay_updates"] = updates;
@@ -1864,12 +1875,12 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
         }
         mean_ret /= nb; mean_fit /= nb;
         done += nb;
-        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; cp["mean_fitness"] = mean_fit;
+        JV cp; cp["episodes"] = done; cp["mean_return"] = mean_ret; if (aoe::scoring::legacy_fitness()) cp["mean_fitness"] = mean_fit;
         cp["games"] = training_games(rounds, train, done - nb);
         curve.push_back(cp);
 
         double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-        std::cout << algo << " ep " << done << " ret " << mean_ret << " fit " << mean_fit
+        std::cout << algo << " ep " << done << " ret " << mean_ret << progress_label() << batch_progress(rounds, mean_fit)
                   << " beta " << beta << " (" << static_cast<int>(wall) << "s)\n" << std::flush;
 
         if (ckpts.count(done) && want_checkpoint_eval(done)) {
@@ -1877,7 +1888,7 @@ static JV run_ac_family(const std::string& algo, const std::vector<Task>& train,
             JV ev = evaluate(test, PolicyType::Softmax, ep, workers, algo + "@" + std::to_string(done), done);
             ev["episodes"] = done; ev["train_wall_s"] = wall;
             log.push_back(ev);
-            std::cout << "  eval: fit " << ev["fitness"].d_ << "\n" << std::flush;
+            std::cout << "  eval: wonders " << ev["wonder_rate"].d_ << "\n" << std::flush;
         }
     }
 
@@ -1927,7 +1938,7 @@ int run_rl_train(int argc, char** argv) {
     std::string out_path    = "";
     std::string tasks_path  = AOE2_REVISED_DIR "/../aoe2_cpp/results_v5/tasks_rand1.json";
     std::string test_key    = "test_fast";
-    std::string reward_mode = "combined";
+    std::string reward_mode;  // default: cpp, or combined with --legacy-fitness
     std::string potential   = AOE2_REVISED_DIR "/../aoe2_cpp/results_v6/potential_coef.json";
     int    episodes  = 128;
     int    workers   = 8;
@@ -1989,7 +2000,8 @@ int run_rl_train(int argc, char** argv) {
                   << "  --planning-seed N   Dyna-Q model sampling seed (default 7100)\n"
                   << "  --replay-seed N --replay-capacity N --replay-warmup N --replay-updates N\n"
                   << "  --priority-alpha X --importance-beta X   prioritized replay settings\n"
-                  << "  --reward-mode   cpp|fitness|combined (default combined)\n"
+                  << "  --reward-mode   cpp|fitness|combined (default cpp; fitness and combined need --legacy-fitness,\n"
+                  << "                  which also makes combined the default)\n"
                   << "  --tasks FILE    task JSON\n"
                   << "  --observations v1|v2|v2_priority|v3|v3_priority (default v1)\n"
                   << "  --trace-inputs   record legal actions, the choice, and model scores at each eval decision\n"
@@ -2002,6 +2014,15 @@ int run_rl_train(int argc, char** argv) {
         return 1;
     }
 
+    if (reward_mode.empty()) reward_mode = aoe::scoring::legacy_fitness() ? "combined" : "cpp";
+    if (reward_mode != "cpp" && reward_mode != "fitness" && reward_mode != "combined") {
+        std::cerr << "--reward-mode must be cpp, fitness or combined\n";
+        return 1;
+    }
+    if (reward_mode != "cpp" && !aoe::scoring::legacy_fitness()) {
+        std::cerr << "--reward-mode " << reward_mode << " adds the fitness score and needs --legacy-fitness\n";
+        return 1;
+    }
     const double sarsa_gamma = gamma_set ? gae_gamma : 1.0;
     if (algo == "sarsa_lin" && (!(sarsa_lambda >= 0 && sarsa_lambda <= 1) || !(sarsa_gamma >= 0 && sarsa_gamma <= 1))) {
         std::cerr << "sarsa_lin requires --sarsa-lambda and --gamma in [0,1]\n";

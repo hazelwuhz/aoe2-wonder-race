@@ -105,14 +105,21 @@ Training uses no fitness score either:
   orders candidates the same way (more Wonders, then faster censored median, then
   faster censored mean; age reached only among candidates with no Wonder). The number
   is the Wonder count plus a fraction made from those times, so CEM, SPSA, hill
-  climbing and ES can still use it. `--objective fitness` keeps the old behaviour and
-  stays the engine default, so earlier results reproduce.
-* The learners run with `rl_train --reward-mode cpp`: only the engine's per-decision
-  reward, without the fitness term that the default `combined` mode adds to the last
-  step. That per-decision reward is the engine's own progress measure (age-ups, and at
+  climbing and ES can still use it. This is now the engine's default for every command.
+* The learners run with `rl_train --reward-mode cpp`, now the engine's default: only
+  the engine's per-decision reward, without the fitness term that `combined` added to
+  the last step. That per-decision reward is the engine's own progress measure (age-ups, and at
   the end a utility of economy, technology and exploration); replacing it with a reward
   built only from Wonder time is a separate decision.
-* `rl_train` still reports a `fitness` field in its JSON, which this runner ignores.
+* The engine no longer writes fitness in its output. `--legacy-fitness`, accepted by
+  every `aoe2sim` command, brings back the old behaviour for reproducing earlier
+  results: the fitness objective, the `combined` reward and the fitness fields.
+  `--objective fitness` and `--reward-mode fitness|combined` are refused without it.
+  The older Python drivers that read the `fitness` field (`analysis/search_driver.py`,
+  `analysis/search_v11.py`, `analysis/cma_es.py`, `analysis/ablate_v11.py`,
+  `analysis/surrogate_v11.py`, `analysis/v13_vectors.py`,
+  `experiments/transfer_elo_2h/transfer_elo_runner.py`) need that flag passed to the
+  engine to run as before; they are not changed here.
 
 ## The iteration floor
 
