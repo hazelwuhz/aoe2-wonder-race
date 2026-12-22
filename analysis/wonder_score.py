@@ -9,11 +9,12 @@ A game record is a dict from `aoe2sim` (evalvecs, transfer, macroeval, rl_train)
   time_saved(g, H)      (H - censored_time) / H: 0 for no Wonder, up to 1 for an instant one.
                         A per-game number for methods that need one per game (coordinate
                         ranking, finite differences); its mean is 1 - censored mean / H.
-  row_score(games, H)   one number per candidate that orders candidates as the Wonder Race
-                        rule does, the same formula as the engine's `transfer --objective
-                        wonders`: Wonders finished first (the integer part), then a faster
-                        censored median, then a faster censored mean; age reached only
-                        separates candidates with no Wonder at all.
+  rank_key(games, H)    the Wonder Race rule as a tuple, compared lexicographically (larger is
+                        better): (Wonders finished, -censored median, -censored mean).
+  row_score(games, H)   the same order as one number, the engine's `transfer --objective
+                        wonders` formula: wonders + 0.5 (1 - median/H) + 5e-7 (1 - mean/H).
+                        Exactly lexicographic while game times are multiples of a tick longer
+                        than 2e-6 H (see main.cpp wonder_objective). Ages play no part.
   summary(games, H)     the game numbers to report: Wonders finished, games, censored median
                         and mean Wonder time in seconds, and the share reaching each age.
 
@@ -58,16 +59,29 @@ def _median(xs):
     return s[n // 2] if n % 2 else 0.5 * (s[n // 2 - 1] + s[n // 2])
 
 
+def rank_key(games, horizon: float) -> tuple:
+    games = list(games)
+    if not games:
+        return (0, -float(horizon), -float(horizon))
+    H = float(horizon)
+    t = [censored_time(g, H) for g in games]
+    return (sum(wonder_done(g, H) for g in games), -_median(t), -sum(t) / len(t))
+
+
 def row_score(games, horizon: float) -> float:
     games = list(games)
     if not games:
         return 0.0
+    wonders, neg_median, neg_mean = rank_key(games, horizon)
     H = float(horizon)
-    t = [censored_time(g, H) for g in games]
-    wonders = sum(wonder_done(g, H) for g in games)
-    ages = sum(age_index(g) for g in games)
-    n = len(games)
-    return wonders + 0.9 * (1 - _median(t) / H) + 0.09 * (1 - sum(t) / n / H) / H + 1e-9 * ages / (3 * n)
+    return wonders + 0.5 * (1 + neg_median / H) + 5e-7 * (1 + neg_mean / H)
+
+
+def rank_scores(rows, horizon: float) -> list:
+    """Dense ranks (0 = worst) of candidate rows by rank_key; equal keys share a rank."""
+    keys = [rank_key(r, horizon) for r in rows]
+    order = {k: i for i, k in enumerate(sorted(set(keys)))}
+    return [float(order[k]) for k in keys]
 
 
 def summary(games, horizon: float) -> dict:

@@ -656,8 +656,7 @@ static std::string g_agg = "mean";
 // Search objective for the parameter searches (transfer --objective):
 //   wonders  (default) Wonder Race outcomes: Wonders finished within the horizon first, then
 //            a faster median Wonder time with unfinished games counted at the horizon, then
-//            a faster mean on the same terms; age reached only separates candidates with no
-//            Wonder.
+//            a faster mean on the same terms (exactly lexicographic; ages play no part).
 //   fitness  the old fitness score averaged over the training tasks; only with
 //            --legacy-fitness, which is also its default there.
 static std::string g_objective;  // empty: the default for the scoring mode
@@ -1081,32 +1080,32 @@ static double plain_mean(const std::vector<GameOut>& row) {
 
 // Training aggregate over tasks: "mean", or "cvar25" = 0.5 * mean + 0.5 * mean of the worst
 // quarter of tasks (at least one), which rewards vectors that hold up on every map.
-static int age_index(const std::string& age) {
-    return age == "imperial" ? 3 : age == "castle" ? 2 : age == "feudal" ? 1 : 0;
-}
-
-// One number that orders candidates as the Wonder Race outcome rule does, so CEM, SPSA,
-// hill climbing and ES can keep using a scalar: the Wonder count is the integer part;
-// the censored median and mean Wonder times fill the fraction (median first); age
-// reached adds less than any one second of Wonder time.
+// One number that orders candidates exactly as the Wonder Race rule does, lexicographically:
+// more Wonders finished within the horizon H, then a faster censored median Wonder time
+// (a game with no Wonder counts as H), then a faster censored mean. CEM, hill climbing and
+// ES only compare these numbers; SPSA and REINFORCE also need differences, hence a scalar.
+//   score = wonders + 0.5 * (1 - median / H) + 5e-7 * (1 - mean / H)
+// The median term lies in [0, 0.5], so it never outweighs one Wonder. Game times are
+// multiples of the tick, so two different medians differ by at least half a tick, which
+// moves the median term by at least 0.25 * tick / H; the whole mean term is at most 5e-7.
+// So the order is exactly lexicographic whenever tick > 2e-6 * H (0.0144 s at H = 7,200 s;
+// the Wonder Race tick is 0.5 s). Ages reached play no part.
 static double wonder_objective(const std::vector<GameOut>& row) {
     if (row.empty()) return 0;
     const double H = g_objective_horizon;
     std::vector<double> t;
     int wonders = 0;
-    double ages = 0;
     for (auto& g : row) {
         const bool done = !g.failed && g.wonder >= 0 && g.wonder <= H;
         wonders += done;
         t.push_back(done ? g.wonder : H);
-        ages += g.failed ? 0 : age_index(g.age);
     }
     std::vector<double> sorted = t;
     std::sort(sorted.begin(), sorted.end());
     const size_t n = sorted.size();
     const double median = n % 2 ? sorted[n / 2] : 0.5 * (sorted[n / 2 - 1] + sorted[n / 2]);
     const double mean = std::accumulate(t.begin(), t.end(), 0.0) / n;
-    return wonders + 0.9 * (1.0 - median / H) + 0.09 * (1.0 - mean / H) / H + 1e-9 * ages / (3.0 * n);
+    return wonders + 0.5 * (1.0 - median / H) + 5e-7 * (1.0 - mean / H);
 }
 
 static double mean_fit(const std::vector<GameOut>& row) {
@@ -2083,7 +2082,12 @@ static int run_command(int argc, char** argv) {
         else if (a == "--micro") vector_path = need("--micro");
         else if (a == "--reach") g_play_legacy = need("--reach") == "legacy";
         else if (a == "--train-all-maps") g_train_exclude_slow = false;
-        else if (a == "--agg") g_agg = need("--agg");
+        else if (a == "--agg") {
+            g_agg = need("--agg");
+            if (g_agg != "mean" && g_agg != "cvar25") throw std::runtime_error("--agg must be mean or cvar25");
+            if (g_agg == "cvar25" && !aoe::scoring::legacy_fitness())
+                throw std::runtime_error("--agg cvar25 averages the fitness score and needs --legacy-fitness");
+        }
         else if (a == "--objective") {
             g_objective = need("--objective");
             if (g_objective != "fitness" && g_objective != "wonders")

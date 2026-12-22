@@ -44,8 +44,8 @@ How each family spends G games (T = number of training tasks):
 
 Trials and algorithms are compared on game metrics, not on a fitness score: more
 Wonders finished within the horizon, then a faster median Wonder time with unfinished
-games counted at the horizon, then a faster mean on the same terms; only when those
-tie, the furthest and earliest age-ups. Trials are chosen on the training maps
+games counted at the horizon, then a faster mean on the same terms, compared
+lexicographically, with no age-up tie-break. Trials are chosen on the training maps
 (ties: the lower trial index). Evaluation games never choose a trial; they rank the
 algorithms, and the top half, rounded up, advance.
 """
@@ -389,14 +389,13 @@ def game_metrics(games: list[EvalGame], horizon: float) -> dict[str, Any]:
 
 
 def metric_key(m: dict[str, Any]) -> tuple:
-    """Smaller is better: more Wonders, then faster censored median and mean Wonder time;
-    only when Wonder counts and times tie, further and earlier age-ups."""
+    """Smaller is better, compared lexicographically: more Wonders, then a faster censored
+    median Wonder time, then a faster censored mean (unfinished games count at the horizon).
+    Ages play no part; full ties fall to the caller's fixed order (trial index, then name)."""
     inf = math.inf
     return (-m["wonders"],
             m["censored_median_s"] if m["censored_median_s"] is not None else inf,
-            m["censored_mean_s"] if m["censored_mean_s"] is not None else inf,
-            -m["mean_age"],
-            m["imperial_censored_mean_s"], m["castle_censored_mean_s"], m["feudal_censored_mean_s"])
+            m["censored_mean_s"] if m["censored_mean_s"] is not None else inf)
 
 
 @dataclass

@@ -135,7 +135,7 @@ class LedgerEngineTests(unittest.TestCase):
             return json.loads((self.dir / f"{name}.json").read_text())["algos"]["prior"]["games"][0]
         self.assertNotIn("fitness", game([], "plain"))
         self.assertIn("fitness", game(["--legacy-fitness"], "legacy"))
-        for args in (["transfer", "--objective", "fitness"],
+        for args in (["transfer", "--objective", "fitness"], ["transfer", "--agg", "cvar25"],
                      ["rl_train", "--algo", "q_lin", "--tasks", str(self.dir / "tasks.json"), "--reward-mode", "combined"]):
             p = subprocess.run([ENGINE, *args], env=self.env, capture_output=True, text=True)
             self.assertNotEqual(p.returncode, 0, args)

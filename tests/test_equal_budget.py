@@ -130,8 +130,10 @@ class SelectionAndRankingTests(unittest.TestCase):
         self.assertEqual(eb.select_trial(scores), 1)            # more Wonders beats a faster single one
         self.assertEqual(eb.select_trial([(0, self.m(3500, 3600)), (1, self.m(3000, 3200))]), 1)
 
-    def test_progress_breaks_ties_only_without_wonders(self):
-        self.assertEqual(eb.select_trial([(0, self.m(None, None, ages=1)), (1, self.m(None, None, ages=2))]), 1)
+    def test_ages_never_break_ties(self):
+        # ranking is lexicographic on Wonders, median and mean only; a full tie goes to the lower index
+        self.assertEqual(eb.select_trial([(0, self.m(None, None, ages=1)), (1, self.m(None, None, ages=2))]), 0)
+        self.assertEqual(eb.select_trial([(0, self.m(3000, None, ages=1)), (1, self.m(3000, None, ages=3))]), 0)
 
     def test_evaluation_results_cannot_choose_the_trial(self):
         # select_trial only sees (index, training-map metrics); a trial that would do better

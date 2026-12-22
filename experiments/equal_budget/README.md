@@ -91,11 +91,10 @@ algorithm's games on the evaluation maps, the comparison is, in order:
 
 1. more Wonders finished within 2 hours (7,200 s);
 2. faster median Wonder time, unfinished games counted at 7,200 s;
-3. faster mean Wonder time on the same terms;
-4. only if all of that ties: further average age reached, then earlier Imperial,
-   Castle and Feudal times (unreached counted at 7,200 s).
+3. faster mean Wonder time on the same terms.
 
-Ties after that go to the lower trial index (or the algorithm name). The summary
+The comparison is lexicographic, and ages reached play no part in it. Full ties go to
+the lower trial index (or the algorithm name). The summary
 reports, per trial and per algorithm, Wonders and rate, median and mean Wonder time
 among finishers and censored, and age-up counts and times.
 

@@ -7,8 +7,9 @@ normalized proposal is used in the CMA update. The engine applies its normal
 integer and categorical conversions. All candidates in a generation play the
 same training tasks, and the selected incumbent is scored on held-out tasks
 only after training. Candidates are compared by the Wonder Race rule
-(analysis/wonder_score.py row_score, the engine's `transfer --objective wonders`):
-Wonders finished, then censored median and mean Wonder time. The old fitness
+(analysis/wonder_score.py rank_key), lexicographically: Wonders finished, then
+censored median, then censored mean Wonder time. The update uses the candidates'
+ranks within the generation. The old fitness
 score is not used (22 Dec 2026).
 """
 from __future__ import annotations
@@ -235,7 +236,7 @@ def main():
                  if args.method == "cma_es" else
                  IsotropicES(space.to_unit(start), args.sigma, args.population, rng, args.learning_rate))
     start_games, wall, cpu = evaluate(args.binary, [start], train, args.seconds, args.threads)
-    best, best_score = start.copy(), ws.row_score(start_games[0], args.seconds)
+    best, best_key = start.copy(), ws.rank_key(start_games[0], args.seconds)
     train_best_games = start_games[0]
     history = []
     train_wall, train_cpu = wall, cpu
@@ -243,17 +244,18 @@ def main():
         proposed, steps, inverse = optimizer.ask()
         decoded = np.array([space.from_unit(x) for x in proposed])
         games, wall, cpu = evaluate(args.binary, decoded, train, args.seconds, args.threads)
-        scores = np.array([ws.row_score(row, args.seconds) for row in games])
+        keys = [ws.rank_key(row, args.seconds) for row in games]
+        scores = np.array(ws.rank_scores(games, args.seconds))
         winner = int(np.argmax(scores))
-        if scores[winner] > best_score:
-            best, best_score = decoded[winner].copy(), float(scores[winner])
+        if keys[winner] > best_key:
+            best, best_key = decoded[winner].copy(), keys[winner]
             train_best_games = games[winner]
         optimizer.tell(steps, inverse, scores)
         train_wall += wall
         train_cpu += cpu
         history.append({"generation": generation + 1, "vectors": decoded.tolist(),
-                        "scores": scores.tolist(), "games": games,
-                        "incumbent_score": best_score, "sigma": optimizer.sigma,
+                        "ranks": scores.tolist(), "keys": [list(k) for k in keys], "games": games,
+                        "incumbent_key": list(best_key), "sigma": optimizer.sigma,
                         "wall_s": wall, "cpu_s": cpu})
     heldout, test_wall, test_cpu = evaluate(args.binary, [start, best], test, args.eval_seconds, args.threads)
     out = {"algorithm": args.method, "learning_rate": args.learning_rate if args.method == "isotropic_es" else None,
@@ -261,7 +263,7 @@ def main():
            "policy_bounds": space.data,
            "split": split, "seed": args.seed, "sigma_initial": args.sigma, "population": args.population,
            "generations": args.generations, "train_seconds": args.seconds, "test_seconds": args.eval_seconds,
-           "start_vector": start.tolist(), "best_vector": best.tolist(), "train_score": best_score,
+           "start_vector": start.tolist(), "best_vector": best.tolist(), "train_key": list(best_key),
            "train_best": ws.summary(train_best_games, args.seconds) if train_best_games else None,
            "train_wall_s": train_wall, "train_cpu_s": train_cpu, "history": history,
            "test_start": heldout[0], "test_best": heldout[1], "test_wall_s": test_wall, "test_cpu_s": test_cpu}
