@@ -18,9 +18,25 @@ def mean(xs):
     return sum(xs) / len(xs) if xs else None
 
 
+def censored_wonder_time(game, horizon):
+    wonder = game.get("wonder")
+    if game.get("status") == "failed" or wonder is None:
+        return float(horizon)
+    finish = float(wonder)
+    if finish < 0 or finish > float(horizon):
+        return float(horizon)
+    return finish
+
+
+def horizon_of(games, fallback=7200):
+    ends = [float(game["end_time"]) for game in games if game.get("end_time") is not None]
+    return max(ends) if ends else float(fallback)
+
+
 def summarize_run(path):
     d = json.load(open(path))
     tr, te = d["train"], d["test"]
+    horizon = horizon_of((te.get("best") or []) + (te.get("start") or []) + (tr.get("best") or []) + (tr.get("start") or []))
     row = {
         "file": os.path.basename(path),
         "method": d["method"],
@@ -28,10 +44,10 @@ def summarize_run(path):
         "budget": d["budget_candidates"],
         "wall_s": d["wall_s"],
         "curve": d["curve"],
-        "train_start": mean([g["fitness"] for g in tr["start"]]),
-        "train_best": mean([g["fitness"] for g in tr["best"]]),
-        "test_start": mean([g["fitness"] for g in te["start"]]),
-        "test_best": mean([g["fitness"] for g in te["best"]]),
+        "train_start": mean([censored_wonder_time(g, horizon) for g in tr["start"]]),
+        "train_best": mean([censored_wonder_time(g, horizon) for g in tr["best"]]),
+        "test_start": mean([censored_wonder_time(g, horizon) for g in te["start"]]),
+        "test_best": mean([censored_wonder_time(g, horizon) for g in te["best"]]),
         "test_by_class": {},
         "test_games": [],
         "wonders_test_start": sum(g["wonder"] is not None for g in te["start"]),
@@ -43,19 +59,20 @@ def summarize_run(path):
     for c in cs:
         row["test_by_class"][c] = {
             "n": len(cs[c]),
-            "start": mean([g["fitness"] for g in cs[c]]),
-            "best": mean([g["fitness"] for g in cb[c]]),
-            "better": sum(b["fitness"] > a["fitness"] + 1e-9 for a, b in zip(cs[c], cb[c])),
-            "worse": sum(b["fitness"] < a["fitness"] - 1e-9 for a, b in zip(cs[c], cb[c])),
+            "start": mean([censored_wonder_time(g, horizon) for g in cs[c]]),
+            "best": mean([censored_wonder_time(g, horizon) for g in cb[c]]),
+            "better": sum(censored_wonder_time(b, horizon) + 1e-9 < censored_wonder_time(a, horizon) for a, b in zip(cs[c], cb[c])),
+            "worse": sum(censored_wonder_time(b, horizon) > censored_wonder_time(a, horizon) + 1e-9 for a, b in zip(cs[c], cb[c])),
         }
     for a, b in zip(te["start"], te["best"]):
         row["test_games"].append({"map": a["map"], "seed": a["seed"], "class": a["class"],
-                                  "start": a["fitness"], "best": b["fitness"],
+                                  "start": censored_wonder_time(a, horizon), "best": censored_wonder_time(b, horizon),
                                   "start_wonder": a["wonder"], "best_wonder": b["wonder"],
                                   "start_age": a["age"], "best_age": b["age"]})
     tg = []
     for a, b in zip(tr["start"], tr["best"]):
-        tg.append({"map": a["map"], "seed": a["seed"], "class": a["class"], "start": a["fitness"], "best": b["fitness"],
+        tg.append({"map": a["map"], "seed": a["seed"], "class": a["class"],
+                   "start": censored_wonder_time(a, horizon), "best": censored_wonder_time(b, horizon),
                    "start_wonder": a["wonder"], "best_wonder": b["wonder"]})
     row["train_games"] = tg
     row["best_vector"] = d["best_vector"]
