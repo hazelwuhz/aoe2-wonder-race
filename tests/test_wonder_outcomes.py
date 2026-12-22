@@ -24,6 +24,20 @@ class WonderOutcomeTests(unittest.TestCase):
         self.assertEqual(rank["censored_median"], 70)
         self.assertEqual(rank["censored_mean"], 70)
 
+    def test_dataset_wonder_minus_one_is_not_a_finish(self):
+        # score_and_log writes "wonder": -1 and no status field.
+        unfinished = {"wonder": -1}
+        rank = wonder_rank([game(40), unfinished], 100)
+        self.assertEqual(rank["wonders"], 1)
+        self.assertEqual(rank["censored_median"], 70)
+        self.assertEqual(rank["censored_mean"], 70)
+        self.assertLess(wonder_order([unfinished, unfinished], 100), wonder_order([game(90), game(95)], 100))
+
+    def test_a_finish_after_the_horizon_is_censored(self):
+        rank = wonder_rank([{"wonder": 140}], 100)
+        self.assertEqual(rank["wonders"], 0)
+        self.assertEqual(rank["censored_mean"], 100)
+
     def test_same_wonder_count_prefers_the_faster_median(self):
         horizon = 100
         faster = [game(20), game(80)]

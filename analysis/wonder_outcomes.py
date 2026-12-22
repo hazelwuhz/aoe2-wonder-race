@@ -6,21 +6,32 @@ for comparing candidates. It is not a game score.
 from __future__ import annotations
 
 
-def censored_wonder_time(game, horizon):
+def wonder_finished(game, horizon):
+    # Dataset lines write wonder -1 when the Wonder never finished, and they
+    # have no status field. A finish after the horizon is not a finish.
+    if game.get("status") == "failed":
+        return False
     wonder = game.get("wonder")
-    if game.get("status") == "failed" or wonder is None:
+    if wonder is None:
+        return False
+    try:
+        finish = float(wonder)
+    except (TypeError, ValueError):
+        return False
+    return 0.0 <= finish <= float(horizon)
+
+
+def censored_wonder_time(game, horizon):
+    if not wonder_finished(game, horizon):
         return float(horizon)
-    return float(wonder)
+    return float(game.get("wonder"))
 
 
 def wonder_rank(games, horizon):
     if not games:
         return {"games": 0, "wonders": 0, "censored_median": 0.0, "censored_mean": 0.0}
     times = sorted(censored_wonder_time(game, horizon) for game in games)
-    wonders = sum(
-        1 for game in games
-        if game.get("status") != "failed" and game.get("wonder") is not None
-    )
+    wonders = sum(1 for game in games if wonder_finished(game, horizon))
     mid = len(times) // 2
     median = times[mid] if len(times) % 2 else 0.5 * (times[mid - 1] + times[mid])
     return {

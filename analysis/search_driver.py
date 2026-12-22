@@ -334,60 +334,6 @@ def features(snap, task, task_list, cols):
 def cmd_fit(a):
     """Rejected: the old surrogate predicted the fitness score."""
     raise SystemExit("fit is rejected; searches rank Wonder outcomes, not the old fitness score")
-    import pickle
-    from scipy.stats import spearmanr
-    from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
-    from sklearn.model_selection import GroupKFold
-    tasks = load_tasks()["train"]
-    keys = [task_key(t) for t in tasks]
-    rows = []
-    for p in a.games:
-        for line in open(p):
-            g = json.loads(line)
-            if g.get("horizon", 3600) < 3600 or task_key(g["task"]) not in keys:
-                continue
-            rows.append(g)
-    report = {"games": len(rows), "by_T": {}}
-    print(f"games {len(rows)}", flush=True)
-    for T in a.T:
-        data = [(g, snap_at(g, T)) for g in rows]
-        data = [(g, s) for g, s in data if s is not None]
-        cols = sorted({c for _, s in data for c in snap_features(s)}) + ["task_" + k for k in keys]
-        X = np.array([features(s, g["task"], keys, cols) for g, s in data])
-        y = np.array([g["fitness"] for g, _ in data])
-        vec_id = {}
-        groups = np.array([vec_id.setdefault(tuple(np.round(g["cand_vector"], 6)), len(vec_id)) for g, _ in data])
-        task_of = np.array([task_key(g["task"]) for g, _ in data])
-        res = {"rows": int(len(y)), "distinct_vectors": len(vec_id)}
-        for name, make in [("gbr", lambda: GradientBoostingRegressor(n_estimators=300, max_depth=3, learning_rate=0.05, subsample=0.8, random_state=0)),
-                           ("random_forest", lambda: RandomForestRegressor(n_estimators=300, min_samples_leaf=2, n_jobs=4, random_state=0))]:
-            pred = np.zeros(len(y))
-            for tr, te in GroupKFold(n_splits=5).split(X, y, groups):
-                m = make().fit(X[tr], y[tr])
-                pred[te] = m.predict(X[te])
-            # what matters for search: ranking different vectors on the same task
-            rhos = []
-            for k in keys:
-                sel = task_of == k
-                if sel.sum() > 5 and np.std(y[sel]) > 1e-9:
-                    rhos.append(spearmanr(pred[sel], y[sel]).correlation)
-            # and ranking candidates by their mean over the training tasks
-            cand_true, cand_pred = {}, {}
-            for i, gid in enumerate(groups):
-                cand_true.setdefault(gid, []).append(y[i])
-                cand_pred.setdefault(gid, []).append(pred[i])
-            full = [g for g in cand_true if len(cand_true[g]) == len(keys)]
-            rho_c = spearmanr([np.mean(cand_pred[g]) for g in full], [np.mean(cand_true[g]) for g in full]).correlation if len(full) > 5 else None
-            # fitness of the truncated game itself (no model) as a baseline ranker
-            res[name] = {"mae": float(np.mean(np.abs(pred - y))), "r2": float(1 - np.sum((pred - y) ** 2) / np.sum((y - y.mean()) ** 2)),
-                         "spearman_within_task_mean": float(np.nanmean(rhos)) if rhos else None,
-                         "spearman_candidate_mean": None if rho_c is None else float(rho_c), "candidates_scored": len(full)}
-            print(f"T={T} {name}: {res[name]}", flush=True)
-        report["by_T"][str(T)] = res
-        best = GradientBoostingRegressor(n_estimators=300, max_depth=3, learning_rate=0.05, subsample=0.8, random_state=0).fit(X, y)
-        pickle.dump({"model": best, "cols": cols, "T": T, "tasks": keys}, open(os.path.join(a.out_dir, f"surrogate_T{T}.pkl"), "wb"))
-    json.dump(report, open(os.path.join(a.out_dir, "surrogate_report.json"), "w"), indent=1)
-
 
 # ----------------------------------------------------------------------------- rewards
 class VMFitness:
