@@ -7,7 +7,7 @@ Commands
   rank      One parameter at a time. Each coordinate is moved up and down by delta (a fraction of
             its range, at least one unit for integer coordinates) from the start vector, and the
             moved vector is played on the training tasks. Coordinates are ranked by the larger
-            one-sided gain in mean training fitness, and the slope (f+ - f-) / (2 delta) is kept.
+            one-sided gain in the Wonder ordering key, and the slope (f+ - f-) / (2 delta) is kept.
   perturb   Random Gaussian moves (sd 0.04 of each range, the hill-climber's step) on k randomly
             chosen coordinates, k in 1, 4, 16 and the micro (31), macro (72) and all (103) sets.
             Each moved vector is played on the training tasks and on the held-out test tasks, to
@@ -16,12 +16,11 @@ Commands
             estimates the gradient of one block by central differences on a random minibatch of
             training tasks (the same tasks for + and -) and moves that block along it.
   hill      (1+8) hill climbing on a coordinate set, the earlier method, under the same budget.
-  fit       Fits the value model used as a surrogate reward (see --reward) and reports how well
-            it ranks different vectors on the same training task (cross-validated by vector).
+  fit       Rejected. The old surrogate predicted the fitness score.
 
-Rewards (--reward): 'full' plays every training game to the horizon. 'surrogate:T' stops each
-training game at T seconds and replaces its fitness with the value model's prediction of the
-full-horizon fitness from the snapshot at T. Held-out evaluation always plays full games.
+Rewards (--reward): 'full' plays every training game to the horizon and ranks candidates by
+finished Wonders, then censored median and mean Wonder time. Surrogate and vmfit rewards are
+rejected. Held-out evaluation always plays full games.
 
 Budgets are in full-game equivalents (FGE): simulated game seconds / 3600, counted for training
 games only (held-out evaluations are free). Simulated time is deterministic and independent of
@@ -41,6 +40,8 @@ import sys
 import time
 
 import numpy as np
+
+from wonder_outcomes import censored_wonder_time, wonder_order, wonder_rank
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -257,17 +258,20 @@ class Engine:
         return games
 
 
-def mean_fit(row):
-    return float(np.mean([g["fitness"] for g in row]))
+def mean_fit(row, horizon=3600):
+    return wonder_order(row, horizon)
 
 
 def summarize(row):
-    """Several objectives for a set of full games (not only the fitness)."""
+    """Wonder outcomes for a set of full games."""
+    rank = wonder_rank(row, 3600)
     w = [g["wonder"] for g in row if g["wonder"] is not None]
     age_rank = {"dark": 0, "feudal": 1, "castle": 2, "imperial": 3}
     return {
-        "fitness": mean_fit(row),
+        "wonder_order": wonder_order(row, 3600),
         "wonder_rate": len(w) / len(row),
+        "censored_median": rank["censored_median"],
+        "censored_mean": rank["censored_mean"],
         "wonder_time_mean": float(np.mean(w)) if w else None,
         "castle_rate": float(np.mean([age_rank[g["age"]] >= 2 for g in row])),
         "imperial_rate": float(np.mean([age_rank[g["age"]] >= 3 for g in row])),
@@ -328,61 +332,8 @@ def features(snap, task, task_list, cols):
 
 
 def cmd_fit(a):
-    """Fit and validate the surrogate on games logged by earlier runs (full-horizon games)."""
-    import pickle
-    from scipy.stats import spearmanr
-    from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
-    from sklearn.model_selection import GroupKFold
-    tasks = load_tasks()["train"]
-    keys = [task_key(t) for t in tasks]
-    rows = []
-    for p in a.games:
-        for line in open(p):
-            g = json.loads(line)
-            if g.get("horizon", 3600) < 3600 or task_key(g["task"]) not in keys:
-                continue
-            rows.append(g)
-    report = {"games": len(rows), "by_T": {}}
-    print(f"games {len(rows)}", flush=True)
-    for T in a.T:
-        data = [(g, snap_at(g, T)) for g in rows]
-        data = [(g, s) for g, s in data if s is not None]
-        cols = sorted({c for _, s in data for c in snap_features(s)}) + ["task_" + k for k in keys]
-        X = np.array([features(s, g["task"], keys, cols) for g, s in data])
-        y = np.array([g["fitness"] for g, _ in data])
-        vec_id = {}
-        groups = np.array([vec_id.setdefault(tuple(np.round(g["cand_vector"], 6)), len(vec_id)) for g, _ in data])
-        task_of = np.array([task_key(g["task"]) for g, _ in data])
-        res = {"rows": int(len(y)), "distinct_vectors": len(vec_id)}
-        for name, make in [("gbr", lambda: GradientBoostingRegressor(n_estimators=300, max_depth=3, learning_rate=0.05, subsample=0.8, random_state=0)),
-                           ("random_forest", lambda: RandomForestRegressor(n_estimators=300, min_samples_leaf=2, n_jobs=4, random_state=0))]:
-            pred = np.zeros(len(y))
-            for tr, te in GroupKFold(n_splits=5).split(X, y, groups):
-                m = make().fit(X[tr], y[tr])
-                pred[te] = m.predict(X[te])
-            # what matters for search: ranking different vectors on the same task
-            rhos = []
-            for k in keys:
-                sel = task_of == k
-                if sel.sum() > 5 and np.std(y[sel]) > 1e-9:
-                    rhos.append(spearmanr(pred[sel], y[sel]).correlation)
-            # and ranking candidates by their mean over the training tasks
-            cand_true, cand_pred = {}, {}
-            for i, gid in enumerate(groups):
-                cand_true.setdefault(gid, []).append(y[i])
-                cand_pred.setdefault(gid, []).append(pred[i])
-            full = [g for g in cand_true if len(cand_true[g]) == len(keys)]
-            rho_c = spearmanr([np.mean(cand_pred[g]) for g in full], [np.mean(cand_true[g]) for g in full]).correlation if len(full) > 5 else None
-            # fitness of the truncated game itself (no model) as a baseline ranker
-            res[name] = {"mae": float(np.mean(np.abs(pred - y))), "r2": float(1 - np.sum((pred - y) ** 2) / np.sum((y - y.mean()) ** 2)),
-                         "spearman_within_task_mean": float(np.nanmean(rhos)) if rhos else None,
-                         "spearman_candidate_mean": None if rho_c is None else float(rho_c), "candidates_scored": len(full)}
-            print(f"T={T} {name}: {res[name]}", flush=True)
-        report["by_T"][str(T)] = res
-        best = GradientBoostingRegressor(n_estimators=300, max_depth=3, learning_rate=0.05, subsample=0.8, random_state=0).fit(X, y)
-        pickle.dump({"model": best, "cols": cols, "T": T, "tasks": keys}, open(os.path.join(a.out_dir, f"surrogate_T{T}.pkl"), "wb"))
-    json.dump(report, open(os.path.join(a.out_dir, "surrogate_report.json"), "w"), indent=1)
-
+    """Rejected: the old surrogate predicted the fitness score."""
+    raise SystemExit("fit is rejected; searches rank Wonder outcomes, not the old fitness score")
 
 # ----------------------------------------------------------------------------- rewards
 class VMFitness:
@@ -438,22 +389,13 @@ class Reward:
     """Scores candidate vectors on a list of training tasks with the chosen reward."""
 
     def __init__(self, eng, kind, horizon=3600):
+        if kind != "full":
+            raise ValueError("--reward must be full; surrogate and vmfit predicted the old fitness score")
         self.eng, self.kind, self.horizon = eng, kind, horizon
-        self.sur = None
-        self.vmf = VMFitness() if kind == "vmfit" else None
-        if kind.startswith("surrogate:"):
-            T = int(kind.split(":")[1])
-            self.sur = Surrogate(os.path.join(OUT, f"surrogate_T{T}.pkl"))
 
     def __call__(self, vectors, tasks, tag=""):
-        if self.vmf is not None:
-            games = self.eng.play(vectors, tasks, self.horizon, tag)
-            return np.array([[self.vmf(g, self.horizon) for g in row] for row in games])
-        if self.sur is None:
-            games = self.eng.play(vectors, tasks, self.horizon, tag)
-            return np.array([[g["fitness"] for g in row] for row in games])
-        games = self.eng.play(vectors, tasks, self.sur.T, tag)
-        return np.array([self.sur.predict(row, tasks) for row in games])
+        games = self.eng.play(vectors, tasks, self.horizon, tag)
+        return np.array([wonder_order(row, self.horizon) for row in games])
 
 
 # ----------------------------------------------------------------------------- commands
@@ -464,8 +406,8 @@ def record_eval(eng, x, tasks_all, label, curve, extra=None):
     tr, te = games[:len(tk["train"])], games[len(tk["train"]):]
     point = {"label": label, "fge": eng.fge, "cpu_s": eng.cpu, "train": summarize(tr), "test": summarize(te), **(extra or {})}
     curve.append(point)
-    print(f"[{label}] fge {eng.fge:6.1f} cpu {eng.cpu:7.0f}s train {point['train']['fitness']:.3f} test {point['test']['fitness']:.3f} "
-          f"wonders test {point['test']['wonder_rate']:.2f}", flush=True)
+    print(f"[{label}] fge {eng.fge:6.1f} cpu {eng.cpu:7.0f}s train W {point['train']['wonder_rate']:.2f} "
+          f"test W {point['test']['wonder_rate']:.2f} censored_mean_s {point['test']['censored_mean']:.1f}", flush=True)
     return point
 
 
@@ -475,7 +417,8 @@ def cmd_rank(a):
     x0 = start_vector()
     u0 = to_unit(x0)
     f0 = eng.play([x0], tk["train"], 3600, "rank:start")[0]
-    base = np.array([g["fitness"] for g in f0])
+    base = wonder_order(f0, 3600)
+    base_times = np.array([censored_wonder_time(g, 3600) for g in f0])
     vecs, meta = [], []
     for i in range(N):
         d = max(a.delta, (1.0 / (HI[i] - LO[i])) if ISINT[i] else 0.0)
@@ -495,25 +438,25 @@ def cmd_rank(a):
     fits = []
     for s in range(0, len(todo), a.chunk):
         games = eng.play(todo[s:s + a.chunk], tk["train"], 3600, "rank")
-        fits += [np.array([g["fitness"] for g in row]) for row in games]
+        fits += [(wonder_order(row, 3600), np.array([censored_wonder_time(g, 3600) for g in row])) for row in games]
         print(f"  {s + len(games)}/{len(todo)} done, {time.time() - t0:.0f}s", flush=True)
     it = iter(fits)
     per = {}
     for (i, sgn, d, moved), v in zip(meta, vecs):
-        f = next(it) if moved else base
+        score, times = next(it) if moved else (base, base_times)
         per.setdefault(i, {"name": NAMES[i], "delta": d, "start": float(x0[i]), "micro": i in MICRO})
-        per[i]["up" if sgn > 0 else "down"] = {"moved": moved, "mean": float(f.mean()), "per_task": f.tolist(),
-                                               "changed_tasks": int(np.sum(np.abs(f - base) > 1e-9))}
+        per[i]["up" if sgn > 0 else "down"] = {"moved": moved, "mean": float(score), "per_task": times.tolist(),
+                                               "changed_tasks": int(np.sum(np.abs(times - base_times) > 1e-9))}
     rows = []
     for i, p in per.items():
         up, dn = p["up"]["mean"], p["down"]["mean"]
-        p["gain"] = max(up, dn) - float(base.mean())
+        p["gain"] = max(up, dn) - float(base)
         p["best_dir"] = +1 if up >= dn else -1
         p["slope"] = (up - dn) / (2 * p["delta"])
-        p["sensitivity"] = max(abs(up - base.mean()), abs(dn - base.mean()))
+        p["sensitivity"] = max(abs(up - base), abs(dn - base))
         rows.append((i, p))
     rows.sort(key=lambda r: -r[1]["gain"])
-    out = {"base_mean": float(base.mean()), "base_per_task": base.tolist(), "tasks": tk["train"], "delta": a.delta,
+    out = {"base_mean": float(base), "base_per_task": base_times.tolist(), "tasks": tk["train"], "delta": a.delta,
            "cpu_s": eng.cpu, "fge": eng.fge, "order": [i for i, _ in rows], "coords": {str(i): p for i, p in rows}}
     json.dump(out, open(os.path.join(OUT, "rank.json"), "w"), indent=1)
     print("top 15 by one-sided gain:")
@@ -556,7 +499,7 @@ def cmd_sgd(a):
                     uu[i] = np.clip(u[i] + sgn * h, 0, 1)
                     vecs.append(from_unit(uu))
             R = reward(vecs, mb, f"{name}:e{epoch}b{bi}")
-            fm = R.mean(axis=1)
+            fm = R
             g = np.array([(fm[2 * j] - fm[2 * j + 1]) / (2 * hs[j]) for j in range(len(blk))])
             norm = np.linalg.norm(g)
             if norm > 1e-12:
@@ -604,7 +547,7 @@ def cmd_hill(a):
     inc = to_unit(x0)
     curve = []
     record_eval(eng, x0, None, "start", curve)
-    inc_f = reward([x0], tk["train"], name + ":start").mean()
+    inc_f = float(reward([x0], tk["train"], name + ":start")[0])
     gen = 0
     while eng.fge < a.budget:
         gen += 1
@@ -613,7 +556,7 @@ def cmd_hill(a):
             u = inc.copy()
             u[coords] = np.clip(u[coords] + rng.normal(0, a.step, len(coords)), 0, 1)
             cands.append(u)
-        R = reward([from_unit(u) for u in cands], tk["train"], f"{name}:g{gen}").mean(axis=1)
+        R = reward([from_unit(u) for u in cands], tk["train"], f"{name}:g{gen}")
         j = int(np.argmax(R))
         if R[j] > inc_f:
             inc, inc_f = cands[j], float(R[j])
@@ -658,7 +601,7 @@ def cmd_ea(a):
             u = u0.copy()
             u[coords] = np.clip(u0[coords] + rng.normal(0, a.init_sd, len(coords)), 0, 1)
         pop.append(u)
-    fit = list(reward([from_unit(u) for u in pop], tk["train"], name + ":init").mean(axis=1))
+    fit = list(reward([from_unit(u) for u in pop], tk["train"], name + ":init"))
     curve = []
     best_i = int(np.argmax(fit))
     record_eval(eng, from_unit(pop[best_i]), None, "gen 0", curve, {"best_train_reward": float(fit[best_i])})
@@ -685,7 +628,7 @@ def cmd_ea(a):
                 cc = np.array(coords)[m]
                 child[cc] = np.clip(child[cc] + rng.normal(0, a.sigma, len(cc)), 0, 1)
             kids.append(child)
-        kf = list(reward([from_unit(u) for u in kids], tk["train"], f"{name}:g{gen}").mean(axis=1))
+        kf = list(reward([from_unit(u) for u in kids], tk["train"], f"{name}:g{gen}"))
         allp, allf = pop + kids, fit + kf
         order = np.argsort(allf)[::-1][:a.pop]
         pop, fit = [allp[i] for i in order], [allf[i] for i in order]
@@ -723,7 +666,8 @@ def cmd_perturb(a):
         for c, row in enumerate(games):
             same = np.allclose(effective(vecs[c]), effective(x0))
             rows.append({"coords": chosen[c], "noop": bool(same), "d_train": mean_fit(row[:ntr]) - btr, "d_test": mean_fit(row[ntr:]) - bte,
-                         "train": [g["fitness"] for g in row[:ntr]], "test": [g["fitness"] for g in row[ntr:]]})
+                         "train": [censored_wonder_time(g, 3600) for g in row[:ntr]],
+                         "test": [censored_wonder_time(g, 3600) for g in row[ntr:]]})
         dtr = np.array([r["d_train"] for r in rows])
         dte = np.array([r["d_test"] for r in rows])
         corr = float(np.corrcoef(dtr, dte)[0, 1]) if np.std(dtr) > 1e-12 and np.std(dte) > 1e-12 else None

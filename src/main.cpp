@@ -593,14 +593,10 @@ static void run_wonder_build(const char* method, const int* seeds, int nseeds, d
 // mixed, nomad) in both train and test. Searches fit on the train tasks only, and the
 // final vector is then played on the test tasks, which the search never saw.
 //
-// Fitness of one game (horizon H):
-//   Wonder finished at t:  F = 1 + (H - t) / H          (in (1, 2])
-//   otherwise:             F = 0.999 * (ages_done + frac) / 4   (in [0, 1))
-// frac is progress toward the next step: the fraction of the next age's food/gold
-// cost in stock, or in Imperial, half the Wonder's wood/gold/stone in stock plus half
-// the Wonder's construction progress. So a finished Wonder always beats an unfinished
-// one, Wonder time is the objective among finished games, and the progress term only
-// separates games that never finish (most named maps with the start vector).
+// A Wonder Race result is the Wonder completion rate and the Wonder completion time.
+// Searches rank a vector by more finished Wonders, then a lower censored median
+// Wonder time, then a lower censored mean. A game with no finished Wonder is
+// censored at the horizon, so unfinished games stay in both the rate and the time.
 // ---------------------------------------------------------------------------
 struct Task {
     std::string map;  // "gen" or a named-map key
@@ -610,7 +606,7 @@ struct Task {
 };
 
 struct GameOut {
-    double fitness = 0, wonder = -1, feudal = -1, castle = -1, imperial = -1;
+    double horizon = 0, wonder = -1, feudal = -1, castle = -1, imperial = -1;
     double tc_idle_at_feudal = -1, wonder_progress = 0, wall = 0;
     double gathered[4] = {0, 0, 0, 0};
     std::string age = "dark";
@@ -924,25 +920,13 @@ static void score_and_log(const Task& task, const double* x, Simulation& sim, do
         const Building* b = sim.world.buildings.get(id);
         if (b && b->owner == 1 && b->kind == "wonder") g.wonder_progress = std::max(g.wonder_progress, b->progress);
     }
-    if (g.wonder >= 0) {
-        g.fitness = 1.0 + (horizon - g.wonder) / horizon;
-    } else {
-        int stage = age_stage(p.age);
-        auto have = [&](Resource r, double need) { return std::min(p.stock[(int)r], need); };
-        double frac;
-        if (stage == 0) frac = have(Resource::Food, 500) / 500.0;
-        else if (stage == 1) frac = (have(Resource::Food, 800) + have(Resource::Gold, 200)) / 1000.0;
-        else if (stage == 2) frac = (have(Resource::Food, 1000) + have(Resource::Gold, 800)) / 1800.0;
-        else frac = 0.5 * (have(Resource::Wood, 1000) + have(Resource::Gold, 1000) + have(Resource::Stone, 1000)) / 3000.0 +
-            0.5 * g.wonder_progress;
-        g.fitness = 0.999 * (stage + frac) / 4.0;
-    }
+    g.horizon = horizon;
     if (g_dataset) {
         std::ostringstream line;
         line << std::setprecision(10) << "{\"tag\":\"" << g_tag << "\",\"map\":\"" << task.map << "\",\"class\":\"" << map_class(task.map)
          << "\",\"seed\":" << task.seed << ",\"civ\":\"" << task.civ << "\",\"horizon\":" << horizon << ",\"feudal\":" << g.feudal
          << ",\"castle\":" << g.castle << ",\"imperial\":" << g.imperial << ",\"wonder\":" << g.wonder << ",\"end_time\":" << g.end_time
-         << ",\"fitness\":" << g.fitness << ",\"algo\":\"" << algo << "\",\"vector\":[";
+         << ",\"algo\":\"" << algo << "\",\"vector\":[";
         for (int i = 0; i < NCOORD; ++i) line << (i ? "," : "") << x[i];
         line << "],\"commands\":";
         commands_json(line, g.commands);
@@ -966,6 +950,7 @@ static std::unordered_map<const double*, std::vector<double>> g_phase_micro;
 
 static GameOut play_task(const Task& task, const double* x, double horizon) {
     GameOut g;
+    g.horizon = horizon;
     auto t0 = std::chrono::steady_clock::now();
     try {
         default_civ() = task.civ;
@@ -1050,23 +1035,56 @@ static std::vector<std::vector<GameOut>> eval_batch(const std::vector<Vec>& cand
     return out;
 }
 
-static double plain_mean(const std::vector<GameOut>& row) {
-    double s = 0;
-    for (auto& g : row) s += g.fitness;
-    return row.empty() ? 0 : s / row.size();
+// Unfinished or failed games count at the horizon. Finished Wonders use the finish time.
+static double censored_wonder_time(const GameOut& g) {
+    if (g.failed || g.wonder < 0) return g.horizon > 0 ? g.horizon : g.end_time;
+    return g.wonder;
 }
 
-// Training aggregate over tasks: "mean", or "cvar25" = 0.5 * mean + 0.5 * mean of the worst
-// quarter of tasks (at least one), which rewards vectors that hold up on every map.
-static double mean_fit(const std::vector<GameOut>& row) {
-    if (g_agg != "cvar25" || row.empty()) return plain_mean(row);
-    std::vector<double> f;
-    for (auto& g : row) f.push_back(g.fitness);
-    std::sort(f.begin(), f.end());
-    size_t k = std::max<size_t>(1, f.size() / 4);
-    double w = 0;
-    for (size_t i = 0; i < k; ++i) w += f[i];
-    return 0.5 * plain_mean(row) + 0.5 * w / k;
+struct WonderRank {
+    int games = 0;
+    int wonders = 0;
+    double censored_median = 0;
+    double censored_mean = 0;
+};
+
+static WonderRank wonder_rank(const std::vector<GameOut>& row) {
+    WonderRank rank;
+    rank.games = static_cast<int>(row.size());
+    if (row.empty()) return rank;
+    std::vector<double> times;
+    times.reserve(row.size());
+    double sum = 0;
+    for (const auto& g : row) {
+        if (!g.failed && g.wonder >= 0) ++rank.wonders;
+        const double t = censored_wonder_time(g);
+        times.push_back(t);
+        sum += t;
+    }
+    std::sort(times.begin(), times.end());
+    const size_t mid = times.size() / 2;
+    rank.censored_median = times.size() % 2 ? times[mid] : 0.5 * (times[mid - 1] + times[mid]);
+    rank.censored_mean = sum / times.size();
+    return rank;
+}
+
+// Higher is better: more Wonders, then a faster censored median, then a faster censored mean.
+// The number is only an ordering key for the search. It is not a game score.
+static double wonder_order(const std::vector<GameOut>& row) {
+    const WonderRank rank = wonder_rank(row);
+    double horizon = 0;
+    for (const auto& g : row) horizon = std::max(horizon, g.horizon);
+    if (horizon <= 0) horizon = 1;
+    return rank.wonders * (horizon + 1.0) * (horizon + 1.0)
+        - rank.censored_median * (horizon + 1.0)
+        - rank.censored_mean;
+}
+
+static void print_wonder_rank(const std::vector<GameOut>& games) {
+    const WonderRank rank = wonder_rank(games);
+    std::cout << "wonders " << rank.wonders << "/" << rank.games
+              << " censored_median_s " << rank.censored_median
+              << " censored_mean_s " << rank.censored_mean;
 }
 
 // Micro coordinates: villager- and scout-level control (hunting, luring, herding,
@@ -1094,7 +1112,7 @@ struct SearchLog {
     Vec best;
     double best_fit = -1;
     int candidates = 0;
-    std::vector<double> curve;  // best-so-far train fitness after each batch
+    std::vector<double> curve;  // best-so-far Wonder ordering key after each batch
 };
 
 struct TrainingMatchFailure : std::runtime_error {
@@ -1113,7 +1131,7 @@ static void consider(SearchLog& log, const std::vector<Vec>& cands, const std::v
     for (size_t c = 0; c < res.size(); ++c)
         if (has_failed_matches(res[c])) throw TrainingMatchFailure(c, res[c]);
     for (size_t c = 0; c < cands.size(); ++c) {
-        double f = mean_fit(res[c]);
+        double f = wonder_order(res[c]);
         if (fits) fits->push_back(f);
         if (f > log.best_fit) {
             log.best_fit = f;
@@ -1126,18 +1144,18 @@ static void consider(SearchLog& log, const std::vector<Vec>& cands, const std::v
 
 // Logarithmic rank utilities from Algorithms for Decision Making, Eq. (10.13).
 // Give tied candidates the same average utility to avoid a gradient from input order.
-static std::vector<double> es_rank_weights(const std::vector<double>& fitness) {
-    const size_t population = fitness.size();
+static std::vector<double> es_rank_weights(const std::vector<double>& scores) {
+    const size_t population = scores.size();
     std::vector<size_t> order(population);
     std::iota(order.begin(), order.end(), 0);
-    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) { return fitness[a] > fitness[b]; });
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) { return scores[a] > scores[b]; });
     const double cutoff = std::log(population / 2.0 + 1.0);
     std::vector<double> by_rank(population), weights(population);
     for (size_t i = 0; i < population; ++i) by_rank[i] = std::max(0.0, cutoff - std::log(i + 1.0));
     const double total = std::accumulate(by_rank.begin(), by_rank.end(), 0.0);
     for (size_t i = 0; i < population;) {
         size_t end = i + 1;
-        while (end < population && fitness[order[end]] == fitness[order[i]]) ++end;
+        while (end < population && scores[order[end]] == scores[order[i]]) ++end;
         const double sum = std::accumulate(by_rank.begin() + i, by_rank.begin() + end, 0.0);
         const double weight = sum / (total * (end - i)) - 1.0 / population;
         for (; i < end; ++i) weights[order[i]] = weight;
@@ -1322,7 +1340,7 @@ static bool json_game(std::ostream& o, const Task& t, const GameOut& g) {
         else o << v;
     };
     o << "{\"map\":\"" << t.map << "\",\"class\":\"" << map_class(t.map) << "\",\"seed\":" << t.seed << ",\"civ\":\"" << t.civ
-      << "\",\"status\":\"" << (g.failed ? "failed" : "played") << "\",\"end_time\":" << g.end_time << ",\"fitness\":" << g.fitness
+      << "\",\"status\":\"" << (g.failed ? "failed" : "played") << "\",\"end_time\":" << g.end_time
       << ",\"wonder\":";
     num(g.wonder);
     o << ",\"feudal\":";
@@ -1412,27 +1430,28 @@ static int run_transfer(const std::string& method, const std::string& coords, co
     bool failed = false;
     for (const auto* batch : {&tr, &te, &ce})
         for (const auto& row : *batch) failed |= has_failed_matches(row);
-    const auto print_fitness = [](const std::vector<GameOut>& games) {
+    const auto print_rank = [](const std::vector<GameOut>& games) {
         if (has_failed_matches(games)) std::cout << "unavailable";
-        else std::cout << mean_fit(games);
+        else print_wonder_rank(games);
     };
     std::cout << "train start ";
-    print_fitness(tr[0]);
+    print_rank(tr[0]);
     std::cout << " best ";
-    print_fitness(tr[1]);
+    print_rank(tr[1]);
     std::cout << '\n';
     if (!test.empty()) {
         std::cout << "test start ";
-        print_fitness(te[0]);
+        print_rank(te[0]);
         std::cout << " best ";
-        print_fitness(te[1]);
+        print_rank(te[1]);
         std::cout << '\n';
     }
     for (size_t t = 0; t < test.size(); ++t) {
         std::cout << "test_task " << test[t].map << "@" << test[t].seed << " " << map_class(test[t].map);
         if (te[0][t].failed || te[1][t].failed) std::cout << " failed\n";
-        else std::cout << " start " << te[0][t].fitness << " best " << te[1][t].fitness
-                       << " wonder " << te[0][t].wonder << " -> " << te[1][t].wonder << '\n';
+        else std::cout << " start_wonder " << te[0][t].wonder << " best_wonder " << te[1][t].wonder
+                       << " start_censored_s " << censored_wonder_time(te[0][t])
+                       << " best_censored_s " << censored_wonder_time(te[1][t]) << '\n';
     }
     if (out_path.empty()) return failed ? 1 : 0;
     std::ofstream o(out_path);
@@ -1919,7 +1938,13 @@ static int run_command(int argc, char** argv) {
         else if (a == "--micro") vector_path = need("--micro");
         else if (a == "--reach") g_play_legacy = need("--reach") == "legacy";
         else if (a == "--train-all-maps") g_train_exclude_slow = false;
-        else if (a == "--agg") g_agg = need("--agg");
+        else if (a == "--agg") {
+            g_agg = need("--agg");
+            if (g_agg != "mean") {
+                std::cerr << "--agg must be mean; cvar25 ranked the old fitness score\n";
+                return 1;
+            }
+        }
         else if (a == "--tag") g_tag = need("--tag");
         else if (a == "--snap-every") {
             const std::string value = need("--snap-every");
