@@ -46,6 +46,15 @@ from transfer_scoring import paired_transfer, restrict_to_common
 BIN_TRANSFER = os.environ.get("WONDER_TRANSFER_BIN", "/home/w/aoe2-wonder-race-clone/build-transfer/aoe2sim")
 DUEL_TIMEOUT_S = 480
 TRAIN_HORIZON = 7200
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "analysis"))
+import wonder_score as ws  # noqa: E402
+
+
+def _score(games) -> float:
+    """Mean Wonder time saved, (H - t) / H with no Wonder counted as 0 (22 Dec 2026; this was the
+    old fitness score before). Higher is better."""
+    return float(np.mean([ws.time_saved(g, TRAIN_HORIZON) for g in games])) if games else 0.0
 EVAL_HORIZON = 7200
 
 PURE_ONLINE_PLANNERS = ("plan_mcts", "plan_mcts_pw", "plan_mcts_dpw", "plan_pomcp", "plan_despot")
@@ -280,12 +289,11 @@ def run_init_mini_tournament(pairs: list[dict], out_path: Path, seed: int) -> np
         for pos, orig_i in enumerate(alive):
             gs = res[pos]
             w_cnt = sum(1 for g in gs if g.get("wonder") is not None and float(g["wonder"]) > 0)
-            mean_fit = float(np.mean([g["fitness"] for g in gs])) if gs else 0.0
-            scored.append((w_cnt, mean_fit, orig_i))
+            scored.append((w_cnt, _score(gs), orig_i))
         scored.sort(key=lambda x: (-x[0], -x[1]))
         keep = max(1, len(alive) // 2)
         alive = [x[2] for x in scored[:keep]]
-        print(f"    Mini-tournament S{si+1} ({len(sub_vecs)}->{len(alive)}, {n_eval} games): wall={w:.1f}s | leader fit={scored[0][1]:.3f}", flush=True)
+        print(f"    Mini-tournament S{si+1} ({len(sub_vecs)}->{len(alive)}, {n_eval} games): wall={w:.1f}s | leader time saved={scored[0][1]:.3f}", flush=True)
         if len(alive) == 1:
             break
 
@@ -339,8 +347,8 @@ def train_ps_mode(
                 players=players, player_side=player_side, opp_vec_path=opp_vec_path, tag=f"hc{si}",
             )
             wall_tot += w; cpu_tot += c
-            s0 = float(np.mean([g["fitness"] for g in res[0]])) if res[0] else 0.0
-            s1 = float(np.mean([g["fitness"] for g in res[1]])) if res[1] else 0.0
+            s0 = _score(res[0])
+            s1 = _score(res[1])
             if s1 > s0 + 1e-9:
                 u = un; alpha[cs] += 1.0; cur = s1
             else:
@@ -366,7 +374,7 @@ def train_ps_mode(
                 players=players, player_side=player_side, opp_vec_path=opp_vec_path, tag=f"hj{si}",
             )
             wall_tot += w; cpu_tot += c
-            scores = [float(np.mean([g["fitness"] for g in res[j]])) if res[j] else 0.0 for j in range(len(cands))]
+            scores = [_score(res[j]) for j in range(len(cands))]
             bj = int(np.argmax(scores))
             if bj > 0 and scores[bj] > scores[0] + 1e-9:
                 u = cands[bj]; alpha[cs] += 1.0
@@ -390,8 +398,8 @@ def train_ps_mode(
                 players=players, player_side=player_side, opp_vec_path=opp_vec_path, tag=f"sp{si}",
             )
             wall_tot += w; cpu_tot += c
-            sp_s = float(np.mean([g["fitness"] for g in res[0]])) if res[0] else 0.0
-            sm_s = float(np.mean([g["fitness"] for g in res[1]])) if res[1] else 0.0
+            sp_s = _score(res[0])
+            sm_s = _score(res[1])
             g_est = (sp_s - sm_s) / (2.0 * eff_c * delta)
             u = np.clip(u + ak * np.clip(g_est, -1.0, 1.0), 0.0, 1.0)
             cur = max(sp_s, sm_s)
@@ -413,7 +421,7 @@ def train_ps_mode(
                 players=players, player_side=player_side, opp_vec_path=opp_vec_path, tag=f"bs{si}",
             )
             wall_tot += w; cpu_tot += c
-            scores = [float(np.mean([g["fitness"] for g in res[j]])) if res[j] else 0.0 for j in range(len(cands))]
+            scores = [_score(res[j]) for j in range(len(cands))]
             grad = np.zeros(119, dtype=float)
             for j, idx in enumerate(cs, start=1):
                 eff = max(0.08, float(t24.INT_FLOOR[idx]))
@@ -435,7 +443,7 @@ def train_ps_mode(
                 players=players, player_side=player_side, opp_vec_path=opp_vec_path, tag=f"cem{si}",
             )
             wall_tot += w; cpu_tot += c
-            scores = np.array([float(np.mean([g["fitness"] for g in res[j]])) if res[j] else 0.0 for j in range(len(cands))])
+            scores = np.array([_score(res[j]) for j in range(len(cands))])
             order = np.argsort(-scores)
             elites = np.array([cands[j] for j in order[:m_elite]])
             mu = 0.7 * np.mean(elites, axis=0) + 0.3 * mu
@@ -453,7 +461,7 @@ def train_ps_mode(
                 players=players, player_side=player_side, opp_vec_path=opp_vec_path, tag=f"ga{si}",
             )
             wall_tot += w; cpu_tot += c
-            scores = np.array([float(np.mean([g["fitness"] for g in res[j]])) if res[j] else 0.0 for j in range(len(pool))])
+            scores = np.array([_score(res[j]) for j in range(len(pool))])
             order = np.argsort(-scores)
             p1, p2 = pool[int(order[0])].copy(), pool[int(order[1])].copy()
             if float(scores[order[0]]) > best_tr:
@@ -508,7 +516,7 @@ def train_rl_mode(
         "--eval-horizon", str(TRAIN_HORIZON),
         "--players", str(players),
         "--player-side", str(player_side),
-        "--reward-mode", str(hp.get("reward", "combined")),
+        "--reward-mode", str(hp.get("reward", "cpp")),
         "--out", str(ofile),
     ]
     if players >= 2 and opp_vec_path is not None:
@@ -543,7 +551,8 @@ def train_rl_mode(
         "checkpoint_params": ev.get("checkpoint_params"),
     }))
     curve = data.get("train_curve", [])
-    tr_s = float(np.mean([c.get("mean_fitness", 0.0) for c in curve[-3:]])) if curve else 0.0
+    last = [g for c in curve[-3:] for g in c.get("games", [])]
+    tr_s = _score(last)
     return {"train_score": round(tr_s, 4), "wall_s": round(wall, 1), "cpu_s": round(wall * threads, 1)}
 
 

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Surrogate reward on engine v11 (17 Nov 2026), for Q6: does the surrogate reward help each search method?
 
-A surrogate reward stops each training game at T seconds and replaces its fitness with a model's prediction of the
-full-hour fitness F from the game's state at T. It saves simulated time (a game to T = 2,400 s costs 2/3 of a full
+A surrogate reward stops each training game at T seconds and replaces its score with a model's prediction of the
+full-hour Wonder time saved, (3600 - t) / 3600 for a Wonder at t and 0 for none (analysis/wonder_score.py), from the
+game's state at T. Until 22 Dec 2026 the target was the old fitness score F; surrogates fitted to it are refused, and
+an earlier commit reproduces those runs. It saves simulated time (a game to T = 2,400 s costs 2/3 of a full
 game), so at equal compute a search can play more training games; the price is a noisier, possibly biased score.
 
 Commands
@@ -11,15 +13,14 @@ Commands
          moved by N(0, 0.08) like hill climbing or N(0, 0.24) like random search); random walks of 2-10 such
          steps; and the final vectors of the earlier v11 searches, plus one-step moves around the five best of them.
          -> results_v11/surrogate/games.jsonl (resumable)
-  fit    For each cut-off T: features of the snapshot at T (+ which training game) -> full-hour F, by gradient
+  fit    For each cut-off T: features of the snapshot at T (+ which training game) -> full-hour Wonder time saved, by gradient
          boosting and by a random forest, 5-fold cross-validation grouped by vector (a vector's 12 games are never
          split across folds). Scored by what a search needs:
-           - rank correlation (Spearman) of predicted and true F across vectors within each training game;
+           - rank correlation (Spearman) of predicted and true time saved across vectors within each training game;
            - Spearman of the 12-game means (the "candidate mean");
            - agreement of the keep/reject decision of a one-step move against the start vector, on 4,000 random
              6-game minibatches (the hill-climbing decision), overall and when the true gap is at least 0.02.
-         Baseline without a model: the partial-credit F of the snapshot at T itself.
-         A game that finished its Wonder before T keeps its true F (the search knows it). T* = the earliest T whose
+         A game that finished its Wonder before T keeps its true time saved (the search knows it). T* = the earliest T whose
          candidate-mean Spearman is at least 0.8 (the v5 rule). Saves surrogate_T{T}.pkl for every T.
          -> results_v11/surrogate/report.json
 Engine: AOE_BIN (default build_v11x, the engine of the v11 method grid).
@@ -43,6 +44,7 @@ os.environ.setdefault("AOE_BIN", os.path.join(ROOT, "build_v11x", "aoe2sim"))
 sys.path.insert(0, HERE)
 import search_v11 as sv  # noqa: E402
 import search_driver as sd  # noqa: E402
+import wonder_score as ws  # noqa: E402
 
 N = sv.N
 DIR = os.path.join(sv.OUT, "surrogate")
@@ -88,9 +90,12 @@ def make_vectors(seed=2026):
         if key in seen:
             continue
         seen.add(key)
-        finals.append((d["curve"][-1]["test"]["fitness"], os.path.basename(f)[:-5], sd.to_unit(np.array(fv, dtype=float))))
+        t = d["curve"][-1]["test"]
+        # held-out Wonders first, then a faster Wonder time (censored median, or the finishers' mean in older files)
+        rank = (t["wonders"], -(t.get("censored_median_s") or t.get("wonder_time_mean") or 1e9))
+        finals.append((rank, os.path.basename(f)[:-5], sd.to_unit(np.array(fv, dtype=float))))
     out += [("final:" + name, u) for _, name, u in finals]
-    for _, name, u in sorted(finals, key=lambda r: -r[0])[:5]:
+    for _, name, u in sorted(finals, key=lambda r: r[0], reverse=True)[:5]:
         out += [("near:" + name, move(u, 0.08, False)) for _ in range(3)]
     return out
 
@@ -122,7 +127,7 @@ def cmd_data(a):
             g = r["game"]
             vid = ids[r["cand"]]
             rec = {"vid": vid, "kind": vecs[vid][0], "vector": [float(x) for x in sd.from_unit(vecs[vid][1])], "task": train[r["task"]],
-                   **{k: g.get(k) for k in ("fitness", "wonder", "end_time", "age", "feudal", "castle", "imperial", "wall")},
+                   **{k: g.get(k) for k in ("wonder", "end_time", "age", "feudal", "castle", "imperial", "wall")},
                    "snaps": g.get("snaps", []), "final": g.get("final")}
             log.write(json.dumps(rec) + "\n")
         log.flush()
@@ -147,21 +152,6 @@ def features(snap, task, keys, cols):
     return [float(f.get(c, 0.0)) for c in cols]
 
 
-def partial_credit(s):
-    """F of main.cpp evaluated on a snapshot (the score the game would get if it ended at the snapshot)."""
-    stage = int(s["age"])
-    st = s["stock"]
-    if stage == 0:
-        frac = min(st[0], 500) / 500.0
-    elif stage == 1:
-        frac = (min(st[0], 800) + min(st[2], 200)) / 1000.0
-    elif stage == 2:
-        frac = (min(st[0], 1000) + min(st[2], 800)) / 1800.0
-    else:
-        frac = 0.5 * (min(st[1], 1000) + min(st[2], 1000) + min(st[3], 1000)) / 3000.0 + 0.5 * float(s.get("wonder", 0.0))
-    return 0.999 * (stage + frac) / 4.0
-
-
 def snap_at(g, T):
     for s in g.get("snaps", []):
         if abs(s["t"] - T) < 1.0:
@@ -182,7 +172,7 @@ def load_games():
 
 def decision_agreement(pred_by, true_by, keys, moves, start, rng, n=4000, m=6, gap=0.02):
     """Hill-climbing decision: keep the move iff its minibatch mean beats the start vector's. Agreement with the
-    decision made on true full-hour F, over random 6-game minibatches."""
+    decision made on true full-hour Wonder time saved, over random 6-game minibatches."""
     agree = tot = agree_big = tot_big = 0
     for _ in range(n):
         v = moves[rng.integers(len(moves))]
@@ -226,7 +216,7 @@ def cmd_fit(a):
     kind = {r["vid"]: r["kind"] for r in rows}
     start = [v for v in vids if kind[v] == "start"][0]
     moves = [v for v in vids if kind[v] in ("hill_u", "hill_w", "random_u")]
-    true_by = {(v, k): by[(v, k)]["fitness"] for v in vids for k in keys}
+    true_by = {(v, k): ws.time_saved(by[(v, k)], 3600.0) for v in vids for k in keys}
     report = {"games": len(rows), "vectors": len(vids), "one_step_moves": len(moves), "tasks": keys, "by_T": {}}
     makers = {"gbr": lambda: GradientBoostingRegressor(n_estimators=300, max_depth=3, learning_rate=0.05, subsample=0.8, random_state=0),
               "random_forest": lambda: RandomForestRegressor(n_estimators=300, min_samples_leaf=2, n_jobs=4, random_state=0)}
@@ -239,10 +229,6 @@ def cmd_fit(a):
         y = np.array([true_by[vk] for vk in live])
         groups = np.array([vk[0] for vk in live])
         res = {"rows": len(live), "finished_before_T": len(fin)}
-        base = dict(fin)
-        for vk in live:
-            base[vk] = partial_credit(snap_at(by[vk], T))
-        res["no_model_partial_credit"] = score(base, true_by, keys, vids, moves, start)
         for name, make in makers.items():
             pred = np.zeros(len(y))
             for tr, te in GroupKFold(n_splits=5).split(X, y, groups):
@@ -254,10 +240,10 @@ def cmd_fit(a):
                          **score(pb, true_by, keys, vids, moves, start)}
         print(f"T={T}: " + "; ".join(f"{n} cand-rho {res[n]['spearman_candidate_mean']:.3f} within {res[n]['spearman_within_game_mean']:.3f} "
                                        f"decision {res[n]['agreement']:.3f} ({res[n]['agreement_gap_002']:.3f} gap>=0.02)"
-                                       for n in ("no_model_partial_credit", "gbr", "random_forest")), flush=True)
+                                       for n in ("gbr", "random_forest")), flush=True)
         report["by_T"][str(T)] = res
         best = makers["gbr"]().fit(X, y)
-        pickle.dump({"model": best, "cols": cols, "T": T, "tasks": keys}, open(os.path.join(DIR, f"surrogate_T{T}.pkl"), "wb"))
+        pickle.dump({"model": best, "cols": cols, "T": T, "tasks": keys, "target": "time_saved"}, open(os.path.join(DIR, f"surrogate_T{T}.pkl"), "wb"))
     ok = [T for T in TS if max(report["by_T"][str(T)][n]["spearman_candidate_mean"] for n in makers) >= 0.8]
     report["T_star"] = ok[0] if ok else None
     report["rule"] = "earliest T with candidate-mean Spearman >= 0.8 (cross-validated by vector)"
@@ -271,14 +257,17 @@ class Surrogate:
     end-of-game snapshot differs in the workers counts because the policy has not re-tasked idle villagers yet)."""
 
     def __init__(self, T):
-        d = pickle.load(open(os.path.join(DIR, f"surrogate_T{T}.pkl"), "rb"))
+        path = os.path.join(DIR, f"surrogate_T{T}.pkl")
+        d = pickle.load(open(path, "rb"))
+        if d.get("target") != "time_saved":
+            raise SystemExit(f"{path} was fitted to the old fitness score; refit it with `surrogate_v11.py fit`")
         self.model, self.cols, self.T, self.keys = d["model"], d["cols"], d["T"], d["tasks"]
 
-    def fitness(self, g, task):
-        if g.get("wonder") is not None and g["wonder"] >= 0:
-            return 1.0 + (3600.0 - g["wonder"]) / 3600.0  # finished before T: the true full-hour F
+    def value(self, g, task):
+        if ws.wonder_done(g, 3600.0):
+            return ws.time_saved(g, 3600.0)  # finished before T: the true full-hour time saved
         s = snap_at(g, self.T) or g["final"]
-        return float(self.model.predict(np.array([features(s, task, self.keys, self.cols)]))[0])
+        return min(1.0, max(0.0, float(self.model.predict(np.array([features(s, task, self.keys, self.cols)]))[0])))
 
 
 def main():

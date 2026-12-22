@@ -115,11 +115,11 @@ Training uses no fitness score either:
   every `aoe2sim` command, brings back the old behaviour for reproducing earlier
   results: the fitness objective, the `combined` reward and the fitness fields.
   `--objective fitness` and `--reward-mode fitness|combined` are refused without it.
-  The older Python drivers that read the `fitness` field (`analysis/search_driver.py`,
-  `analysis/search_v11.py`, `analysis/cma_es.py`, `analysis/ablate_v11.py`,
-  `analysis/surrogate_v11.py`, `analysis/v13_vectors.py`,
-  `experiments/transfer_elo_2h/transfer_elo_runner.py`) need that flag passed to the
-  engine to run as before; they are not changed here.
+  The older Python search drivers (`analysis/search_driver.py`, `search_v11.py`,
+  `cma_es.py`, `rl_suite.py`, `surrogate_v11.py`, the comparison scripts and
+  `experiments/transfer_elo_2h/transfer_elo_runner.py`) now score games by Wonder
+  results through `analysis/wonder_score.py` and no longer read a fitness field; an
+  earlier commit reproduces runs made with them before 22 Dec 2026.
 
 ## The iteration floor
 

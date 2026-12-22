@@ -7,7 +7,7 @@ Commands
   rank      One parameter at a time. Each coordinate is moved up and down by delta (a fraction of
             its range, at least one unit for integer coordinates) from the start vector, and the
             moved vector is played on the training tasks. Coordinates are ranked by the larger
-            one-sided gain in mean training fitness, and the slope (f+ - f-) / (2 delta) is kept.
+            one-sided gain in mean training Wonder time saved, and the slope (f+ - f-) / (2 delta) is kept.
   perturb   Random Gaussian moves (sd 0.04 of each range, the hill-climber's step) on k randomly
             chosen coordinates, k in 1, 4, 16 and the micro (31), macro (72) and all (103) sets.
             Each moved vector is played on the training tasks and on the held-out test tasks, to
@@ -19,9 +19,15 @@ Commands
   fit       Fits the value model used as a surrogate reward (see --reward) and reports how well
             it ranks different vectors on the same training task (cross-validated by vector).
 
-Rewards (--reward): 'full' plays every training game to the horizon. 'surrogate:T' stops each
-training game at T seconds and replaces its fitness with the value model's prediction of the
-full-horizon fitness from the snapshot at T. Held-out evaluation always plays full games.
+Rewards (--reward): every training game is scored by its Wonder time saved, (H - t) / H for a
+Wonder finished at t within the horizon H and 0 for no Wonder (analysis/wonder_score.py), so the
+mean over tasks is 1 - censored mean Wonder time / H. The old fitness score is not used (22 Dec
+2026; check out an earlier commit to reproduce runs made with it). 'full' plays every training
+game to the horizon. 'surrogate:T' stops each training game at T seconds and replaces its score
+with the value model's prediction of the full-horizon Wonder time saved from the snapshot at T
+(refit with `fit`; surrogates fitted to the old fitness score are refused). 'vmfit' scores an
+unfinished game by the Wonder time an OLS model predicts from its final snapshot. Held-out
+evaluation always plays full games.
 
 Budgets are in full-game equivalents (FGE): simulated game seconds / 3600, counted for training
 games only (held-out evaluations are free). Simulated time is deterministic and independent of
@@ -44,6 +50,10 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import wonder_score as ws  # noqa: E402
+
+H_FULL = 3600.0  # the games this driver plays are 1-hour Wonder races
 
 BIN = os.environ.get("AOE_BIN")
 if BIN is None:
@@ -257,32 +267,34 @@ class Engine:
         return games
 
 
-def mean_fit(row):
-    return float(np.mean([g["fitness"] for g in row]))
+def game_value(g):
+    """Wonder time saved, as a share of the horizon (0 for no Wonder)."""
+    return ws.time_saved(g, float(g.get("horizon", H_FULL)))
+
+
+def mean_value(row):
+    return float(np.mean([game_value(g) for g in row]))
 
 
 def summarize(row):
-    """Several objectives for a set of full games (not only the fitness)."""
-    w = [g["wonder"] for g in row if g["wonder"] is not None]
-    age_rank = {"dark": 0, "feudal": 1, "castle": 2, "imperial": 3}
-    return {
-        "fitness": mean_fit(row),
-        "wonder_rate": len(w) / len(row),
-        "wonder_time_mean": float(np.mean(w)) if w else None,
-        "castle_rate": float(np.mean([age_rank[g["age"]] >= 2 for g in row])),
-        "imperial_rate": float(np.mean([age_rank[g["age"]] >= 3 for g in row])),
-        "gathered": float(np.mean([sum(g["gathered"]) for g in row])),
-    }
+    """Wonder Race numbers for a set of full games."""
+    s = ws.summary(row, H_FULL)
+    s["time_saved"] = mean_value(row)
+    s["gathered"] = float(np.mean([sum(g["gathered"]) for g in row]))
+    return s
 
 
 # ----------------------------------------------------------------------------- surrogate reward
 class Surrogate:
-    """Predicts full-horizon fitness from the snapshot at time T (features as value_models.py,
-    plus the task, since training tasks are fixed). Fitted on earlier games of the same tasks."""
+    """Predicts full-horizon Wonder time saved from the snapshot at time T (features as
+    value_models.py, plus the task, since training tasks are fixed). Fitted on earlier games of
+    the same tasks."""
 
     def __init__(self, path):
         import pickle
         d = pickle.load(open(path, "rb"))
+        if d.get("target") != "time_saved":
+            raise SystemExit(f"{path} was fitted to the old fitness score; refit it with `fit`")
         self.model, self.cols, self.T, self.tasks = d["model"], d["cols"], d["T"], d["tasks"]
 
     def predict(self, games, tasks):
@@ -349,7 +361,7 @@ def cmd_fit(a):
         data = [(g, s) for g, s in data if s is not None]
         cols = sorted({c for _, s in data for c in snap_features(s)}) + ["task_" + k for k in keys]
         X = np.array([features(s, g["task"], keys, cols) for g, s in data])
-        y = np.array([g["fitness"] for g, _ in data])
+        y = np.array([game_value(g) for g, _ in data])
         vec_id = {}
         groups = np.array([vec_id.setdefault(tuple(np.round(g["cand_vector"], 6)), len(vec_id)) for g, _ in data])
         task_of = np.array([task_key(g["task"]) for g, _ in data])
@@ -373,24 +385,23 @@ def cmd_fit(a):
                 cand_pred.setdefault(gid, []).append(pred[i])
             full = [g for g in cand_true if len(cand_true[g]) == len(keys)]
             rho_c = spearmanr([np.mean(cand_pred[g]) for g in full], [np.mean(cand_true[g]) for g in full]).correlation if len(full) > 5 else None
-            # fitness of the truncated game itself (no model) as a baseline ranker
             res[name] = {"mae": float(np.mean(np.abs(pred - y))), "r2": float(1 - np.sum((pred - y) ** 2) / np.sum((y - y.mean()) ** 2)),
                          "spearman_within_task_mean": float(np.nanmean(rhos)) if rhos else None,
                          "spearman_candidate_mean": None if rho_c is None else float(rho_c), "candidates_scored": len(full)}
             print(f"T={T} {name}: {res[name]}", flush=True)
         report["by_T"][str(T)] = res
         best = GradientBoostingRegressor(n_estimators=300, max_depth=3, learning_rate=0.05, subsample=0.8, random_state=0).fit(X, y)
-        pickle.dump({"model": best, "cols": cols, "T": T, "tasks": keys}, open(os.path.join(a.out_dir, f"surrogate_T{T}.pkl"), "wb"))
+        pickle.dump({"model": best, "cols": cols, "T": T, "tasks": keys, "target": "time_saved"}, open(os.path.join(a.out_dir, f"surrogate_T{T}.pkl"), "wb"))
     json.dump(report, open(os.path.join(a.out_dir, "surrogate_report.json"), "w"), indent=1)
 
 
 # ----------------------------------------------------------------------------- rewards
-class VMFitness:
-    """Value-model fitness (16 Nov 2026): a finished game keeps 1 + (H - t)/H; an unfinished game
-    gets 1 + (H - T_hat)/H, where T_hat is the Wonder time predicted from its final snapshot by the
-    OLS model B of value_stats.py (unfinished games imputed), refitted here on the same v4 data.
-    Unlike the partial-credit fitness it sees buildings, villagers, techs and gathering, not only
-    the stock of the next stage's resources. Floored at 0."""
+class VMWonderTime:
+    """Value-model Wonder time (16 Nov 2026, rescaled 22 Dec 2026): a finished game scores its
+    Wonder time saved (H - t)/H; an unfinished game scores (H - T_hat)/H, where T_hat is the Wonder
+    time predicted from its final snapshot by the OLS model B of value_stats.py (unfinished games
+    imputed), refitted here on the same v4 data. It sees buildings, villagers, techs and gathering.
+    Clipped to [0, 1]."""
 
     def __init__(self):
         import statsmodels.api as sm
@@ -429,9 +440,9 @@ class VMFitness:
         return float(self.params[0] + np.dot(self.params[1:], x))
 
     def __call__(self, g, horizon=3600.0):
-        if g["wonder"] is not None and g["wonder"] >= 0:
-            return 1.0 + (horizon - g["wonder"]) / horizon
-        return max(0.0, 1.0 + (horizon - self.time_hat(g["final"])) / horizon)
+        if ws.wonder_done(g, horizon):
+            return ws.time_saved(g, horizon)
+        return min(1.0, max(0.0, (horizon - self.time_hat(g["final"])) / horizon))
 
 
 class Reward:
@@ -440,7 +451,7 @@ class Reward:
     def __init__(self, eng, kind, horizon=3600):
         self.eng, self.kind, self.horizon = eng, kind, horizon
         self.sur = None
-        self.vmf = VMFitness() if kind == "vmfit" else None
+        self.vmf = VMWonderTime() if kind == "vmfit" else None
         if kind.startswith("surrogate:"):
             T = int(kind.split(":")[1])
             self.sur = Surrogate(os.path.join(OUT, f"surrogate_T{T}.pkl"))
@@ -451,7 +462,7 @@ class Reward:
             return np.array([[self.vmf(g, self.horizon) for g in row] for row in games])
         if self.sur is None:
             games = self.eng.play(vectors, tasks, self.horizon, tag)
-            return np.array([[g["fitness"] for g in row] for row in games])
+            return np.array([[game_value(g) for g in row] for row in games])
         games = self.eng.play(vectors, tasks, self.sur.T, tag)
         return np.array([self.sur.predict(row, tasks) for row in games])
 
@@ -464,8 +475,8 @@ def record_eval(eng, x, tasks_all, label, curve, extra=None):
     tr, te = games[:len(tk["train"])], games[len(tk["train"]):]
     point = {"label": label, "fge": eng.fge, "cpu_s": eng.cpu, "train": summarize(tr), "test": summarize(te), **(extra or {})}
     curve.append(point)
-    print(f"[{label}] fge {eng.fge:6.1f} cpu {eng.cpu:7.0f}s train {point['train']['fitness']:.3f} test {point['test']['fitness']:.3f} "
-          f"wonders test {point['test']['wonder_rate']:.2f}", flush=True)
+    print(f"[{label}] fge {eng.fge:6.1f} cpu {eng.cpu:7.0f}s train {ws.label(point['train'])} test {ws.label(point['test'])}",
+          flush=True)
     return point
 
 
@@ -475,7 +486,7 @@ def cmd_rank(a):
     x0 = start_vector()
     u0 = to_unit(x0)
     f0 = eng.play([x0], tk["train"], 3600, "rank:start")[0]
-    base = np.array([g["fitness"] for g in f0])
+    base = np.array([game_value(g) for g in f0])
     vecs, meta = [], []
     for i in range(N):
         d = max(a.delta, (1.0 / (HI[i] - LO[i])) if ISINT[i] else 0.0)
@@ -495,7 +506,7 @@ def cmd_rank(a):
     fits = []
     for s in range(0, len(todo), a.chunk):
         games = eng.play(todo[s:s + a.chunk], tk["train"], 3600, "rank")
-        fits += [np.array([g["fitness"] for g in row]) for row in games]
+        fits += [np.array([game_value(g) for g in row]) for row in games]
         print(f"  {s + len(games)}/{len(todo)} done, {time.time() - t0:.0f}s", flush=True)
     it = iter(fits)
     per = {}
@@ -707,7 +718,7 @@ def cmd_perturb(a):
     tasks = tk["train"] + tk["test_fast"]
     ntr = len(tk["train"])
     base = eng.play([x0], tasks, 3600, "perturb:start")[0]
-    btr, bte = mean_fit(base[:ntr]), mean_fit(base[ntr:])
+    btr, bte = mean_value(base[:ntr]), mean_value(base[ntr:])
     sets = {"k1": 1, "k4": 4, "k16": 16, "micro": MICRO, "macro": MACRO, "all": list(range(N))}
     out = {"base_train": btr, "base_test": bte, "step": a.step, "sets": {}}
     for name, s in sets.items():
@@ -722,8 +733,8 @@ def cmd_perturb(a):
         rows = []
         for c, row in enumerate(games):
             same = np.allclose(effective(vecs[c]), effective(x0))
-            rows.append({"coords": chosen[c], "noop": bool(same), "d_train": mean_fit(row[:ntr]) - btr, "d_test": mean_fit(row[ntr:]) - bte,
-                         "train": [g["fitness"] for g in row[:ntr]], "test": [g["fitness"] for g in row[ntr:]]})
+            rows.append({"coords": chosen[c], "noop": bool(same), "d_train": mean_value(row[:ntr]) - btr, "d_test": mean_value(row[ntr:]) - bte,
+                         "train": [game_value(g) for g in row[:ntr]], "test": [game_value(g) for g in row[ntr:]]})
         dtr = np.array([r["d_train"] for r in rows])
         dte = np.array([r["d_test"] for r in rows])
         corr = float(np.corrcoef(dtr, dte)[0, 1]) if np.std(dtr) > 1e-12 and np.std(dte) > 1e-12 else None

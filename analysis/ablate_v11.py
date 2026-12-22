@@ -49,7 +49,7 @@ def main():
     for tag in ("macro_only", "micro_only"):
         g = PV.games("ablate_weighted_b4", "test:" + tag)
         out[tag] = {"vs_start": PV.paired(g, start), "vs_full": PV.paired(g, full),
-                    "fitness": float(np.mean([v["fitness"] for v in g.values()])), "wonders": sum(v["wonder"] is not None for v in g.values())}
+                    **PV.ws.summary(g.values(), PV.H)}
         print(PV.line(tag + " vs start", out[tag]["vs_start"]))
         print(PV.line(tag + " vs full", out[tag]["vs_full"]))
     json.dump(out, open(os.path.join(ROOT, "results_v11", "ablate_v11.json"), "w"), indent=1)

@@ -152,9 +152,14 @@ top two candidates. The ES update uses logarithmic rank weights from Equation
 a natural-gradient step for the mean (rate 0.2) and each coordinate's log
 standard deviation (rate 0.1 with a Gaussian Fisher factor of 1/2). The
 separate learned scales make this a diagonal Gaussian strategy. The existing
-`reinforce` option uses standardized absolute fitness as the update weight.
+`reinforce` option uses the standardized search score as the update weight.
 
-The CLI reports candidate counts, the incumbent fitness at each generation,
+Every method compares candidates by the Wonder Race rule (`--objective wonders`, the
+default): Wonders finished within the horizon, then a faster censored median Wonder time
+(a game with no Wonder counts at the horizon), then a faster censored mean. The old fitness
+score is used only with `--legacy-fitness --objective fitness`, to reproduce earlier runs.
+
+The CLI reports candidate counts, the incumbent's Wonders and censored median at each generation,
 the selected vector, both policies' results on each map, and wall time for
 the invocation. Record the command alongside the JSON to retain the search
 step and the identity of the starting vector. The older solo tournament had
@@ -405,7 +410,8 @@ number of updates. The model is initialized anew for each invocation.
 test --episodes 128 --workers 2 --horizon 3600 --gamma 0.99 --out replay.json`
 retains a linear Q function and replay buffer across the training matches,
 then freezes the learned weights for test-map evaluation. The output includes
-the checkpoint, training return and fitness, replay size and update counts.
+the checkpoint, training return, each training game's Wonder and age-up times, replay size and
+update counts. It trains on the engine's per-step milestone reward (`--reward-mode cpp`, the default).
 
 Use `--replay-seed`, `--replay-capacity`, `--replay-warmup`,
 `--replay-updates`, `--priority-alpha`, and `--importance-beta` to record
@@ -460,7 +466,8 @@ AOE_REAL_MAP_CACHE=/path/to/editor-maps.json \
 ```
 
 All candidates play every training task. The initial vector also plays those
-tasks, and the best observed vector is chosen solely by mean training fitness.
+tasks, and the best observed vector is chosen on the training tasks alone, by Wonders finished, then
+censored median and mean Wonder time (`analysis/wonder_score.py`).
 After training, both the initial and selected vectors play the test tasks.
 The JSON records all candidates, per-match outputs, actual child process CPU
 time, elapsed time, and the binary hash. A failed or missing match aborts the
