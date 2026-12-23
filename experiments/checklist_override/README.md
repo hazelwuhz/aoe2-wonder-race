@@ -102,7 +102,12 @@ are single runs with no repeat seeds, so a difference of a few minutes on one
 map is not evidence of anything.
 
 How it was run: binary built from commit 7cc22ab on a 4-core cloud machine
-(`--workers 4`). The game data came from the repo, not from the owner's Mac:
+(`--workers 4`). The RL methods trained with `rl_train`'s default reward
+at the time, `combined`, which adds the end-of-game fitness score to the last
+reward (`behavior_policy.reward_mode` in each `rl_*.json`). Main has since
+made `cpp` the default and needs `--legacy-fitness` for that term (#176), so a
+rerun on current main would train without it. The reported numbers use only
+Wonder completion and time, never fitness. The game data came from the repo, not from the owner's Mac:
 `mechanics.json` and `macro_actions.json` from
 `results/factorial-30x10-new8-algos` at 34f26f1
 (`experiments/full_32_cloud/data/`), and the 1v1 map cache from
