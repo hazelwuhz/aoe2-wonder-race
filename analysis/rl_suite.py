@@ -73,6 +73,7 @@ def lib():
         L.aoe_macro_create.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_double, ctypes.c_int,
                                        ctypes.POINTER(ctypes.c_double), ctypes.c_int]
         L.aoe_macro_destroy.argtypes = [ctypes.c_void_p]
+        L.aoe_macro_set_keep_age_rewards.argtypes = [ctypes.c_void_p, ctypes.c_int]
         L.aoe_macro_n_actions.restype = ctypes.c_int
         L.aoe_macro_features.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_double), ctypes.c_int]
         L.aoe_macro_legal.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int), ctypes.c_int]
@@ -92,6 +93,7 @@ class Env:
         self.h = L.aoe_macro_create(int(task["seed"]), task["map"].encode(), task["civ"].encode(), H, 1, None, 0)
         if not self.h:
             raise RuntimeError(L.aoe_live_last_error().decode())
+        L.aoe_macro_set_keep_age_rewards(self.h, 1)  # the 'cpp' reward of rl_train: the last step keeps the age rewards
         self.fb = (ctypes.c_double * 64)()
         self.lb = (ctypes.c_int * 128)()
 
@@ -177,7 +179,7 @@ def run_episode(args):
     """Worker: one episode. Returns the trajectory (phi, legal, prior, action, reward) and the result.
 
     reward_mode (last element of args, optional): only 'cpp', the C++ per-step milestone
-    rewards. The 'fitness' and 'combined' modes, which added the old fitness score at the
+    rewards, whose last step keeps the age rewards (as rl_train --reward-mode cpp, 23 Dec 2026). The 'fitness' and 'combined' modes, which added the old fitness score at the
     last step (#15), were removed on 22 Dec 2026; an earlier commit reproduces them.
     """
     if len(args) == 7:
