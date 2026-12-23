@@ -1,6 +1,7 @@
 #include "sim.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cmath>
 #include <limits>
 #include <unordered_map>
@@ -40,7 +41,8 @@ void Simulation::villager_attack(Villager& villager, double dt) {
     Point storage;
     Point* pos = entity_pos(villager.target_id, storage);
     ResourceNode* node = villager.target_id >= 0 ? world.resources.get(villager.target_id) : nullptr;
-    if (!pos || (node && !node->alive) || race_protects_target(villager.owner, villager.target_id)) {
+    if (!pos || (node && !node->alive) || attacks_own(villager.owner, villager.target_id) ||
+        race_protects_target(villager.owner, villager.target_id)) {
         villager.mode = VMode::Idle;
         villager.target_id = -1;
         villager.path.clear();
@@ -348,7 +350,8 @@ void Simulation::scout_ai(Unit& unit, double dt) {
         Point storage;
         Point* pos = entity_pos(unit.target, storage);
         ResourceNode* node = unit.target >= 0 ? world.resources.get(unit.target) : nullptr;
-        if (!pos || (node && !node->alive) || race_protects_target(unit.owner, unit.target)) {
+        if (!pos || (node && !node->alive) || attacks_own(unit.owner, unit.target) ||
+            race_protects_target(unit.owner, unit.target)) {
             unit.mode = "idle";
             unit.target = -1;
             return;
@@ -764,6 +767,94 @@ std::vector<std::tuple<double, double, double>> Simulation::los_sources(int pid)
     return src;
 }
 
+namespace {
+bool footprint_set(int x0, int y0, int w, int h, const std::vector<uint8_t>& mask, int width, int height) {
+    if (width <= 0 || height <= 0 || static_cast<int>(mask.size()) < width * height) return false;
+    for (int y = y0; y < y0 + h; ++y) {
+        for (int x = x0; x < x0 + w; ++x) {
+            if (x < 0 || y < 0 || x >= width || y >= height) continue;
+            if (mask[y * width + x]) return true;
+        }
+    }
+    return false;
+}
+}  // namespace
+
+void Simulation::remember_sight(int pid) {
+    if (pid <= 0 || pid >= static_cast<int>(players.size())) return;
+    Player& player = players[pid];
+    const int width = player.fog.width;
+    const int height = player.fog.height;
+    const bool grid = width > 0 && height > 0 && static_cast<int>(player.fog.visible.size()) == width * height &&
+                      static_cast<int>(player.fog.explored.size()) == width * height;
+    for (int id : world.buildings.order) {
+        const Building* building = world.buildings.get(id);
+        if (!building) continue;
+        const int x = static_cast<int>(building->position.x);
+        const int y = static_cast<int>(building->position.y);
+        const bool vis = !grid || footprint_set(x, y, building->width, building->height, player.fog.visible, width, height);
+        const bool explored = vis || !grid || footprint_set(x, y, building->width, building->height, player.fog.explored, width, height);
+        if (vis) {
+            KnownBuilding seen;
+            seen.id = building->id;
+            seen.kind = building->kind;
+            seen.x = x;
+            seen.y = y;
+            seen.w = building->width;
+            seen.h = building->height;
+            seen.owner = building->owner;
+            seen.progress = building->progress;
+            seen.hp = building->hp;
+            seen.garrison = static_cast<int>(building->garrison.size());
+            seen.visible = true;
+            player.known_buildings.set(building->id, seen);
+        } else if (explored) {
+            if (KnownBuilding* seen = player.known_buildings.get(building->id)) seen->visible = false;
+        } else {
+            player.known_buildings.erase(building->id);
+        }
+    }
+    std::vector<int> gone;
+    for (int id : player.known_buildings.order) {
+        if (world.buildings.contains(id)) continue;
+        const KnownBuilding* seen = player.known_buildings.get(id);
+        if (!seen) continue;
+        const bool vis = !grid || footprint_set(seen->x, seen->y, seen->w, seen->h, player.fog.visible, width, height);
+        if (vis) gone.push_back(id);
+    }
+    for (int id : gone) player.known_buildings.erase(id);
+}
+
+bool Simulation::player_observes_event(int player, const Event& ev) const {
+    if (player <= 0 || !fog_enabled) return true;
+    if (player >= static_cast<int>(players.size())) return false;
+    const auto colon = ev.actor.rfind(':');
+    if (colon == std::string::npos) return true;
+    const int id = std::atoi(ev.actor.c_str() + colon + 1);
+    const std::string kind = ev.actor.substr(0, colon);
+    const Player& self = players[player];
+    auto see = [&](int owner, Point pos) { return owner == player || self.fog.is_visible(pos); };
+    if (kind == "villager") {
+        const Villager* v = villagers.get(id);
+        return v && see(v->owner, v->position);
+    }
+    if (kind == "unit") {
+        const Unit* u = units.get(id);
+        return u && see(u->owner, u->position);
+    }
+    if (kind == "node") {
+        if (self.known.contains(id)) return true;
+        const ResourceNode* n = world.resources.get(id);
+        return n && self.fog.is_visible(n->position);
+    }
+    if (kind == "building" || kind == "town_center") {
+        if (self.known_buildings.contains(id)) return true;
+        const Building* b = world.buildings.get(id);
+        return b && see(b->owner, b->center());
+    }
+    return true;
+}
+
 void Simulation::update_fog() {
     for (int pid = 1; pid <= n_players; ++pid) {
         Player& player = players[pid];
@@ -794,6 +885,7 @@ void Simulation::update_fog() {
             for (int id : drop) player.known.erase(id);
             std::fill(player.fog.explored.begin(), player.fog.explored.end(), 1);
             std::fill(player.fog.visible.begin(), player.fog.visible.end(), 1);
+            remember_sight(pid);
             continue;
         }
         player.fog.update(los_sources(pid));
@@ -832,6 +924,7 @@ void Simulation::update_fog() {
         for (int id : player.known.order)
             if (!world.resources.contains(id)) drop.push_back(id);
         for (int id : drop) player.known.erase(id);
+        remember_sight(pid);
     }
 }
 

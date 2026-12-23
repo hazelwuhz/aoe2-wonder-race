@@ -1,0 +1,620 @@
+{
+  "version": "equal-budget-tournament-2",
+  "horizon_s": 7200,
+  "trials": 4,
+  "games_per_trial": 100,
+  "min_iterations": 3,
+  "rounds": [
+    {
+      "round": 1,
+      "n_in": 6,
+      "n_out": 3,
+      "train_tasks": [
+        [
+          "land_nomad#0",
+          0,
+          "khmer"
+        ],
+        [
+          "dunesprings#0",
+          0,
+          "mongols"
+        ],
+        [
+          "cenotes#0",
+          0,
+          "franks"
+        ],
+        [
+          "wade#0",
+          0,
+          "goths"
+        ]
+      ],
+      "eval_tasks": [
+        [
+          "baltic#0",
+          0,
+          "britons"
+        ],
+        [
+          "graupel#0",
+          0,
+          "aztecs"
+        ],
+        [
+          "arena#0",
+          0,
+          "generic"
+        ],
+        [
+          "ghost_lake#0",
+          0,
+          "mongols"
+        ]
+      ],
+      "budget": {
+        "trials_per_algorithm": 4,
+        "games_per_trial": 100,
+        "budget_games_per_algorithm": 400,
+        "equal_trials": true,
+        "equal_games_trainable": true,
+        "budget_not_usable": [
+          "plan_mcts"
+        ],
+        "all_settings_explored": true,
+        "settings_not_explored": [],
+        "min_iterations": 3,
+        "iteration_floor_met": true,
+        "per_algorithm": {
+          "ps_cem": {
+            "trials": 4,
+            "budgeted_games": 400,
+            "train_games": 400,
+            "select_games": 0,
+            "eval_games": 0,
+            "replay_games": 32,
+            "cpu_s": 8215.95,
+            "budget_usable": true,
+            "settings": [
+              {
+                "step": 0.08
+              },
+              {
+                "step": 0.05
+              },
+              {
+                "step": 0.12
+              },
+              {
+                "step": 0.16
+              }
+            ],
+            "iterations_min": 3
+          },
+          "ps_spsa": {
+            "trials": 4,
+            "budgeted_games": 400,
+            "train_games": 400,
+            "select_games": 0,
+            "eval_games": 0,
+            "replay_games": 32,
+            "cpu_s": 8382.94,
+            "budget_usable": true,
+            "settings": [
+              {
+                "step": 0.08
+              },
+              {
+                "step": 0.05
+              },
+              {
+                "step": 0.12
+              },
+              {
+                "step": 0.16
+              }
+            ],
+            "iterations_min": 3
+          },
+          "rl_q_lin": {
+            "trials": 4,
+            "budgeted_games": 400,
+            "train_games": 384,
+            "select_games": 16,
+            "eval_games": 16,
+            "replay_games": 0,
+            "cpu_s": 4762.22,
+            "budget_usable": true,
+            "settings": [
+              {
+                "lr": 0.02,
+                "eps": 0.1
+              },
+              {
+                "lr": 0.01,
+                "eps": 0.05
+              },
+              {
+                "lr": 0.05,
+                "eps": 0.2
+              },
+              {
+                "lr": 0.1,
+                "eps": 0.3
+              }
+            ],
+            "iterations_min": 24
+          },
+          "rl_ac_gae": {
+            "trials": 4,
+            "budgeted_games": 400,
+            "train_games": 384,
+            "select_games": 16,
+            "eval_games": 16,
+            "replay_games": 0,
+            "cpu_s": 3454.41,
+            "budget_usable": true,
+            "settings": [
+              {
+                "lr": 0.03,
+                "gae_lambda": 0.95
+              },
+              {
+                "lr": 0.01,
+                "gae_lambda": 0.9
+              },
+              {
+                "lr": 0.1,
+                "gae_lambda": 0.97
+              },
+              {
+                "lr": 0.3,
+                "gae_lambda": 0.8
+              }
+            ],
+            "iterations_min": 24
+          },
+          "plan_acmcts": {
+            "trials": 4,
+            "budgeted_games": 400,
+            "train_games": 384,
+            "select_games": 16,
+            "eval_games": 0,
+            "replay_games": 0,
+            "cpu_s": 10862.34,
+            "budget_usable": true,
+            "settings": [
+              {
+                "sims": 4,
+                "ac_lr": 0.03
+              },
+              {
+                "sims": 8,
+                "ac_lr": 0.01
+              },
+              {
+                "sims": 2,
+                "ac_lr": 0.1
+              },
+              {
+                "sims": 16,
+                "ac_lr": 0.03
+              }
+            ],
+            "iterations_min": 24
+          },
+          "plan_mcts": {
+            "trials": 4,
+            "budgeted_games": 16,
+            "train_games": 0,
+            "select_games": 16,
+            "eval_games": 0,
+            "replay_games": 0,
+            "cpu_s": 4253.68,
+            "budget_usable": false,
+            "settings": [
+              {
+                "sims": 4
+              },
+              {
+                "sims": 8
+              },
+              {
+                "sims": 2
+              },
+              {
+                "sims": 16
+              }
+            ],
+            "iterations_min": null
+          }
+        }
+      },
+      "chosen_trial": {
+        "ps_cem": {
+          "trial": 3,
+          "hp": {
+            "step": 0.16
+          },
+          "eval_cpu_s": 15.83,
+          "eval_ledger_games": {
+            "train": 0,
+            "select": 0,
+            "eval": 4,
+            "replay": 0,
+            "other": 0
+          }
+        },
+        "ps_spsa": {
+          "trial": 2,
+          "hp": {
+            "step": 0.12
+          },
+          "eval_cpu_s": 12.0,
+          "eval_ledger_games": {
+            "train": 0,
+            "select": 0,
+            "eval": 4,
+            "replay": 0,
+            "other": 0
+          }
+        },
+        "rl_q_lin": {
+          "trial": 0,
+          "hp": {
+            "lr": 0.02,
+            "eps": 0.1
+          },
+          "eval_cpu_s": 0.0,
+          "eval_ledger_games": {
+            "eval": 0
+          }
+        },
+        "rl_ac_gae": {
+          "trial": 3,
+          "hp": {
+            "lr": 0.3,
+            "gae_lambda": 0.8
+          },
+          "eval_cpu_s": 0.0,
+          "eval_ledger_games": {
+            "eval": 0
+          }
+        },
+        "plan_acmcts": {
+          "trial": 2,
+          "hp": {
+            "sims": 2,
+            "ac_lr": 0.1
+          },
+          "eval_cpu_s": 360.79,
+          "eval_ledger_games": {
+            "train": 0,
+            "select": 0,
+            "eval": 4,
+            "replay": 0,
+            "other": 0
+          }
+        },
+        "plan_mcts": {
+          "trial": 2,
+          "hp": {
+            "sims": 2
+          },
+          "eval_cpu_s": 335.02,
+          "eval_ledger_games": {
+            "train": 0,
+            "select": 0,
+            "eval": 4,
+            "replay": 0,
+            "other": 0
+          }
+        }
+      },
+      "ranking": [
+        {
+          "algo": "ps_spsa",
+          "n": 4,
+          "failed": 0,
+          "wonders": 4,
+          "wonder_rate": 1.0,
+          "wonder_median_s": 3075.0,
+          "censored_median_s": 3075.0,
+          "fitness_mean": 1.565
+        },
+        {
+          "algo": "plan_acmcts",
+          "n": 4,
+          "failed": 0,
+          "wonders": 4,
+          "wonder_rate": 1.0,
+          "wonder_median_s": 3335.2,
+          "censored_median_s": 3335.2,
+          "fitness_mean": 1.499
+        },
+        {
+          "algo": "plan_mcts",
+          "n": 4,
+          "failed": 0,
+          "wonders": 4,
+          "wonder_rate": 1.0,
+          "wonder_median_s": 3335.2,
+          "censored_median_s": 3335.2,
+          "fitness_mean": 1.499
+        },
+        {
+          "algo": "ps_cem",
+          "n": 4,
+          "failed": 0,
+          "wonders": 4,
+          "wonder_rate": 1.0,
+          "wonder_median_s": 3373.8,
+          "censored_median_s": 3373.8,
+          "fitness_mean": 1.5507
+        },
+        {
+          "algo": "rl_ac_gae",
+          "n": 4,
+          "failed": 0,
+          "wonders": 3,
+          "wonder_rate": 0.75,
+          "wonder_median_s": 3162.5,
+          "censored_median_s": 4675.2,
+          "fitness_mean": 1.1926
+        },
+        {
+          "algo": "rl_q_lin",
+          "n": 4,
+          "failed": 0,
+          "wonders": 3,
+          "wonder_rate": 0.75,
+          "wonder_median_s": 4712,
+          "censored_median_s": 5189.8,
+          "fitness_mean": 1.1438
+        }
+      ],
+      "eval_games": {
+        "ps_spsa": [
+          {
+            "map": "baltic#0",
+            "seed": 0,
+            "civ": "britons",
+            "wonder_s": 3518.5,
+            "fitness": 1.511319444,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "graupel#0",
+            "seed": 0,
+            "civ": "aztecs",
+            "wonder_s": 3774.5,
+            "fitness": 1.475763889,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "arena#0",
+            "seed": 0,
+            "civ": "generic",
+            "wonder_s": 2631.5,
+            "fitness": 1.634513889,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "ghost_lake#0",
+            "seed": 0,
+            "civ": "mongols",
+            "wonder_s": 2603.5,
+            "fitness": 1.638402778,
+            "age": "imperial",
+            "failed": false
+          }
+        ],
+        "plan_acmcts": [
+          {
+            "map": "baltic#0",
+            "seed": 0,
+            "civ": "britons",
+            "wonder_s": 3553,
+            "fitness": 1.506527778,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "graupel#0",
+            "seed": 0,
+            "civ": "aztecs",
+            "wonder_s": 5132,
+            "fitness": 1.287222222,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "arena#0",
+            "seed": 0,
+            "civ": "generic",
+            "wonder_s": 2625.5,
+            "fitness": 1.635347222,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "ghost_lake#0",
+            "seed": 0,
+            "civ": "mongols",
+            "wonder_s": 3117.5,
+            "fitness": 1.567013889,
+            "age": "imperial",
+            "failed": false
+          }
+        ],
+        "plan_mcts": [
+          {
+            "map": "baltic#0",
+            "seed": 0,
+            "civ": "britons",
+            "wonder_s": 3553,
+            "fitness": 1.506527778,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "graupel#0",
+            "seed": 0,
+            "civ": "aztecs",
+            "wonder_s": 5132,
+            "fitness": 1.287222222,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "arena#0",
+            "seed": 0,
+            "civ": "generic",
+            "wonder_s": 2625.5,
+            "fitness": 1.635347222,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "ghost_lake#0",
+            "seed": 0,
+            "civ": "mongols",
+            "wonder_s": 3117.5,
+            "fitness": 1.567013889,
+            "age": "imperial",
+            "failed": false
+          }
+        ],
+        "ps_cem": [
+          {
+            "map": "baltic#0",
+            "seed": 0,
+            "civ": "britons",
+            "wonder_s": 3502.5,
+            "fitness": 1.513541667,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "graupel#0",
+            "seed": 0,
+            "civ": "aztecs",
+            "wonder_s": 3306,
+            "fitness": 1.540833333,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "arena#0",
+            "seed": 0,
+            "civ": "generic",
+            "wonder_s": 3441.5,
+            "fitness": 1.522013889,
+            "age": "imperial",
+            "failed": false
+          },
+          {
+            "map": "ghost_lake#0",
+            "seed": 0,
+            "civ": "mongols",
+            "wonder_s": 2690.5,
+            "fitness": 1.626319444,
+            "age": "imperial",
+            "failed": false
+          }
+        ],
+        "rl_ac_gae": [
+          {
+            "map": "baltic#0",
+            "seed": 0,
+            "civ": "britons",
+            "wonder_s": 6188,
+            "fitness": 1.140555556,
+            "age": 3,
+            "failed": false
+          },
+          {
+            "map": "graupel#0",
+            "seed": 0,
+            "civ": "aztecs",
+            "wonder_s": null,
+            "fitness": 0.4870125,
+            "age": 1,
+            "failed": false
+          },
+          {
+            "map": "arena#0",
+            "seed": 0,
+            "civ": "generic",
+            "wonder_s": 3162.5,
+            "fitness": 1.560763889,
+            "age": 3,
+            "failed": false
+          },
+          {
+            "map": "ghost_lake#0",
+            "seed": 0,
+            "civ": "mongols",
+            "wonder_s": 3010.5,
+            "fitness": 1.581875,
+            "age": 3,
+            "failed": false
+          }
+        ],
+        "rl_q_lin": [
+          {
+            "map": "baltic#0",
+            "seed": 0,
+            "civ": "britons",
+            "wonder_s": 5667.5,
+            "fitness": 1.212847222,
+            "age": 3,
+            "failed": false
+          },
+          {
+            "map": "graupel#0",
+            "seed": 0,
+            "civ": "aztecs",
+            "wonder_s": null,
+            "fitness": 0.4250720025,
+            "age": 1,
+            "failed": false
+          },
+          {
+            "map": "arena#0",
+            "seed": 0,
+            "civ": "generic",
+            "wonder_s": 2938.5,
+            "fitness": 1.591875,
+            "age": 3,
+            "failed": false
+          },
+          {
+            "map": "ghost_lake#0",
+            "seed": 0,
+            "civ": "mongols",
+            "wonder_s": 4712,
+            "fitness": 1.345555556,
+            "age": 3,
+            "failed": false
+          }
+        ]
+      },
+      "survivors": [
+        "ps_spsa",
+        "plan_acmcts",
+        "plan_mcts"
+      ]
+    }
+  ],
+  "winner": null,
+  "engine": "/tmp/build-eb/aoe2sim",
+  "engine_sha256": "be7314517d41e94ca21dcbb36ce311d55a675f301a669a6a63703c48accc49a9",
+  "map_cache": "/tmp/named_map_cache_real.json",
+  "full_length_games": true,
+  "split": "experiments/equal_budget/disjoint_seed0_split.json"
+}
