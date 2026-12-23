@@ -1,0 +1,236 @@
+{
+ "binary": "/home/user/build-main/aoe2sim",
+ "binary_sha256": "7496b1e2e6d219b72215864527f78849314dd522a3f26154c3da2a5e2022a79f",
+ "horizon_s": 7200,
+ "train_episodes": 16,
+ "workers": 4,
+ "only": "all",
+ "reach": "fixed",
+ "train_tasks": [
+  [
+   "land_nomad#0",
+   0,
+   "khmer"
+  ],
+  [
+   "dunesprings#0",
+   0,
+   "mongols"
+  ],
+  [
+   "cenotes#0",
+   0,
+   "franks"
+  ],
+  [
+   "wade#0",
+   0,
+   "goths"
+  ],
+  [
+   "nomad#0",
+   0,
+   "franks"
+  ],
+  [
+   "runestones#0",
+   0,
+   "chinese"
+  ],
+  [
+   "cliffbound#0",
+   0,
+   "generic"
+  ],
+  [
+   "islands#0",
+   0,
+   "britons"
+  ],
+  [
+   "steppe#0",
+   0,
+   "britons"
+  ],
+  [
+   "oasis#0",
+   0,
+   "aztecs"
+  ],
+  [
+   "morass#0",
+   0,
+   "mongols"
+  ],
+  [
+   "crater_lake#0",
+   0,
+   "generic"
+  ],
+  [
+   "chaos_pit#0",
+   0,
+   "celts"
+  ],
+  [
+   "marketplace#0",
+   0,
+   "huns"
+  ],
+  [
+   "mired#0",
+   0,
+   "chinese"
+  ],
+  [
+   "land_madness#0",
+   0,
+   "celts"
+  ]
+ ],
+ "eval_tasks": [
+  [
+   "baltic#0",
+   0,
+   "britons"
+  ],
+  [
+   "graupel#0",
+   0,
+   "aztecs"
+  ],
+  [
+   "arena#0",
+   0,
+   "generic"
+  ],
+  [
+   "ghost_lake#0",
+   0,
+   "mongols"
+  ],
+  [
+   "bog_islands#0",
+   0,
+   "goths"
+  ],
+  [
+   "valley#0",
+   0,
+   "celts"
+  ],
+  [
+   "sacred_springs#0",
+   0,
+   "franks"
+  ],
+  [
+   "glacis#0",
+   0,
+   "chinese"
+  ]
+ ],
+ "git_head": "904eb81dc9bf0048056f2a95c136a54267453d95",
+ "data_files": {
+  "dir": "/home/user/aoe2_revised/data",
+  "mechanics.json": {
+   "sha256": "31bd6888271f2f3a988c2700b6ae4d17fbd819d0145b7fb40b23a21d69630f7d",
+   "bytes": 19469
+  },
+  "macro_actions.json": {
+   "sha256": "6264d6537d725b049c9bd10a1f74cc01b937db8edc16a65ddfc6f233fe086ae8",
+   "bytes": 1002
+  },
+  "named_map_cache_real.json": {
+   "sha256": "82f210df627c19e0c8ca4d12bef28ba42a9feb8c306511159520591902020ed2",
+   "bytes": 152182840
+  }
+ },
+ "env_map_cache": {
+  "AOE_REAL_MAP_CACHE": null,
+  "AOE_NAMED_MAP_CACHE": null
+ },
+ "runs": [
+  {
+   "algo": "reinforce",
+   "arm": "on",
+   "cmd": [
+    "/home/user/build-main/aoe2sim",
+    "rl_train",
+    "--algo",
+    "reinforce",
+    "--tasks",
+    "/home/user/ovr_cpp/ep16/tasks.json",
+    "--test-key",
+    "test",
+    "--episodes",
+    "16",
+    "--workers",
+    "4",
+    "--horizon",
+    "7200",
+    "--checklist-nudge",
+    "on",
+    "--out",
+    "/home/user/ovr_cpp/ep16/rl_reinforce_on.json"
+   ],
+   "rc": 0,
+   "wall_s": 255.4,
+   "stderr_tail": ""
+  },
+  {
+   "algo": "reinforce",
+   "arm": "off",
+   "cmd": [
+    "/home/user/build-main/aoe2sim",
+    "rl_train",
+    "--algo",
+    "reinforce",
+    "--tasks",
+    "/home/user/ovr_cpp/ep16/tasks.json",
+    "--test-key",
+    "test",
+    "--episodes",
+    "16",
+    "--workers",
+    "4",
+    "--horizon",
+    "7200",
+    "--checklist-nudge",
+    "off",
+    "--out",
+    "/home/user/ovr_cpp/ep16/rl_reinforce_off.json"
+   ],
+   "rc": 0,
+   "wall_s": 339.3,
+   "stderr_tail": ""
+  },
+  {
+   "algo": "ac",
+   "arm": "on",
+   "cmd": [
+    "/home/user/build-main/aoe2sim",
+    "rl_train",
+    "--algo",
+    "ac",
+    "--tasks",
+    "/home/user/ovr_cpp/ep16/tasks.json",
+    "--test-key",
+    "test",
+    "--episodes",
+    "16",
+    "--workers",
+    "4",
+    "--horizon",
+    "7200",
+    "--checklist-nudge",
+    "on",
+    "--out",
+    "/home/user/ovr_cpp/ep16/rl_ac_on.json"
+   ],
+   "rc": 0,
+   "wall_s": 215.1,
+   "stderr_tail": ""
+  }
+ ]
+}
