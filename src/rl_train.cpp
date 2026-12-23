@@ -714,6 +714,8 @@ run_episode(const Task& task, PolicyType kind, const Params& params, double eps,
     std::string named = task.map == "gen" ? "" : task.map;
     auto env = std::make_unique<MacroEnv>(task.seed, H, 0.5, false, k_mech, named, 1);
     env->enable_wonder(H);
+    // Only "cpp" keeps the age rewards on the last step; the other modes reproduce older runs.
+    env->keep_age_rewards = reward_mode == "cpp";
     env->sim.measure_gathering = !checkpoint.empty();
 
     std::mt19937_64 rng64(seed);
@@ -2000,8 +2002,10 @@ int run_rl_train(int argc, char** argv) {
                   << "  --planning-seed N   Dyna-Q model sampling seed (default 7100)\n"
                   << "  --replay-seed N --replay-capacity N --replay-warmup N --replay-updates N\n"
                   << "  --priority-alpha X --importance-beta X   prioritized replay settings\n"
-                  << "  --reward-mode   cpp|fitness|combined (default cpp; fitness and combined need --legacy-fitness,\n"
-                  << "                  which also makes combined the default)\n"
+                  << "  --reward-mode   cpp|cpp_takeback|fitness|combined (default cpp: the engine's milestone\n"
+                  << "                  reward, keeping the age rewards on the last step; cpp_takeback is the same\n"
+                  << "                  reward as before 23 Dec 2026, whose last step took back two thirds of them;\n"
+                  << "                  fitness and combined need --legacy-fitness, which also makes combined the default)\n"
                   << "  --tasks FILE    task JSON\n"
                   << "  --observations v1|v2|v2_priority|v3|v3_priority (default v1)\n"
                   << "  --trace-inputs   record legal actions, the choice, and model scores at each eval decision\n"
@@ -2015,11 +2019,11 @@ int run_rl_train(int argc, char** argv) {
     }
 
     if (reward_mode.empty()) reward_mode = aoe::scoring::legacy_fitness() ? "combined" : "cpp";
-    if (reward_mode != "cpp" && reward_mode != "fitness" && reward_mode != "combined") {
-        std::cerr << "--reward-mode must be cpp, fitness or combined\n";
+    if (reward_mode != "cpp" && reward_mode != "cpp_takeback" && reward_mode != "fitness" && reward_mode != "combined") {
+        std::cerr << "--reward-mode must be cpp, cpp_takeback, fitness or combined\n";
         return 1;
     }
-    if (reward_mode != "cpp" && !aoe::scoring::legacy_fitness()) {
+    if ((reward_mode == "fitness" || reward_mode == "combined") && !aoe::scoring::legacy_fitness()) {
         std::cerr << "--reward-mode " << reward_mode << " adds the fitness score and needs --legacy-fitness\n";
         return 1;
     }

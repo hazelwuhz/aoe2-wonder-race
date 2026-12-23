@@ -317,6 +317,13 @@ struct MacroEnv {
     bool done = false;
     double ret = 0;
     int n_players = 1;
+    // Solo games only. The intermediate steps pay (H - t) / H for each age reached, and the
+    // last step brings the return to training_utility().total(), which counts ages at a third
+    // of that weight, so the last step takes back two thirds of the age rewards already paid.
+    // When set, the last step keeps them: the ages count at full weight in the final return
+    // (the Wonder term and the other utility terms are unchanged). Learners set it (rl_train
+    // --reward-mode cpp, the AC-MCTS actor); planners' searches leave it off. 23 Dec 2026.
+    bool keep_age_rewards = false;
     Policy opponent;
     // When set, replaces the prior checklist wherever MacroEnv asks for the prior action
     // (MCTS expansion order and rollouts). Used for actor-critic + MCTS (15 Nov 2026).

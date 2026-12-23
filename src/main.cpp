@@ -188,6 +188,7 @@ static void usage() {
     std::cerr << "usage: aoe2sim prior|boom|mcts|hill|cem|ac|draws|wonder|wondersearch|mapcheck --seed N --seconds S --tick T --legacy 0|1\n";
     std::cerr << "       mcts also takes --sims N --interval S --lookahead S --depth N\n";
     std::cerr << "       macroeval mcts/acmcts also take --mcts-c C --lookahead S --depth N, and --interval S for every method\n";
+    std::cerr << "       macroeval ac/acmcts take --actor-reward cpp|cpp_takeback (default cpp keeps the age rewards on the last step)\n";
     std::cerr << "       prior, boom, hill, cem, mcts, and ac take --wonder: wonder_race, 3600 s unless --seconds is set, do not stop at Imperial\n";
     std::cerr << "       wonder, prior, boom, mcts, ac, hill, cem, and wondersearch take --map name\n";
     std::cerr << "       wonder writes one start-vector wonder_race game; --out path.json\n";
@@ -1631,6 +1632,11 @@ static AcModel new_ac(const Task& probe_task, double beta0) {
 static std::atomic<bool> ledger_refused_in_training{false};
 
 // Continues training m from episode done_eps up to episodes (v5: checkpoints call this in steps).
+// Actor training reward (macroeval --actor-reward): "cpp" keeps the age rewards on the
+// episode's last step (MacroEnv::keep_age_rewards); "cpp_takeback" is the reward before
+// 23 Dec 2026, whose last step took back two thirds of them.
+static std::string g_actor_reward = "cpp";
+
 static void train_ac_more(AcModel& m, const std::vector<Task>& train, int done_eps, int episodes, double horizon, const double* micro,
                           std::vector<double>* curve) {
     const int B = 8;
@@ -1651,6 +1657,7 @@ static void train_ac_more(AcModel& m, const std::vector<Task>& train, int done_e
                     continue;
                 }
                 MacroEnv env = make_macro_env(t, horizon);
+                env.keep_age_rewards = g_actor_reward == "cpp";
                 if (micro) apply_micro(env.pol, micro);
                 PyRandom rng(1000003LL * (batch_i + 1) + e);
                 while (!env.done && env.sim.time + 1e-9 < horizon) {
@@ -2048,6 +2055,11 @@ static int run_command(int argc, char** argv) {
         else if (a == "--lookahead") { lookahead = std::stod(need("--lookahead")); lookahead_set = true; }
         else if (a == "--depth") { depth = std::stoi(need("--depth")); depth_set = true; }
         else if (a == "--mcts-c") mcts_c = std::stod(need("--mcts-c"));
+        else if (a == "--actor-reward") {
+            g_actor_reward = need("--actor-reward");
+            if (g_actor_reward != "cpp" && g_actor_reward != "cpp_takeback")
+                throw std::runtime_error("--actor-reward must be cpp or cpp_takeback");
+        }
         else if (a == "--rng") rng_seed = std::stoi(need("--rng"));
         else if (a == "--out") events_path = need("--out");
         else if (a == "--snapshot") set_snapshot_path(need("--snapshot"));
@@ -2597,6 +2609,7 @@ static int run_command(int argc, char** argv) {
         std::ofstream o(events_path.empty() ? "/dev/stdout" : events_path);
         o << std::setprecision(10) << "{\"engine\":\"aoe2_cpp\",\"split\":\"" << split << "\",\"micro\":\"" << vector_path << "\",\"sims\":" << sims
           << ",\"successor_samples\":" << g_successor_samples << ",\"sample_depth\":" << g_sample_depth
+          << ",\"actor_reward\":\"" << g_actor_reward << "\""
           << ",\"ac_episodes\":" << (need_ac && ac_in_path.empty() ? episodes : 0) << ",\"ac_train_wall_s\":" << ac_wall << ",\"ac_curve\":[";
         for (size_t i = 0; i < curve.size(); ++i) o << (i ? "," : "") << curve[i];
         o << "],\"train_tasks\":[";
