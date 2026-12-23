@@ -23,7 +23,7 @@ from aoe2_revised.score import training_utility as py_training_utility, wiki_sco
 
 def check_issue_7() -> None:
     def mk_set(n: int, offset: int = 0) -> dict[tuple[str, int], dict]:
-        return {("arabia#0", 7000 + offset + i): {"fitness": float(i), "wonder": None} for i in range(n)}
+        return {("arabia#0", 7000 + offset + i): {"wonder": 3000.0 + i} for i in range(n)}
 
     # 1. Fewer than 30 pairs raises ValueError
     try:
@@ -47,7 +47,7 @@ def check_issue_7() -> None:
             paired_v11.R = tmp
             run_dir = Path(tmp) / "search" / "dup_run"
             run_dir.mkdir(parents=True)
-            row = json.dumps({"tag": "test:final", "map": "arabia#0", "seed": 7000, "fitness": 100.0, "wonder": None})
+            row = json.dumps({"tag": "test:final", "map": "arabia#0", "seed": 7000, "wonder": None})
             (run_dir / "games.jsonl").write_text(row + "\n" + row + "\n")
             try:
                 paired_v11.games("dup_run", "test:final")

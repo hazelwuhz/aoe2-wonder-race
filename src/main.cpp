@@ -6,6 +6,8 @@
 #include "rl_train.hpp"
 #include "snapshot.hpp"
 #include "sha256.hpp"
+#include "game_ledger.hpp"
+#include "scoring_mode.hpp"
 
 #include <algorithm>
 #include <array>
@@ -185,6 +187,7 @@ static void print_summary(const Simulation& sim) {
 static void usage() {
     std::cerr << "usage: aoe2sim prior|boom|mcts|hill|cem|ac|draws|wonder|wondersearch|mapcheck --seed N --seconds S --tick T --legacy 0|1\n";
     std::cerr << "       mcts also takes --sims N --interval S --lookahead S --depth N\n";
+    std::cerr << "       macroeval mcts/acmcts also take --mcts-c C --lookahead S --depth N, and --interval S for every method\n";
     std::cerr << "       prior, boom, hill, cem, mcts, and ac take --wonder: wonder_race, 3600 s unless --seconds is set, do not stop at Imperial\n";
     std::cerr << "       wonder, prior, boom, mcts, ac, hill, cem, and wondersearch take --map name\n";
     std::cerr << "       wonder writes one start-vector wonder_race game; --out path.json\n";
@@ -650,6 +653,19 @@ static double g_step = 0.04;  // transfer: start the search here instead of the 
 // (villagers can stall off-centre and be re-tasked every tick); false is the fixed engine.
 static bool g_play_legacy = true;
 static std::string g_agg = "mean";
+// Search objective for the parameter searches (transfer --objective):
+//   wonders  (default) Wonder Race outcomes: Wonders finished within the horizon first, then
+//            a faster median Wonder time with unfinished games counted at the horizon, then
+//            a faster mean on the same terms (exactly lexicographic; ages play no part).
+//   fitness  the old fitness score averaged over the training tasks; only with
+//            --legacy-fitness, which is also its default there.
+static std::string g_objective;  // empty: the default for the scoring mode
+static const std::string& search_objective() {
+    static const std::string wonders = "wonders", fitness = "fitness";
+    if (!g_objective.empty()) return g_objective;
+    return aoe::scoring::legacy_fitness() ? fitness : wonders;
+}
+static double g_objective_horizon = 7200;
 
 static int age_stage(const std::string& a) { return a == "dark" ? 0 : a == "feudal" ? 1 : a == "castle" ? 2 : 3; }
 
@@ -941,8 +957,9 @@ static void score_and_log(const Task& task, const double* x, Simulation& sim, do
         std::ostringstream line;
         line << std::setprecision(10) << "{\"tag\":\"" << g_tag << "\",\"map\":\"" << task.map << "\",\"class\":\"" << map_class(task.map)
          << "\",\"seed\":" << task.seed << ",\"civ\":\"" << task.civ << "\",\"horizon\":" << horizon << ",\"feudal\":" << g.feudal
-         << ",\"castle\":" << g.castle << ",\"imperial\":" << g.imperial << ",\"wonder\":" << g.wonder << ",\"end_time\":" << g.end_time
-         << ",\"fitness\":" << g.fitness << ",\"algo\":\"" << algo << "\",\"vector\":[";
+         << ",\"castle\":" << g.castle << ",\"imperial\":" << g.imperial << ",\"wonder\":" << g.wonder << ",\"end_time\":" << g.end_time;
+        if (aoe::scoring::legacy_fitness()) line << ",\"fitness\":" << g.fitness;
+        line << ",\"algo\":\"" << algo << "\",\"vector\":[";
         for (int i = 0; i < NCOORD; ++i) line << (i ? "," : "") << x[i];
         line << "],\"commands\":";
         commands_json(line, g.commands);
@@ -967,6 +984,11 @@ static std::unordered_map<const double*, std::vector<double>> g_phase_micro;
 static GameOut play_task(const Task& task, const double* x, double horizon) {
     GameOut g;
     auto t0 = std::chrono::steady_clock::now();
+    if (!ledger::start_game(horizon)) {
+        g.failed = true;
+        std::cerr << task.map << "@" << task.seed << " refused: train game budget exhausted\n";
+        return g;
+    }
     try {
         default_civ() = task.civ;
         Simulation sim(task.seed, 0.5, 120, 1, "none", -1, true, g_play_legacy, MECH, task.map == "gen" ? "" : task.map);
@@ -1058,7 +1080,36 @@ static double plain_mean(const std::vector<GameOut>& row) {
 
 // Training aggregate over tasks: "mean", or "cvar25" = 0.5 * mean + 0.5 * mean of the worst
 // quarter of tasks (at least one), which rewards vectors that hold up on every map.
+// One number that orders candidates exactly as the Wonder Race rule does, lexicographically:
+// more Wonders finished within the horizon H, then a faster censored median Wonder time
+// (a game with no Wonder counts as H), then a faster censored mean. CEM, hill climbing and
+// ES only compare these numbers; SPSA and REINFORCE also need differences, hence a scalar.
+//   score = wonders + 0.5 * (1 - median / H) + 5e-7 * (1 - mean / H)
+// The median term lies in [0, 0.5], so it never outweighs one Wonder. Game times are
+// multiples of the tick, so two different medians differ by at least half a tick, which
+// moves the median term by at least 0.25 * tick / H; the whole mean term is at most 5e-7.
+// So the order is exactly lexicographic whenever tick > 2e-6 * H (0.0144 s at H = 7,200 s;
+// the Wonder Race tick is 0.5 s). Ages reached play no part.
+static double wonder_objective(const std::vector<GameOut>& row) {
+    if (row.empty()) return 0;
+    const double H = g_objective_horizon;
+    std::vector<double> t;
+    int wonders = 0;
+    for (auto& g : row) {
+        const bool done = !g.failed && g.wonder >= 0 && g.wonder <= H;
+        wonders += done;
+        t.push_back(done ? g.wonder : H);
+    }
+    std::vector<double> sorted = t;
+    std::sort(sorted.begin(), sorted.end());
+    const size_t n = sorted.size();
+    const double median = n % 2 ? sorted[n / 2] : 0.5 * (sorted[n / 2 - 1] + sorted[n / 2]);
+    const double mean = std::accumulate(t.begin(), t.end(), 0.0) / n;
+    return wonders + 0.5 * (1.0 - median / H) + 5e-7 * (1.0 - mean / H);
+}
+
 static double mean_fit(const std::vector<GameOut>& row) {
+    if (search_objective() == "wonders") return wonder_objective(row);
     if (g_agg != "cvar25" || row.empty()) return plain_mean(row);
     std::vector<double> f;
     for (auto& g : row) f.push_back(g.fitness);
@@ -1322,8 +1373,9 @@ static bool json_game(std::ostream& o, const Task& t, const GameOut& g) {
         else o << v;
     };
     o << "{\"map\":\"" << t.map << "\",\"class\":\"" << map_class(t.map) << "\",\"seed\":" << t.seed << ",\"civ\":\"" << t.civ
-      << "\",\"status\":\"" << (g.failed ? "failed" : "played") << "\",\"end_time\":" << g.end_time << ",\"fitness\":" << g.fitness
-      << ",\"wonder\":";
+      << "\",\"status\":\"" << (g.failed ? "failed" : "played") << "\",\"end_time\":" << g.end_time;
+    if (aoe::scoring::legacy_fitness()) o << ",\"fitness\":" << g.fitness;
+    o << ",\"wonder\":";
     num(g.wonder);
     o << ",\"feudal\":";
     num(g.feudal);
@@ -1367,7 +1419,9 @@ static int run_transfer(const std::string& method, const std::string& coords, co
     std::vector<int> active = coord_set(coords);
     Vec start = search_start_vector();
     SearchLog log;
+    g_objective_horizon = horizon;
     try {
+        ledger::PhaseScope phase(ledger::Train);
         log = run_multimap(method, active, train, horizon, budget, rng_seed, start);
     } catch (const TrainingMatchFailure& error) {
         std::cerr << "transfer: " << error.what() << '\n';
@@ -1387,7 +1441,14 @@ static int run_transfer(const std::string& method, const std::string& coords, co
         return 1;
     }
     std::vector<Vec> pair{start, log.best};
-    auto tr = eval_batch(pair, train, horizon);
+    std::vector<std::vector<GameOut>> tr;
+    {
+        // Deterministic re-runs of the start and best vectors on the train tasks, which
+        // the search already played; kept for the report, not charged to the budget.
+        ledger::PhaseScope phase(ledger::Replay);
+        tr = eval_batch(pair, train, horizon);
+    }
+    ledger::PhaseScope eval_phase(ledger::Eval);
     std::vector<std::vector<GameOut>> te(2);
     if (!test.empty()) {
         if (g_skip_start_test) {  // start vector on test is played once per split with playtasks
@@ -1412,9 +1473,24 @@ static int run_transfer(const std::string& method, const std::string& coords, co
     bool failed = false;
     for (const auto* batch : {&tr, &te, &ce})
         for (const auto& row : *batch) failed |= has_failed_matches(row);
-    const auto print_fitness = [](const std::vector<GameOut>& games) {
-        if (has_failed_matches(games)) std::cout << "unavailable";
-        else std::cout << mean_fit(games);
+    const auto print_fitness = [&](const std::vector<GameOut>& games) {
+        if (has_failed_matches(games)) {
+            std::cout << "unavailable";
+        } else if (aoe::scoring::legacy_fitness()) {
+            std::cout << mean_fit(games);
+        } else {
+            int wonders = 0;
+            std::vector<double> t;
+            for (const auto& g : games) {
+                const bool done = g.wonder >= 0 && g.wonder <= horizon;
+                wonders += done;
+                t.push_back(done ? g.wonder : horizon);
+            }
+            std::sort(t.begin(), t.end());
+            const size_t n = t.size();
+            const double median = n == 0 ? horizon : (n % 2 ? t[n / 2] : 0.5 * (t[n / 2 - 1] + t[n / 2]));
+            std::cout << "wonders " << wonders << "/" << n << " censored_median_s " << median;
+        }
     };
     std::cout << "train start ";
     print_fitness(tr[0]);
@@ -1431,8 +1507,10 @@ static int run_transfer(const std::string& method, const std::string& coords, co
     for (size_t t = 0; t < test.size(); ++t) {
         std::cout << "test_task " << test[t].map << "@" << test[t].seed << " " << map_class(test[t].map);
         if (te[0][t].failed || te[1][t].failed) std::cout << " failed\n";
-        else std::cout << " start " << te[0][t].fitness << " best " << te[1][t].fitness
-                       << " wonder " << te[0][t].wonder << " -> " << te[1][t].wonder << '\n';
+        else if (aoe::scoring::legacy_fitness())
+            std::cout << " start " << te[0][t].fitness << " best " << te[1][t].fitness
+                      << " wonder " << te[0][t].wonder << " -> " << te[1][t].wonder << '\n';
+        else std::cout << " wonder " << te[0][t].wonder << " -> " << te[1][t].wonder << '\n';
     }
     if (out_path.empty()) return failed ? 1 : 0;
     std::ofstream o(out_path);
@@ -1455,7 +1533,7 @@ static int run_transfer(const std::string& method, const std::string& coords, co
     for (size_t t = 0; t < civ_tasks.size(); ++t) { if (t) o << ","; json_game(o, civ_tasks[t], ce[0][t]); }
     o << "],\"best\":[";
     for (size_t t = 0; t < civ_tasks.size(); ++t) { if (t) o << ","; json_game(o, civ_tasks[t], ce[1][t]); }
-    o << "]},\"agg\":\"" << g_agg << "\",\"train_tasks\":[";
+    o << "]},\"agg\":\"" << g_agg << "\",\"objective\":\"" << search_objective() << "\",\"train_tasks\":[";
     for (size_t t = 0; t < train.size(); ++t) o << (t ? "," : "") << "\"" << train[t].map << "@" << train[t].seed << ":" << train[t].civ << "\"";
     o << "]}\n";
     o.close();
@@ -1518,11 +1596,17 @@ static void apply_micro(Policy& dst, const double* x) {
     dst.idle_rule = t.idle_rule;
 }
 
+// macroeval MCTS settings (defaults are Mcts's own: c 0.3, lookahead 240 s, depth 3) and
+// the macro decision interval (20 s unless --interval is given to macroeval).
+static double g_mcts_c = 0.3;
+static double g_mcts_lookahead = 240;
+static int g_mcts_depth = 3;
+static double g_macro_interval = 20;
 static MacroEnv make_macro_env(const Task& t, double horizon) {
     default_civ() = t.civ;
     MacroEnv env(t.seed, horizon, 0.5, g_play_legacy, MECH, t.map == "gen" ? "" : t.map, 1);
     env.enable_wonder(horizon);
-    env.interval = 20;
+    env.interval = g_macro_interval;
     env.pol.landing_rule = g_landing_rule;
     return env;
 }
@@ -1542,6 +1626,10 @@ static AcModel new_ac(const Task& probe_task, double beta0) {
     return m;
 }
 
+// Set when the game ledger refused an actor-critic training episode (the batch then
+// trains on fewer trajectories, and macroeval exits with an error).
+static std::atomic<bool> ledger_refused_in_training{false};
+
 // Continues training m from episode done_eps up to episodes (v5: checkpoints call this in steps).
 static void train_ac_more(AcModel& m, const std::vector<Task>& train, int done_eps, int episodes, double horizon, const double* micro,
                           std::vector<double>* curve) {
@@ -1558,6 +1646,10 @@ static void train_ac_more(AcModel& m, const std::vector<Task>& train, int done_e
                 int e = next.fetch_add(1);
                 if (e >= nb) return;
                 const Task& t = train[(done_eps + e) % train.size()];
+                if (!ledger::start_game(ledger::Train, horizon)) {
+                    ledger_refused_in_training = true;
+                    continue;
+                }
                 MacroEnv env = make_macro_env(t, horizon);
                 if (micro) apply_micro(env.pol, micro);
                 PyRandom rng(1000003LL * (batch_i + 1) + e);
@@ -1644,6 +1736,11 @@ static int g_sample_depth = 2;
 static GameOut play_macro_task(const Task& task, const std::string& algo, const double* micro, const AcModel* ac, double horizon) {
     GameOut g;
     auto t0 = std::chrono::steady_clock::now();
+    if (!ledger::start_game(horizon)) {
+        g.failed = true;
+        std::cerr << task.map << "@" << task.seed << " refused: train game budget exhausted\n";
+        return g;
+    }
     try {
         MacroEnv env = make_macro_env(task, horizon);
         env.sim.trace_landings = g_trace_landings;
@@ -1656,6 +1753,9 @@ static GameOut play_macro_task(const Task& task, const std::string& algo, const 
             });
         }
         Mcts search(g_mcts_sims, static_cast<uint32_t>(task.seed));
+        search.c = g_mcts_c;
+        search.lookahead = g_mcts_lookahead;
+        search.max_depth = g_mcts_depth;
         std::ostringstream snaps;
         snaps << std::setprecision(8);
         double next_snap = g_snap_every;
@@ -1836,6 +1936,67 @@ static void run_ac(int seed, double seconds, double tick, int legacy, std::vecto
     std::cout << "games " << episodes << "\n";
 }
 
+static int run_command(int argc, char** argv);
+
+// Strips the options accepted by every command, runs the command, then writes the
+// ledger. Options:
+//   --legacy-fitness         use and report the old fitness score (see scoring_mode.hpp)
+//   --ledger-out FILE        write the game ledger JSON here when the command ends
+//   --ledger-train-cap N     refuse train + select games beyond N
+//   --ledger-phase P         phase for games the command does not label itself
+//                            (train, select, eval, replay or other; default other)
+static int run_with_ledger(int argc, char** argv) {
+    std::vector<char*> args;
+    std::string ledger_out;
+    for (int i = 0; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "--legacy-fitness") {
+            aoe::scoring::legacy_fitness() = true;
+            continue;
+        }
+        if (a == "--ledger-out" || a == "--ledger-train-cap" || a == "--ledger-phase") {
+            if (i + 1 >= argc) {
+                std::cerr << a << " needs a value\n";
+                return 2;
+            }
+            std::string v = argv[++i];
+            if (a == "--ledger-out") ledger_out = v;
+            else if (a == "--ledger-train-cap") {
+                long cap = -1;
+                try { cap = std::stol(v); } catch (const std::exception&) {}
+                if (cap < 1) {
+                    std::cerr << "--ledger-train-cap must be a positive integer\n";
+                    return 2;
+                }
+                ledger::set_train_cap(cap);
+            } else {
+                ledger::Phase p;
+                if (!ledger::parse_phase(v, p)) {
+                    std::cerr << "--ledger-phase must be train, select, eval, replay or other\n";
+                    return 2;
+                }
+                ledger::set_phase(p);
+            }
+            continue;
+        }
+        args.push_back(argv[i]);
+    }
+    args.push_back(nullptr);
+    int rc = 1;
+    try {
+        rc = run_command(static_cast<int>(args.size()) - 1, args.data());
+    } catch (const std::exception& ex) {
+        std::cerr << ex.what() << "\n";
+        rc = 1;
+    }
+    if (!ledger_out.empty() && !ledger::write_json(ledger_out)) {
+        std::cerr << "cannot write " << ledger_out << "\n";
+        if (rc == 0) rc = 1;
+    }
+    if (ledger::state().refused > 0 && rc == 0) rc = 3;
+    return rc;
+}
+
 static int run_command(int argc, char** argv) {
     if (argc < 2) {
         usage();
@@ -1855,7 +2016,8 @@ static int run_command(int argc, char** argv) {
     int legacy = (cmd == "prior" || cmd == "wonder") ? 1 : 0;
     int sims = 4, depth = 3, rng_seed = 0, wonder_mode = 0, eval_only = 0, episodes = 4, players = 1;
     bool seconds_set = false;
-    double interval = 30, lookahead = 240;
+    double interval = 30, lookahead = 240, mcts_c = 0.3;
+    bool interval_set = false, lookahead_set = false, depth_set = false;
     std::string search_method = "all";
     std::string events_path;
     std::string map_name;
@@ -1882,9 +2044,10 @@ static int run_command(int argc, char** argv) {
         else if (a == "--legacy") legacy = std::stoi(need("--legacy"));
         else if (a == "--events") events_path = need("--events");
         else if (a == "--sims") sims = std::stoi(need("--sims"));
-        else if (a == "--interval") interval = std::stod(need("--interval"));
-        else if (a == "--lookahead") lookahead = std::stod(need("--lookahead"));
-        else if (a == "--depth") depth = std::stoi(need("--depth"));
+        else if (a == "--interval") { interval = std::stod(need("--interval")); interval_set = true; }
+        else if (a == "--lookahead") { lookahead = std::stod(need("--lookahead")); lookahead_set = true; }
+        else if (a == "--depth") { depth = std::stoi(need("--depth")); depth_set = true; }
+        else if (a == "--mcts-c") mcts_c = std::stod(need("--mcts-c"));
         else if (a == "--rng") rng_seed = std::stoi(need("--rng"));
         else if (a == "--out") events_path = need("--out");
         else if (a == "--snapshot") set_snapshot_path(need("--snapshot"));
@@ -1919,7 +2082,19 @@ static int run_command(int argc, char** argv) {
         else if (a == "--micro") vector_path = need("--micro");
         else if (a == "--reach") g_play_legacy = need("--reach") == "legacy";
         else if (a == "--train-all-maps") g_train_exclude_slow = false;
-        else if (a == "--agg") g_agg = need("--agg");
+        else if (a == "--agg") {
+            g_agg = need("--agg");
+            if (g_agg != "mean" && g_agg != "cvar25") throw std::runtime_error("--agg must be mean or cvar25");
+            if (g_agg == "cvar25" && !aoe::scoring::legacy_fitness())
+                throw std::runtime_error("--agg cvar25 averages the fitness score and needs --legacy-fitness");
+        }
+        else if (a == "--objective") {
+            g_objective = need("--objective");
+            if (g_objective != "fitness" && g_objective != "wonders")
+                throw std::runtime_error("--objective must be fitness or wonders");
+            if (g_objective == "fitness" && !aoe::scoring::legacy_fitness())
+                throw std::runtime_error("--objective fitness needs --legacy-fitness");
+        }
         else if (a == "--tag") g_tag = need("--tag");
         else if (a == "--snap-every") {
             const std::string value = need("--snap-every");
@@ -2331,6 +2506,14 @@ static int run_command(int argc, char** argv) {
         if (!train_spec.empty()) train = parse_tasks(train_spec);
         double horizon = seconds_set ? seconds : 3600;
         g_mcts_sims = sims;
+        if (!(mcts_c > 0) || !(lookahead > 0) || depth < 1 || !(interval > 0) || sims < 0) {
+            std::cerr << "--mcts-c, --lookahead and --interval must be positive, --depth at least 1, --sims not negative\n";
+            return 1;
+        }
+        g_mcts_c = mcts_c;
+        if (lookahead_set) g_mcts_lookahead = lookahead;
+        if (depth_set) g_mcts_depth = depth;
+        if (interval_set) g_macro_interval = interval;
         if (g_successor_samples < 1 || g_sample_depth < 1) {
             std::cerr << "--successor-samples and --sample-depth must be positive\n";
             return 1;
@@ -2405,6 +2588,10 @@ static int run_command(int argc, char** argv) {
             auto ta = std::chrono::steady_clock::now();
             ac = train_ac(train, episodes, horizon, mp, 2.0, &curve);
             ac_wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - ta).count();
+            if (ledger_refused_in_training) {
+                std::cerr << "macroeval: the game ledger refused actor training episodes (train game cap)\n";
+                return 1;
+            }
             if (!ac_out_path.empty()) save_ac(ac, ac_out_path);
         }
         std::ofstream o(events_path.empty() ? "/dev/stdout" : events_path);
@@ -2726,7 +2913,7 @@ static int run_command(int argc, char** argv) {
 
 int main(int argc, char** argv) {
     try {
-        return run_command(argc, argv);
+        return run_with_ledger(argc, argv);
     } catch (const std::exception& ex) {
         std::cerr << ex.what() << "\n";
         return 1;
