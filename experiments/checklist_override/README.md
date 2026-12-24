@@ -90,45 +90,51 @@ of games with any override, Wonders within 2 hours and the median Wonder time
 in game minutes; `out/per_game.csv` has one row per game with map, map seed
 and civilization.
 
-## Results: 16 training games, map seed 0 (run on 2026-12-11)
+## Results (rerun 2026-12-23 and 24 on current main, no fitness score)
 
-Files: `results_16games_seed0/` (`summary.json`, `per_game.csv`, the raw
-`rl_*.json` and `macro_*.json`, `manifest.json` with commands, exit codes and
-data hashes). Every number below is one greedy evaluation game per map, map
-seed 0, full 7,200-game-second horizon, fixed reach. RL methods and the
-`acmcts` actor trained on the same 16 games in both arms (one pass over the 16
-training maps); `mcts` has no training. Wonder times are game minutes. These
-are single runs with no repeat seeds, so a difference of a few minutes on one
-map is not evidence of anything.
+Every run below was made with the binary built from this branch after merging
+main at 78a4ee3 (branch commit 904eb81). On that code `rl_train` trains with
+`--reward-mode cpp` by default, so no method's reward includes the old fitness
+score, and no output file stores it. These results replace the first run of
+2026-12-11, whose RL methods trained with the old `combined` reward (`cpp`
+plus the fitness score on the last step). The numbers reported are Wonder
+completion within 2 hours and Wonder time; a missed Wonder is counted as later
+than 2 hours in the median (the median is "past 2 h" when half or more
+missed).
 
-How it was run: binary built from commit 7cc22ab on a 4-core cloud machine
-(`--workers 4`). The RL methods trained with `rl_train`'s default reward
-at the time, `combined`, which adds the end-of-game fitness score to the last
-reward (`behavior_policy.reward_mode` in each `rl_*.json`). Main has since
-made `cpp` the default and needs `--legacy-fitness` for that term (#176), so a
-rerun on current main would train without it. The reported numbers use only
-Wonder completion and time, never fitness. The game data came from the repo, not from the owner's Mac:
-`mechanics.json` and `macro_actions.json` from
-`results/factorial-30x10-new8-algos` at 34f26f1
-(`experiments/full_32_cloud/data/`), and the 1v1 map cache from
-`results_v11/scenario_cache/named_map_cache_real.json.gz` on main. That
-`macro_actions.json` lists 67 actions; the code pins 59 (`aoe2selftest
-mdp-actions`), and the extra 8 are appended at the end (see #175), so the run
-used the first 59, and `aoe2selftest mdp-actions` passed with them. The data
-files' sha256 are in `manifest.json`. None of the data is committed here. The
-Mac copy may differ, so these numbers are for this data copy only.
+Setup, the same for every row: tournament round 1's 8 evaluation maps at map
+seed 0 with their civilizations, one greedy evaluation game per map, full
+7,200-game-second games, fixed reach, 4 workers on a 4-core cloud machine.
+RL methods (and the `acmcts` actor) trained on round 1's 16 training maps, the
+same number of games in both arms. Single runs, no repeat seeds.
 
-After all 16 training games (evaluation at the end of training):
+Game data: not the owner's Mac copy. `mechanics.json` and the first 59 entries
+of `macro_actions.json` from `results/factorial-30x10-new8-algos` at 34f26f1
+(`experiments/full_32_cloud/data/`; that file lists 67 actions, the code pins
+59, and `aoe2selftest mdp-actions` passes only with the 59-entry list), and the
+1v1 map cache from `results_v11/scenario_cache/named_map_cache_real.json.gz`
+on main. sha256: mechanics `31bd6888271f2f3a...`, 59-action
+list `6264d6537d725b04...`, map cache
+`82f210df627c19e0...` (full values in each
+`manifest.json`). None of the data is committed.
+
+The checklist's own 8 games, and `mcts`/`acmcts` with the head start, are
+identical to the first run's, so main's engine changes since then did not
+touch these games. The run was paused and resumed by `--skip-existing`; the
+`manifest_part*.json` files hold the run records from each part (every run
+exited 0).
+
+### 16 training games (`results_16games_seed0/`)
 
 | Method | Nudge | Override rate | Games with any override | Wonders by 2 h | Median Wonder min (misses count as > 2 h) |
 | --- | --- | --- | --- | --- | --- |
-| checklist alone | | 0.000 | 0/8 | 8/8 | 56.0 |
+| checklist alone |  | 0.000 | 0/8 | 8/8 | 56.0 |
 | `ac` | on | 0.000 | 0/8 | 8/8 | 56.0 |
-| `ac` | off | 0.989 | 8/8 | 1/8 | past 2 h |
-| `ac_gae` | on | 1.000 | 8/8 | 3/8 | past 2 h |
-| `ac_gae` | off | 0.878 | 8/8 | 8/8 | 94.3 |
+| `ac` | off | 0.994 | 8/8 | 8/8 | 60.9 |
+| `ac_gae` | on | 0.962 | 8/8 | 0/8 | past 2 h |
+| `ac_gae` | off | 0.975 | 8/8 | 6/8 | 108.7 |
 | `reinforce` | on | 0.000 | 0/8 | 8/8 | 56.0 |
-| `reinforce` | off | 0.998 | 8/8 | 8/8 | 63.2 |
+| `reinforce` | off | 0.999 | 8/8 | 0/8 | past 2 h |
 | `q_tab` | on | 0.621 | 8/8 | 8/8 | 92.0 |
 | `q_tab` | off | 0.967 | 8/8 | 4/8 | past 2 h |
 | `mcts` | on | 0.034 | 8/8 | 8/8 | 55.7 |
@@ -136,19 +142,17 @@ After all 16 training games (evaluation at the end of training):
 | `acmcts` | on | 0.034 | 8/8 | 8/8 | 55.7 |
 | `acmcts` | off | 0.953 | 8/8 | 6/8 | 84.3 |
 
-The override rate is pooled over the 8 games (overrides / choice decisions).
-
 Per map, Wonder minute / override rate (`miss`: no Wonder within 2 hours):
 
 | Method | Nudge | baltic#0 britons | graupel#0 aztecs | arena#0 generic | ghost_lake#0 mongols | bog_islands#0 goths | valley#0 celts | sacred_springs#0 franks | glacis#0 chinese |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| prior | reference | 59.6 / 0.00 | 82.9 / 0.00 | 41.9 / 0.00 | 51.0 / 0.00 | 65.1 / 0.00 | 52.4 / 0.00 | 76.5 / 0.00 | 41.3 / 0.00 |
+| checklist | reference | 59.6 / 0.00 | 82.9 / 0.00 | 41.9 / 0.00 | 51.0 / 0.00 | 65.1 / 0.00 | 52.4 / 0.00 | 76.5 / 0.00 | 41.3 / 0.00 |
 | ac | on | 59.6 / 0.00 | 82.9 / 0.00 | 41.9 / 0.00 | 51.0 / 0.00 | 65.1 / 0.00 | 52.4 / 0.00 | 76.5 / 0.00 | 41.3 / 0.00 |
-| ac | off | miss / 1.00 | miss / 1.00 | 98.6 / 0.98 | miss / 0.99 | miss / 0.98 | miss / 0.96 | miss / 1.00 | miss / 1.00 |
-| ac_gae | on | miss / 1.00 | miss / 1.00 | 61.2 / 1.00 | 74.4 / 1.00 | 101.9 / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 |
-| ac_gae | off | 96.8 / 0.92 | 117.6 / 0.91 | 55.4 / 0.77 | 77.3 / 0.85 | 99.3 / 0.90 | 91.8 / 0.90 | 116.1 / 0.87 | 58.3 / 0.82 |
+| ac | off | 68.1 / 1.00 | 91.1 / 1.00 | 49.2 / 0.99 | 57.5 / 0.98 | 59.5 / 1.00 | 62.3 / 0.98 | 106.9 / 1.00 | 46.9 / 1.00 |
+| ac_gae | on | miss / 0.97 | miss / 0.93 | miss / 0.96 | miss / 0.97 | miss / 0.95 | miss / 0.97 | miss / 0.95 | miss / 1.00 |
+| ac_gae | off | 109.5 / 0.99 | 118.1 / 0.97 | 67.5 / 0.96 | miss / 0.97 | 107.8 / 0.97 | 105.0 / 0.97 | miss / 0.97 | 65.8 / 1.00 |
 | reinforce | on | 59.6 / 0.00 | 82.9 / 0.00 | 41.9 / 0.00 | 51.0 / 0.00 | 65.1 / 0.00 | 52.4 / 0.00 | 76.5 / 0.00 | 41.3 / 0.00 |
-| reinforce | off | 65.1 / 1.00 | 86.6 / 1.00 | 52.1 / 0.99 | 65.2 / 0.99 | 51.1 / 1.00 | 61.4 / 1.00 | 81.5 / 1.00 | 55.1 / 1.00 |
+| reinforce | off | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 0.99 |
 | q_tab | on | 92.4 / 0.88 | 93.4 / 0.86 | 43.7 / 0.17 | 50.6 / 0.24 | 91.6 / 0.78 | 114.5 / 0.72 | 109.4 / 0.49 | 42.8 / 0.19 |
 | q_tab | off | miss / 0.99 | miss / 0.98 | 90.8 / 0.99 | 91.5 / 1.00 | miss / 0.99 | 90.0 / 0.99 | miss / 0.83 | 86.0 / 0.99 |
 | mcts | on | 59.0 / 0.05 | 82.8 / 0.02 | 42.2 / 0.03 | 52.4 / 0.07 | 65.9 / 0.03 | 52.0 / 0.03 | 76.3 / 0.03 | 43.7 / 0.03 |
@@ -156,101 +160,61 @@ Per map, Wonder minute / override rate (`miss`: no Wonder within 2 hours):
 | acmcts | on | 59.0 / 0.05 | 82.8 / 0.02 | 42.2 / 0.03 | 52.4 / 0.07 | 65.9 / 0.03 | 52.0 / 0.03 | 76.3 / 0.03 | 43.7 / 0.03 |
 | acmcts | off | 94.5 / 0.95 | miss / 0.95 | 65.4 / 0.97 | 66.5 / 0.95 | 88.3 / 0.96 | 80.4 / 0.94 | miss / 0.94 | 67.9 / 0.96 |
 
-The `rl_train` evaluation after half the training (8 games) is in the second
-table of `summarize_override_comparison.py` and in `summary.json`. Two points
-from it: `ac_gae` with the nudge on still played the checklist exactly after
-8 games (0 overrides, 8/8, 56.0 min), and `reinforce` with the nudge off
-reached 8/8 Wonders with a median of 53.9 min after 8 games, 2.1 min faster
-than the checklist, then 63.2 min after 16.
-
-What this shows, for this data copy, these 8 maps and this budget:
-- With the default head start, `ac` and `reinforce` never left the checklist
-  in evaluation (0 overrides in 1,406 choice decisions each, the same decisions as the checklist alone), so their results
-  are the checklist's results. `ac_gae` played the checklist exactly after 8
-  training games; by 16 its checklist bonus had gone from +2.0 to -13.2
-  (`beta_end` in `rl_ac_gae_on.json`), it overrode every decision and built
-  only 3 Wonders. With the nudge off its bonus went from 0 to +54.5, yet it
-  overrode 88% of decisions, so its weights grew large in both arms; its
-  learning looks unstable at this step size (0.03), and its two arms say
-  little about the nudge itself. `mcts` and `acmcts` overrode 3.4% of decisions and finished
-  within about a minute of the checklist on every map; their 16 games are
-  identical, because after 16 training games the `acmcts` actor still picks
-  the checklist's action wherever the tree asks it.
-- Without the head start, every method overrode the checklist in 88% to 100%
-  of decisions. Only `reinforce` and `ac_gae` still built a Wonder on all 8
-  maps, and all methods were slower than the checklist on median. So with 16
-  training games, the head start is what keeps these methods at the
-  checklist's level; none learned a better build order from 16 games.
-- `q_tab` with the nudge on is the only default method that departs from the
-  checklist a lot (62% of decisions, up from 35% after 8 games), and it got
-  slower as it did (median 74.5 min after 8 games, 92.0 after 16).
-
-What this does not show (see the 64-game section below for longer training):
-whether still longer training leaves the checklist. The
-tournament gave each method a CPU-time budget (`anchor_cpu_s` 2,400 in
-`TOURNAMENT_24_SUMMARY.json`), not a game count, and I did not work out how
-many training games that came to, so these 16 games may be less training than
-the tournament's.
-`natural_pg`, `trpo`, `ppo` and the `pw`/`dpw`/`pomcp`/`despot` planners are
-not on main and were not run. One map seed and one run per cell.
-
-## Results: 64 training games, map seed 0 (run on 2026-12-11)
-
-Files: `results_64games_seed0/`. Same 8 evaluation maps and civilizations, map
-seed 0, 2-hour games, fixed reach, same data copy (the data hashes in
-`manifest.json` match the 16-game run), binary from the same source
-(7cc22ab; the runner recorded 9ce1ea9, which changes only results and docs).
-The four `rl_train` methods trained on 64 games in each arm, which is four
-passes over the 16 training maps; the planners were not rerun. Evaluation
-after half (32) and all (64) of the training games.
-
-After all 64 training games:
+### 64 training games (`results_64games_seed0/`, the four `rl_train` methods)
 
 | Method | Nudge | Override rate | Games with any override | Wonders by 2 h | Median Wonder min (misses count as > 2 h) |
 | --- | --- | --- | --- | --- | --- |
-| checklist alone | | 0.000 | 0/8 | 8/8 | 56.0 |
-| `ac` | on | 1.000 | 8/8 | 5/8 | 109.1 |
-| `ac` | off | 1.000 | 8/8 | 6/8 | 108.4 |
-| `ac_gae` | on | 1.000 | 8/8 | 0/8 | past 2 h |
-| `ac_gae` | off | 1.000 | 8/8 | 7/8 | 101.7 |
+| checklist alone |  | 0.000 | 0/8 | 8/8 | 56.0 |
+| `ac` | on | 1.000 | 8/8 | 0/8 | past 2 h |
+| `ac` | off | 1.000 | 8/8 | 5/8 | 109.1 |
+| `ac_gae` | on | 1.000 | 8/8 | 8/8 | 90.4 |
+| `ac_gae` | off | 1.000 | 8/8 | 6/8 | 108.4 |
 | `reinforce` | on | 0.000 | 0/8 | 8/8 | 56.0 |
-| `reinforce` | off | 1.000 | 8/8 | 6/8 | 90.7 |
+| `reinforce` | off | 1.000 | 8/8 | 8/8 | 67.6 |
 | `q_tab` | on | 0.571 | 8/8 | 5/8 | 106.5 |
 | `q_tab` | off | 0.991 | 8/8 | 0/8 | past 2 h |
 
-Per map, Wonder minute / override rate (`miss`: no Wonder within 2 hours):
+Per map, Wonder minute / override rate:
 
 | Method | Nudge | baltic#0 britons | graupel#0 aztecs | arena#0 generic | ghost_lake#0 mongols | bog_islands#0 goths | valley#0 celts | sacred_springs#0 franks | glacis#0 chinese |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| prior | reference | 59.6 / 0.00 | 82.9 / 0.00 | 41.9 / 0.00 | 51.0 / 0.00 | 65.1 / 0.00 | 52.4 / 0.00 | 76.5 / 0.00 | 41.3 / 0.00 |
-| ac | on | 110.8 / 1.00 | miss / 1.00 | 85.8 / 1.00 | 92.7 / 1.00 | 107.5 / 1.00 | miss / 1.00 | miss / 1.00 | 73.0 / 1.00 |
-| ac | off | 109.5 / 1.00 | miss / 1.00 | 78.4 / 1.00 | 107.3 / 1.00 | 91.9 / 1.00 | 113.2 / 1.00 | miss / 1.00 | 60.1 / 1.00 |
-| ac_gae | on | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 |
-| ac_gae | off | 101.5 / 1.00 | 111.7 / 1.00 | 64.0 / 1.00 | 92.0 / 1.00 | 101.8 / 1.00 | 103.9 / 1.00 | miss / 1.00 | 62.7 / 1.00 |
+| checklist | reference | 59.6 / 0.00 | 82.9 / 0.00 | 41.9 / 0.00 | 51.0 / 0.00 | 65.1 / 0.00 | 52.4 / 0.00 | 76.5 / 0.00 | 41.3 / 0.00 |
+| ac | on | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 | miss / 1.00 |
+| ac | off | 110.8 / 1.00 | miss / 1.00 | 85.8 / 1.00 | 92.7 / 1.00 | 107.5 / 1.00 | miss / 1.00 | miss / 1.00 | 73.0 / 1.00 |
+| ac_gae | on | 94.5 / 1.00 | 104.4 / 1.00 | 49.0 / 1.00 | 78.5 / 1.00 | 96.0 / 1.00 | 86.3 / 1.00 | 117.2 / 1.00 | 44.9 / 1.00 |
+| ac_gae | off | 109.5 / 1.00 | miss / 1.00 | 78.4 / 1.00 | 107.3 / 1.00 | 91.9 / 1.00 | 113.2 / 1.00 | miss / 1.00 | 60.1 / 1.00 |
 | reinforce | on | 59.6 / 0.00 | 82.9 / 0.00 | 41.9 / 0.00 | 51.0 / 0.00 | 65.1 / 0.00 | 52.4 / 0.00 | 76.5 / 0.00 | 41.3 / 0.00 |
-| reinforce | off | 109.5 / 1.00 | miss / 1.00 | 52.0 / 1.00 | 65.9 / 1.00 | 91.9 / 1.00 | 89.5 / 1.00 | miss / 1.00 | 50.5 / 1.00 |
+| reinforce | off | 62.5 / 1.00 | 87.6 / 1.00 | 73.0 / 1.00 | 50.8 / 1.00 | 52.8 / 1.00 | 48.1 / 1.00 | 72.7 / 1.00 | 72.9 / 1.00 |
 | q_tab | on | 112.3 / 0.96 | miss / 0.19 | 46.0 / 0.56 | 60.6 / 0.86 | 100.7 / 0.92 | 85.6 / 0.93 | miss / 0.43 | miss / 0.03 |
 | q_tab | off | miss / 1.00 | miss / 1.00 | miss / 0.98 | miss / 1.00 | miss / 1.00 | miss / 0.96 | miss / 1.00 | miss / 0.98 |
 
-What changed with four times the training:
-- `reinforce` with the head start still made exactly the checklist's choices
-  in all 8 games after 32 and 64 training games (its checklist bonus stayed near
-  2.0, ending at 1.99). Without the head start it overrode every decision and built 6 Wonders.
-- `ac` with the head start played the checklist exactly after 32 games, then
-  left it completely by 64 (bonus 1.58, override rate 1.000) and built only 5
-  Wonders, all slower than the checklist's.
-- `ac_gae`'s actor weights grew to magnitudes in the thousands in both arms
-  and did not change between 32 and 64 games (identical evaluations at both
-  points). That looks like a saturated softmax that no longer learns, likely
-  from the step size, but I did not test the cause.
-- `q_tab` with the head start overrode 57% of decisions and built 5 Wonders;
-  without it, none.
-- No method in either arm built a Wonder faster than the checklist on any of
-  the 8 maps. Every result that matched the checklist did so by making the
-  checklist's choices.
+The evaluation after half the training (8 and 32 games) is in the second table
+of `summarize_override_comparison.py` and in `summary.json`.
 
-So on this data copy, these maps and these budgets, the methods that look like
-the checklist do so because the head start keeps them on it, and leaving it
-(with or without the head start) made them slower. The tournament gave each
-method a CPU-time budget rather than a game count, so this still does not show
-what the tournament's own training produced.
+### What this shows, for this data copy, these maps and these budgets
+
+- No method, in either arm, at 16 or 64 games, built a Wonder faster than the
+  checklist's median of 56.0 minutes. Every result that matched the checklist
+  did so by making exactly the checklist's choices.
+- With the head start, `reinforce` played exactly the checklist's choices
+  after 8, 16, 32 and 64 training games (its checklist bonus stayed at about 2.0).
+  `ac` did the same up to 32 games, then left the checklist completely by 64
+  and built no Wonder. `mcts` and `acmcts` overrode 3.4% of decisions and
+  stayed within about a minute of the checklist on every map; their games are
+  identical because the `acmcts` actor still picks the checklist's action.
+- Without the head start, every method overrode 95% to 100% of decisions and
+  was slower on median, or missed the Wonder on half the maps or more.
+  `reinforce` without it missed every Wonder after 16 games but built all 8
+  after 64 (median 67.6 min).
+- `ac_gae` is unstable: with the head start it played the checklist after 8
+  games, overrode 96% of decisions by 16 and built no Wonder, and by 64 its
+  checklist bonus had gone to about -10,900 while it built 8 slow Wonders
+  (median 90.4 min). The step size (0.03) is a likely cause; not tested.
+- `q_tab` gave the same games as in the first run in both arms, which fits
+  the fitness term on the last step not changing its tabular update here; I
+  did not check that in the code.
+
+What this does not show: what the tournament's own CPU-time training budget
+(`anchor_cpu_s` 2,400) produced, more map seeds or repeat runs, or the methods
+that are only on `wip/transfer-1v1-duel-and-handoff` (`natural_pg`, `trpo`,
+`ppo`, the `pw`/`dpw`/`pomcp`/`despot` planners).

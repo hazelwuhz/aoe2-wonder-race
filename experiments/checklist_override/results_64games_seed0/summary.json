@@ -7,9 +7,9 @@
    "train_games": 64,
    "pooled_override_rate": 1.0,
    "games_with_any_override": 8,
-   "wonder_by_2h": "6/8",
-   "median_wonder_min_finished": 99.60416666666667,
-   "median_wonder_min_all": 108.40416666666667
+   "wonder_by_2h": "5/8",
+   "median_wonder_min_finished": 92.66666666666667,
+   "median_wonder_min_all": 109.13749999999999
   },
   {
    "method": "ac",
@@ -18,9 +18,9 @@
    "train_games": 64,
    "pooled_override_rate": 1.0,
    "games_with_any_override": 8,
-   "wonder_by_2h": "5/8",
-   "median_wonder_min_finished": 92.66666666666667,
-   "median_wonder_min_all": 109.13749999999999
+   "wonder_by_2h": "0/8",
+   "median_wonder_min_finished": null,
+   "median_wonder_min_all": null
   },
   {
    "method": "ac_gae",
@@ -29,9 +29,9 @@
    "train_games": 64,
    "pooled_override_rate": 1.0,
    "games_with_any_override": 8,
-   "wonder_by_2h": "7/8",
-   "median_wonder_min_finished": 101.51666666666667,
-   "median_wonder_min_all": 101.675
+   "wonder_by_2h": "6/8",
+   "median_wonder_min_finished": 99.60416666666667,
+   "median_wonder_min_all": 108.40416666666667
   },
   {
    "method": "ac_gae",
@@ -40,9 +40,9 @@
    "train_games": 64,
    "pooled_override_rate": 1.0,
    "games_with_any_override": 8,
-   "wonder_by_2h": "0/8",
-   "median_wonder_min_finished": null,
-   "median_wonder_min_all": null
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 90.375,
+   "median_wonder_min_all": 90.375
   },
   {
    "method": "prior",
@@ -84,9 +84,9 @@
    "train_games": 64,
    "pooled_override_rate": 1.0,
    "games_with_any_override": 8,
-   "wonder_by_2h": "6/8",
-   "median_wonder_min_finished": 77.67916666666667,
-   "median_wonder_min_all": 90.69166666666666
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 67.57083333333333,
+   "median_wonder_min_all": 67.57083333333333
   },
   {
    "method": "reinforce",
@@ -106,11 +106,11 @@
    "nudge": "off",
    "games": 8,
    "train_games": 32,
-   "pooled_override_rate": 1.0,
+   "pooled_override_rate": 0.992603550295858,
    "games_with_any_override": 8,
-   "wonder_by_2h": "7/8",
-   "median_wonder_min_finished": 83.55833333333334,
-   "median_wonder_min_all": 87.50833333333333
+   "wonder_by_2h": "6/8",
+   "median_wonder_min_finished": 66.4375,
+   "median_wonder_min_all": 80.28333333333333
   },
   {
    "method": "ac",
@@ -119,9 +119,9 @@
    "train_games": 64,
    "pooled_override_rate": 1.0,
    "games_with_any_override": 8,
-   "wonder_by_2h": "6/8",
-   "median_wonder_min_finished": 99.60416666666667,
-   "median_wonder_min_all": 108.40416666666667
+   "wonder_by_2h": "5/8",
+   "median_wonder_min_finished": 92.66666666666667,
+   "median_wonder_min_all": 109.13749999999999
   },
   {
    "method": "ac",
@@ -141,9 +141,9 @@
    "train_games": 64,
    "pooled_override_rate": 1.0,
    "games_with_any_override": 8,
-   "wonder_by_2h": "5/8",
-   "median_wonder_min_finished": 92.66666666666667,
-   "median_wonder_min_all": 109.13749999999999
+   "wonder_by_2h": "0/8",
+   "median_wonder_min_finished": null,
+   "median_wonder_min_all": null
   },
   {
    "method": "ac_gae",
@@ -152,9 +152,9 @@
    "train_games": 32,
    "pooled_override_rate": 1.0,
    "games_with_any_override": 8,
-   "wonder_by_2h": "7/8",
-   "median_wonder_min_finished": 101.51666666666667,
-   "median_wonder_min_all": 101.675
+   "wonder_by_2h": "6/8",
+   "median_wonder_min_finished": 99.60416666666667,
+   "median_wonder_min_all": 108.40416666666667
   },
   {
    "method": "ac_gae",
@@ -163,9 +163,9 @@
    "train_games": 64,
    "pooled_override_rate": 1.0,
    "games_with_any_override": 8,
-   "wonder_by_2h": "7/8",
-   "median_wonder_min_finished": 101.51666666666667,
-   "median_wonder_min_all": 101.675
+   "wonder_by_2h": "6/8",
+   "median_wonder_min_finished": 99.60416666666667,
+   "median_wonder_min_all": 108.40416666666667
   },
   {
    "method": "ac_gae",
@@ -185,9 +185,9 @@
    "train_games": 64,
    "pooled_override_rate": 1.0,
    "games_with_any_override": 8,
-   "wonder_by_2h": "0/8",
-   "median_wonder_min_finished": null,
-   "median_wonder_min_all": null
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 90.375,
+   "median_wonder_min_all": 90.375
   },
   {
    "method": "prior",
@@ -249,11 +249,11 @@
    "nudge": "off",
    "games": 8,
    "train_games": 32,
-   "pooled_override_rate": 0.9995629370629371,
+   "pooled_override_rate": 0.997431946584489,
    "games_with_any_override": 8,
    "wonder_by_2h": "7/8",
-   "median_wonder_min_finished": 95.0,
-   "median_wonder_min_all": 97.45
+   "median_wonder_min_finished": 66.625,
+   "median_wonder_min_all": 69.25
   },
   {
    "method": "reinforce",
@@ -262,9 +262,9 @@
    "train_games": 64,
    "pooled_override_rate": 1.0,
    "games_with_any_override": 8,
-   "wonder_by_2h": "6/8",
-   "median_wonder_min_finished": 77.67916666666667,
-   "median_wonder_min_all": 90.69166666666666
+   "wonder_by_2h": "8/8",
+   "median_wonder_min_finished": 67.57083333333333,
+   "median_wonder_min_all": 67.57083333333333
   },
   {
    "method": "reinforce",

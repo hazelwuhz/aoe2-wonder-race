@@ -1,9 +1,10 @@
 {
  "binary": "/home/user/build-main/aoe2sim",
- "binary_sha256": "d7d5dd17eebecfaf4e65fe254202d97e8503feedbd822ff7a5c17c3262a39ee3",
+ "binary_sha256": "7496b1e2e6d219b72215864527f78849314dd522a3f26154c3da2a5e2022a79f",
  "horizon_s": 7200,
  "train_episodes": 16,
  "workers": 4,
+ "only": "planners",
  "reach": "fixed",
  "train_tasks": [
   [
@@ -129,7 +130,7 @@
    "chinese"
   ]
  ],
- "git_head": "7cc22ab6d3c1216994fece64d3214f136edc1449",
+ "git_head": "39cdf128838d502633ab952ff60f59fdc9a79d74",
  "data_files": {
   "dir": "/home/user/aoe2_revised/data",
   "mechanics.json": {
@@ -151,247 +152,6 @@
  },
  "runs": [
   {
-   "algo": "prior",
-   "arm": "reference",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "prior",
-    "--tasks",
-    "/home/user/ovr_out/ep16/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "1",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--out",
-    "/home/user/ovr_out/ep16/rl_prior.json"
-   ],
-   "rc": 0,
-   "wall_s": 16.4,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "ac_gae",
-   "arm": "on",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "ac_gae",
-    "--tasks",
-    "/home/user/ovr_out/ep16/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "16",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "on",
-    "--out",
-    "/home/user/ovr_out/ep16/rl_ac_gae_on.json"
-   ],
-   "rc": 0,
-   "wall_s": 296.1,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "ac_gae",
-   "arm": "off",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "ac_gae",
-    "--tasks",
-    "/home/user/ovr_out/ep16/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "16",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "off",
-    "--out",
-    "/home/user/ovr_out/ep16/rl_ac_gae_off.json"
-   ],
-   "rc": 0,
-   "wall_s": 219.0,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "reinforce",
-   "arm": "on",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "reinforce",
-    "--tasks",
-    "/home/user/ovr_out/ep16/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "16",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "on",
-    "--out",
-    "/home/user/ovr_out/ep16/rl_reinforce_on.json"
-   ],
-   "rc": 0,
-   "wall_s": 139.2,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "reinforce",
-   "arm": "off",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "reinforce",
-    "--tasks",
-    "/home/user/ovr_out/ep16/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "16",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "off",
-    "--out",
-    "/home/user/ovr_out/ep16/rl_reinforce_off.json"
-   ],
-   "rc": 0,
-   "wall_s": 177.3,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "ac",
-   "arm": "on",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "ac",
-    "--tasks",
-    "/home/user/ovr_out/ep16/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "16",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "on",
-    "--out",
-    "/home/user/ovr_out/ep16/rl_ac_on.json"
-   ],
-   "rc": 0,
-   "wall_s": 192.3,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "ac",
-   "arm": "off",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "ac",
-    "--tasks",
-    "/home/user/ovr_out/ep16/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "16",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "off",
-    "--out",
-    "/home/user/ovr_out/ep16/rl_ac_off.json"
-   ],
-   "rc": 0,
-   "wall_s": 190.3,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "q_tab",
-   "arm": "on",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "q_tab",
-    "--tasks",
-    "/home/user/ovr_out/ep16/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "16",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "on",
-    "--out",
-    "/home/user/ovr_out/ep16/rl_q_tab_on.json"
-   ],
-   "rc": 0,
-   "wall_s": 134.8,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "q_tab",
-   "arm": "off",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "q_tab",
-    "--tasks",
-    "/home/user/ovr_out/ep16/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "16",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "off",
-    "--out",
-    "/home/user/ovr_out/ep16/rl_q_tab_off.json"
-   ],
-   "rc": 0,
-   "wall_s": 343.4,
-   "stderr_tail": ""
-  },
-  {
    "algo": "mcts+acmcts",
    "arm": "on",
    "cmd": [
@@ -414,11 +174,11 @@
     "--checklist-nudge",
     "on",
     "--out",
-    "/home/user/ovr_out/ep16/macro_on.json"
+    "/home/user/ovr_cpp/ep16/macro_on.json"
    ],
    "rc": 0,
-   "wall_s": 1204.0,
-   "stderr_tail": "mcts done in 557.999 s\nacmcts done in 566.078 s\n"
+   "wall_s": 1567.4,
+   "stderr_tail": "mcts done in 695.023 s\nacmcts done in 763.238 s\n"
   },
   {
    "algo": "mcts+acmcts",
@@ -443,11 +203,11 @@
     "--checklist-nudge",
     "off",
     "--out",
-    "/home/user/ovr_out/ep16/macro_off.json"
+    "/home/user/ovr_cpp/ep16/macro_off.json"
    ],
    "rc": 0,
-   "wall_s": 5096.8,
-   "stderr_tail": "mcts done in 2139.02 s\nacmcts done in 2839.91 s\n"
+   "wall_s": 6765.5,
+   "stderr_tail": "mcts done in 2695.97 s\nacmcts done in 3915.37 s\n"
   }
  ]
 }

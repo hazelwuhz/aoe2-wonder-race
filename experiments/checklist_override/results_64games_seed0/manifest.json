@@ -1,6 +1,6 @@
 {
  "binary": "/home/user/build-main/aoe2sim",
- "binary_sha256": "d7d5dd17eebecfaf4e65fe254202d97e8503feedbd822ff7a5c17c3262a39ee3",
+ "binary_sha256": "7496b1e2e6d219b72215864527f78849314dd522a3f26154c3da2a5e2022a79f",
  "horizon_s": 7200,
  "train_episodes": 64,
  "workers": 4,
@@ -130,7 +130,7 @@
    "chinese"
   ]
  ],
- "git_head": "9ce1ea94ea5ed908c7538c0ab186559b75917963",
+ "git_head": "39cdf128838d502633ab952ff60f59fdc9a79d74",
  "data_files": {
   "dir": "/home/user/aoe2_revised/data",
   "mechanics.json": {
@@ -152,166 +152,6 @@
  },
  "runs": [
   {
-   "algo": "prior",
-   "arm": "reference",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "prior",
-    "--tasks",
-    "/home/user/ovr_out/ep64/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "1",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--out",
-    "/home/user/ovr_out/ep64/rl_prior.json"
-   ],
-   "rc": 0,
-   "wall_s": 16.3,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "ac_gae",
-   "arm": "on",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "ac_gae",
-    "--tasks",
-    "/home/user/ovr_out/ep64/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "64",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "on",
-    "--out",
-    "/home/user/ovr_out/ep64/rl_ac_gae_on.json"
-   ],
-   "rc": 0,
-   "wall_s": 362.0,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "ac_gae",
-   "arm": "off",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "ac_gae",
-    "--tasks",
-    "/home/user/ovr_out/ep64/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "64",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "off",
-    "--out",
-    "/home/user/ovr_out/ep64/rl_ac_gae_off.json"
-   ],
-   "rc": 0,
-   "wall_s": 317.8,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "reinforce",
-   "arm": "on",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "reinforce",
-    "--tasks",
-    "/home/user/ovr_out/ep64/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "64",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "on",
-    "--out",
-    "/home/user/ovr_out/ep64/rl_reinforce_on.json"
-   ],
-   "rc": 0,
-   "wall_s": 473.6,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "reinforce",
-   "arm": "off",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "reinforce",
-    "--tasks",
-    "/home/user/ovr_out/ep64/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "64",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "off",
-    "--out",
-    "/home/user/ovr_out/ep64/rl_reinforce_off.json"
-   ],
-   "rc": 0,
-   "wall_s": 855.8,
-   "stderr_tail": ""
-  },
-  {
-   "algo": "ac",
-   "arm": "on",
-   "cmd": [
-    "/home/user/build-main/aoe2sim",
-    "rl_train",
-    "--algo",
-    "ac",
-    "--tasks",
-    "/home/user/ovr_out/ep64/tasks.json",
-    "--test-key",
-    "test",
-    "--episodes",
-    "64",
-    "--workers",
-    "4",
-    "--horizon",
-    "7200",
-    "--checklist-nudge",
-    "on",
-    "--out",
-    "/home/user/ovr_out/ep64/rl_ac_on.json"
-   ],
-   "rc": 0,
-   "wall_s": 466.2,
-   "stderr_tail": ""
-  },
-  {
    "algo": "ac",
    "arm": "off",
    "cmd": [
@@ -320,7 +160,7 @@
     "--algo",
     "ac",
     "--tasks",
-    "/home/user/ovr_out/ep64/tasks.json",
+    "/home/user/ovr_cpp/ep64/tasks.json",
     "--test-key",
     "test",
     "--episodes",
@@ -332,10 +172,10 @@
     "--checklist-nudge",
     "off",
     "--out",
-    "/home/user/ovr_out/ep64/rl_ac_off.json"
+    "/home/user/ovr_cpp/ep64/rl_ac_off.json"
    ],
    "rc": 0,
-   "wall_s": 1242.3,
+   "wall_s": 833.6,
    "stderr_tail": ""
   },
   {
@@ -347,7 +187,7 @@
     "--algo",
     "q_tab",
     "--tasks",
-    "/home/user/ovr_out/ep64/tasks.json",
+    "/home/user/ovr_cpp/ep64/tasks.json",
     "--test-key",
     "test",
     "--episodes",
@@ -359,10 +199,10 @@
     "--checklist-nudge",
     "on",
     "--out",
-    "/home/user/ovr_out/ep64/rl_q_tab_on.json"
+    "/home/user/ovr_cpp/ep64/rl_q_tab_on.json"
    ],
    "rc": 0,
-   "wall_s": 338.1,
+   "wall_s": 475.8,
    "stderr_tail": ""
   },
   {
@@ -374,7 +214,7 @@
     "--algo",
     "q_tab",
     "--tasks",
-    "/home/user/ovr_out/ep64/tasks.json",
+    "/home/user/ovr_cpp/ep64/tasks.json",
     "--test-key",
     "test",
     "--episodes",
@@ -386,10 +226,10 @@
     "--checklist-nudge",
     "off",
     "--out",
-    "/home/user/ovr_out/ep64/rl_q_tab_off.json"
+    "/home/user/ovr_cpp/ep64/rl_q_tab_off.json"
    ],
    "rc": 0,
-   "wall_s": 1015.4,
+   "wall_s": 1187.4,
    "stderr_tail": ""
   }
  ]
