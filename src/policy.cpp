@@ -5679,11 +5679,13 @@ static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root)
             if (!env.done) {
                 child->untried = env.legal_indices();
                 search.rng.shuffle(child->untried);
-                int prior = env.prior_index();
-                auto it = std::find(child->untried.begin(), child->untried.end(), prior);
-                if (it != child->untried.end()) {
-                    child->untried.erase(it);
-                    child->untried.insert(child->untried.begin(), prior);
+                if (search.prior_first) {
+                    int prior = env.prior_index();
+                    auto it = std::find(child->untried.begin(), child->untried.end(), prior);
+                    if (it != child->untried.end()) {
+                        child->untried.erase(it);
+                        child->untried.insert(child->untried.begin(), prior);
+                    }
                 }
             }
             node->children.emplace_back(action, std::move(child));
@@ -5740,7 +5742,7 @@ MctsPick Mcts::choose_pick(MacroEnv& env) {
     rng.shuffle(root.untried);
     int prior = pick.prior_action = env.prior_index();
     auto it = std::find(root.untried.begin(), root.untried.end(), prior);
-    if (it != root.untried.end()) {
+    if (prior_first && it != root.untried.end()) {
         root.untried.erase(it);
         root.untried.insert(root.untried.begin(), prior);
     }
