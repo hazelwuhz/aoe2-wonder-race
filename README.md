@@ -303,7 +303,7 @@ Ideas we considered for reward shaping include:
 
 ##### Findings
 
-When trained for only 1 hour, the hand-crafted function with intermediate rewards shaped on the completion of each age-up milestone was the best predictor of wonder completion time in the 2-hour evaluation, as it allowed us to predict the objective on incomplete information from the manually chosen features even when it never managed to reach a terminal state in training. However, when trained for an additional hour, the wonder completion time itself (which was almost always collected by the 2-hour mark) was the best predictor of out-of-sample because it's the least biased estimator.
+For unoptimized policies, logistic regression (Spearman correlation of 0.65) and the hand-crafted function with intermediate rewards shaped on the completion of each age-up milestone (0.63) were the best predictors of wonder completion rate in the 2-hour evaluation, as they allowed us to predict the objective on incomplete information even when a match never managed to reach a terminal state. However, for trained policies, the wonder completion rate at the 1-hour mark was itself the best predictor of out-of-sample wonder completion time (0.91). For matches still unfinished at the 1-hour mark, the random forest and gradient boosting classification models were the best predictors (0.46), while wonder completion rate and wonder completion time at 1 hour could not tell these matches apart (0.00), as none of them had completed a wonder yet.
 
 #### 5.3.4 Unsupervised clustering of maps
 
