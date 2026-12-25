@@ -34,8 +34,6 @@ To build the simulator or rerun the experiments, see [Building and running the c
     - [4.2.1 Scope of generalizability under computational budget constraints](#421-scope-of-generalizability-under-computational-budget-constraints)
     - [4.2.2 Multi-agent adversarial games (diplomatic team games, including military combat)](#422-multi-agent-adversarial-games-diplomatic-team-games-including-military-combat)
 - [References](#references)
-- [Author contributions and subjective reflections](#author-contributions-and-subjective-reflections)
-- [AI usage disclosure](#ai-usage-disclosure)
 
 </details>
 
@@ -305,7 +303,7 @@ Other civilizations such as the Aztecs (+3 villager carrying capacity for resour
 
 #### 2-hour training solo tournament
 
-Although we did not have enough time to cover all topics introduced in this course, we strove to cover at least a few prominent algorithms from each general paradigm for the sake of representation and comparative discussion ([Figure 9](#figure-9)).
+We strove to cover at least a few prominent algorithms from each general paradigm for the sake of representation and comparative discussion ([Figure 9](#figure-9)).
 
 <p align="center"><a id="figure-9"></a><img src="docs/figures/figure-09.png" width="100%" alt="Dot plot of median Wonder completion time and 2-hour finish rate for 32 algorithms, grouped by type"></p>
 
@@ -465,11 +463,3 @@ Certain anti-cooperative actions such as stealing another player's resources (in
 6. <a id="ref-6"></a>I. Szita and A. Lőrincz, "Learning Tetris using the noisy cross-entropy method," *Neural Computation*, vol. 18, no. 12, 2006.
 7. <a id="ref-7"></a>O. Vinyals et al., "Grandmaster level in StarCraft II using multi-agent reinforcement learning," *Nature*, vol. 575, no. 7782, pp. 350–354, 2019. doi: [10.1038/s41586-019-1724-z](https://doi.org/10.1038/s41586-019-1724-z).
 8. <a id="ref-8"></a>D. H. Wolpert and W. G. Macready, "No free lunch theorems for optimization," *IEEE Transactions on Evolutionary Computation*, vol. 1, no. 1, pp. 67–82, 1997. DOI: [10.1109/4235.585893](https://doi.org/10.1109/4235.585893).
-
-## Author contributions and subjective reflections
-
-Both authors contributed equally to this project, starting from high-level discussion of class materials (including the course textbook, in addition to lectures, problem sessions, homework assignments, and quizzes) as it relates to our topics of interest for this project to early-stage exploration of feasibility before planning out the execution and timelines. Within the collaboration, the first author in the listed order provided a more critical perspective on troubleshooting simulator bugs to ensure that our home-built version of the game engine was a reasonably authentic approximation of the commercial Age of Empires II: Definitive Edition release to the extent that is contained within our POMDP model; the second listed author was more involved in identifying gaps of coverage on scope, including the alternatives considered for the sake of methodological setup in the experiments we presented. In particular, in the article-writing process, the former contributed with a larger number of papers cited from the literature, although this was complemented by the latter's breadth of statistical techniques to bolster our rigor in the framework design. We are happy to say that we greatly enjoyed this part of the class because it allowed us to find time for collaborating on a computer science problem involving optimization with no known perfect solution, with sufficiently broad of an allowable subject matter range that we could take this back to the very game that we applied to as it shaped the way we re-considered our strategy (e.g. in cooperative campaigns and multiplayer games). All in all, each of us engaged considerably in the analysis, implementation, debugging, writing, and revision of this joint work, which was driven by self-motivation as we declare no conflict of interest or legal relationship with the Age of Empires series (which was developed by Ensemble Games and published by Microsoft Studios).
-
-## AI usage disclosure
-
-We, the human authors, drove problem formulation, consideration of alternative approaches, judgement in planning the project, experimental design, choice of metrics, validation and evaluation, as well as interpretation of results; we used tools for automation of collecting maps from the commercial game (automating repetitive mouse clicks with PyAutoGUI) and generation of graphical plots (though the ideas are our original thoughts, and many manual revisions were needed even on mundane tasks as we could not rely on LLMs to make sensible figures for us, with countless bugs in the code that we had to investigate through observation — using our visualization tool, in addition to porting our trained policies into the original game engine for the sake of testing that what we've built is a reasonably close approximation of the actual, commercial Age of Empires II: Definitive Edition game — and intervene for the sake of maintaining a sane level of scientific rigor and human-guided statistical sensibility in the contextual setting of the game environment).
