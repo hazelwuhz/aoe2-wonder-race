@@ -1636,6 +1636,160 @@ static int test_relic_monk_housing(const std::string& mechanics) {
     return 1;
 }
 
+static int test_sanctity_saves_age_gold(const std::string& mechanics) {
+    Simulation probe(1, 0.5, 64, 1, "none", 0, false, false, mechanics);
+    const double imperial_gold = probe.research_cost("imperial_age", 1).num("gold");
+    const double sanctity_gold = probe.research_cost("sanctity", 1).num("gold");
+    const double monk_gold = probe.mechanics["monk"]["cost"].num("gold");
+    if (!(imperial_gold > sanctity_gold) || !(sanctity_gold > 0)) return 1;
+
+    auto blank = [&](const std::string& age, double gold) {
+        Simulation sim(1, 0.5, 64, 1, "none", 0, false, false, mechanics);
+        sim.world.resources = {};
+        sim.units = {};
+        sim.players[1].known = {};
+        sim.players[1].age = age;
+        sim.players[1].stock[(int)Resource::Food] = 0;
+        sim.players[1].stock[(int)Resource::Wood] = 400;
+        sim.players[1].stock[(int)Resource::Gold] = gold;
+        sim.players[1].stock[(int)Resource::Stone] = 1000;
+        Building monastery;
+        monastery.id = sim.next_entity_id++;
+        monastery.kind = "monastery";
+        monastery.owner = 1;
+        monastery.position = {45, 29};
+        monastery.width = monastery.height = 3;
+        monastery.progress = 1;
+        monastery.hp = 2100;
+        sim.world.buildings.set(monastery.id, monastery);
+        sim.world.invalidate();
+        return sim;
+    };
+    auto add_monk = [](Simulation& sim) {
+        Unit monk;
+        monk.id = sim.next_entity_id++;
+        monk.kind = "monk";
+        monk.owner = 1;
+        monk.position = {20, 20};
+        monk.hp = monk.max_hp = 30;
+        monk.mode = "idle";
+        sim.units.set(monk.id, monk);
+    };
+    auto fill_housing = [](Simulation& sim) {
+        while (sim.population(1) < sim.pop_cap(1)) {
+            Unit scout;
+            scout.id = sim.next_entity_id++;
+            scout.kind = "scout";
+            scout.owner = 1;
+            scout.position = {4, 4};
+            scout.hp = scout.max_hp = 45;
+            scout.mode = "idle";
+            sim.units.set(scout.id, scout);
+        }
+    };
+    auto queued = [](const Player& player, const std::string& kind) {
+        for (const auto& item : player.side_queue)
+            if (item.kind == kind) return true;
+        for (const auto& item : player.queue)
+            if (item.kind == kind) return true;
+        return false;
+    };
+    auto boom = [](Simulation& sim) {
+        auto policy = Policy::boom_rule();
+        policy.initialized = true;
+        policy.buy_food_below = 0;
+        policy.buy_wood_below = 0;
+        policy.buy_stone_below = 0;
+        policy.go_wonder = false;
+        policy.update(sim);
+    };
+
+    Simulation idle = blank("castle", 300);
+    boom(idle);
+    if (idle.players[1].stock[(int)Resource::Gold] != 300 || queued(idle.players[1], "sanctity")) {
+        std::cerr << "Sanctity was researched with no monk and no seen relic\n";
+        return 1;
+    }
+
+    Simulation saving = blank("castle", 300);
+    add_monk(saving);
+    boom(saving);
+    if (saving.players[1].stock[(int)Resource::Gold] != 300 || queued(saving.players[1], "sanctity")) {
+        std::cerr << "Sanctity spent gold still needed for Imperial Age\n";
+        return 1;
+    }
+
+    Simulation ready = blank("castle", imperial_gold + sanctity_gold);
+    add_monk(ready);
+    boom(ready);
+    if (!queued(ready.players[1], "sanctity") ||
+        std::abs(ready.players[1].stock[(int)Resource::Gold] - imperial_gold) > 1e-6) {
+        std::cerr << "Sanctity was not researched once Imperial Age gold was covered\n";
+        return 1;
+    }
+
+    Simulation imperial = blank("imperial", sanctity_gold);
+    add_monk(imperial);
+    boom(imperial);
+    if (!queued(imperial.players[1], "sanctity") || imperial.players[1].stock[(int)Resource::Gold] != 0) {
+        std::cerr << "Sanctity was not researched for a monk after Imperial Age\n";
+        return 1;
+    }
+
+    const Json& trade = probe.mechanics["extensions"]["market_trade"];
+    const double lot = trade["lot"].n;
+    const double wood_need = probe.mechanics["buildings"]["university"]["cost"].num("wood");
+    const double wood_rate = trade["start_rate"]["wood"].n;
+    const double first_lot = trade["buy_multiplier"].n * wood_rate;
+    const int lots = static_cast<int>(std::ceil(wood_need / lot - 1e-9));
+    if (lots != 2) return 1;
+    Simulation buying = blank("castle", imperial_gold + sanctity_gold + first_lot);
+    buying.v16_market = true;
+    buying.players[1].stock[(int)Resource::Wood] = 0;
+    Building market;
+    market.id = buying.next_entity_id++;
+    market.kind = "market";
+    market.owner = 1;
+    market.position = {38, 29};
+    const auto& footprint = buying.mechanics["buildings"]["market"]["footprint"];
+    market.width = static_cast<int>(footprint[0].n);
+    market.height = static_cast<int>(footprint[1].n);
+    market.progress = 1;
+    market.hp = 2100;
+    buying.world.buildings.set(market.id, market);
+    buying.world.invalidate();
+    add_monk(buying);
+    boom(buying);
+    const double buying_gold = buying.players[1].stock[(int)Resource::Gold];
+    if (queued(buying.players[1], "sanctity") || std::abs(buying_gold - (imperial_gold + sanctity_gold)) > 1e-6) {
+        std::cerr << "Sanctity spent gold still needed to buy the university's wood (" << buying_gold
+                  << ", queued " << queued(buying.players[1], "sanctity") << ")\n";
+        return 1;
+    }
+
+    Simulation relic = blank("castle", imperial_gold + sanctity_gold + monk_gold);
+    fill_housing(relic);
+    ResourceNode node;
+    node.id = relic.next_entity_id++;
+    node.kind = "relic";
+    node.position = {18, 14};
+    node.amount = 1;
+    node.alive = true;
+    node.mode = "idle";
+    relic.world.resources.set(node.id, node);
+    relic.players[1].known.set(node.id, {node.id, node.kind, 18, 14, 1, true});
+    const double before = relic.players[1].stock[(int)Resource::Gold];
+    boom(relic);
+    if (!queued(relic.players[1], "sanctity") || queued(relic.players[1], "monk") ||
+        std::abs(relic.players[1].stock[(int)Resource::Gold] - (before - sanctity_gold)) > 1e-6) {
+        std::cerr << "a seen relic did not buy Sanctity without training another monk\n";
+        return 1;
+    }
+
+    std::cout << "Sanctity waits for a monk or a seen relic and leaves age gold\n";
+    return 0;
+}
+
 static int test_buy_age_building_wood(const std::string& mechanics) {
     Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
     sim.v16_market = true;
@@ -3285,6 +3439,112 @@ static int test_monk_known_relics(const std::string& mechanics) {
         return 1;
     }
     std::cout << "monks take known relics and leave hidden ones\n";
+    return 0;
+}
+
+static int test_monk_rites(const std::string& mechanics) {
+    auto make = [&](const std::string& civ) {
+        Simulation sim(3, 0.5, 64, 2, "none", 0, false, false, mechanics);
+        sim.world.resources = {};
+        sim.units = {};
+        sim.players[1].age = "castle";
+        sim.players[1].civ = civ;
+        sim.players[2].age = "castle";
+        sim.players[1].stock[2] = 1000;
+        Building monastery;
+        monastery.id = sim.next_entity_id++;
+        monastery.kind = "monastery";
+        monastery.owner = 1;
+        monastery.position = {8, 8};
+        monastery.width = monastery.height = 3;
+        monastery.progress = 1;
+        monastery.hp = 2100;
+        sim.world.buildings.set(monastery.id, monastery);
+        sim.world.invalidate();
+        return sim;
+    };
+    auto add_monk = [](Simulation& sim, int owner, Point at) {
+        Unit monk;
+        monk.id = sim.next_entity_id++;
+        monk.kind = "monk";
+        monk.owner = owner;
+        monk.position = at;
+        monk.hp = monk.max_hp = 30;
+        monk.mode = "idle";
+        monk.faith = 1;
+        sim.units.set(monk.id, monk);
+        return monk.id;
+    };
+
+    Simulation heal = make("generic");
+    add_monk(heal, 1, {20, 20});
+    Villager* hurt = heal.villagers.get(heal.villagers.order.front());
+    if (!hurt) return 1;
+    hurt->position = {21, 20};
+    hurt->hp = 10;
+    hurt->max_hp = 25;
+    for (int i = 0; i < 8; ++i) heal.step();
+    hurt = heal.villagers.get(hurt->id);
+    if (!hurt || hurt->hp < 14.9) {
+        std::cerr << "one monk did not heal at 2.5 HP per second\n";
+        return 1;
+    }
+
+    Simulation convert = make("generic");
+    add_monk(convert, 1, {20, 20});
+    Unit victim;
+    victim.id = convert.next_entity_id++;
+    victim.kind = "knight";
+    victim.owner = 2;
+    victim.position = {24, 20};
+    victim.hp = victim.max_hp = 100;
+    victim.mode = "idle";
+    const int victim_id = victim.id;
+    convert.units.set(victim_id, victim);
+    for (int i = 0; i < 30; ++i) convert.step();
+    const Unit* taken = convert.units.get(victim_id);
+    if (!taken || taken->owner != 1) {
+        std::cerr << "a monk did not convert a knight within the maximum conversion time\n";
+        return 1;
+    }
+
+    Simulation clergy = make("generic");
+    add_monk(clergy, 1, {20, 20});
+    const int enemy_monk = add_monk(clergy, 2, {23, 20});
+    for (int i = 0; i < 30; ++i) clergy.step();
+    const Unit* still = clergy.units.get(enemy_monk);
+    if (!still || still->owner != 2) {
+        std::cerr << "a monk converted another monk without Atonement\n";
+        return 1;
+    }
+
+    Simulation faith = make("generic");
+    if (!faith.queue_research("sanctity", 1)) {
+        std::cerr << "Sanctity could not be researched at a Castle Age monastery\n";
+        return 1;
+    }
+    const int blessed = add_monk(faith, 1, {20, 20});
+    for (int i = 0; i < 130 && faith.players[1].techs.count("sanctity") == 0; ++i) faith.step();
+    const Unit* monk = faith.units.get(blessed);
+    if (faith.players[1].techs.count("sanctity") == 0 || !monk || monk->max_hp != 45 || monk->hp != 45) {
+        std::cerr << "Sanctity did not raise monk hit points from 30 to 45\n";
+        return 1;
+    }
+
+    Simulation aztec = make("aztecs");
+    const int aztec_monk = add_monk(aztec, 1, {20, 20});
+    if (!aztec.queue_research("sanctity", 1)) {
+        std::cerr << "Aztec Sanctity could not be researched\n";
+        return 1;
+    }
+    for (int i = 0; i < 130 && aztec.players[1].techs.count("sanctity") == 0; ++i) aztec.step();
+    const Unit* risen = aztec.units.get(aztec_monk);
+    if (!risen || risen->max_hp != 50 || risen->hp != 50) {
+        std::cerr << "Aztec Sanctity did not raise monk hit points to 50\n";
+        return 1;
+    }
+
+    std::cout << "monks convert, heal, and gain Sanctity hit points\n";
     return 0;
 }
 
@@ -6881,6 +7141,8 @@ int main(int argc, char** argv) {
     if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
     if (cmd == "relic-monk-housing" && argc == 3) return test_relic_monk_housing(argv[2]);
     if (cmd == "monk-known-relic" && argc == 3) return test_monk_known_relics(argv[2]);
+    if (cmd == "monk-rites" && argc == 3) return test_monk_rites(argv[2]);
+    if (cmd == "sanctity-age-gold" && argc == 3) return test_sanctity_saves_age_gold(argv[2]);
     if (cmd == "buy-age-building-wood" && argc == 3) return test_buy_age_building_wood(argv[2]);
     if (cmd == "ice-import" && argc == 3) return test_ice_import(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
