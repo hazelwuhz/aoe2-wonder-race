@@ -235,9 +235,13 @@ R_{\text{surrogate}}
 \end{aligned}
 ```
 
-| Objective | Time (seconds) | Maps reached (of 138) | Coefficient |
+**Table 1:** Wonder Race objectives, typical times, and assigned surrogate rewards. Successes count how many of the 138 maps reached each objective within one hour.
+
+| Objective | Typical Time (seconds) | Successes (out of 138) | Surrogate Reward |
 | :-- | --: | --: | --: |
+| *Final Objective* | | | |
 | Wonder Completion | 1,800 | 7 | 257 |
+| *Intermediate Milestones* | | | |
 | Reach Imperial Age | 1,200 | 29 | 41 |
 | Reach Castle Age | 840 | 128 | 6.6 |
 | Reach Feudal Age | 600 | 138 | 4.3 |
@@ -287,7 +291,7 @@ Ideas we considered for reward shaping include:
 
 #### 5.3.3 POMDP model
 
-**Table 1.** The POMDP we formulated and a breakdown of our hierarchical policy representation for Wonder Race
+**Table 2:** The POMDP we formulated and a breakdown of our hierarchical policy representation for Wonder Race
 
 | Component | Mathematical Specification in Wonder Race |
 | :-- | :-- |
@@ -299,7 +303,7 @@ Ideas we considered for reward shaping include:
 
 <p align="center"><a id="figure-1"></a><img src="docs/figures/figure-01.png" width="80%" alt="Three bar charts ranking 11 one-hour predictors by Spearman correlation, for unoptimized policies, trained policies, and matches unfinished at one hour"></p>
 
-**Figure 1.** Comparing the forecast accuracy of value estimators at the 1-hour mark based on correlation with final outcome after 2-hour completion
+**Figure 1:** Comparing the forecast accuracy of value estimators at the 1-hour mark based on correlation with final outcome after 2-hour completion
 
 ##### Findings
 
@@ -311,7 +315,7 @@ In order to speed up training, instead of using all maps on every iteration, we 
 
 <p align="center"><a id="figure-2"></a><img src="docs/figures/02-pca_variance_explained_138maps.png" width="100%" alt="Line and bar chart of variance explained by the principal components across 138 maps"></p>
 
-**Figure 2.** Choosing principal components based on percentage of variance explained
+**Figure 2:** Choosing principal components based on percentage of variance explained
 
 ##### Principal components analysis
 
@@ -319,7 +323,7 @@ After transforming these features and applying PCA, we chose just 5 top principa
 
 <p align="center"><a id="figure-3"></a><img src="docs/figures/03-pca_feature_loadings_top5.png" width="90%" alt="Heatmap of standardized feature loadings for the first five principal components"></p>
 
-**Figure 3.** The first principal component indicates general economic progress, the second principal component shows resource investment, the third principal component is map exploration through scouting (which reveals information hidden from Fog-of-War), the fourth principal component focuses on late-game status, and the fifth principal component represents an early rush into feudal age at lower diversification of resource gathering (less stone) which may stall the overall objective.
+**Figure 3:** The first principal component indicates general economic progress, the second principal component shows resource investment, the third principal component is map exploration through scouting (which reveals information hidden from Fog-of-War), the fourth principal component focuses on late-game status, and the fifth principal component represents an early rush into feudal age at lower diversification of resource gathering (less stone) which may stall the overall objective.
 
 ##### K-means clusters
 
@@ -327,7 +331,7 @@ A subjective choice of 4 clusters appears to clearly separate C0, C1, C2, C4, C3
 
 <p align="center"><a id="figure-4"></a><img src="docs/figures/23-pca_kmeans_clusters.png" width="100%" alt="Scatter plot of 138 maps colored by k-means cluster, next to silhouette score and inertia by number of clusters"></p>
 
-**Figure 4.** Roughly four distinct clusters can be visually identified, as the silhouette score declines up to 4 clusters before it increases beyond 5. However, for sake of having up to 6 round of elimination in the tournament, we still keep 6 clusters.
+**Figure 4:** Roughly four distinct clusters can be visually identified, as the silhouette score declines up to 4 clusters before it increases beyond 5. However, for sake of having up to 6 round of elimination in the tournament, we still keep 6 clusters.
 
 #### 5.3.5 Detailed description of methodological alternatives
 
@@ -335,7 +339,7 @@ A subjective choice of 4 clusters appears to clearly separate C0, C1, C2, C4, C3
 
     We show the following 95% confidence intervals on the average wonder completion times after taking the best-of-N parameter vectors during pre-training.
 
-    **Table 2.** 95% confidence intervals on wonder time over the top N parameter vectors
+    **Table 3:** 95% confidence intervals on wonder time over the top N parameter vectors
 
     | $N$ | 95% CI Lower Bound | 95% CI Upper Bound |
     | --: | --: | --: |
@@ -349,7 +353,7 @@ A subjective choice of 4 clusters appears to clearly separate C0, C1, C2, C4, C3
 
     <p align="center"><a id="figure-5"></a><img src="docs/figures/figure-04.png" width="75%" alt="Line chart of held-out Wonder completion time against the number of random initial policies screened"></p>
 
-    **Figure 5.** How the number of random parameter vectors drawn from an uninformed prior before we choose a best initial policy affects the average wonder completion time, evaluated out-of-sample.
+    **Figure 5:** How the number of random parameter vectors drawn from an uninformed prior before we choose a best initial policy affects the average wonder completion time, evaluated out-of-sample.
 
 2.  Running each trial match for a longer amount of time (between 2 to 6 hours)
 
@@ -397,13 +401,13 @@ A subjective choice of 4 clusters appears to clearly separate C0, C1, C2, C4, C3
 
 <p align="center"><a id="figure-6"></a><img src="docs/figures/figure-05.png" width="100%" alt="Heatmap of Wonder completion times for 24 algorithms on 8 held-out maps"></p>
 
-**Figure 6.** First run of the solo tournament on 24 algorithms with a 1-hour time limit in training
+**Figure 6:** First run of the solo tournament on 24 algorithms with a 1-hour time limit in training
 
 CEM performed well in our experimental settings due to its relative efficiency given limited samples and ability to tolerate noisy data, showing gradual monotonic improvement. It was especially effective at transporting units across islands, the critical bottleneck on water maps. That said, we noticed that (perhaps ironically) migration isn't always necessary, as both CEM and SPSA figured that it is more efficient to simply stay put on the starting island if it already has enough resources and space to gather resources and construct a wonder without having to invest in a dock and transport ship. While SPSA showed the lowest standard deviation (3.6 minutes) across rollouts compared to all other algorithms in round 1, followed by Hill-Climbing with Thompson sampling (3.8 minutes) and Hook-Jeeves (4.2 minutes), the former's gradient perturbation is smaller in magnitude and with decaying step size than CEM, so it does not make as much progress relative to the initial policy vector. Concretely, it is also worth examining the decisions made by the algorithms — while SPSA kept the default policy to keep a modest number of villagers of 23 in the Feudal Age (similar to standard build orders) and sell food for gold at the market when necessary to ensure stable advancement, CEM keeps resource management lean and refuses to trade at the market (which carries commission fees), increases Feudal Age villager count, and assigns more villagers per boar hunt, thus yielding better times overall.
 
 <p align="center"><a id="figure-7"></a><img src="docs/figures/figure-06.png" width="75%" alt="Line chart of running 1-hour Wonder completion rate for six policy search algorithms over eight training batches"></p>
 
-**Figure 7.** Average wonder completion rate of the direct policy search algorithms across map batches
+**Figure 7:** Average wonder completion rate of the direct policy search algorithms across map batches
 
 However, we found that RL algorithms (such as Actor-Critic with GAE) improve the fastest with increased sample sizes and tend to plateau later, as apparent from training curves. In particular, TRPO and PPO won more often than CEM on land maps (up to 5 minutes faster). We cannot extrapolate based on limited data.
 
@@ -415,7 +419,7 @@ The online planning algorithms were more adaptable across some maps such as Fort
 
 <p align="center"><a id="figure-8"></a><img src="docs/figures/figure-08.png" width="100%" alt="Bar chart of median Wonder completion time by map, from Michi (fastest) to Water Nomad (slowest)"></p>
 
-**Figure 8.** Difficulty of maps (initial state) by median Wonder Race completion times
+**Figure 8:** Difficulty of maps (initial state) by median Wonder Race completion times
 
 By and far, the most difficult map overall was Water Nomad, as it combines both the Nomad condition where a player's villagers are scattered across the map on fragmented islands with no starting Town Center (a key economic building that trains villagers, our economic production unit) and difficult-to-access scarce resources, which requires complex multi-step planning with tricky trade-offs under extremely limited observable information initially, and no fast-moving scout unit with extended line-of-sight to navigate the fog-of-war.
 
@@ -427,76 +431,76 @@ Other civilizations such as the Aztecs (+3 villager carrying capacity for resour
 
 <p align="center"><a id="figure-9"></a><img src="docs/figures/figure-09.png" width="100%" alt="Dot plot of median Wonder completion time and 2-hour finish rate for 32 algorithms, grouped by type"></p>
 
-**Figure 9.** From our second run of the solo tournament with a two-hour time limit per training match and per evaluation match, we group the algorithms evaluated by their type, finding that policy search through CMA-ES and CEM outperformed all others in this iteration
+**Figure 9:** From our second run of the solo tournament with a two-hour time limit per training match and per evaluation match, we group the algorithms evaluated by their type, finding that policy search through CMA-ES and CEM outperformed all others in this iteration
 
 <p align="center"><a id="figure-10"></a><img src="docs/figures/10-opt_progression_policy_space_paths.png" width="100%" alt="Eight panels showing the optimization paths of the Cross-Entropy Method and CMA-ES at generations 1, 3, 5 and 8"></p>
 
-**Figure 10.** Optimization paths of the top two algorithms evaluated through the first two principal components
+**Figure 10:** Optimization paths of the top two algorithms evaluated through the first two principal components
 
 <p align="center"><a id="figure-11"></a><img src="docs/figures/11-opt_progression_distribution_geometry.png" width="75%" alt="Line chart of sample spread for the Cross-Entropy Method and CMA-ES, with the CMA-ES elongation ratio"></p>
 
-**Figure 11.** CMA-ES incorporated isotropic scale as well as anisotropic stretch along the ellipsoid axes through its estimated covariance matrix
+**Figure 11:** CMA-ES incorporated isotropic scale as well as anisotropic stretch along the ellipsoid axes through its estimated covariance matrix
 
 #### 5.4.3 Decisions made
 
 <p align="center"><a id="figure-12"></a><img src="docs/figures/figure-12.png" width="100%" alt="Bar charts of policy sensitivity, mutation frequency and parameter changes for the top 20 parameters"></p>
 
-**Figure 12.** Which policy parameters were the most influential and how selected policy search algorithms changed their values
+**Figure 12:** Which policy parameters were the most influential and how selected policy search algorithms changed their values
 
 <p align="center"><a id="figure-13"></a><img src="docs/figures/figure-13a.png" width="100%" alt="Bar chart of how often reinforcement learning policies chose each action"></p>
 
-**Figure 13.** Frequency of actions taken by reinforcement learning algorithms to override the baseline build order (prior policy)
+**Figure 13:** Frequency of actions taken by reinforcement learning algorithms to override the baseline build order (prior policy)
 
 <p align="center"><a id="figure-14"></a><img src="docs/figures/figure-13b.png" width="100%" alt="Bar chart of actions by Spearman correlation with faster Wonder completion"></p>
 
-**Figure 14.** Effect sizes and direction of influence from actions selected by the chosen reinforcement algorithms on Wonder completion time
+**Figure 14:** Effect sizes and direction of influence from actions selected by the chosen reinforcement algorithms on Wonder completion time
 
 #### 5.4.4 Optimization insights
 
 <p align="center"><a id="figure-15"></a><img src="docs/figures/figure-14a-pooled.png" width="100%" alt="Chart of mean Wonder completion time across hyperparameter settings for 22 algorithms"></p>
 
-**Figure 15.** LSPI and SPSA were both highly sensitive to choice of hyperparameters — note that by controlling the amount of time allocated to each algorithm for sake of fairness in efficiency comparison, some algorithms did not get more than a single set of hyperparameters in training trials (a limitation of our study due to time constraints, which deserves scrutiny and replication in follow-up work)
+**Figure 15:** LSPI and SPSA were both highly sensitive to choice of hyperparameters — note that by controlling the amount of time allocated to each algorithm for sake of fairness in efficiency comparison, some algorithms did not get more than a single set of hyperparameters in training trials (a limitation of our study due to time constraints, which deserves scrutiny and replication in follow-up work)
 
 <p align="center"><a id="figure-16"></a><img src="docs/figures/figure-16a.png" width="75%" alt="Bar chart of classification ROC AUC and regression error for three pairs of models"></p>
 
-**Figure 16.** Fitted models for predicting whether the completion of a Wonder construction will finish by the 2-hour mark, and how much time it will take — note that Area Under the Curve of the Receiver Operating Characteristic is shown on the left (in blue), while regression errors are shown on the right (in tan orange)
+**Figure 16:** Fitted models for predicting whether the completion of a Wonder construction will finish by the 2-hour mark, and how much time it will take — note that Area Under the Curve of the Receiver Operating Characteristic is shown on the left (in blue), while regression errors are shown on the right (in tan orange)
 
 <p align="center"><a id="figure-17"></a><img src="docs/figures/figure-16b.png" width="80%" alt="Bar chart of permutation feature importance, with highly collinear predictors in red"></p>
 
-**Figure 17.** Pooled analysis of feature importance based on permutation; predictors highlighted in red showed high multi-collinearity with other variables (a disadvantage of additive models, i.e. Logistic Regression for classification and Ridge Regression for regression)
+**Figure 17:** Pooled analysis of feature importance based on permutation; predictors highlighted in red showed high multi-collinearity with other variables (a disadvantage of additive models, i.e. Logistic Regression for classification and Ridge Regression for regression)
 
 The best model we found for predicting whether a wonder will eventually be built before the end of a 2-hour limit is a trained random forest model. Based on the logistic regression model's coefficients, average walking distance per villager and villager idle time were the most likely indicators of failing to complete the wonder on time. On the other hand, number of villagers trained, amount of food gathered and amount of wood gathered were the most positive predictors of wonder completion rate.
 
 <p align="center"><a id="figure-18"></a><img src="docs/figures/figure-15.png" width="100%" alt="Bar charts of random forest feature importance and correlation with Wonder speed"></p>
 
-**Figure 18.** From feature importance scores on our Random Forest models, we identify the most important state features and how they are directionally related to the final objective of Wonder completion
+**Figure 18:** From feature importance scores on our Random Forest models, we identify the most important state features and how they are directionally related to the final objective of Wonder completion
 
 #### 5.4.5 ANOVA
 
 <p align="center"><a id="figure-19"></a><img src="docs/figures/16-suite1_factorial_32algos_28clean_a_variance.png" width="100%" alt="Bar chart of the share of variance explained by map, algorithm, civilization and their interactions"></p>
 
-**Figure 19.** Choice of algorithm and map explained the most variance in wonder completion
+**Figure 19:** Choice of algorithm and map explained the most variance in wonder completion
 
 <p align="center"><a id="figure-20"></a><img src="docs/figures/17-suite1_factorial_32algos_28clean_b_civilizations.png" width="80%" alt="Bar chart of median Wonder completion time for 10 civilizations"></p>
 
-**Figure 20.** Civilization pick had only a negligible effect on the outcome, with a high coefficient of variance in each of the 10 civilizations tested
+**Figure 20:** Civilization pick had only a negligible effect on the outcome, with a high coefficient of variance in each of the 10 civilizations tested
 
 #### 5.4.6 Transfer of learning: 1-player mode vs. 2-player (1v1 competition)
 
 <p align="center"><a id="figure-21"></a><img src="docs/figures/scatter_solo_time_vs_1v1_elo_matched.png" width="100%" alt="Scatter plot of solo Wonder completion time against 1v1 Elo rating"></p>
 
-**Figure 21.** Clear correlation between Elo rating from two-player matches vs. median wonder completion time in single-player mode (lower Wonder time in solo matches predicts competitive win rate in 1v1 matches)
+**Figure 21:** Clear correlation between Elo rating from two-player matches vs. median wonder completion time in single-player mode (lower Wonder time in solo matches predicts competitive win rate in 1v1 matches)
 
 #### 5.4.7 Transfer of learning: 1-player vs. 8-player (free-for-all competition)
 
 <p align="center"><a id="figure-22"></a><img src="docs/figures/scatter_solo_time_vs_ffa8_glicko_360.png" width="100%" alt="Scatter plot of solo Wonder completion time against 8-player Glicko rating"></p>
 
-**Figure 22.** Correlation between single-player Wonder completion time and eight-player Glicko (handles rating uncertainty from win spikes better than Elo) is even stronger
+**Figure 22:** Correlation between single-player Wonder completion time and eight-player Glicko (handles rating uncertainty from win spikes better than Elo) is even stronger
 
 <p align="center"><a id="figure-23"></a><img src="docs/figures/ffa8_final_360_glicko_standings_a4.png" width="100%" alt="Bar chart of 8-player free-for-all Glicko ratings for 32 algorithms"></p>
 
-**Figure 23.** The ranking by Glicko rating from 8-player competitive games is almost equivalent to the ranking by solo wonder completion time
+**Figure 23:** The ranking by Glicko rating from 8-player competitive games is almost equivalent to the ranking by solo wonder completion time
 
 <p align="center"><a id="figure-24"></a><img src="docs/figures/21-ffa8_final_336_market_inflation.png" width="100%" alt="Box plots of final market prices for food, wood and stone in 8-player games"></p>
 
-**Figure 24.** Statistically significant deviation of resource market prices in both food and stone due to competitive economics pressure between the AI players, dis-incentivizing over-use of the market by adaptive strategies due to commodity trading fees.
+**Figure 24:** Statistically significant deviation of resource market prices in both food and stone due to competitive economics pressure between the AI players, dis-incentivizing over-use of the market by adaptive strategies due to commodity trading fees.
