@@ -2,7 +2,9 @@
 """Classical RL on the macro-action MDP (v6, 16 Nov 2026), through libaoe2live's aoe_macro_* API.
 
 Environment: the C++ MacroEnv used by macroeval (Wonder race, 3,600 s, one decision every 20 s,
-67 macro actions, 27 features: bias, stocks, villagers, housing, age, time, workers per resource,
+67 macro actions in the v6 catalog of 16 Nov (the catalog pinned in WONDER_RACE_MDP.md since
+2026-11-28 has 59; the extra 8 were research_double_bit_axe, research_wheelbarrow and six build_*
+orders), 27 features: bias, stocks, villagers, housing, age, time, workers per resource,
 farms, camps, Loom, queue state, idle villagers, priority). Reward: (H - t)/H at each age-up and
 at Wonder completion (sparse; at most 4 events per game). Training cycles over the 6 training
 games of split rand:1 (random civs); evaluation is the greedy policy on the 12 fast test games.
