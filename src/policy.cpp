@@ -2725,10 +2725,18 @@ const char* Policy::next_age_name(Simulation& sim) {
     return nullptr;
 }
 
-double Policy::age_building_wood(Simulation& sim) {
-    const char* next = next_age_name(sim);
-    if (!next || !sim.mechanics["age_requirements"].has(next)) return 0;
-    if (sim.age_requirements_met(next, player)) return 0;
+struct AgeBuildingBill {
+    double wood = 0;
+    double gold = 0;
+    bool any = false;
+};
+
+static AgeBuildingBill missing_age_building(Policy& pol, Simulation& sim) {
+    AgeBuildingBill bill;
+    const std::string& age = sim.players[pol.player].age;
+    const char* next = age == "dark" ? "feudal_age" : age == "feudal" ? "castle_age" : age == "castle" ? "imperial_age" : nullptr;
+    if (!next || !sim.mechanics["age_requirements"].has(next)) return bill;
+    if (sim.age_requirements_met(next, pol.player)) return bill;
     const Json& req = sim.mechanics["age_requirements"][next];
     std::vector<std::string> pool;
     if (req.has("any_two_of"))
@@ -2750,10 +2758,8 @@ double Policy::age_building_wood(Simulation& sim) {
     std::unordered_set<std::string> owned;
     for (int id : sim.world.buildings.order) {
         Building* b = sim.world.buildings.get(id);
-        if (b && b->owner == player && b->kind.size()) owned.insert(b->kind);
+        if (b && b->owner == pol.player && b->kind.size()) owned.insert(b->kind);
     }
-    double best = 0;
-    bool any = false;
     for (const std::string& kind : order) {
         if (owned.count(kind) || !sim.mechanics["buildings"].has(kind)) continue;
         const Json& spec = sim.mechanics["buildings"][kind];
@@ -2764,12 +2770,17 @@ double Policy::age_building_wood(Simulation& sim) {
             if (!ok) continue;
         }
         double wood = spec["cost"].num("wood");
-        if (!any || wood < best) {
-            best = wood;
-            any = true;
+        if (!bill.any || wood < bill.wood) {
+            bill.wood = wood;
+            bill.gold = spec["cost"].num("gold");
+            bill.any = true;
         }
     }
-    return any ? best : 0;
+    return bill;
+}
+
+double Policy::age_building_wood(Simulation& sim) {
+    return missing_age_building(*this, sim).wood;
 }
 
 bool Policy::age_food_needs_hunt(Simulation& sim) {
@@ -3688,6 +3699,45 @@ void Policy::relic_monks(Simulation& sim) {
         any_free = true;
         if (n->mode == "idle") idle.push_back(n);
     }
+    // Sanctity is 175 gold at the Monastery. Buy it for a monk already on the
+    // field, or for a relic the player can see, and leave the gold the next age
+    // and its missing building still need (including a market purchase of that
+    // building's wood when no wood can be gathered).
+    bool has_monk = false;
+    for (int id : sim.units.order) {
+        Unit* u = sim.units.get(id);
+        if (u && u->kind == "monk" && u->owner == player && u->hp > 0) has_monk = true;
+    }
+    auto sanctity_spares_goal_gold = [&]() {
+        if (!sim.mechanics["research"].has("sanctity")) return false;
+        const double price = sim.research_cost("sanctity", player).num("gold");
+        double keep = 0;
+        const char* next = next_age_name(sim);
+        auto started = [&](const char* name) {
+            const std::string tech = name;
+            if (pl(sim).techs.count(tech)) return true;
+            for (const auto& it : pl(sim).queue)
+                if (it.kind == tech) return true;
+            for (const auto& it : pl(sim).side_queue)
+                if (it.kind == tech) return true;
+            for (const auto& kv : pl(sim).town_queues)
+                for (const auto& it : kv.second)
+                    if (it.kind == tech) return true;
+            return false;
+        };
+        if (next && sim.mechanics["research"].has(next) && !started(next))
+            keep += sim.research_cost(next, player).num("gold");
+        const AgeBuildingBill bill = missing_age_building(*this, sim);
+        if (bill.any) {
+            keep += bill.gold;
+            double target[4] = {0, bill.wood, 0, 0};
+            keep += missing_buy_cost(sim, target);
+        }
+        return pl(sim).stock[(int)Resource::Gold] - price + 1e-9 >= keep;
+    };
+    if ((pl(sim).age == "castle" || pl(sim).age == "imperial") && (has_monk || any_free) &&
+        sanctity_spares_goal_gold())
+        research_if_ready(sim, "sanctity", player);
     if (!any_free) {
         for (int id : sim.units.order) {
             Unit* u = sim.units.get(id);
@@ -5629,11 +5679,13 @@ static void simulate(Mcts& search, MacroEnv& env, MctsNode& root, double t_root)
             if (!env.done) {
                 child->untried = env.legal_indices();
                 search.rng.shuffle(child->untried);
-                int prior = env.prior_index();
-                auto it = std::find(child->untried.begin(), child->untried.end(), prior);
-                if (it != child->untried.end()) {
-                    child->untried.erase(it);
-                    child->untried.insert(child->untried.begin(), prior);
+                if (search.prior_first) {
+                    int prior = env.prior_index();
+                    auto it = std::find(child->untried.begin(), child->untried.end(), prior);
+                    if (it != child->untried.end()) {
+                        child->untried.erase(it);
+                        child->untried.insert(child->untried.begin(), prior);
+                    }
                 }
             }
             node->children.emplace_back(action, std::move(child));
@@ -5690,7 +5742,7 @@ MctsPick Mcts::choose_pick(MacroEnv& env) {
     rng.shuffle(root.untried);
     int prior = pick.prior_action = env.prior_index();
     auto it = std::find(root.untried.begin(), root.untried.end(), prior);
-    if (it != root.untried.end()) {
+    if (prior_first && it != root.untried.end()) {
         root.untried.erase(it);
         root.untried.insert(root.untried.begin(), prior);
     }

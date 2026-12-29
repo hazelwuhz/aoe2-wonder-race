@@ -370,6 +370,10 @@ struct Mcts {
     double c = 0.3;
     double lookahead = 240;
     int max_depth = 3;
+    // Expand the checklist's action (MacroEnv::prior_index()) first at every
+    // node. With few simulations this guarantees the checklist is considered;
+    // false leaves it in the shuffled order like any other action.
+    bool prior_first = true;
     PyRandom rng;
     explicit Mcts(int sims, uint32_t seed = 0);
     int choose(MacroEnv& env);

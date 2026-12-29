@@ -188,6 +188,9 @@ struct Unit {
     std::unordered_set<int> water_scout_attempts;
     Point unload_stuck_at;          // v11: where a sailing transport last made progress
     double unload_stuck_s = 0;      // v11: seconds without progress toward sail_to
+    double faith = 1;               // monk conversion faith, 1 = ready
+    double convert_clock = 0;       // seconds accumulated toward the next 1.25 s conversion interval
+    int convert_ci = 0;             // completed conversion intervals on the current target
 };
 
 struct ProdItem {
@@ -205,6 +208,18 @@ struct KnownNode {
     int owner = 0;
     bool alive = false;
     Point position() const { return {x, y}; }
+};
+
+// Last sighting of a building. Explored ground keeps this snapshot until the tile is visible again.
+struct KnownBuilding {
+    int id = 0;
+    std::string kind;
+    int x = 0, y = 0, w = 1, h = 1;
+    int owner = 0;
+    double progress = 1;
+    double hp = 0;
+    int garrison = 0;
+    bool visible = false;
 };
 
 struct Event {
@@ -277,6 +292,17 @@ struct WorldMap {
         if (player == 2 && player_two_starting_units) return *player_two_starting_units;
         return {start_villagers, start_scouts, start_transports, start_fishing_ships};
     }
+    // Index is the player id. [0] is unused. Players 1 and 2 also mirror start1/start2.
+    std::vector<Point> starts_by_player;
+    std::vector<uint8_t> has_player_start;
+    bool has_start_for(int player) const {
+        return player >= 1 && player < static_cast<int>(has_player_start.size()) && has_player_start[player];
+    }
+    Point start_for(int player) const {
+        if (has_start_for(player)) return starts_by_player[player];
+        if (player == 2 && has_start2) return start2;
+        return start1;
+    }
     std::vector<Point> wolf_spawns;
     std::string option = "none";
     int next_id = 1;
@@ -320,6 +346,7 @@ struct Player {
     int tc_id = 0;
     FogMap fog;
     OMap<KnownNode> known;
+    OMap<KnownBuilding> known_buildings;
     double speed_multiplier = 1, carry_multiplier = 1, carry_bonus = 0, wood_rate_multiplier = 1;
     std::unordered_map<std::string, double> rate_multiplier;
     double tc_idle_seconds = 0, pop_capped_seconds = 0, food_wood_integral = 0;

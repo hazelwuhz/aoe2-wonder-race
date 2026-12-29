@@ -13,6 +13,8 @@ void* aoe_live_create(int seed, double tick, int n_players, int map_size,
                       const char* map_key, int fog, int legacy, const char* policy,
                       const char* mechanics_path);
 void aoe_live_destroy(void* match);
+/* 0 keeps the full spectator frame. 1..n writes that seat's own observations. */
+int aoe_live_set_view(void* match, int player);
 const char* aoe_live_last_error(void);
 int aoe_live_step(void* match);
 int aoe_live_map_size(void* match);

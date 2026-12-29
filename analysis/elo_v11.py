@@ -3,8 +3,9 @@
 
 A Wonder race between two vectors on one map, seed and civilization: both play the same game (the engine is deterministic and
 the two sides do not interact in the Wonder race simulation, so playing them side by side changes nothing). The winner is the
-side whose Wonder finishes first; a finished Wonder beats an unfinished one; if neither finishes, the higher fitness F (age
-reached plus progress towards the next) wins; equal results are a draw. Every pair of vectors meets on all 30 held-out test games.
+side whose Wonder finishes first; a finished Wonder beats an unfinished one; if neither finishes, the side that reached the
+higher age wins, then the side that reached that age first; equal results are a draw. (Until 22 Dec 2026 the no-Wonder
+tie-break was the old fitness score F, age plus resources in stock; results_v11/elo_v11.json from before then used it.) Every pair of vectors meets on all 30 held-out test games.
 
 Players are the final vectors of every search run on the same engine (pools: build_v11x, engine v15, engine v16b), plus the
 starting vectors. Ratings come from a Bradley-Terry model fitted by maximum likelihood (minorize-maximize iterations, draws count
@@ -52,9 +53,21 @@ def outcome(a, b):
         return 0.5 if abs(a["wonder"] - b["wonder"]) < 1e-6 else (1.0 if a["wonder"] < b["wonder"] else 0.0)
     if wa != wb:
         return 1.0 if wa else 0.0
-    if abs(a["fitness"] - b["fitness"]) < 1e-9:
+    ka, kb = age_key(a), age_key(b)
+    if ka == kb:
         return 0.5
-    return 1.0 if a["fitness"] > b["fitness"] else 0.0
+    return 1.0 if ka > kb else 0.0
+
+
+AGES = ("dark", "feudal", "castle", "imperial")
+
+
+def age_key(g):
+    """Higher age first, then an earlier time of reaching it."""
+    age = g.get("age", 0)
+    idx = AGES.index(age) if isinstance(age, str) and age in AGES else int(age or 0)
+    t = g.get(AGES[idx]) if idx > 0 else 0.0
+    return (idx, -(t if t is not None else 1e9))
 
 
 def fit_bt(W, iters=5000, tol=1e-10):

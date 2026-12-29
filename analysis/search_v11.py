@@ -5,13 +5,17 @@ Protocol (split_v11.json, written by `split`): maps are split by map, so no test
   train: 8 named maps (land 3, water 2, nomad 2, mixed 1) x 1 seed + 4 generator seeds = 12 games
   test : the other 12 named maps x 2 seeds + 6 generator seeds = 30 games, all of them (no "fast" subset)
   civilizations drawn at random from all 10 (Huns and Khmer included), in train and in test.
-Every game is a 1-hour Wonder race played by `aoe2sim evalvecs` (C++). Fitness F as in main.cpp.
+Every game is a 1-hour Wonder race played by `aoe2sim evalvecs` (C++). Since 22 Dec 2026 every search climbs on
+Wonder time saved, (3600 - t) / 3600 for a Wonder at t and 0 for none, averaged over the minibatch (analysis/
+wonder_score.py), and reports Wonders finished and censored median Wonder time. The old fitness score F is not used;
+check out an earlier commit to reproduce runs made with it. rank_v11.json files written before then hold
+sensitivities measured in F.
 
 Commands
   split                 write results_v11/split_v11.json
   bench                 start vector and all-fixes vector on train + test (+ every civ on the generator test seeds)
   rank                  one coordinate at a time, +/- delta (fraction of range), on the 6-game screen subset of the
-                        training games; records every metric (fitness, age times, Wonder, gathered, explored, idle,
+                        training games; records every metric (Wonder time saved, age times, Wonder, gathered, explored, idle,
                         refusals) per move -> results_v11/rank_v11.json
   hill                  (1+lambda) hill climbing on B coordinates per step; --select topk|weighted|thompson|uniform|all
                         topk     : cycle through the top coordinates of rank_v11 in blocks of B
@@ -45,6 +49,7 @@ ROOT = os.path.dirname(HERE)
 os.environ.setdefault("AOE_BIN", os.path.join(ROOT, "build_v11", "aoe2sim"))
 sys.path.insert(0, HERE)
 import search_driver as sd  # noqa: E402  (box, names, unit transforms; parse_space reads the header next to AOE_BIN)
+import wonder_score as ws  # noqa: E402
 
 BIN = os.environ["AOE_BIN"]
 OUT = os.path.join(ROOT, "results_v11")
@@ -101,9 +106,10 @@ class Engine:
         for line in open(of):
             r = json.loads(line)
             g = r["game"]
+            g["value"] = ws.time_saved(g, 3600.0)
             if cut:
-                g["fitness_at_cut"] = g["fitness"]
-                g["fitness"] = self.sur.fitness(g, tasks[r["task"]])
+                g["value_at_cut"] = g["value"]
+                g["value"] = self.sur.value(g, tasks[r["task"]])
             games[r["cand"]][r["task"]] = g
             self.cpu += g["wall"]
             if train:
@@ -111,8 +117,8 @@ class Engine:
                 self.train_cost += self.sur.T / 3600.0 if cut else 1.0
                 self.train_sim += g.get("end_time", 3600.0)
                 self.train_cpu += g["wall"]
-            slim = {k: g.get(k) for k in ("map", "seed", "civ", "fitness", "feudal", "castle", "imperial", "wonder", "age", "gathered", "wall",
-                                          "end_time", "fitness_at_cut")}
+            slim = {k: g.get(k) for k in ("map", "seed", "civ", "value", "feudal", "castle", "imperial", "wonder", "age", "gathered", "wall",
+                                          "end_time", "value_at_cut")}
             self.log.write(json.dumps({"tag": tag, "cand": r["cand"], **slim}) + "\n")
         self.log.flush()
         os.remove(vf)
@@ -121,14 +127,16 @@ class Engine:
 
 
 def fit_matrix(games):
-    return np.array([[g["fitness"] for g in row] for row in games])
+    """Wonder time saved per game (the surrogate's estimate for games stopped at T)."""
+    return np.array([[g["value"] for g in row] for row in games])
 
 
 def summarize(games_row):
-    f = [g["fitness"] for g in games_row]
-    w = [g["wonder"] for g in games_row if g.get("wonder") is not None]
-    return {"fitness": float(np.mean(f)), "wonders": len(w), "games": len(f), "wonder_time_mean": float(np.mean(w)) if w else None,
-            "castle": sum(g.get("castle") is not None for g in games_row), "imperial": sum(g.get("imperial") is not None for g in games_row)}
+    s = ws.summary(games_row, 3600.0)
+    s["time_saved"] = float(np.mean([ws.time_saved(g, 3600.0) for g in games_row]))
+    s["castle"] = sum(g.get("castle") is not None for g in games_row)
+    s["imperial"] = sum(g.get("imperial") is not None for g in games_row)
+    return s
 
 
 def load_split():
@@ -167,8 +175,7 @@ def cmd_bench(a):
     for name, part in (("train", s["train"]), ("test", s["test"])):
         g = eng.play([x0, xf], part, "bench:" + name, train=False)
         out[name] = {"start": summarize(g[0]), "all_fixes": summarize(g[1]),
-                     "per_game": [{**{k: t[k] for k in ("map", "seed", "civ")}, "start": g[0][i]["fitness"], "all_fixes": g[1][i]["fitness"],
-                                   "start_wonder": g[0][i].get("wonder"), "all_fixes_wonder": g[1][i].get("wonder")} for i, t in enumerate(part)]}
+                     "per_game": [{**{k: t[k] for k in ("map", "seed", "civ")}, "start_wonder": g[0][i].get("wonder"), "all_fixes_wonder": g[1][i].get("wonder")} for i, t in enumerate(part)]}
     civ_tasks = [{"map": "gen", "seed": t["seed"], "civ": c} for t in s["test"] if t["map"] == "gen" for c in CIVS]
     g = eng.play([x0, xf], civ_tasks, "bench:civ", train=False)
     per = {}
@@ -179,13 +186,13 @@ def cmd_bench(a):
     out["cpu_s"] = eng.cpu
     json.dump(out, open(os.path.join(OUT, "search", "bench.json"), "w"), indent=1)
     for name in ("train", "test"):
-        print(name, {k: (round(v["fitness"], 3), v["wonders"], v["games"]) for k, v in out[name].items() if k != "per_game"})
+        print(name, {k: ws.label(v) for k, v in out[name].items() if k != "per_game"})
     for c, d in out["civ"].items():
-        print("civ", c, {v: (round(r["fitness"], 3), r["wonders"]) for v, r in d.items()})
+        print("civ", c, {v: ws.label(r) for v, r in d.items()})
 
 
 # ------------------------------------------------------------------------------------------------ rank (all metrics)
-METRICS = ("fitness", "wonder_done", "wonder_s", "feudal_s", "castle_s", "imperial_s", "food", "wood", "gold", "stone", "explored", "idle_per_villager", "refused")
+METRICS = ("time_saved", "wonder_done", "wonder_s", "feudal_s", "castle_s", "imperial_s", "food", "wood", "gold", "stone", "explored", "idle_per_villager", "refused")
 
 
 def game_metrics(g):
@@ -193,7 +200,7 @@ def game_metrics(g):
     sent = sum(v[0] for v in g.get("commands", {}).values()) or 1
     acc = sum(v[1] for v in g.get("commands", {}).values())
     big = 3600 * 1.25  # unfinished stages count as 4,500 s (time metrics are lower = better)
-    return {"fitness": g["fitness"], "wonder_done": float(g.get("wonder") is not None),
+    return {"time_saved": ws.time_saved(g, 3600.0), "wonder_done": float(ws.wonder_done(g, 3600.0)),
             "wonder_s": g["wonder"] if g.get("wonder") is not None else big,
             "feudal_s": g["feudal"] if g.get("feudal") is not None else big,
             "castle_s": g["castle"] if g.get("castle") is not None else big,
@@ -235,7 +242,7 @@ def cmd_rank(a):
         for m in METRICS:
             vals = [c[side][m] - base[m] for side in ("up", "down") if side in c]
             c["effect_" + m] = max(vals, key=abs) if vals else 0.0
-        c["sensitivity"] = max(abs(c["effect_fitness"]), 0.0)
+        c["sensitivity"] = max(abs(c["effect_time_saved"]), 0.0)
     json.dump({"tasks": tasks, "base": base, "coords": coords, "cpu_s": eng.cpu}, open(os.path.join(OUT, "rank_v11.json"), "w"), indent=1)
     print("wrote rank_v11.json", f"cpu {eng.cpu:.0f}s")
 
@@ -324,7 +331,7 @@ def checkpoint(eng, s, u, label, curve, extra=None):
     pt = {"label": label, "train_games": eng.train_games, "train_cost_fge": eng.train_cost, "train_sim_s": eng.train_sim, "train_cpu_s": eng.train_cpu,
           "cpu_s": eng.cpu, "train": summarize(tr), "test": summarize(g), **(extra or {})}
     curve.append(pt)
-    print(f"[{label}] games {eng.train_games} train {pt['train']['fitness']:.3f} test {pt['test']['fitness']:.3f} W {pt['test']['wonders']}/{pt['test']['games']}", flush=True)
+    print(f"[{label}] games {eng.train_games} train {ws.label(pt['train'])} test {ws.label(pt['test'])}", flush=True)
     return pt
 
 
@@ -547,7 +554,7 @@ def run_phase(a):
         pt = {"label": label, "train_games": eng.train_games, "train_cost_fge": eng.train_cost, "train_sim_s": eng.train_sim, "train_cpu_s": eng.train_cpu,
           "cpu_s": eng.cpu, "train": summarize(tr), "test": summarize(g), **(extra or {})}
         curve.append(pt)
-        print(f"[{label}] games {eng.train_games} train {pt['train']['fitness']:.3f} test {pt['test']['fitness']:.3f} W {pt['test']['wonders']}/{pt['test']['games']}", flush=True)
+        print(f"[{label}] games {eng.train_games} train {ws.label(pt['train'])} test {ws.label(pt['test'])}", flush=True)
 
     check("start")
     marks = [int(a.budget * f) for f in (0.5,)]
@@ -616,7 +623,8 @@ def main():
     p.add_argument("--ts-prior", dest="ts_prior", type=float, default=None, help="thompson: informative prior strength S")
     p.add_argument("--cem-elitist", dest="cem_elitist", action="store_true", help="cem: the incumbent competes with each generation")
     p.add_argument("--start-from", dest="start_from", default="start", choices=["start", "fixes"], help="starting vector")
-    p.add_argument("--reward", default="full", help="full | surrogate:T (training games stop at T s, scored by surrogate_v11's model)")
+    p.add_argument("--reward", default="full", help="full | surrogate:T (training games stop at T s, scored by surrogate_v11's "
+                   "prediction of Wonder time saved)")
     p.add_argument("--seed", type=int, default=5)
     p.add_argument("--name", default="")
     a = p.parse_args()

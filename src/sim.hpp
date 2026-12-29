@@ -93,7 +93,8 @@ public:
         int passengers_unloaded = 0;
     };
     bool measure_gathering = false;
-    GatheringStats gathering_stats[3];
+    // Indexed by player id. Seats 1 through 8 are playable; 0 is unused.
+    GatheringStats gathering_stats[9];
     struct LandingTrace {
         double time;
         int ship, passenger, player;
@@ -105,7 +106,7 @@ public:
     std::unordered_map<int, Point> boarding_origins;
     std::vector<LandingTrace> landing_trace;
     std::unordered_map<int, size_t> pending_landing_deposits;
-    double first_wood_delivery[3] = {-1, -1, -1};
+    double first_wood_delivery[9] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
 
     int seed = 0;
     double tick_seconds = 0.5;
@@ -377,6 +378,8 @@ public:
     bool retreat_impl(int villager_id, bool to_point, Point point);
     bool attack(int villager_id, int target_id);
     bool race_protects_target(int attacker_owner, int target_id) const;
+    // A direct melee order may not select the attacker or another unit of the same owner.
+    bool attacks_own(int attacker_owner, int target_id) const;
     bool attack_impl(int villager_id, int target_id);
     bool unit_goto(int unit_id, Point point, const std::string& mode);
     bool unit_goto_impl(int unit_id, Point point, const std::string& mode);
@@ -396,6 +399,9 @@ public:
     double villager_max_hp(int owner) const;
     int villager_armor(int owner, const std::string& kind) const;
     std::unordered_map<std::string, double> scout_stats(int owner) const;
+    void villager_attack(Villager& v, double dt);
+    void update_fog();
+    bool player_observes_event(int player, const Event& ev) const;
 
     void record(const std::string& kind, const std::string& actor, const std::string& research = "");
 
@@ -459,13 +465,15 @@ private:
     void sheep_move(ResourceNode& node, double dt);
     void convert_sheep();
     void advance_villager(Villager& v, double dt);
-    void villager_attack(Villager& v, double dt);
     void gather(Villager& v, double dt);
     void deposit(Villager& v);
     void advance_unit(Unit& u, double dt);
     void monk_ai(Unit& u, double dt);
     void drop_monk_relic(const Unit& monk);
     void spawn_monk(int player);
+    void ensure_monk_rites();
+    double monk_max_hp(int owner) const;
+    void monk_rites(Unit& unit, double dt);
     void scout_ai(Unit& u, double dt);
     void wolf_ai(Unit& u, double dt);
     void advance_tc_arrows(double dt);
@@ -476,7 +484,7 @@ private:
     void rot_resources(double dt);
     void check_victory();
     void capture_imperial(int pid);
-    void update_fog();
+    void remember_sight(int pid);
     std::vector<std::tuple<double, double, double>> los_sources(int pid) const;
     double hunt_range() const;
     bool footprint_blocked_by_enemy(Point origin, int w, int h, int owner) const;

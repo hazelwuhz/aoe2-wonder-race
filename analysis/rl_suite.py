@@ -61,6 +61,8 @@ ROOT = os.path.dirname(HERE)
 LIB = os.environ.get("AOE_LIB", os.path.join(ROOT, "build_v6", "libaoe2live.dylib"))
 OUT = os.environ.get("AOE_OUT", os.path.join(ROOT, "results_v6"))
 H = 3600.0
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import wonder_score as ws  # noqa: E402
 
 _lib = None
 
@@ -123,23 +125,6 @@ class Env:
         lib().aoe_macro_destroy(self.h)
 
 
-def fitness(r):
-    """The benchmark's graded fitness from an episode result (same formula as score_and_log)."""
-    if r["wonder"] is not None:
-        return 1.0 + (H - r["wonder"]) / H
-    st, s = r["age"], r["stock"]
-    have = lambda i, need: min(s[i], need)
-    if st == 0:
-        frac = have(0, 500) / 500
-    elif st == 1:
-        frac = (have(0, 800) + have(2, 200)) / 1000
-    elif st == 2:
-        frac = (have(0, 1000) + have(2, 800)) / 1800
-    else:
-        frac = 0.5 * (have(1, 1000) + have(2, 1000) + have(3, 1000)) / 3000 + 0.5 * r["wonder_progress"]
-    return 0.999 * (st + frac) / 4
-
-
 # ----------------------------------------------------------------------------------- policies
 A = None  # number of actions, set in main
 
@@ -193,20 +178,17 @@ def choose(kind, params, phi, legal, prior, rng, eps):
 def run_episode(args):
     """Worker: one episode. Returns the trajectory (phi, legal, prior, action, reward) and the result.
 
-    reward_mode (last element of args, optional):
-      'cpp'      – C++ per-step rewards only (default, current behaviour)
-      'fitness'  – zero at all steps; terminal fitness(res) on the last step
-      'combined' – C++ per-step rewards + terminal fitness(res) on the last step
-    This addresses #15: the C++ reward fires only at milestone events (age-up /
-    Wonder), giving zero gradient for all resource and production decisions between
-    milestones.  'combined' keeps per-step credit assignment while adding a dense
-    terminal signal aligned with the evaluation metric.
+    reward_mode (last element of args, optional): only 'cpp', the C++ per-step milestone
+    rewards. The 'fitness' and 'combined' modes, which added the old fitness score at the
+    last step (#15), were removed on 22 Dec 2026; an earlier commit reproduces them.
     """
     if len(args) == 7:
         task, kind, params, eps, seed, record, reward_mode = args
     else:
         task, kind, params, eps, seed, record = args
         reward_mode = "cpp"
+    if reward_mode != "cpp":
+        raise ValueError(f"reward mode {reward_mode!r} was removed with the fitness score; only 'cpp' remains")
     rng = np.random.default_rng(seed)
     env = Env(task)
     traj = []
@@ -219,17 +201,12 @@ def run_episode(args):
             a = choose(kind, params, phi, legal, prior, rng, eps)
             r = env.step(a)
             if record:
-                step_r = 0.0 if reward_mode == "fitness" else r
-                traj.append((phi, legal, prior, a, step_r))
+                traj.append((phi, legal, prior, a, r))
         res = env.result()
     finally:
         env.close()
-    res["fitness"] = fitness(res)
     res["wall"] = time.time() - t0
     res["task"] = task
-    if record and traj and reward_mode in ("fitness", "combined"):
-        phi, legal, prior, a, r = traj[-1]
-        traj[-1] = (phi, legal, prior, a, r + res["fitness"])
     return traj, res
 
 
@@ -247,10 +224,9 @@ def evaluate(pool, kind, params):
         p["greedy"] = True
     out = pool.map(run_episode, [(t, kind, p, 0.0, 1000 + i, False) for i, t in enumerate(test)])
     res = [r for _, r in out]
-    w = [r["wonder"] for r in res if r["wonder"] is not None]
-    return {"fitness": float(np.mean([r["fitness"] for r in res])), "wonder_rate": len(w) / len(res), "wonder_time": float(np.mean(w)) if w else None,
-            "castle_rate": float(np.mean([r["age"] >= 2 for r in res])), "imperial_rate": float(np.mean([r["age"] >= 3 for r in res])),
-            "games": [{"map": r["task"]["map"], "seed": r["task"]["seed"], "civ": r["task"]["civ"], "fitness": r["fitness"], "wonder": r["wonder"], "age": r["age"]} for r in res]}
+    out = ws.summary(res, H)
+    out["games"] = [{"map": r["task"]["map"], "seed": r["task"]["seed"], "civ": r["task"]["civ"], "wonder": r["wonder"], "age": r["age"]} for r in res]
+    return out
 
 
 def rounds(pool, n_eps, workers, make_args, update, log, name, ckpts, eval_fn):
@@ -267,13 +243,15 @@ def rounds(pool, n_eps, workers, make_args, update, log, name, ckpts, eval_fn):
             update(traj, res)
         done += nb
         k += 1
-        curve.append({"episodes": done, "mean_return": float(np.mean(rets)), "mean_fitness": float(np.mean([r["fitness"] for _, r in out]))})
-        print(f"{name} round {k} episodes {done} return {np.mean(rets):.3f} fitness {np.mean([r['fitness'] for _, r in out]):.3f} ({time.time() - t0:.0f}s)", flush=True)
+        batch = ws.summary([r for _, r in out], H)
+        curve.append({"episodes": done, "mean_return": float(np.mean(rets)), "wonders": batch["wonders"], "games": batch["games"],
+                      "censored_median_s": batch["censored_median_s"]})
+        print(f"{name} round {k} episodes {done} return {np.mean(rets):.3f} {ws.label(batch)} ({time.time() - t0:.0f}s)", flush=True)
         if done in ckpts:
             ev = eval_fn()
             ev.update({"episodes": done, "train_wall_s": time.time() - t0})
             log.append(ev)
-            print(f"  eval at {done}: test fitness {ev['fitness']:.3f} wonders {ev['wonder_rate']:.2f}", flush=True)
+            print(f"  eval at {done}: test {ws.label(ev)}", flush=True)
     return curve
 
 
@@ -299,9 +277,9 @@ def main():
                     help="ac/ac_gae: critic type — linear=w·phi (default), potential=sum logistic milestone probs, "
                          "surrogate=fitted surrogate-reward model, zero=no baseline (pure REINFORCE)")
     ap.add_argument("--reward-mode", dest="reward_mode", default="cpp",
-                    choices=["cpp", "fitness", "combined"],
-                    help="training reward: cpp=C++ per-step milestones only (default), "
-                         "fitness=terminal fitness(res) only, combined=cpp+fitness terminal (#15 fix)")
+                    choices=["cpp"],
+                    help="training reward: cpp=C++ per-step milestones (the only mode; the fitness "
+                         "modes were removed on 22 Dec 2026)")
     ap.add_argument("--seed", type=int, default=7)
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
@@ -323,7 +301,7 @@ def main():
             out = pool.map(run_episode, args)
             pickle.dump(out, open(a.batch, "wb"))
             extra["episodes"] = len(out)
-            extra["mean_fitness"] = float(np.mean([r["fitness"] for _, r in out]))
+            extra["train_games"] = ws.summary([r for _, r in out], H)
         elif a.algo == "fit_potential":
             # Phi(s) for shaping: logistic models of "this episode reaches Feudal / Castle / Imperial /
             # finishes the Wonder" from the 27 macro features, fitted on the behavior batch.
