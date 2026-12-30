@@ -6,15 +6,28 @@ N24 fix, so every game is independent of the batch it runs in):
   - the two best v15 vectors (top-8 hill climbing from all fixes, seeds 5 and 6) on the 42 split games (30 test + 12 train),
     per variant, against the same vectors with every v16 rule off (v16d_best_off_42.jsonl).
 (The first runs, run_v16m.sh / run_v16u.sh on builds without the N24 fix, are superseded.)
-Paired mean difference of F +/- SE over games, Wonders before -> after with gained/lost lists, Wonder-time change on games that
+Paired mean difference of censored Wonder time in seconds (no Wonder = 3,600 s; negative = faster; before 22 Dec
+2026 this was the old fitness score F) +/- SE over games, Wonders before -> after with gained/lost lists, Wonder-time change on games that
 finish in both, sign test on games whose Wonder outcome changed. Writes results_v11/v16_ab.json.
 """
 import json
 import math
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = os.path.join(os.path.dirname(HERE), "results_v11")
+sys.path.insert(0, HERE)
+import wonder_score as ws  # noqa: E402
+
+
+def T(g):
+    """Censored Wonder time of a 1-hour game (3,600 s when no Wonder); lower is better."""
+    return ws.censored_time(g, 3600.0)
+
+
+def same_game(a, b):
+    return all(a.get(k) == b.get(k) for k in ("wonder", "end_time", "age", "gathered"))
 
 
 def load(name):
@@ -38,18 +51,18 @@ def sign_p(g, l):
 
 def compare(base, new, cand, test_only=None):
     keys = sorted(k for k in base if k[0] == cand and (test_only is None or k[1] < test_only))
-    d = [new[k]["fitness"] - base[k]["fitness"] for k in keys]
+    d = [T(new[k]) - T(base[k]) for k in keys]
     m = sum(d) / len(d)
     se = math.sqrt(sum((x - m) ** 2 for x in d) / (len(d) - 1)) / math.sqrt(len(d))
     won = lambda g: g.get("wonder") is not None and g["wonder"] >= 0
     gained = [f"{base[k]['map']} {base[k]['seed']}" for k in keys if won(new[k]) and not won(base[k])]
     lost = [f"{base[k]['map']} {base[k]['seed']}" for k in keys if won(base[k]) and not won(new[k])]
     both = [new[k]["wonder"] - base[k]["wonder"] for k in keys if won(new[k]) and won(base[k])]
-    return {"games": len(keys), "F_before": sum(base[k]["fitness"] for k in keys) / len(keys), "F_after": sum(new[k]["fitness"] for k in keys) / len(keys),
-            "dF": m, "se": se, "W_before": sum(won(base[k]) for k in keys), "W_after": sum(won(new[k]) for k in keys),
+    return {"games": len(keys), "T_before": sum(T(base[k]) for k in keys) / len(keys), "T_after": sum(T(new[k]) for k in keys) / len(keys),
+            "dT": m, "se": se, "W_before": sum(won(base[k]) for k in keys), "W_after": sum(won(new[k]) for k in keys),
             "gained": gained, "lost": lost, "sign_p": sign_p(len(gained), len(lost)),
             "wonder_dt": sum(both) / len(both) if both else None, "wonder_n": len(both),
-            "better": sum(1 for x in d if x > 1e-9), "worse": sum(1 for x in d if x < -1e-9)}
+            "better": sum(1 for x in d if x < -1e-9), "worse": sum(1 for x in d if x > 1e-9)}
 
 
 def probes(games, key):
@@ -57,7 +70,7 @@ def probes(games, key):
 
 
 def identical(a, b):
-    return sum(1 for k in a if k in b and a[k]["fitness"] == b[k]["fitness"] and a[k]["end_time"] == b[k]["end_time"])
+    return sum(1 for k in a if k in b and same_game(a[k], b[k]))
 
 
 def main():
@@ -68,8 +81,8 @@ def main():
         # what the N24 fix changed: v15's own batch against the deterministic build with the v16 rules off
         out["n24"]["v15_vs_fixed_identical"] = identical(v15, base)
         out["n24"]["v15_vs_fixed_changed"] = [f"{v15[k]['map']} {v15[k]['seed']} ({'start' if k[0] == 0 else 'all fixes'}): "
-                                              f"{v15[k]['fitness']:.3f} -> {base[k]['fitness']:.3f}"
-                                              for k in sorted(v15) if k in base and v15[k]["fitness"] != base[k]["fitness"]]
+                                              f"{T(v15[k]):.0f}s -> {T(base[k]):.0f}s"
+                                              for k in sorted(v15) if k in base and not same_game(v15[k], base[k])]
         for c, nm in ((0, "start"), (1, "fixes")):
             out["n24"][nm] = compare(v15, base, c)
     t8 = load("v16d_off_50_t8.jsonl")
@@ -113,17 +126,17 @@ def main():
     out["stay"] = st
     json.dump(out, open(os.path.join(R, "v16_ab.json"), "w"), indent=1)
     if st:
-        print("STAY:", {k: (v if not isinstance(v, dict) else {kk: (round(vv['dF'], 3), round(vv['se'], 3), vv['W_before'], vv['W_after'], vv['gained'], vv['lost'])
+        print("STAY:", {k: (v if not isinstance(v, dict) else {kk: (round(vv['dT']), round(vv['se']), vv['W_before'], vv['W_after'], vv['gained'], vv['lost'])
                                                                     for kk, vv in v.items()}) for k, v in st.items()})
     print("N24:", {k: v for k, v in out["n24"].items() if k not in ("start", "fixes")})
     for f, r in out["bench50"].items():
-        print(f"{r['label']:44s} identical {r['identical']:3d}  start {r['start']['dF']:+.3f}±{r['start']['se']:.3f} W {r['start']['W_before']}->{r['start']['W_after']} "
-              f"(+{len(r['start']['gained'])}/-{len(r['start']['lost'])})  fixes {r['fixes']['dF']:+.3f}±{r['fixes']['se']:.3f} W {r['fixes']['W_before']}->{r['fixes']['W_after']} "
+        print(f"{r['label']:44s} identical {r['identical']:3d}  start {r['start']['dT']:+.0f}s±{r['start']['se']:.0f} W {r['start']['W_before']}->{r['start']['W_after']} "
+              f"(+{len(r['start']['gained'])}/-{len(r['start']['lost'])})  fixes {r['fixes']['dT']:+.0f}s±{r['fixes']['se']:.0f} W {r['fixes']['W_before']}->{r['fixes']['W_after']} "
               f"(+{len(r['fixes']['gained'])}/-{len(r['fixes']['lost'])})")
     for f, r in out["best42"].items():
         for nm in ("s5", "s6"):
             t = r[nm + "_test"]
-            print(f"best {nm} {r['label']:10s} test {t['dF']:+.3f}±{t['se']:.3f} W {t['W_before']}->{t['W_after']} gained {t['gained']} lost {t['lost']}")
+            print(f"best {nm} {r['label']:10s} test {t['dT']:+.0f}s±{t['se']:.0f} W {t['W_before']}->{t['W_after']} gained {t['gained']} lost {t['lost']}")
 
 
 if __name__ == "__main__":

@@ -516,8 +516,12 @@ double FogMap::explored_fraction() const {
 }
 
 WorldMap generate_map(int seed, int size, int n_players, const std::string& water, int wolves_or_neg, const Json& mechanics) {
+    if (n_players < 1 || n_players > 8)
+        throw std::runtime_error("player count must be from 1 to 8; Gaia is not a player slot; requested " +
+                                 std::to_string(n_players));
+    if (n_players != 1 && n_players != 2)
+        throw std::runtime_error("generated maps support 1 or 2 players; requested " + std::to_string(n_players));
     if (size < 64) throw std::runtime_error("size");
-    if (n_players != 1 && n_players != 2) throw std::runtime_error("n_players");
     PyRandom rng(seed);
     WorldMap world;
     world.width = size;
@@ -543,6 +547,10 @@ WorldMap generate_map(int seed, int size, int n_players, const std::string& wate
     tc.progress = 1;
     world.buildings.set(1, tc);
     world.start1 = top_left;
+    world.starts_by_player.assign(n_players + 1, {});
+    world.has_player_start.assign(n_players + 1, 0);
+    world.starts_by_player[1] = top_left;
+    world.has_player_start[1] = 1;
     if (n_players == 2) {
         Point p2 = rot(Point{top_left.x + 3, top_left.y + 3});
         Building tc2 = tc;
@@ -552,6 +560,8 @@ WorldMap generate_map(int seed, int size, int n_players, const std::string& wate
         world.buildings.set(2, tc2);
         world.start2 = p2;
         world.has_start2 = true;
+        world.starts_by_player[2] = p2;
+        world.has_player_start[2] = 1;
     }
     world.next_id = n_players + 1;
     Point tc_center{top_left.x + 1.5, top_left.y + 1.5};

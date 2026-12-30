@@ -1,4 +1,8 @@
 #include "action_trace.hpp"
+#include "live_api.h"
+
+int aoe_live_test_move(void* match, int id, double x, double y);
+int aoe_live_test_progress(void* match, int id, double progress);
 #include "map_particles.hpp"
 #include "online_ch9.hpp"
 #include "paths.hpp"
@@ -10,6 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <cstdlib>
 #include <cstdio>
 #include <fstream>
@@ -471,7 +476,37 @@ static int test_race_combat(const std::string& mechanics) {
     }
     if (sim.attack(own->id, other->id)) return 1;
     sim.victory_mode = "none";
-    return sim.attack(own->id, other->id) ? 0 : 1;
+    const double self_hp = own->hp;
+    const VMode self_mode = own->mode;
+    const double self_cd = own->attack_cd;
+    if (sim.attack(own->id, own->id) || own->hp != self_hp || own->mode != self_mode || own->attack_cd != self_cd)
+        return 1;
+    Unit own_scout;
+    own_scout.id = sim.next_entity_id++;
+    own_scout.kind = "scout";
+    own_scout.owner = 1;
+    own_scout.hp = own_scout.max_hp = 45;
+    own_scout.position = own->position;
+    sim.units.set(own_scout.id, own_scout);
+    if (sim.attack(own->id, own_scout.id) || own->hp != self_hp || own->mode != self_mode) return 1;
+    Unit hostile;
+    hostile.id = sim.next_entity_id++;
+    hostile.kind = "scout";
+    hostile.owner = 2;
+    hostile.hp = hostile.max_hp = 45;
+    hostile.position = own->position;
+    sim.units.set(hostile.id, hostile);
+    if (!sim.attack(own->id, hostile.id)) return 1;
+    own->mode = self_mode;
+    own->target_id = -1;
+    own->attack_cd = self_cd;
+    if (!sim.attack(own->id, other->id)) return 1;
+    own->mode = VMode::Attack;
+    own->target_id = own->id;
+    own->attack_cd = 0;
+    sim.villager_attack(*own, 0.5);
+    if (own->hp != self_hp) return 1;
+    return 0;
 }
 
 // The reference is score.training_utility(MacroEnv(7000, horizon=20).sim, 20)
@@ -1601,6 +1636,160 @@ static int test_relic_monk_housing(const std::string& mechanics) {
     return 1;
 }
 
+static int test_sanctity_saves_age_gold(const std::string& mechanics) {
+    Simulation probe(1, 0.5, 64, 1, "none", 0, false, false, mechanics);
+    const double imperial_gold = probe.research_cost("imperial_age", 1).num("gold");
+    const double sanctity_gold = probe.research_cost("sanctity", 1).num("gold");
+    const double monk_gold = probe.mechanics["monk"]["cost"].num("gold");
+    if (!(imperial_gold > sanctity_gold) || !(sanctity_gold > 0)) return 1;
+
+    auto blank = [&](const std::string& age, double gold) {
+        Simulation sim(1, 0.5, 64, 1, "none", 0, false, false, mechanics);
+        sim.world.resources = {};
+        sim.units = {};
+        sim.players[1].known = {};
+        sim.players[1].age = age;
+        sim.players[1].stock[(int)Resource::Food] = 0;
+        sim.players[1].stock[(int)Resource::Wood] = 400;
+        sim.players[1].stock[(int)Resource::Gold] = gold;
+        sim.players[1].stock[(int)Resource::Stone] = 1000;
+        Building monastery;
+        monastery.id = sim.next_entity_id++;
+        monastery.kind = "monastery";
+        monastery.owner = 1;
+        monastery.position = {45, 29};
+        monastery.width = monastery.height = 3;
+        monastery.progress = 1;
+        monastery.hp = 2100;
+        sim.world.buildings.set(monastery.id, monastery);
+        sim.world.invalidate();
+        return sim;
+    };
+    auto add_monk = [](Simulation& sim) {
+        Unit monk;
+        monk.id = sim.next_entity_id++;
+        monk.kind = "monk";
+        monk.owner = 1;
+        monk.position = {20, 20};
+        monk.hp = monk.max_hp = 30;
+        monk.mode = "idle";
+        sim.units.set(monk.id, monk);
+    };
+    auto fill_housing = [](Simulation& sim) {
+        while (sim.population(1) < sim.pop_cap(1)) {
+            Unit scout;
+            scout.id = sim.next_entity_id++;
+            scout.kind = "scout";
+            scout.owner = 1;
+            scout.position = {4, 4};
+            scout.hp = scout.max_hp = 45;
+            scout.mode = "idle";
+            sim.units.set(scout.id, scout);
+        }
+    };
+    auto queued = [](const Player& player, const std::string& kind) {
+        for (const auto& item : player.side_queue)
+            if (item.kind == kind) return true;
+        for (const auto& item : player.queue)
+            if (item.kind == kind) return true;
+        return false;
+    };
+    auto boom = [](Simulation& sim) {
+        auto policy = Policy::boom_rule();
+        policy.initialized = true;
+        policy.buy_food_below = 0;
+        policy.buy_wood_below = 0;
+        policy.buy_stone_below = 0;
+        policy.go_wonder = false;
+        policy.update(sim);
+    };
+
+    Simulation idle = blank("castle", 300);
+    boom(idle);
+    if (idle.players[1].stock[(int)Resource::Gold] != 300 || queued(idle.players[1], "sanctity")) {
+        std::cerr << "Sanctity was researched with no monk and no seen relic\n";
+        return 1;
+    }
+
+    Simulation saving = blank("castle", 300);
+    add_monk(saving);
+    boom(saving);
+    if (saving.players[1].stock[(int)Resource::Gold] != 300 || queued(saving.players[1], "sanctity")) {
+        std::cerr << "Sanctity spent gold still needed for Imperial Age\n";
+        return 1;
+    }
+
+    Simulation ready = blank("castle", imperial_gold + sanctity_gold);
+    add_monk(ready);
+    boom(ready);
+    if (!queued(ready.players[1], "sanctity") ||
+        std::abs(ready.players[1].stock[(int)Resource::Gold] - imperial_gold) > 1e-6) {
+        std::cerr << "Sanctity was not researched once Imperial Age gold was covered\n";
+        return 1;
+    }
+
+    Simulation imperial = blank("imperial", sanctity_gold);
+    add_monk(imperial);
+    boom(imperial);
+    if (!queued(imperial.players[1], "sanctity") || imperial.players[1].stock[(int)Resource::Gold] != 0) {
+        std::cerr << "Sanctity was not researched for a monk after Imperial Age\n";
+        return 1;
+    }
+
+    const Json& trade = probe.mechanics["extensions"]["market_trade"];
+    const double lot = trade["lot"].n;
+    const double wood_need = probe.mechanics["buildings"]["university"]["cost"].num("wood");
+    const double wood_rate = trade["start_rate"]["wood"].n;
+    const double first_lot = trade["buy_multiplier"].n * wood_rate;
+    const int lots = static_cast<int>(std::ceil(wood_need / lot - 1e-9));
+    if (lots != 2) return 1;
+    Simulation buying = blank("castle", imperial_gold + sanctity_gold + first_lot);
+    buying.v16_market = true;
+    buying.players[1].stock[(int)Resource::Wood] = 0;
+    Building market;
+    market.id = buying.next_entity_id++;
+    market.kind = "market";
+    market.owner = 1;
+    market.position = {38, 29};
+    const auto& footprint = buying.mechanics["buildings"]["market"]["footprint"];
+    market.width = static_cast<int>(footprint[0].n);
+    market.height = static_cast<int>(footprint[1].n);
+    market.progress = 1;
+    market.hp = 2100;
+    buying.world.buildings.set(market.id, market);
+    buying.world.invalidate();
+    add_monk(buying);
+    boom(buying);
+    const double buying_gold = buying.players[1].stock[(int)Resource::Gold];
+    if (queued(buying.players[1], "sanctity") || std::abs(buying_gold - (imperial_gold + sanctity_gold)) > 1e-6) {
+        std::cerr << "Sanctity spent gold still needed to buy the university's wood (" << buying_gold
+                  << ", queued " << queued(buying.players[1], "sanctity") << ")\n";
+        return 1;
+    }
+
+    Simulation relic = blank("castle", imperial_gold + sanctity_gold + monk_gold);
+    fill_housing(relic);
+    ResourceNode node;
+    node.id = relic.next_entity_id++;
+    node.kind = "relic";
+    node.position = {18, 14};
+    node.amount = 1;
+    node.alive = true;
+    node.mode = "idle";
+    relic.world.resources.set(node.id, node);
+    relic.players[1].known.set(node.id, {node.id, node.kind, 18, 14, 1, true});
+    const double before = relic.players[1].stock[(int)Resource::Gold];
+    boom(relic);
+    if (!queued(relic.players[1], "sanctity") || queued(relic.players[1], "monk") ||
+        std::abs(relic.players[1].stock[(int)Resource::Gold] - (before - sanctity_gold)) > 1e-6) {
+        std::cerr << "a seen relic did not buy Sanctity without training another monk\n";
+        return 1;
+    }
+
+    std::cout << "Sanctity waits for a monk or a seen relic and leaves age gold\n";
+    return 0;
+}
+
 static int test_buy_age_building_wood(const std::string& mechanics) {
     Simulation sim(7000, 0.5, 96, 1, "none", 0, true, false, mechanics);
     sim.v16_market = true;
@@ -1911,7 +2100,10 @@ static int test_editor_map_keys(const std::string& mechanics_path) {
         try {
             generate_named(key, players, mechanics, 120);
         } catch (const std::runtime_error& ex) {
-            if (std::string(ex.what()) == "named map cache missing " + key) return true;
+            std::string expect = "named map cache missing " + key;
+            if (key == "arena#3" && players == 2)
+                expect = "arena#3 has starts for player counts 1; requested 2";
+            if (std::string(ex.what()) == expect) return true;
             std::cerr << "unexpected error for " << key << " players " << players << ": " << ex.what() << "\n";
             return false;
         }
@@ -3247,6 +3439,112 @@ static int test_monk_known_relics(const std::string& mechanics) {
         return 1;
     }
     std::cout << "monks take known relics and leave hidden ones\n";
+    return 0;
+}
+
+static int test_monk_rites(const std::string& mechanics) {
+    auto make = [&](const std::string& civ) {
+        Simulation sim(3, 0.5, 64, 2, "none", 0, false, false, mechanics);
+        sim.world.resources = {};
+        sim.units = {};
+        sim.players[1].age = "castle";
+        sim.players[1].civ = civ;
+        sim.players[2].age = "castle";
+        sim.players[1].stock[2] = 1000;
+        Building monastery;
+        monastery.id = sim.next_entity_id++;
+        monastery.kind = "monastery";
+        monastery.owner = 1;
+        monastery.position = {8, 8};
+        monastery.width = monastery.height = 3;
+        monastery.progress = 1;
+        monastery.hp = 2100;
+        sim.world.buildings.set(monastery.id, monastery);
+        sim.world.invalidate();
+        return sim;
+    };
+    auto add_monk = [](Simulation& sim, int owner, Point at) {
+        Unit monk;
+        monk.id = sim.next_entity_id++;
+        monk.kind = "monk";
+        monk.owner = owner;
+        monk.position = at;
+        monk.hp = monk.max_hp = 30;
+        monk.mode = "idle";
+        monk.faith = 1;
+        sim.units.set(monk.id, monk);
+        return monk.id;
+    };
+
+    Simulation heal = make("generic");
+    add_monk(heal, 1, {20, 20});
+    Villager* hurt = heal.villagers.get(heal.villagers.order.front());
+    if (!hurt) return 1;
+    hurt->position = {21, 20};
+    hurt->hp = 10;
+    hurt->max_hp = 25;
+    for (int i = 0; i < 8; ++i) heal.step();
+    hurt = heal.villagers.get(hurt->id);
+    if (!hurt || hurt->hp < 14.9) {
+        std::cerr << "one monk did not heal at 2.5 HP per second\n";
+        return 1;
+    }
+
+    Simulation convert = make("generic");
+    add_monk(convert, 1, {20, 20});
+    Unit victim;
+    victim.id = convert.next_entity_id++;
+    victim.kind = "knight";
+    victim.owner = 2;
+    victim.position = {24, 20};
+    victim.hp = victim.max_hp = 100;
+    victim.mode = "idle";
+    const int victim_id = victim.id;
+    convert.units.set(victim_id, victim);
+    for (int i = 0; i < 30; ++i) convert.step();
+    const Unit* taken = convert.units.get(victim_id);
+    if (!taken || taken->owner != 1) {
+        std::cerr << "a monk did not convert a knight within the maximum conversion time\n";
+        return 1;
+    }
+
+    Simulation clergy = make("generic");
+    add_monk(clergy, 1, {20, 20});
+    const int enemy_monk = add_monk(clergy, 2, {23, 20});
+    for (int i = 0; i < 30; ++i) clergy.step();
+    const Unit* still = clergy.units.get(enemy_monk);
+    if (!still || still->owner != 2) {
+        std::cerr << "a monk converted another monk without Atonement\n";
+        return 1;
+    }
+
+    Simulation faith = make("generic");
+    if (!faith.queue_research("sanctity", 1)) {
+        std::cerr << "Sanctity could not be researched at a Castle Age monastery\n";
+        return 1;
+    }
+    const int blessed = add_monk(faith, 1, {20, 20});
+    for (int i = 0; i < 130 && faith.players[1].techs.count("sanctity") == 0; ++i) faith.step();
+    const Unit* monk = faith.units.get(blessed);
+    if (faith.players[1].techs.count("sanctity") == 0 || !monk || monk->max_hp != 45 || monk->hp != 45) {
+        std::cerr << "Sanctity did not raise monk hit points from 30 to 45\n";
+        return 1;
+    }
+
+    Simulation aztec = make("aztecs");
+    const int aztec_monk = add_monk(aztec, 1, {20, 20});
+    if (!aztec.queue_research("sanctity", 1)) {
+        std::cerr << "Aztec Sanctity could not be researched\n";
+        return 1;
+    }
+    for (int i = 0; i < 130 && aztec.players[1].techs.count("sanctity") == 0; ++i) aztec.step();
+    const Unit* risen = aztec.units.get(aztec_monk);
+    if (!risen || risen->max_hp != 50 || risen->hp != 50) {
+        std::cerr << "Aztec Sanctity did not raise monk hit points to 50\n";
+        return 1;
+    }
+
+    std::cout << "monks convert, heal, and gain Sanctity hit points\n";
     return 0;
 }
 
@@ -6211,6 +6509,613 @@ static int test_sarsa_trace_decay() {
     return 0;
 }
 
+static int test_conquest_defects(const std::string& mechanics_path) {
+    const std::string mech_path = "/tmp/aoe2-conquest-bug-mechanics.json";
+    const std::string cache_path = "/tmp/aoe2-conquest-bug-cache.json";
+    struct Temp {
+        std::string path;
+        ~Temp() {
+            if (!path.empty()) std::remove(path.c_str());
+        }
+    } mech_file{mech_path}, cache_file{cache_path};
+    {
+        std::ofstream out(mech_path);
+        out << R"({
+          "starting_state": {"food": 200, "wood": 200, "gold": 100, "stone": 200, "villagers": 3, "scouts": 0},
+          "victory": {"default_countdown_key": "standard", "countdown_s_by_map": {"standard": 200}},
+          "extensions": {"market_trade": {"start_rate": {}}},
+          "villager": {"hp": 25, "armor_melee": 0, "armor_pierce": 0, "los": 2, "speed": 0.8,
+                       "attack": 3, "reload": 2, "melee_reach_assumed": 1, "hunt_range_assumed": 1},
+          "scout": {"hp": 45, "los": {"dark": 4}, "attack": {"dark": 3}, "speed": {"dark": 1}},
+          "tc": {"range": 1},
+          "animal_ai_assumed": {"wander_radius_assumed": 3, "wander_pause_s_assumed": 2,
+                                "deer_flee_trigger": 2, "deer_flee_distance": 4,
+                                "deer_stay_s": 2, "deer_return_prob_per_s": 0.2,
+                                "unit_separation": 0.1},
+          "buildings": {"town_center": {"hp": 2400, "los": 2, "population": 5},
+                        "house": {"hp": 900, "los": 1, "population": 5}},
+          "resources": {"sheep": {"los_owned": 2, "amount": 100, "passable": true, "hp": 7},
+                        "deer": {"amount": 140, "passable": true, "hp": 25, "armor_pierce": 0,
+                                 "speed_walk": 0.4, "speed_run": 0.9}}
+        })";
+        if (!out) return 1;
+    }
+    constexpr int side = 40;
+    const std::string land(side * side, '0');
+    auto tc = [](int id, int x, int y, int owner) {
+        return "[" + std::to_string(id) + ",\"town_center\"," + std::to_string(x) + "," + std::to_string(y) + "," +
+               std::to_string(owner) + ",4,4]";
+    };
+    std::ostringstream eight_buildings, eight_starts;
+    for (int pid = 1; pid <= 8; ++pid) {
+        if (pid > 1) {
+            eight_buildings << ",";
+            eight_starts << ",";
+        }
+        int x = ((pid - 1) % 4) * 5;
+        int y = ((pid - 1) / 4) * 5;
+        eight_buildings << tc(1000 + pid, x, y, pid);
+        eight_starts << "[" << pid << "," << x << "," << y << "]";
+    }
+    {
+        std::ofstream out(cache_path);
+        out << "{\"1\":{\"solo#0\":{\"water\":\"" << land
+            << "\",\"resources\":[],\"buildings\":[" << tc(1000, 0, 0, 1)
+            << "],\"starts\":[[1,0,0]],\"start_villagers\":1,\"start_scouts\":0}},\"2\":{\"pair#0\":{\"water\":\"" << land
+            << "\",\"resources\":[],\"buildings\":[" << tc(1000, 0, 0, 1) << "," << tc(1001, 36, 36, 2)
+            << "],\"starts\":[[1,0,0],[2,36,36]],\"start_villagers\":1,\"start_scouts\":0}},\"8\":{\"eight#0\":{\"water\":\""
+            << land << "\",\"resources\":[],\"buildings\":[" << eight_buildings.str() << "],\"starts\":["
+            << eight_starts.str() << "],\"start_villagers\":1,\"start_scouts\":0}}}";
+        if (!out) return 1;
+    }
+    if (setenv("AOE_REAL_MAP_CACHE", cache_path.c_str(), 1) != 0) return 1;
+    const std::string mech = mech_path;
+    (void)mechanics_path;
+
+    Simulation sim(1, 0.5, side, 2, "none", 0, true, false, mech, "pair#0");
+    sim.victory_mode = "none";
+    Villager* own = nullptr;
+    Villager* other = nullptr;
+    for (int id : sim.villagers.order) {
+        Villager* v = sim.villagers.get(id);
+        if (v->owner == 1) own = v;
+        if (v->owner == 2) other = v;
+    }
+    if (!own || !other) {
+        std::cerr << "pair map did not spawn both villagers\n";
+        return 1;
+    }
+    const double hp = own->hp;
+    const VMode mode = own->mode;
+    const double cd = own->attack_cd;
+    if (sim.attack(own->id, own->id) || own->hp != hp || own->mode != mode || own->attack_cd != cd) {
+        std::cerr << "self attack was accepted or changed the villager\n";
+        return 1;
+    }
+    Unit scout;
+    scout.id = sim.next_entity_id++;
+    scout.kind = "scout";
+    scout.owner = 1;
+    scout.hp = scout.max_hp = 45;
+    scout.position = own->position;
+    sim.units.set(scout.id, scout);
+    if (sim.attack(own->id, scout.id) || own->mode != mode || own->attack_cd != cd) {
+        std::cerr << "attack on an owned scout was accepted\n";
+        return 1;
+    }
+    other->position = own->position;
+    if (!sim.attack(own->id, other->id)) {
+        std::cerr << "hostile villager attack was rejected\n";
+        return 1;
+    }
+    own->attack_cd = 0;
+    const double other_hp = other->hp;
+    sim.villager_attack(*own, 0.5);
+    Villager* struck = sim.villagers.get(other->id);
+    if (!struck || !(struck->hp < other_hp)) {
+        std::cerr << "hostile attack did no damage\n";
+        return 1;
+    }
+    own = sim.villagers.get(own->id);
+    own->mode = VMode::Attack;
+    own->target_id = own->id;
+    own->attack_cd = 0;
+    const double after = own->hp;
+    sim.villager_attack(*own, 0.5);
+    if (sim.villagers.get(own->id)->hp != after) {
+        std::cerr << "an in-progress self attack still dealt damage\n";
+        return 1;
+    }
+    ResourceNode deer;
+    deer.id = sim.next_entity_id++;
+    deer.kind = "deer";
+    deer.owner = 0;
+    deer.alive = true;
+    deer.hp = deer.max_hp = 25;
+    deer.amount = 140;
+    deer.position = own->position;
+    sim.world.resources.set(deer.id, deer);
+    if (!sim.attack(own->id, deer.id)) {
+        std::cerr << "hunting attack was rejected\n";
+        return 1;
+    }
+    sim.victory_mode = "wonder_race";
+    if (sim.attack(own->id, other->id)) {
+        std::cerr << "wonder race accepted player combat\n";
+        return 1;
+    }
+
+    if (sim.players[1].known_buildings.contains(1001)) {
+        std::cerr << "player 1 saw the unexplored enemy town center\n";
+        return 1;
+    }
+    own = sim.villagers.get(own->id);
+    own->position = sim.world.buildings.get(1001)->center();
+    sim.update_fog();
+    const KnownBuilding* seen = sim.players[1].known_buildings.get(1001);
+    if (!seen || !seen->visible || seen->progress < 1) {
+        std::cerr << "scouting did not record the enemy town center\n";
+        return 1;
+    }
+    const double remembered = seen->progress;
+    own->position = {1, 1};
+    sim.world.buildings.get(1001)->progress = 0.2;
+    sim.update_fog();
+    seen = sim.players[1].known_buildings.get(1001);
+    if (!seen || seen->visible || seen->progress != remembered) {
+        std::cerr << "fog replaced a remembered building with its live progress\n";
+        return 1;
+    }
+    Building house;
+    house.id = sim.next_entity_id++;
+    house.kind = "house";
+    house.owner = 2;
+    house.position = {36, 36};
+    house.width = house.height = 2;
+    house.progress = 1;
+    house.hp = 900;
+    sim.world.buildings.set(house.id, house);
+    sim.update_fog();
+    if (sim.players[1].known_buildings.contains(house.id)) {
+        std::cerr << "a building raised in the fog appeared in the player view\n";
+        return 1;
+    }
+
+    auto fail_create = [&](int players, const char* map, const char* snippet) {
+        void* match = aoe_live_create(1, 0.5, players, side, map, 1, 0, "parametric", mech.c_str());
+        if (match) {
+            aoe_live_destroy(match);
+            std::cerr << "player count " << players << " on " << map << " started a match\n";
+            return false;
+        }
+        const std::string err = aoe_live_last_error();
+        if (err.find(snippet) == std::string::npos) {
+            std::cerr << "player count " << players << " on " << map << " error: " << err << "\n";
+            return false;
+        }
+        return true;
+    };
+    if (!fail_create(8, "pair#0", "requested 8") || !fail_create(8, "pair#0", "player counts 2") ||
+        !fail_create(0, "pair#0", "1 to 8") || !fail_create(9, "", "1 to 8") ||
+        !fail_create(8, "", "generated maps support 1 or 2"))
+        return 1;
+
+    void* eight = aoe_live_create(1, 0.5, 8, side, "eight#0", 1, 0, "parametric", mech.c_str());
+    if (!eight) {
+        std::cerr << "eight-start map: " << aoe_live_last_error() << "\n";
+        return 1;
+    }
+    const int bytes = aoe_live_frame_size(eight);
+    std::vector<uint8_t> frame(bytes);
+    if (bytes < 28 || aoe_live_copy_frame(eight, frame.data(), bytes) != bytes) {
+        std::cerr << "eight-start frame was not copied\n";
+        aoe_live_destroy(eight);
+        return 1;
+    }
+    int reported = frame[24] | (frame[25] << 8) | (frame[26] << 16) | (frame[27] << 24);
+    aoe_live_destroy(eight);
+    if (reported != 8) {
+        std::cerr << "eight-start frame reported " << reported << " players\n";
+        return 1;
+    }
+    Simulation seats(1, 0.5, side, 8, "none", 0, true, false, mech, "eight#0");
+    std::vector<int> seated(9, 0);
+    for (int id : seats.villagers.order) {
+        const Villager* v = seats.villagers.get(id);
+        if (v) seated[v->owner] += 1;
+    }
+    for (int pid = 1; pid <= 8; ++pid) {
+        if (seated[pid] < 1) {
+            std::cerr << "player " << pid << " has no villager\n";
+            return 1;
+        }
+    }
+    ResourceNode herd;
+    herd.id = seats.next_entity_id++;
+    herd.kind = "deer";
+    herd.owner = 0;
+    herd.alive = true;
+    herd.hp = herd.max_hp = 25;
+    herd.amount = 140;
+    herd.position = {20, 20};
+    seats.world.resources.set(herd.id, herd);
+    for (int pid = 1; pid <= 8; ++pid) {
+        Villager* actor = nullptr;
+        for (int id : seats.villagers.order) {
+            Villager* v = seats.villagers.get(id);
+            if (v && v->owner == pid) actor = v;
+        }
+        if (!actor) return 1;
+        actor->position = herd.position;
+        if (!seats.attack(actor->id, herd.id)) {
+            std::cerr << "player " << pid << " could not issue an attack\n";
+            return 1;
+        }
+    }
+    for (int i = 0; i < 4; ++i) seats.step();
+    if (seats.n_players != 8) {
+        std::cerr << "eight-player result has " << seats.n_players << " players\n";
+        return 1;
+    }
+    for (int pid = 1; pid <= 8; ++pid) {
+        bool alive = false;
+        for (int id : seats.villagers.order)
+            if (const Villager* v = seats.villagers.get(id); v && v->owner == pid) alive = true;
+        if (!alive) {
+            std::cerr << "player " << pid << " is missing from the result after the steps\n";
+            return 1;
+        }
+    }
+
+    // The start refactor keeps player 1 on start1 and player 2 on start2.
+    Simulation solo_map(1, 0.5, side, 1, "none", 0, true, false, mech, "solo#0");
+    if (solo_map.n_players != 1 || solo_map.world.start_for(1).x != solo_map.world.start1.x ||
+        solo_map.world.start_for(1).y != solo_map.world.start1.y || solo_map.tc(1) == nullptr) {
+        std::cerr << "one-player start changed\n";
+        return 1;
+    }
+    if (seats.n_players != 8 || seats.world.start_for(2).x != seats.world.start2.x) {
+        std::cerr << "two-player start alias changed\n";
+        return 1;
+    }
+
+    struct FrameReader {
+        const uint8_t* p;
+        int n, i = 0;
+        bool ok = true;
+        uint32_t u32() {
+            if (i + 4 > n) { ok = false; return 0; }
+            uint32_t v = p[i] | (p[i + 1] << 8) | (p[i + 2] << 16) | (p[i + 3] << 24);
+            i += 4;
+            return v;
+        }
+        int i32() { return static_cast<int>(u32()); }
+        uint8_t u8() {
+            if (i >= n) { ok = false; return 0; }
+            return p[i++];
+        }
+        uint16_t u16() {
+            if (i + 2 > n) { ok = false; return 0; }
+            uint16_t v = p[i] | (p[i + 1] << 8);
+            i += 2;
+            return v;
+        }
+        float f32() {
+            uint32_t u = u32();
+            float f;
+            std::memcpy(&f, &u, 4);
+            return f;
+        }
+        double f64() {
+            if (i + 8 > n) { ok = false; return 0; }
+            double d;
+            std::memcpy(&d, p + i, 8);
+            i += 8;
+            return d;
+        }
+        std::string str() {
+            int len = u16();
+            if (i + len > n) { ok = false; return {}; }
+            std::string s(reinterpret_cast<const char*>(p + i), len);
+            i += len;
+            return s;
+        }
+    };
+    struct SeatFrame {
+        int players = 0;
+        std::vector<int> pids;
+        std::vector<float> food;
+        std::vector<int> fog_sum;
+        std::vector<int> villager_owners;
+        std::vector<std::pair<int, float>> buildings;
+        std::vector<std::string> event_actors;
+        bool ok = false;
+    };
+    auto parse_frame = [&](const std::vector<uint8_t>& bytes, int cells) {
+        SeatFrame out;
+        FrameReader r{bytes.data(), static_cast<int>(bytes.size())};
+        if (r.u32() != 0x31465246u || r.u32() != 1) return out;
+        r.f64();
+        r.i32();
+        r.i32();
+        out.players = r.i32();
+        for (int p = 0; p < out.players; ++p) {
+            out.pids.push_back(r.i32());
+            out.food.push_back(r.f32());
+            r.f32(); r.f32(); r.f32();
+            r.u8();
+            r.f32();
+            r.i32(); r.i32();
+            int nq = r.u16();
+            for (int q = 0; q < nq; ++q) { r.str(); r.f32(); }
+            int sum = 0;
+            for (int c = 0; c < cells; ++c) sum += r.u8();
+            out.fog_sum.push_back(sum);
+        }
+        int nres = r.i32();
+        for (int i = 0; i < nres; ++i) {
+            r.i32(); r.str(); r.f32(); r.f32(); r.f32(); r.f32(); r.f32(); r.u8(); r.u8(); r.str();
+        }
+        int nb = r.i32();
+        for (int i = 0; i < nb; ++i) {
+            int id = r.i32();
+            r.str();
+            r.i32(); r.i32(); r.i32(); r.i32(); r.i32();
+            float progress = r.f32();
+            r.i32();
+            out.buildings.push_back({id, progress});
+        }
+        int nv = r.i32();
+        for (int i = 0; i < nv; ++i) {
+            r.i32();
+            r.f32(); r.f32(); r.f32(); r.f32(); r.f32();
+            r.i32();
+            int owner = r.u8();
+            r.str(); r.str();
+            if (r.u8()) r.str();
+            out.villager_owners.push_back(owner);
+        }
+        int nu = r.i32();
+        for (int i = 0; i < nu; ++i) {
+            r.i32(); r.str(); r.f32(); r.f32(); r.f32(); r.f32(); r.i32(); r.u8(); r.str();
+        }
+        int ne = r.i32();
+        for (int i = 0; i < ne; ++i) {
+            r.f64(); r.str();
+            out.event_actors.push_back(r.str());
+            r.str();
+        }
+        out.ok = r.ok && r.i == r.n;
+        return out;
+    };
+    auto copy_frame = [](void* match) {
+        int n = aoe_live_frame_size(match);
+        std::vector<uint8_t> bytes(std::max(n, 0));
+        if (n > 0) aoe_live_copy_frame(match, bytes.data(), n);
+        return bytes;
+    };
+    const int cells = side * side;
+    void* wide = aoe_live_create(1, 0.5, 2, side, "pair#0", 1, 0, "parametric", mech.c_str());
+    if (!wide) {
+        std::cerr << "pair view: " << aoe_live_last_error() << "\n";
+        return 1;
+    }
+    if (aoe_live_set_view(wide, 0) != 0) return 1;
+    const std::vector<uint8_t> spectator = copy_frame(wide);
+    aoe_live_destroy(wide);
+    void* pair = aoe_live_create(1, 0.5, 2, side, "pair#0", 1, 0, "parametric", mech.c_str());
+    if (!pair) {
+        std::cerr << "pair view: " << aoe_live_last_error() << "\n";
+        return 1;
+    }
+    if (aoe_live_set_view(pair, 1) != 0) return 1;
+    SeatFrame hidden = parse_frame(copy_frame(pair), cells);
+    {
+        SeatFrame spec = parse_frame(spectator, cells);
+        if (!spec.ok || !hidden.ok) {
+            std::cerr << "seat frame did not parse\n";
+            aoe_live_destroy(pair);
+            return 1;
+        }
+        auto has_owner = [](const SeatFrame& f, int owner) {
+            return std::find(f.villager_owners.begin(), f.villager_owners.end(), owner) != f.villager_owners.end();
+        };
+        if (!has_owner(spec, 2) || has_owner(hidden, 2)) {
+            std::cerr << "enemy villager visibility in the seat frame is wrong\n";
+            aoe_live_destroy(pair);
+            return 1;
+        }
+        if (hidden.pids.size() < 2 || hidden.food[1] != 0.f || hidden.fog_sum[1] != 0) {
+            std::cerr << "player 2 stock or fog leaked into the seat frame\n";
+            aoe_live_destroy(pair);
+            return 1;
+        }
+        // Player 1's own villager creation is visible. Player 2's must not be.
+        int hidden_villager_events = 0;
+        for (const std::string& actor : hidden.event_actors)
+            if (actor.rfind("villager:", 0) == 0) ++hidden_villager_events;
+        int spec_villager_events = 0;
+        for (const std::string& actor : spec.event_actors)
+            if (actor.rfind("villager:", 0) == 0) ++spec_villager_events;
+        if (spec_villager_events < 2 || hidden_villager_events >= spec_villager_events) {
+            std::cerr << "unseen villager events were not filtered\n";
+            aoe_live_destroy(pair);
+            return 1;
+        }
+    }
+    // Find player 1's villager id from a direct simulation with the same fixture, then move that id.
+    int mover = -1;
+    for (int id : sim.villagers.order) {
+        const Villager* v = sim.villagers.get(id);
+        if (v && v->owner == 1) mover = v->id;
+    }
+    if (mover < 0 || aoe_live_test_move(pair, mover, 37, 37) != 0) {
+        std::cerr << "could not walk the scout to the enemy town center\n";
+        aoe_live_destroy(pair);
+        return 1;
+    }
+    SeatFrame seen_tc = parse_frame(copy_frame(pair), cells);
+    float remembered_progress = -1;
+    for (const auto& b : seen_tc.buildings)
+        if (b.first == 1001) remembered_progress = b.second;
+    if (remembered_progress < 1.f) {
+        std::cerr << "scouting did not put the enemy town center in the seat frame\n";
+        aoe_live_destroy(pair);
+        return 1;
+    }
+    if (aoe_live_test_move(pair, mover, 1, 1) != 0 || aoe_live_test_progress(pair, 1001, 0.2) != 0) return 1;
+    SeatFrame left = parse_frame(copy_frame(pair), cells);
+    float shown = -1;
+    for (const auto& b : left.buildings)
+        if (b.first == 1001) shown = b.second;
+    if (shown != remembered_progress) {
+        std::cerr << "seat frame showed live building progress " << shown << "\n";
+        aoe_live_destroy(pair);
+        return 1;
+    }
+    aoe_live_destroy(pair);
+    std::cout << "conquest player count, friendly fire, and fog snapshots\n";
+    return 0;
+}
+
+static double stock_of(const Simulation& sim, Resource resource) {
+    return sim.players[1].stock[static_cast<int>(resource)];
+}
+
+static bool near_amount(double got, double expected) { return std::abs(got - expected) < 1e-6; }
+
+// A civilization discount changes the amount charged. Cancelling the foundation, or
+// failing to place it, has to return that amount. The catalog price mints resources.
+// The bundled mechanics stub has no lumber-camp price, so the catalog numbers live in
+// this fixture. The discount itself comes from the civilization table.
+static int test_discounted_foundation_refund(const std::string& mechanics) {
+    std::ifstream provided(mechanics);
+    if (!provided) {
+        std::cerr << "cannot open " << mechanics << "\n";
+        return 1;
+    }
+    const char* fixture_path = "/tmp/foundation-refund-mechanics.json";
+    {
+        std::ofstream fixture(fixture_path);
+        if (!fixture) {
+            std::cerr << "cannot write " << fixture_path << "\n";
+            return 1;
+        }
+        fixture << R"({
+  "starting_state": {"food": 200, "wood": 200, "gold": 100, "stone": 200, "villagers": 3, "scouts": 0},
+  "victory": {"default_countdown_key": "standard", "countdown_s_by_map": {"standard": 200}},
+  "extensions": {"market_trade": {"start_rate": {}}},
+  "wolf": {"per_player_assumed": 0, "spawn_band_assumed": [20, 30]},
+  "villager": {"hp": 25, "armor_melee": 0, "armor_pierce": 0, "speed": 0.8},
+  "buildings": {
+    "town_center": {"hp": 2400, "population": 5},
+    "lumber_camp": {"footprint": [2, 2], "cost": {"wood": 100, "stone": 50}}
+  },
+  "resources": {
+    "sheep": {"amount": 100, "passable": true, "hp": 7},
+    "boar": {"amount": 340, "passable": true, "hp": 75},
+    "deer": {"amount": 140, "passable": true, "hp": 25},
+    "berries": {"amount": 125, "passable": true},
+    "gold": {"amount": 800, "passable": true},
+    "stone": {"amount": 350, "passable": true},
+    "wood": {"amount": 100, "passable": false},
+    "relic": {"amount": 1, "passable": true}
+  }
+})";
+    }
+    auto open = [&](const std::string& civ) {
+        Simulation sim(7001, 0.5, 64, 1, "none", 0, false, false, fixture_path);
+        sim.players[1].civ = civ;
+        sim.world.resources = {};
+        sim.world.invalidate();
+        sim.villagers.get(sim.villagers.order.front())->position = {10, 10};
+        sim.players[1].stock[static_cast<int>(Resource::Wood)] = 500;
+        sim.players[1].stock[static_cast<int>(Resource::Stone)] = 500;
+        return sim;
+    };
+    const double catalog_wood = 100;
+    const double catalog_stone = 50;
+    for (const char* civ : {"japanese", "generic"}) {
+        Simulation priced = open(civ);
+        const double charged_wood = priced.building_cost("lumber_camp", 1).num("wood");
+        const double charged_stone = priced.building_cost("lumber_camp", 1).num("stone");
+        if (!near_amount(charged_stone, catalog_stone) ||
+            (std::string(civ) == "japanese" && !(charged_wood < catalog_wood - 0.5)) ||
+            (std::string(civ) == "generic" && !near_amount(charged_wood, catalog_wood))) {
+            std::cerr << civ << " lumber camp charge is wood " << charged_wood << " stone " << charged_stone
+                      << "\n";
+            return 1;
+        }
+        for (double progress : {0.0, 0.5}) {
+            Simulation sim = open(civ);
+            const int builder = sim.villagers.order.front();
+            const int id = sim.construct("lumber_camp", {12, 10}, {builder}, 1);
+            if (id < 0) {
+                std::cerr << civ << " lumber camp was refused: " << sim.reject_why << "\n";
+                return 1;
+            }
+            const double paid_wood = 500 - stock_of(sim, Resource::Wood);
+            const double paid_stone = 500 - stock_of(sim, Resource::Stone);
+            if (!near_amount(paid_wood, charged_wood) || !near_amount(paid_stone, charged_stone)) {
+                std::cerr << civ << " was charged wood " << paid_wood << " stone " << paid_stone << "\n";
+                return 1;
+            }
+            Building* camp = sim.world.buildings.get(id);
+            const double recorded_wood = camp && camp->cost_paid.count("wood") ? camp->cost_paid["wood"] : -1;
+            const double recorded_stone = camp && camp->cost_paid.count("stone") ? camp->cost_paid["stone"] : -1;
+            if (!camp || !near_amount(recorded_wood, paid_wood) || !near_amount(recorded_stone, paid_stone)) {
+                std::cerr << civ << " foundation recorded wood " << recorded_wood << " stone " << recorded_stone
+                          << " after paying wood " << paid_wood << " stone " << paid_stone << "\n";
+                return 1;
+            }
+            camp->progress = progress;
+            if (!sim.delete_building(id)) {
+                std::cerr << civ << " foundation could not be cancelled\n";
+                return 1;
+            }
+            const double left = 1.0 - progress;
+            const double expect_wood = 500 - paid_wood * progress;
+            const double expect_stone = 500 - paid_stone * progress;
+            if (!near_amount(stock_of(sim, Resource::Wood), expect_wood) ||
+                !near_amount(stock_of(sim, Resource::Stone), expect_stone)) {
+                std::cerr << civ << " cancel at progress " << progress << " returned wood "
+                          << stock_of(sim, Resource::Wood) << " stone " << stock_of(sim, Resource::Stone)
+                          << ", expected wood " << expect_wood << " stone " << expect_stone
+                          << " (" << left << " of the amount paid)\n";
+                return 1;
+            }
+        }
+    }
+
+    Simulation isolated(7001, 0.5, 64, 1, "none", 0, false, false, fixture_path);
+    isolated.players[1].civ = "japanese";
+    isolated.world.resources = {};
+    std::fill(isolated.world.water.begin(), isolated.world.water.end(), 1);
+    isolated.world.water[50 * isolated.world.width + 50] = 0;
+    for (int y = 8; y <= 9; ++y)
+        for (int x = 8; x <= 9; ++x)
+            isolated.world.water[y * isolated.world.width + x] = 0;
+    isolated.world.invalidate();
+    const int builder = isolated.villagers.order.front();
+    isolated.villagers.get(builder)->position = {50, 50};
+    isolated.players[1].stock[static_cast<int>(Resource::Wood)] = 500;
+    isolated.players[1].stock[static_cast<int>(Resource::Stone)] = 500;
+    const int refused = isolated.construct("lumber_camp", {8, 8}, {builder}, 1);
+    if (refused >= 0 || isolated.reject_why != "no_path") {
+        std::cerr << "separated lumber camp should be refused for no_path, got id " << refused << " reason "
+                  << isolated.reject_why << "\n";
+        return 1;
+    }
+    if (!near_amount(stock_of(isolated, Resource::Wood), 500) ||
+        !near_amount(stock_of(isolated, Resource::Stone), 500)) {
+        std::cerr << "unreachable foundation changed stock to wood " << stock_of(isolated, Resource::Wood)
+                  << " stone " << stock_of(isolated, Resource::Stone) << "\n";
+        return 1;
+    }
+    std::cout << "discounted foundation cancel refunds the amount paid\n";
+    return 0;
+}
+
 int main(int argc, char** argv) {
     std::string cmd = argc > 1 ? argv[1] : "rng";
     if (cmd == "rng") return test_rng() ? 1 : 0;
@@ -6236,6 +7141,8 @@ int main(int argc, char** argv) {
     if (cmd == "wonder-clearance" && argc == 3) return test_wonder_clearance(argv[2]);
     if (cmd == "relic-monk-housing" && argc == 3) return test_relic_monk_housing(argv[2]);
     if (cmd == "monk-known-relic" && argc == 3) return test_monk_known_relics(argv[2]);
+    if (cmd == "monk-rites" && argc == 3) return test_monk_rites(argv[2]);
+    if (cmd == "sanctity-age-gold" && argc == 3) return test_sanctity_saves_age_gold(argv[2]);
     if (cmd == "buy-age-building-wood" && argc == 3) return test_buy_age_building_wood(argv[2]);
     if (cmd == "ice-import" && argc == 3) return test_ice_import(argv[2]);
     if (cmd == "transport-unload-location" && argc == 3) return test_transport_unload_location(argv[2]);
@@ -6284,5 +7191,7 @@ int main(int argc, char** argv) {
     if (cmd == "sarsa-traces") return test_sarsa_trace_decay();
     if (cmd == "tier1-civs" && argc == 3) return test_tier1_civs(argv[2]);
     if (cmd == "tier2-civs" && argc == 3) return test_tier2_civs(argv[2]);
+    if (cmd == "conquest-bugs" && argc == 3) return test_conquest_defects(argv[2]);
+    if (cmd == "foundation-refund" && argc == 3) return test_discounted_foundation_refund(argv[2]);
     return 2;
 }

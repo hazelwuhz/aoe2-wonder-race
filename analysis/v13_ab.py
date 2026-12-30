@@ -3,7 +3,8 @@
 
 All runs: the 50 benchmark games (25 maps x 2 seeds, results_v11/tasks50.txt), start and all-fixes vectors (results_v10/v8_vectors.txt),
 1 hour, fixed reach. Baseline: v12 (results_v11/v12b_50.jsonl). Each variant is compared with v12 game by game (same game, same vector):
-mean difference in F, its standard error over the 50 games, Wonders gained/lost, refusals. Also counts the buildings deleted to make
+mean difference in censored Wonder time in seconds (no Wonder = 3,600 s; negative = faster; before 22 Dec 2026 the old
+fitness score F), its standard error over the 50 games, Wonders gained/lost, refusals. Also counts the buildings deleted to make
 room (v13 logs them as probes "delete_for_site:<deleted>-><placed>"; the parity run logs v12's own deletions).
 Writes results_v11/v13_ab.json. Usage: python3 analysis/v13_ab.py
 """
@@ -11,9 +12,21 @@ import collections
 import json
 import math
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = os.path.join(os.path.dirname(HERE), "results_v11")
+sys.path.insert(0, HERE)
+import wonder_score as ws  # noqa: E402
+
+
+def T(g):
+    """Censored Wonder time of a 1-hour game (3,600 s when no Wonder); lower is better."""
+    return ws.censored_time(g, 3600.0)
+
+
+def same_game(a, b):
+    return all(a.get(k) == b.get(k) for k in ("wonder", "end_time", "age", "gathered"))
 VARIANTS = [
     ("v13_parity_50.jsonl", "all four rules off (parity check)"),
     ("v13a_site_50.jsonl", "Wonder site only"),
@@ -59,13 +72,13 @@ def main():
         b = load(fname)
         if not b:
             continue
-        row = {"file": fname, "label": label, "identical": sum(abs(base[k]["fitness"] - b[k]["fitness"]) < 1e-9 for k in base)}
+        row = {"file": fname, "label": label, "identical": sum(same_game(base[k], b[k]) for k in base)}
         for c, vec in ((0, "start"), (1, "fixes")):
             ks = sorted(k for k in base if k[0] == c)
-            d = [b[k]["fitness"] - base[k]["fitness"] for k in ks]
+            d = [T(b[k]) - T(base[k]) for k in ks]
             m = sum(d) / len(d)
             se = math.sqrt(sum((x - m) ** 2 for x in d) / (len(d) - 1)) / math.sqrt(len(d))
-            row[vec] = {"F": sum(b[k]["fitness"] for k in ks) / len(ks), "dF": m, "se": se,
+            row[vec] = {"T": sum(T(b[k]) for k in ks) / len(ks), "dT": m, "se": se,
                         "W": sum(b[k]["wonder"] is not None for k in ks), "W_v12": sum(base[k]["wonder"] is not None for k in ks),
                         "imperial": sum(b[k]["imperial"] is not None for k in ks),
                         "gained": [f"{base[k]['map']} {base[k]['seed']}" for k in ks if b[k]["wonder"] and not base[k]["wonder"]],
@@ -76,10 +89,10 @@ def main():
                         "wall_mean": sum(b[k]["wall"] for k in ks) / len(ks)}
         out["variants"].append(row)
         s, f = row["start"], row["fixes"]
-        print(f"{label:38s} same {row['identical']:3d}/100 | start {s['F']:.3f} ({s['dF']:+.3f}±{s['se']:.3f}) W {s['W_v12']}->{s['W']} "
-              f"| fixes {f['F']:.3f} ({f['dF']:+.3f}±{f['se']:.3f}) W {f['W_v12']}->{f['W']} +{f['gained']} -{f['lost']} | deleted/game "
+        print(f"{label:38s} same {row['identical']:3d}/100 | start {s['T']:.0f}s ({s['dT']:+.0f}±{s['se']:.0f}) W {s['W_v12']}->{s['W']} "
+              f"| fixes {f['T']:.0f}s ({f['dT']:+.0f}±{f['se']:.0f}) W {f['W_v12']}->{f['W']} +{f['gained']} -{f['lost']} | deleted/game "
               f"{(s['deleted_total'] + f['deleted_total']) / 100:.1f}")
-    out["v12"] = {vec: {"F": sum(base[k]["fitness"] for k in base if k[0] == c) / 50, "W": sum(base[k]["wonder"] is not None for k in base if k[0] == c)}
+    out["v12"] = {vec: {"T": sum(T(base[k]) for k in base if k[0] == c) / 50, "W": sum(base[k]["wonder"] is not None for k in base if k[0] == c)}
                   for c, vec in ((0, "start"), (1, "fixes"))}
     json.dump(out, open(os.path.join(R, "v13_ab.json"), "w"), indent=1)
 

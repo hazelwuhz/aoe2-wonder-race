@@ -1,0 +1,1 @@
+{"version":"game-ledger-1","games":{"train":0,"select":0,"eval":4,"replay":0,"other":0},"horizon_s":{"train":null,"select":null,"eval":{"min":7200,"max":7200},"replay":null,"other":null},"train_cap":0,"refused":0,"process_cpu_s":334.826122}

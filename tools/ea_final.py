@@ -1,5 +1,6 @@
 """Full-budget run of one evolutionary algorithm with the configuration that did best in its short
-hyperparameter runs, chosen by training fitness only (16 Nov 2026). usage: ea_final.py VARIANT"""
+hyperparameter runs, chosen on the training maps only (16 Nov 2026; since 22 Dec 2026 search_driver scores
+by Wonder time saved, not the old fitness score). usage: ea_final.py VARIANT"""
 import glob, json, os, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 v = sys.argv[1]

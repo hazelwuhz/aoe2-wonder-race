@@ -848,11 +848,34 @@ void pilgrims_kit(WorldMap& world, const Json& mechanics) {
     world.invalidate();
 }
 
+static std::string cached_player_counts(const Json& cache, const std::string& key) {
+    std::vector<int> counts;
+    for (const auto& kv : cache.o) {
+        if (!kv.second.has(key)) continue;
+        try {
+            int n = std::stoi(kv.first);
+            if (n >= 1 && n <= 8) counts.push_back(n);
+        } catch (const std::exception&) {
+        }
+    }
+    std::sort(counts.begin(), counts.end());
+    std::string text;
+    for (size_t i = 0; i < counts.size(); ++i) {
+        if (i) text += ", ";
+        text += std::to_string(counts[i]);
+    }
+    return text;
+}
+
 WorldMap generate_named(const std::string& key, int n_players, const Json& mechanics, int size) {
     // Only a well-formed editor key reads AOE_REAL_MAP_CACHE, and only under that exact key.
     const bool from_editor = editor_map_key(key);
     if (!from_editor && !named_map_key(key)) throw std::runtime_error("unknown named map " + key);
-    if (n_players != 1 && n_players != 2) throw std::runtime_error("n_players");
+    if (n_players < 1 || n_players > 8)
+        throw std::runtime_error("player count must be from 1 to 8; Gaia is not a player slot; requested " +
+                                 std::to_string(n_players));
+    if (!from_editor && n_players != 1 && n_players != 2)
+        throw std::runtime_error("map " + key + " supports 1 or 2 players; requested " + std::to_string(n_players));
     if (size != 120 && !from_editor) throw std::runtime_error("named maps are Tiny, side 120");
     // AOE_NAMED_MAP_CACHE overrides the file (e.g. named_map_cache_basepack.json, see tools/patch_named_basepack.py).
     const Json& cache = [&]() -> const Json& {
@@ -871,9 +894,15 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
         }();
         return named_cache;
     }();
-    const Json& table = cache[std::to_string(n_players)];
-    if (!table.has(key)) throw std::runtime_error("named map cache missing " + key);
-    const Json& entry = table[key];
+    const Json* table = cache.find(std::to_string(n_players));
+    if (!table || !table->has(key)) {
+        const std::string counts = cached_player_counts(cache, key);
+        if (!counts.empty())
+            throw std::runtime_error(key + " has starts for player counts " + counts + "; requested " +
+                                     std::to_string(n_players));
+        throw std::runtime_error("named map cache missing " + key);
+    }
+    const Json& entry = (*table)[key];
     WorldMap world;
     world.width = size;
     world.height = size;
@@ -922,6 +951,21 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
         next_id = std::max(next_id, node.id + 1);
     }
     bool any_start = false;
+    auto note_start = [&](int pid, Point origin) {
+        if (pid < 1 || pid > 8) return;
+        if (static_cast<int>(world.starts_by_player.size()) <= pid) {
+            world.starts_by_player.resize(pid + 1);
+            world.has_player_start.resize(pid + 1);
+        }
+        world.starts_by_player[pid] = origin;
+        world.has_player_start[pid] = 1;
+        if (pid == 1) world.start1 = origin;
+        if (pid == 2) {
+            world.start2 = origin;
+            world.has_start2 = true;
+        }
+        any_start = true;
+    };
     for (const Json& item : entry["buildings"].a) {
         Building b;
         b.id = static_cast<int>(item[0].n);
@@ -936,30 +980,20 @@ WorldMap generate_named(const std::string& key, int n_players, const Json& mecha
         b.progress = 1;
         world.buildings.set(b.id, b);
         next_id = std::max(next_id, b.id + 1);
-        if (b.kind == "town_center") {
-            if (b.owner == 1) {
-                world.start1 = b.position;
-                any_start = true;
-            } else if (b.owner == 2) {
-                world.start2 = b.position;
-                world.has_start2 = true;
-            }
-        }
+        if (b.kind == "town_center") note_start(b.owner, b.position);
     }
     for (const Json& item : entry["starts"].a) {
         int pid = static_cast<int>(item[0].n);
-        Point origin{item[1].n, item[2].n};
-        if (pid == 1) {
-            world.start1 = origin;
-            any_start = true;
-        } else if (pid == 2) {
-            world.start2 = origin;
-            world.has_start2 = true;
-        }
+        note_start(pid, Point{item[1].n, item[2].n});
     }
     if (!any_start) throw std::runtime_error("named map has no start");
-    if (from_editor && n_players == 2 && !world.has_start2)
-        throw std::runtime_error("editor map has no Player 2 start: " + key);
+    if (from_editor) {
+        for (int pid = 1; pid <= n_players; ++pid) {
+            if (world.has_start_for(pid)) continue;
+            if (pid == 2) throw std::runtime_error("editor map has no Player 2 start: " + key);
+            throw std::runtime_error("editor map " + key + " has no Player " + std::to_string(pid) + " start");
+        }
+    }
     world.next_id = next_id;
     world.invalidate();
     return world;
