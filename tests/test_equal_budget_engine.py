@@ -147,6 +147,63 @@ class LedgerEngineTests(unittest.TestCase):
         self.assertEqual(out["reward_mode"], "cpp")
         self.assertNotIn("fitness", json.dumps(out))
 
+    def test_cpp_reward_keeps_age_rewards_on_the_last_step(self):
+        # 23 Dec 2026: "cpp" no longer takes back two thirds of the age rewards on the last step.
+        # The same game under both modes differs in return by exactly 2/3 of the age bonus.
+        horizon = 2400
+        returns, games = {}, {}
+        for mode in ("cpp", "cpp_takeback"):
+            rc, _ = self.run_engine(["rl_train", "--algo", "q_lin", "--tasks", "tasks.json", "--test-key", "eval",
+                                     "--episodes", "1", "--workers", "1", "--horizon", str(horizon),
+                                     "--reward-mode", mode, "--out", f"rw_{mode}.json"], f"rw_{mode}")
+            self.assertEqual(rc, 0, mode)
+            out = json.loads((self.dir / f"rw_{mode}.json").read_text())
+            self.assertEqual(out["reward_mode"], mode)
+            returns[mode] = out["train_curve"][-1]["mean_return"]
+            games[mode] = out["train_curve"][-1]["games"][0]
+        g = games["cpp"]
+        self.assertEqual({k: g[k] for k in ("feudal_at", "castle_at", "imperial_at")},
+                         {k: games["cpp_takeback"][k] for k in ("feudal_at", "castle_at", "imperial_at")})
+        ages = sum((horizon - t) / horizon for t in (g["feudal_at"], g["castle_at"], g["imperial_at"])
+                   if t is not None and t >= 0)
+        self.assertGreater(ages, 0, "the test game should reach at least one age")
+        self.assertAlmostEqual(returns["cpp"] - returns["cpp_takeback"], 2 / 3 * ages, places=6)
+
+    def test_live_api_keeps_age_rewards_when_asked(self):
+        # analysis/rl_suite.py plays through libaoe2live; aoe_macro_set_keep_age_rewards gives it
+        # the same last step as rl_train --reward-mode cpp, and the default keeps the old reward.
+        import ctypes
+        lib_path = Path(ENGINE).parent / "libaoe2live.so"
+        if not lib_path.exists():
+            self.skipTest("libaoe2live.so not built")
+        os.environ.setdefault("AOE_REAL_MAP_CACHE", self.env["AOE_REAL_MAP_CACHE"])
+        L = ctypes.CDLL(str(lib_path))
+        L.aoe_macro_create.restype = ctypes.c_void_p
+        L.aoe_macro_create.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_double, ctypes.c_int,
+                                       ctypes.POINTER(ctypes.c_double), ctypes.c_int]
+        for f in ("aoe_macro_prior", "aoe_macro_done", "aoe_macro_destroy"):
+            getattr(L, f).argtypes = [ctypes.c_void_p]
+        L.aoe_macro_step.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        L.aoe_macro_step.restype = ctypes.c_double
+        L.aoe_macro_set_keep_age_rewards.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        L.aoe_macro_result.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_double), ctypes.c_int]
+        horizon, out = 2400.0, {}
+        for keep in (0, 1):
+            h = L.aoe_macro_create(0, b"arabia#0", b"generic", horizon, 1, None, 0)
+            self.assertTrue(h)
+            L.aoe_macro_set_keep_age_rewards(h, keep)
+            ret = 0.0
+            while not L.aoe_macro_done(h):
+                ret += L.aoe_macro_step(h, L.aoe_macro_prior(h))
+            b = (ctypes.c_double * 16)()
+            L.aoe_macro_result(h, b, 16)
+            out[keep] = (ret, tuple(b[13:16]))
+            L.aoe_macro_destroy(h)
+        self.assertEqual(out[0][1], out[1][1])
+        ages = sum((horizon - t) / horizon for t in out[0][1] if t >= 0)
+        self.assertGreater(ages, 0)
+        self.assertAlmostEqual(out[1][0] - out[0][0], 2 / 3 * ages, places=6)
+
     def test_bad_ledger_options(self):
         p = subprocess.run([ENGINE, "transfer", "--ledger-train-cap", "0"], env=self.env, capture_output=True)
         self.assertEqual(p.returncode, 2)

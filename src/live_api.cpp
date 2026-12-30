@@ -488,6 +488,8 @@ void* aoe_macro_create_sized(int seed, const char* map_key, const char* civ, dou
 
 void aoe_macro_destroy(void* env) { delete static_cast<aoe::MacroEnv*>(env); }
 
+void aoe_macro_set_keep_age_rewards(void* env, int on) { static_cast<aoe::MacroEnv*>(env)->keep_age_rewards = on != 0; }
+
 int aoe_macro_n_actions(void) { return static_cast<int>(aoe::macro_action_names().size()); }
 
 const char* aoe_macro_action_name(int a) {

@@ -29,6 +29,9 @@ void* aoe_macro_create(int seed, const char* map_key, const char* civ, double ho
 void* aoe_macro_create_sized(int seed, const char* map_key, const char* civ, double horizon, int landing_rule,
                              const double* vector, int vector_size, int micro_only);
 void aoe_macro_destroy(void* env);
+/* 23 Dec 2026: nonzero keeps the age rewards on a solo game's last step (MacroEnv::keep_age_rewards),
+   as rl_train --reward-mode cpp does; off by default, which reproduces the earlier reward. */
+void aoe_macro_set_keep_age_rewards(void* env, int on);
 int aoe_macro_n_actions(void);
 const char* aoe_macro_action_name(int a);
 int aoe_macro_features(void* env, double* out, int cap);

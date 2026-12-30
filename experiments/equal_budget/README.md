@@ -107,9 +107,11 @@ Training uses no fitness score either:
   climbing and ES can still use it. This is now the engine's default for every command.
 * The learners run with `rl_train --reward-mode cpp`, now the engine's default: only
   the engine's per-decision reward, without the fitness term that `combined` added to
-  the last step. That per-decision reward is the engine's own progress measure (age-ups, and at
-  the end a utility of economy, technology and exploration); replacing it with a reward
-  built only from Wonder time is a separate decision.
+  the last step. That per-decision reward is the engine's own milestone reward (age-ups, and at
+  the end a utility of economy, technology and exploration), kept at the owner's request.
+  Since 23 Dec 2026 its last step keeps the age rewards paid during the game instead of
+  taking back two thirds of them (`--reward-mode cpp_takeback` reproduces the old reward);
+  the AC-MCTS actor trains on the same reward (`macroeval --actor-reward`).
 * The engine no longer writes fitness in its output. `--legacy-fitness`, accepted by
   every `aoe2sim` command, brings back the old behaviour for reproducing earlier
   results: the fitness objective, the `combined` reward and the fitness fields.

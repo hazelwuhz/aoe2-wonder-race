@@ -5572,6 +5572,7 @@ double MacroEnv::step(int action) {
         cumulative = done ? race_return(sim) : 0;
     } else if (done) {
         cumulative = training_utility(sim, horizon, play_to_wonder).total();
+        if (keep_age_rewards) cumulative += (2.0 / 3.0) * age_return(p, horizon, false);
     } else {
         cumulative = age_return(p, horizon, false);
     }
