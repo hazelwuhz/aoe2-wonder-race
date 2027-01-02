@@ -1,0 +1,16 @@
+{
+  "arm": "arm1_2h_map_diversity",
+  "n_jobs": 36,
+  "by_condition": {
+    "2_maps_x6": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.6389,
+      "median_completed_min": 66.77
+    },
+    "6_maps_x2": {
+      "n_algos": 18,
+      "mean_w2h_rate": 0.7,
+      "median_completed_min": 66.01
+    }
+  }
+}

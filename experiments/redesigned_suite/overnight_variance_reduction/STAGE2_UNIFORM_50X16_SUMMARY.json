@@ -1,0 +1,61 @@
+{
+  "n_draws": 50,
+  "n_eval_maps_per_draw": 16,
+  "n_total_eval_games": 800,
+  "wall_s": 7869.4,
+  "per_game_mean_min": 106.69,
+  "per_game_sd_min": 20.53,
+  "per_game_cv": 0.1925,
+  "per_draw_16map_snr": 20.78,
+  "best_of_n_curve": [
+    {
+      "N": 1,
+      "mean_min": 106.56,
+      "ci95_low_min": 72.12,
+      "ci95_high_min": 120.0,
+      "ci95_width_min": 47.88
+    },
+    {
+      "N": 2,
+      "mean_min": 97.84,
+      "ci95_low_min": 68.31,
+      "ci95_high_min": 120.0,
+      "ci95_width_min": 51.69
+    },
+    {
+      "N": 3,
+      "mean_min": 93.24,
+      "ci95_low_min": 68.31,
+      "ci95_high_min": 120.0,
+      "ci95_width_min": 51.69
+    },
+    {
+      "N": 5,
+      "mean_min": 86.81,
+      "ci95_low_min": 68.31,
+      "ci95_high_min": 120.0,
+      "ci95_width_min": 51.69
+    },
+    {
+      "N": 10,
+      "mean_min": 82.33,
+      "ci95_low_min": 68.31,
+      "ci95_high_min": 100.1,
+      "ci95_width_min": 31.79
+    },
+    {
+      "N": 20,
+      "mean_min": 82.01,
+      "ci95_low_min": 68.31,
+      "ci95_high_min": 100.1,
+      "ci95_width_min": 31.79
+    },
+    {
+      "N": 50,
+      "mean_min": 83.64,
+      "ci95_low_min": 68.31,
+      "ci95_high_min": 100.1,
+      "ci95_width_min": 31.79
+    }
+  ]
+}

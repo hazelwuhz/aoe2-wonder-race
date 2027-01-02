@@ -1,0 +1,675 @@
+{
+  "n_trials_total": 96,
+  "reward_mode_fixed": "combined",
+  "n_eval_maps": 12,
+  "by_algorithm": [
+    {
+      "algo": "ps_cem",
+      "name": "Cross-Entropy Method",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        57.1,
+        53.8,
+        48.5,
+        52.6
+      ],
+      "med_min": 48.5,
+      "med_max": 57.1,
+      "med_spread_min": 8.7
+    },
+    {
+      "algo": "ps_spsa",
+      "name": "Simultaneous Perturbation Stochastic Approximation",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        59.7,
+        54.3,
+        61.6,
+        45.0
+      ],
+      "med_min": 45.0,
+      "med_max": 61.6,
+      "med_spread_min": 16.6
+    },
+    {
+      "algo": "ps_genetic",
+      "name": "Genetic Algorithm (Fixed Mutation)",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        61.0,
+        52.4,
+        48.9,
+        58.3
+      ],
+      "med_min": 48.9,
+      "med_max": 61.0,
+      "med_spread_min": 12.1
+    },
+    {
+      "algo": "ps_hooke_jeeves",
+      "name": "Hooke-Jeeves Pattern Search",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        59.6,
+        59.9,
+        59.2,
+        59.9
+      ],
+      "med_min": 59.2,
+      "med_max": 59.9,
+      "med_spread_min": 0.7
+    },
+    {
+      "algo": "ps_hill_thompson",
+      "name": "Hill Climbing (Thompson Bandit)",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        60.0,
+        59.2,
+        68.1,
+        61.3
+      ],
+      "med_min": 59.2,
+      "med_max": 68.1,
+      "med_spread_min": 8.9
+    },
+    {
+      "algo": "ps_block_sgd",
+      "name": "Block Finite-Difference Gradient",
+      "family": "Direct Policy Search",
+      "color": "#1b9e77",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        63.4,
+        63.4,
+        59.4,
+        59.7
+      ],
+      "med_min": 59.4,
+      "med_max": 63.4,
+      "med_spread_min": 4.0
+    },
+    {
+      "algo": "rl_q_tab",
+      "name": "Tabular Q-Learning (672 Discrete States)",
+      "family": "Tabular Reinforcement Learning",
+      "color": "#e7298a",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        58.9,
+        59.9,
+        55.7,
+        59.8
+      ],
+      "med_min": 55.7,
+      "med_max": 59.9,
+      "med_spread_min": 4.1
+    },
+    {
+      "algo": "rl_q_lin",
+      "name": "Linear Q-Learning",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        0.0,
+        0.0
+      ],
+      "rate_min": 0.0,
+      "rate_max": 83.3,
+      "rate_spread_pp": 83.3,
+      "meds_min": [
+        75.7,
+        68.6
+      ],
+      "med_min": 68.6,
+      "med_max": 75.7,
+      "med_spread_min": 7.1
+    },
+    {
+      "algo": "rl_sarsa_lin",
+      "name": "Linear SARSA(\u03bb)",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        66.7,
+        50.0,
+        83.3,
+        83.3
+      ],
+      "rate_min": 50.0,
+      "rate_max": 83.3,
+      "rate_spread_pp": 33.3,
+      "meds_min": [
+        82.6,
+        67.3,
+        51.5,
+        51.5
+      ],
+      "med_min": 51.5,
+      "med_max": 82.6,
+      "med_spread_min": 31.1
+    },
+    {
+      "algo": "rl_mc_lin",
+      "name": "Linear Monte Carlo Control",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        25.0,
+        25.0,
+        25.0
+      ],
+      "rate_min": 25.0,
+      "rate_max": 83.3,
+      "rate_spread_pp": 58.3,
+      "meds_min": [
+        76.3,
+        46.6,
+        115.8,
+        80.1
+      ],
+      "med_min": 46.6,
+      "med_max": 115.8,
+      "med_spread_min": 69.2
+    },
+    {
+      "algo": "rl_replay_q",
+      "name": "Experience-Replay Linear Q-Learning",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        75.7,
+        75.7,
+        75.7,
+        75.7
+      ],
+      "med_min": 75.7,
+      "med_max": 75.7,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "rl_ac_gae",
+      "name": "Actor-Critic (Generalized Advantage)",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        51.5,
+        51.5,
+        51.5,
+        51.5
+      ],
+      "med_min": 51.5,
+      "med_max": 51.5,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "rl_reinforce",
+      "name": "REINFORCE Policy Gradient",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        51.5,
+        51.5,
+        51.5,
+        51.5
+      ],
+      "med_min": 51.5,
+      "med_max": 51.5,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "rl_natural_pg",
+      "name": "Natural Policy Gradient",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        51.5,
+        51.5,
+        51.5,
+        51.5
+      ],
+      "med_min": 51.5,
+      "med_max": 51.5,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "rl_trpo",
+      "name": "Trust-Region Policy Optimization",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        51.5,
+        51.5,
+        51.5,
+        51.5
+      ],
+      "med_min": 51.5,
+      "med_max": 51.5,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "rl_ppo",
+      "name": "Proximal Policy Optimization",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        51.5,
+        52.3,
+        52.3,
+        60.3
+      ],
+      "med_min": 51.5,
+      "med_max": 60.3,
+      "med_spread_min": 8.9
+    },
+    {
+      "algo": "rl_fqi_trees",
+      "name": "Fitted Q-Iteration (Extra-Trees)",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        75.0,
+        75.0,
+        75.0,
+        75.0
+      ],
+      "rate_min": 75.0,
+      "rate_max": 75.0,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        69.2,
+        69.2,
+        69.2,
+        69.2
+      ],
+      "med_min": 69.2,
+      "med_max": 69.2,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "rl_lspi",
+      "name": "Least-Squares Policy Iteration",
+      "family": "Continuous Reinforcement Learning",
+      "color": "#d95f02",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        67.0,
+        67.0,
+        67.0,
+        67.0
+      ],
+      "med_min": 67.0,
+      "med_max": 67.0,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "plan_mcts",
+      "name": "Monte Carlo Tree Search (UCT)",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        53.7,
+        53.7,
+        53.7,
+        53.7
+      ],
+      "med_min": 53.7,
+      "med_max": 53.7,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "plan_acmcts",
+      "name": "Actor-Critic Guided Monte Carlo Tree Search",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        53.7,
+        53.7,
+        53.7,
+        53.7
+      ],
+      "med_min": 53.7,
+      "med_max": 53.7,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "plan_mcts_pw",
+      "name": "Monte Carlo Tree Search (Progressive Widening)",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        53.7,
+        53.7,
+        53.7,
+        53.7
+      ],
+      "med_min": 53.7,
+      "med_max": 53.7,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "plan_mcts_dpw",
+      "name": "Monte Carlo Tree Search (Double Progressive Widening)",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        53.7,
+        53.7,
+        53.7,
+        53.7
+      ],
+      "med_min": 53.7,
+      "med_max": 53.7,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "plan_pomcp",
+      "name": "POMCP",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_trials_total": 4,
+      "n_trials_valid": 4,
+      "n_trials_all_timeout": 0,
+      "n_failed_matches": 0,
+      "rates_pct": [
+        83.3,
+        83.3,
+        83.3,
+        83.3
+      ],
+      "rate_min": 83.3,
+      "rate_max": 83.3,
+      "rate_spread_pp": 0.0,
+      "meds_min": [
+        53.7,
+        53.7,
+        53.7,
+        53.7
+      ],
+      "med_min": 53.7,
+      "med_max": 53.7,
+      "med_spread_min": 0.0
+    },
+    {
+      "algo": "plan_despot",
+      "name": "DESPOT",
+      "family": "Online Tree & Belief Planning",
+      "color": "#7570b3",
+      "n_trials_total": 4,
+      "n_trials_valid": 3,
+      "n_trials_all_timeout": 1,
+      "n_failed_matches": 18,
+      "rates_pct": [
+        83.3,
+        83.3,
+        66.7
+      ],
+      "rate_min": 66.7,
+      "rate_max": 83.3,
+      "rate_spread_pp": 16.7,
+      "meds_min": [
+        53.7,
+        53.7,
+        45.1
+      ],
+      "med_min": 45.1,
+      "med_max": 53.7,
+      "med_spread_min": 8.6
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "n_algos": 24,
+  "n_pairs": 20,
+  "n_games": 480,
+  "w_1h_rate": 0.6062,
+  "w_2h_rate": 0.8125,
+  "wall_s": 5080.9,
+  "pairs": [
+    {
+      "idx": 0,
+      "map": "canals#0",
+      "civ": "huns",
+      "seed": 8500,
+      "cluster_id": 0
+    },
+    {
+      "idx": 1,
+      "map": "valley#0",
+      "civ": "generic",
+      "seed": 8501,
+      "cluster_id": 1
+    },
+    {
+      "idx": 2,
+      "map": "ctr_monsoon#0",
+      "civ": "goths",
+      "seed": 8502,
+      "cluster_id": 2
+    },
+    {
+      "idx": 3,
+      "map": "city_of_lakes#0",
+      "civ": "chinese",
+      "seed": 8503,
+      "cluster_id": 3
+    },
+    {
+      "idx": 4,
+      "map": "enclosed#0",
+      "civ": "chinese",
+      "seed": 8504,
+      "cluster_id": 4
+    },
+    {
+      "idx": 5,
+      "map": "pacific_islands#0",
+      "civ": "aztecs",
+      "seed": 8505,
+      "cluster_id": 5
+    },
+    {
+      "idx": 6,
+      "map": "nomad#0",
+      "civ": "khmer",
+      "seed": 8506,
+      "cluster_id": 0
+    },
+    {
+      "idx": 7,
+      "map": "acropolis#0",
+      "civ": "britons",
+      "seed": 8507,
+      "cluster_id": 1
+    },
+    {
+      "idx": 8,
+      "map": "land_madness#0",
+      "civ": "celts",
+      "seed": 8508,
+      "cluster_id": 2
+    },
+    {
+      "idx": 9,
+      "map": "qs_runestones#0",
+      "civ": "mongols",
+      "seed": 8509,
+      "cluster_id": 3
+    },
+    {
+      "idx": 10,
+      "map": "wade#0",
+      "civ": "franks",
+      "seed": 8510,
+      "cluster_id": 4
+    },
+    {
+      "idx": 11,
+      "map": "marketplace#0",
+      "civ": "goths",
+      "seed": 8511,
+      "cluster_id": 5
+    },
+    {
+      "idx": 12,
+      "map": "mountain_ridge#0",
+      "civ": "britons",
+      "seed": 8512,
+      "cluster_id": 0
+    },
+    {
+      "idx": 13,
+      "map": "northern_isles#0",
+      "civ": "celts",
+      "seed": 8513,
+      "cluster_id": 1
+    },
+    {
+      "idx": 14,
+      "map": "frigid_lake#0",
+      "civ": "khmer",
+      "seed": 8514,
+      "cluster_id": 3
+    },
+    {
+      "idx": 15,
+      "map": "rampart#0",
+      "civ": "aztecs",
+      "seed": 8515,
+      "cluster_id": 4
+    },
+    {
+      "idx": 16,
+      "map": "qs_black_forest#0",
+      "civ": "franks",
+      "seed": 8516,
+      "cluster_id": 5
+    },
+    {
+      "idx": 17,
+      "map": "qs_arena#0",
+      "civ": "generic",
+      "seed": 8517,
+      "cluster_id": 0
+    },
+    {
+      "idx": 18,
+      "map": "runestones#0",
+      "civ": "mongols",
+      "seed": 8518,
+      "cluster_id": 1
+    },
+    {
+      "idx": 19,
+      "map": "cenotes#0",
+      "civ": "huns",
+      "seed": 8519,
+      "cluster_id": 3
+    }
+  ]
+}
