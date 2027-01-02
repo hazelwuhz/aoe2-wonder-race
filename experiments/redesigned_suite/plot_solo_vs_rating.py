@@ -15,9 +15,11 @@ the x values.
 
 Subcommands
 -----------
-ffa8   y = Glicko-1 rating from the 8-player free-for-all, 360 scheduled
-       matches (overnight_variance_reduction/FFA8_FINAL_360_GLICKO.json,
-       field `standings[].glicko`). All 32 algorithms.
+ffa8   y = Glicko-1 rating from an 8-player free-for-all file (default:
+       overnight_variance_reduction/FFA8_FINAL_360_GLICKO.json, 346 valid of
+       360 scheduled matches; field `standings[].glicko`). All 32 algorithms.
+       The title's match counts are read from the chosen file's
+       `valid_matches` and `total_matches` fields.
 
 ratings
        y = ratings from a JSON file you supply, mapping algorithm key to
@@ -52,6 +54,26 @@ def load_solo_medians(path: Path) -> dict[str, dict]:
 
 def load_ffa8(path: Path) -> dict[str, float]:
     return {r["algo"]: float(r["glicko"]) for r in json.loads(path.read_text())["standings"]}
+
+
+def ffa8_match_counts(path: Path) -> dict:
+    """Scheduled and valid match counts as recorded in a free-for-all file.
+
+    Older files record only `valid_matches`; the scheduled count is then None.
+    """
+    d = json.loads(path.read_text())
+    return {"total_matches": d.get("total_matches"), "valid_matches": d.get("valid_matches")}
+
+
+def ffa8_caption(counts: dict) -> str:
+    total, valid = counts.get("total_matches"), counts.get("valid_matches")
+    if total is not None and valid is not None:
+        return f"{valid} valid of {total} scheduled matches"
+    if valid is not None:
+        return f"{valid} valid matches; scheduled count not recorded"
+    if total is not None:
+        return f"{total} scheduled matches; valid count not recorded"
+    return "match counts not recorded"
 
 
 def _ranks(a: np.ndarray) -> np.ndarray:
@@ -145,12 +167,17 @@ def main(argv=None) -> int:
 
     solo = load_solo_medians(args.factorial)
     labels: dict[str, str] = {}
+    match_counts: dict | None = None
     if args.cmd == "ffa8":
         ratings = load_ffa8(args.ffa8)
         labels = {r["algo"]: r.get("label", r["algo"]) for r in json.loads(args.ffa8.read_text())["standings"]}
-        title = "Solo Wonder time vs. 8-player FFA Glicko-1 rating (360 matches)"
+        match_counts = ffa8_match_counts(args.ffa8)
+        title = f"Solo Wonder time vs. 8-player FFA Glicko-1 rating ({ffa8_caption(match_counts)})"
         ylabel = "8-player FFA Glicko-1 rating"
-        default_out = HERE / "rebuilt_scatter_solo_time_vs_ffa8_glicko_360.png"
+        if args.ffa8.resolve() == FFA8_360.resolve():
+            default_out = HERE / "rebuilt_scatter_solo_time_vs_ffa8_glicko_360.png"
+        else:
+            default_out = HERE / f"rebuilt_scatter_solo_time_vs_{args.ffa8.stem.lower()}.png"
     else:
         ratings = {k: float(v) for k, v in json.loads(args.ratings_json.read_text()).items()}
         title, ylabel = args.title, args.ylabel
@@ -164,6 +191,7 @@ def main(argv=None) -> int:
             "sources": {"factorial": str(args.factorial.relative_to(HERE) if args.factorial.is_relative_to(HERE) else args.factorial),
                         "ratings": str(args.ffa8.name if args.cmd == "ffa8" else args.ratings_json)},
             "stats": stats,
+            "ffa8_match_counts": match_counts,
             "points": [{"algo": k, "solo_med_min": float(a), "rating": float(b)} for k, a, b in zip(keys, x, y)],
         }, indent=2) + "\n")
     if not args.no_plot:

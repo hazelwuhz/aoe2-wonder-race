@@ -10,6 +10,10 @@
     "pearson_p": 2.0296607705765812e-07,
     "spearman_p": 5.141725347135828e-06
   },
+  "ffa8_match_counts": {
+    "total_matches": 360,
+    "valid_matches": 346
+  },
   "points": [
     {
       "algo": "il_bc",

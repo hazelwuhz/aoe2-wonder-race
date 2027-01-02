@@ -41,6 +41,36 @@ class SoloVsRatingTest(unittest.TestCase):
             self.assertEqual(p.main(["--no-plot", "--json-out", str(out), "ratings", str(src)]), 0)
             self.assertEqual(json.loads(out.read_text())["stats"]["n"], 3)
 
+    def test_ffa8_caption_comes_from_the_chosen_file(self):
+        self.assertEqual(p.ffa8_caption(p.ffa8_match_counts(p.FFA8_360)),
+                         "346 valid of 360 scheduled matches")
+        older = p.FFA8_360.parents[1] / "ffa8_real_32algos" / "FFA8_FINAL_336_GLICKO.json"
+        self.assertEqual(p.ffa8_caption(p.ffa8_match_counts(older)),
+                         "322 valid matches; scheduled count not recorded")
+
+    def test_custom_ffa8_input_does_not_inherit_default_caption(self):
+        standings = json.loads(p.FFA8_360.read_text())["standings"]
+        captured = {}
+
+        def fake_plot(keys, x, y, solo, stats, title, ylabel, out, labels=None):
+            captured.update(title=title, out=out)
+
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "ffa_small.json"
+            src.write_text(json.dumps({"total_matches": 100, "valid_matches": 90,
+                                       "standings": standings}))
+            out = Path(d) / "s.json"
+            real_plot, p.plot = p.plot, fake_plot
+            try:
+                p.main(["--json-out", str(out), "--out", str(Path(d) / "f.png"),
+                        "ffa8", "--ffa8", str(src)])
+            finally:
+                p.plot = real_plot
+            self.assertIn("90 valid of 100 scheduled matches", captured["title"])
+            self.assertNotIn("360", captured["title"])
+            self.assertEqual(json.loads(out.read_text())["ffa8_match_counts"],
+                             {"total_matches": 100, "valid_matches": 90})
+
 
 if __name__ == "__main__":
     unittest.main()
